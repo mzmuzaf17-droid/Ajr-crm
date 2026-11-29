@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Etap 1+2 · Qayta qo'ng'iroqqa o'tkazish</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.mut{color:#625D75;font-size:12px}
+.seg{flex:1 1 0;min-width:0;min-height:52px;border:0;padding:0 16px 0 24px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;font-size:13px;font-weight:700;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.seg small{font-size:11.5px;font-weight:500}
+.pl{display:flex;flex-direction:column;gap:6px}
+.pl>span{font-size:12px;font-weight:700;color:#4A4560}
+.r2{display:flex;flex-wrap:wrap;gap:6px}
+.q{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #F59E0B;background:#FFFFFF;color:#92400E;font-weight:600;font-size:13px}
+.d{min-height:44px;min-width:96px;padding:0 12px;border-radius:12px;border:1px solid #FDE68A;background:#FFFFFF;color:#1E1B2E;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:13px;font-weight:700}
+.d small{font-size:11.5px;font-weight:500}
+.t{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid #E7E3F5;background:#FFFFFF;color:#1E1B2E;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.t small{font-size:11.5px;font-weight:600;opacity:0.85}
+.busy{background:#FEF2F2;color:#991B1B;border-color:#FCA5A5}
+.free{background:#F0FDF4;color:#166534;border-color:#BBF7D0}
+</style>
+</helmet>
+<div style="width: 960px; height: 640px; box-sizing: border-box; background: #F5F3FF; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #1E1B2E; font-size: 14px; line-height: 1.45">
+<div style="background: #FFFFFF; border: 1px solid #E7E3F5; border-radius: 20px; padding-bottom: 16px">
+
+<div style="display: flex; gap: 4px; padding: 10px 18px; border-bottom: 1px solid #E7E3F5">
+<button type="button" aria-pressed="true" style="border: 0; border-radius: 10px; padding: 8px 14px; background: #6D4AFF; color: #FFFFFF; font-weight: 600; font-size: 13px">Chat</button>
+<button type="button" aria-pressed="false" style="border: 0; border-radius: 10px; padding: 8px 14px; background: transparent; color: #4A4560; font-size: 13px">Qo'ng'iroqlar · 2</button>
+<button type="button" aria-pressed="false" style="border: 0; border-radius: 10px; padding: 8px 14px; background: transparent; color: #4A4560; font-size: 13px">Vazifalar · 0</button>
+</div>
+
+<div style="padding: 12px 18px 0; display: flex; gap: 8px">
+<div role="group" aria-label="Etaplar" style="flex: 1 1 auto; display: flex; gap: 2px">
+<button type="button" class="seg" style="background: #EDE9FE; color: #4423D8; padding-left: 14px; border-radius: 12px 0 0 12px; clip-path: polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)">Yangi<small>29-noy 17:20</small></button>
+<button type="button" class="seg" aria-current="step" style="background: #6D4AFF; color: #FFFFFF">Ko'tarmadi<small>hozir · 1 urinish</small></button>
+<button type="button" class="seg" style="background: #DDD6FE; color: #1E1B2E">Qayta qo'ng'iroq<small>vaqt tanlanmoqda</small></button>
+<button type="button" class="seg" style="background: #F1F0F7; color: #4A4560; border-radius: 0 12px 12px 0; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,12px 50%)">Buyurtma chiqarildi<small>760 000 so'm</small></button>
+</div>
+<button type="button" style="min-height: 52px; padding: 0 12px 0 14px; border-radius: 12px; border: 1px solid #FCA5A5; background: #FFFFFF; color: #991B1B; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px">Yo'qotildi<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+
+<div style="margin: 12px 18px 0; border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><b style="color: #92400E; font-size: 15px">Qachon qayta qo'ng'iroq qilasiz?</b><span class="mut">Vaqtsiz o'tkazib bo'lmaydi: shu vaqtga vazifa o'zi qo'yiladi</span></div>
+<div class="pl"><span>Tezkor</span><div class="r2">
+<button type="button" class="q">30 daqiqadan keyin · 12:45</button>
+<button type="button" class="q">1 soatdan keyin · 13:15</button>
+<button type="button" class="q">Xulosa bo'yicha · bugun 14:30</button>
+</div></div>
+<div class="pl"><span>Kun</span><div class="r2">
+<button type="button" class="d">Bugun<small>29-noyabr</small></button>
+<button type="button" class="d" aria-pressed="true" style="background: #F59E0B; border-color: #F59E0B">Ertaga<small>30-noyabr</small></button>
+<button type="button" class="d">Indinga<small>1-dekabr</small></button>
+<label style="display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px dashed #F59E0B; background: #FFFFFF; font-size: 12px; font-weight: 600; color: #92400E">Boshqa sana<input type="date" style="border: 0; padding: 0; font-size: 12px; background: transparent; color: #1E1B2E"></label>
+</div></div>
+<div class="pl"><span>Soat · raqam = shu soatdagi qo'ng'iroqlaringiz</span><div class="r2">
+<button type="button" class="t" aria-pressed="true" style="background: #6D4AFF; color: #FFFFFF; border-color: #6D4AFF">10:00<small>3 ta</small></button>
+<button type="button" class="t">11:00<small>1 ta</small></button>
+<button type="button" class="t free">12:00<small>0 ta</small></button>
+<button type="button" class="t free">13:00<small>0 ta</small></button>
+<button type="button" class="t">14:00<small>2 ta</small></button>
+<button type="button" class="t">14:30<small>1 ta</small></button>
+<button type="button" class="t">15:00<small>1 ta</small></button>
+<button type="button" class="t free">16:00<small>0 ta</small></button>
+<button type="button" class="t">17:00<small>1 ta</small></button>
+</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 220px"><label for="qn" class="mut">Izoh</label><input id="qn" placeholder="Omega'ni ham taklif qilish" style="min-height: 40px; border: 1px solid #E7E3F5; border-radius: 10px; padding: 0 10px; font-size: 13px; background: #FFFFFF"></div>
+<div style="font-size: 13px; min-height: 40px; display: flex; align-items: center">Tanlandi:&#160;<b>Ertaga, 10:00</b></div>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #E7E3F5; background: #FFFFFF; color: #1E1B2E; font-weight: 600">Bekor qilish</button>
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #6D4AFF; color: #FFFFFF; font-weight: 700">Qayta qo'ng'iroqqa o'tkazish</button>
+</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
