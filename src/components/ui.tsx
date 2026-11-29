@@ -1,0 +1,191 @@
+import Link from 'next/link';
+import type { ComponentProps, ReactNode } from 'react';
+
+export function cx(...c: (string | false | null | undefined)[]) {
+  return c.filter(Boolean).join(' ');
+}
+
+type Variant = 'primary' | 'outline' | 'ghost' | 'danger' | 'success' | 'soft';
+const VARIANTS: Record<Variant, string> = {
+  primary: 'bg-primary text-primary-fg hover:bg-primary-hover border border-transparent',
+  outline: 'bg-card text-fg border border-line hover:bg-muted',
+  ghost: 'bg-transparent text-fg border border-transparent hover:bg-muted',
+  danger: 'bg-[#B91C1C] text-white border border-transparent hover:bg-[#991B1B]',
+  success: 'bg-[#15803D] text-white border border-transparent hover:bg-[#166534]',
+  soft: 'bg-primary-soft text-primary-strong border border-transparent hover:brightness-95',
+};
+const SIZES = {
+  sm: 'min-h-9 px-3 text-[13px] rounded-[10px]',
+  md: 'min-h-10 px-4 text-sm rounded-[12px]',
+  lg: 'min-h-12 px-5 text-[15px] rounded-[12px]',
+};
+
+export function buttonClass(variant: Variant = 'primary', size: keyof typeof SIZES = 'md', extra?: string) {
+  return cx(
+    'inline-flex items-center justify-center gap-2 font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap',
+    VARIANTS[variant],
+    SIZES[size],
+    extra,
+  );
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  className,
+  type = 'button',
+  ...props
+}: ComponentProps<'button'> & { variant?: Variant; size?: keyof typeof SIZES }) {
+  return <button type={type} className={buttonClass(variant, size, className)} {...props} />;
+}
+
+export function LinkButton({
+  variant = 'primary',
+  size = 'md',
+  className,
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Variant; size?: keyof typeof SIZES }) {
+  return <Link className={buttonClass(variant, size, className)} {...props} />;
+}
+
+export function Card({ className, ...props }: ComponentProps<'section'>) {
+  return <section className={cx('rounded-[20px] border border-line bg-card', className)} {...props} />;
+}
+
+export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-2">
+      <h2 className="text-[15px] font-bold">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+export const inputClass =
+  'w-full min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm text-fg placeholder:text-subtle/70 focus:border-primary focus:outline-none disabled:opacity-60';
+
+export function Input({ className, ...props }: ComponentProps<'input'>) {
+  return <input className={cx(inputClass, className)} {...props} />;
+}
+
+export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
+  return <textarea className={cx(inputClass, 'py-2 min-h-20', className)} {...props} />;
+}
+
+export function Select({ className, ...props }: ComponentProps<'select'>) {
+  return <select className={cx(inputClass, 'pr-8', className)} {...props} />;
+}
+
+export function Field({
+  label,
+  htmlFor,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  error?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={htmlFor} className="text-xs font-semibold text-subtle">
+        {label}
+      </label>
+      {children}
+      {hint && !error && <p className="text-xs text-subtle">{hint}</p>}
+      {error && (
+        <p className="text-xs font-semibold text-danger" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Badge({ className, ...props }: ComponentProps<'span'>) {
+  return (
+    <span
+      className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold', className)}
+      {...props}
+    />
+  );
+}
+
+export function Kpi({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  tone?: 'danger' | 'dark';
+}) {
+  return (
+    <div
+      className={cx(
+        'rounded-2xl border px-4 py-3',
+        tone === 'dark' ? 'border-sidebar bg-sidebar text-white' : 'border-line bg-card',
+      )}
+    >
+      <div className={cx('text-xs', tone === 'dark' ? 'text-sidebar-fg' : 'text-subtle')}>{label}</div>
+      <div className={cx('text-2xl font-bold', tone === 'danger' && 'text-danger')}>{value}</div>
+      {hint && <div className="text-xs text-subtle">{hint}</div>}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line p-8 text-center">
+      <p className="font-semibold">{title}</p>
+      {children && <div className="max-w-md text-sm text-subtle">{children}</div>}
+    </div>
+  );
+}
+
+export function Avatar({ name, size = 32 }: { name: string | null | undefined; size?: number }) {
+  const parts = (name ?? '?').trim().split(/\s+/);
+  const ini = ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-strong"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
+    >
+      {ini}
+    </span>
+  );
+}
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="text-[22px] leading-tight font-bold">{title}</h1>
+        {subtitle && <div className="text-sm text-subtle">{subtitle}</div>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+export function Notice({
+  tone = 'info',
+  children,
+}: {
+  tone?: 'info' | 'warn' | 'danger' | 'success';
+  children: ReactNode;
+}) {
+  const tones = {
+    info: 'border-line bg-muted text-fg',
+    warn: 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:bg-[#3a2a08] dark:text-[#fde68a] dark:border-[#78350f]',
+    danger: 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B] dark:bg-[#3b1111] dark:text-[#fecaca] dark:border-[#7f1d1d]',
+    success: 'border-[#86EFAC] bg-[#F0FDF4] text-[#166534] dark:bg-[#0f2a18] dark:text-[#bbf7d0] dark:border-[#166534]',
+  };
+  return <div className={cx('rounded-2xl border px-4 py-3 text-sm', tones[tone])}>{children}</div>;
+}

@@ -204,23 +204,25 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 
 | Bo'lak | Holat | PR | Sana | Izoh |
 |---|---|---|---|---|
-| S00 | ☐ | | | |
-| S01 | ☐ | | | |
-| S02 | ☐ | | | |
-| S03 | ☐ | | | |
-| S04 | ☐ | | | |
-| S05 | ☐ | | | |
-| S06 | ☐ | | | |
-| S07 | ☐ | | | |
-| S08 | ☐ | | | |
-| S09 | ☐ | | | |
-| S10 | ☐ | | | |
-| S11 | ☐ | | | |
-| S12 | ☐ | | | |
-| S13 | ☐ | | | |
-| S14 | ☐ | | | |
-| S15 | ☐ | | | |
-| S16 | ☐ | | | |
-| S17 | ☐ | | | S10 dan keyin quriladi |
+| S00 | ◐ | #2 | 2026-11-29 | Prototip: Next 16, Tailwind, Vitest, Playwright, CI, Dockerfile. Sentry ulanmagan |
+| S01 | ◐ | #2 | 2026-11-29 | Prototip: jadvallar, RLS, view, demo seed, 40 ta baza testi |
+| S02 | ◐ | #2 | 2026-11-29 | Prototip: telefon+parol, /parol, xodim yaratish (D-36). MFA yo‘q |
+| S03 | ◐ | #2 | 2026-11-29 | Prototip: webhook, token, idempotentlik, eski mijoz |
+| S04 | ◐ | #2 | 2026-11-29 | Prototip: /lid/yangi (dublikat tekshiruvi), /xonasiz |
+| S05 | ◐ | #2 | 2026-11-29 | Prototip: taqsimlash, partiya, 8 s yangilanish |
+| S06 | ◐ | #2 | 2026-11-29 | Prototip: navbat, kanban (sudrash), ro‘yxat |
+| S07 | ◐ | #2 | 2026-11-29 | Prototip: kartochka, qo‘ng‘iroq, lenta, qulf, ‹ › |
+| S08 | ◐ | #2 | 2026-11-29 | Prototip: etap chizig‘i, qayta qo‘ng‘iroq oynasi, jadval + smena |
+| S09 | ◐ | #2 | 2026-11-29 | Prototip: savat (3 narx + qo‘lda), buyurtma tekshiruvi |
+| S10 | ◐ | #2 | 2026-11-29 | Prototip: yo‘qotildi, qayta ochish |
+| S11 | ◐ | #2 | 2026-11-29 | Prototip: vazifalar, qizil qoida, /vazifalar |
+| S12 | ◐ | #2 | 2026-11-29 | Prototip: chat, @belgilash, bildirishnomalar + ovoz |
+| S13 | ◐ | #2 | 2026-11-29 | Prototip: operator kartochkalari, Diqqat, o‘tkazish, Operator ketdi |
+| S14 | ◐ | #2 | 2026-11-29 | Prototip: /lidlar, sozlamalar, CSV eksport + audit. MFA yo‘q (Q-15) |
+| S15 | ◐ | #2 | 2026-11-29 | Prototip: /hisobot M1–M7 |
+| S16 | ☐ | #2 | 2026-11-29 | Yuklama sinovi, runbook, Airnet o‘rnatish — qilinmagan |
+| S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).
+
+2026-11-29: to‘liq MVP prototipi bitta PR bilan qurildi (D-36). Har bo‘lak ☑ bo‘lishi uchun Muzaffar uni Vercel demoda o‘zi bosib ko‘radi (G1–G3 darvozalari) va topilgan farqlar tuzatiladi.
