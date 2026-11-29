@@ -94,7 +94,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
   3. `supabase` CLI'ni devDependency qilib o'rnatish, `npx supabase init`, `npx supabase start`. `.env.local`ni Muzaffar `.env.example`dan o'zi yaratadi (Claude `.env` fayllarga tegmaydi) — unga `npx supabase status` chiqishidan qaysi qiymat qayerga yozilishini ayting.
   4. `package.json` buyruqlari (0.5); `.github/workflows/ci.yml` yashil. CI'ga e2e job qo'shing: lokal Supabase kalitlarini `supabase status -o env` dan olib, Playwright'ni ishga tushiradi.
   5. Sentry wizard (DSN keyin qo'yiladi); shaxsiy ma'lumot yuborilmasligi (`sendDefaultPii: false`, `beforeSend` tozalash).
-  6. `next.config`da `output: 'standalone'`, `Dockerfile` va `docker-compose.example.yml` (Airnet uchun namuna; D-34). CI'da Docker image yig'ilishini tekshirish.
+  6. `next.config`da `output: 'standalone'`, `Dockerfile` va `docker-compose.example.yml` (Airnet uchun namuna; D-34). Compose'da faqat kerakli Supabase servislari, 6 GB RAM'ga sig'adigan sozlama (D-35). CI'da Docker image yig'ilishini tekshirish.
   7. Bitta smoke test: Vitest (`format.ts` uchun), Playwright (bosh sahifa ochiladi).
 - **Isbot:** `npm run check` va `npm run test:e2e` natijasi; CI havolasi.
 
@@ -191,7 +191,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 ### S16 — Pilotga tayyorgarlik
 - **AC:** AC-81, AC-95.
 - **Vazifalar:**
-  1. Yuklama sinovi: `scripts/load/` (k6 yoki Node skript) — 5000 ariza/sutka tezligi va 100 000 lidli seed; natija `docs/load-test.md`.
+  1. Yuklama sinovi: `scripts/load/` (k6 yoki Node skript) — 5000 ariza/sutka tezligi va 100 000 lidli seed, **Airnet VPS'ning o'zida** (4 CPU / 6 GB, D-35); natija `docs/load-test.md`.
   2. Xavfsizlik ko'rigi: `security-reviewer` agent + Supabase advisors; topilganlarni tuzatish.
   3. Zaxira: Airnet serverida kunlik `pg_dump` + WAL arxivi, nusxa boshqa joyda (O'zbekistonda); tiklash sinovi `docs/runbook.md`da.
   4. `docs/runbook.md`: webhook'ni eski ERP'ga qaytarish, Sentry ogohlantirishi, kim kimga qo'ng'iroq qiladi.

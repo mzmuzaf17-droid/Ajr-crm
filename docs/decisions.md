@@ -40,6 +40,7 @@
 | D-31 | Direktor ham to'liq telefon raqamini ko'radi (faqat ko'rish) | G0 intervyusi |
 | D-33 | Yangi tizim kelajakda eski ERP'ni to'liq almashtiradi; MVP — birinchi bosqich, keyingi modullarga yo'l ochiq quriladi | Muzaffar |
 | D-34 | Sinov — Supabase Cloud + Vercel (faqat soxta ma'lumot); haqiqiy ma'lumot — O'zbekistonda, Airnet serverida (self-hosted Supabase + Next.js Docker) | Muzaffar |
+| D-35 | Airnet VPS (4 CPU, 6 GB RAM, 100 GB SSD): pilot uchun yetarli, faqat kerakli Supabase servislari; to'liq o'tishdan oldin 8 GB RAM tavsiya | Muzaffar |
 | D-32 | Nomlash: xonaning "1 lid narxi" → "1 lid xarajati" (`rooms.lead_cost`), mahsulotning "Lid narxi" bilan adashmasligi uchun | Claude taklifi |
 
 ## 2. Taxminlar (2026-11-29 G0 intervyusida ko'rib chiqildi)
@@ -84,7 +85,7 @@
 | Q-09 | A01–A22 taxminlarini tasdiqlash | Muzaffar | Yopildi (2026-11-29) |
 | Q-10 | intent.md 3- va 5-bo'limida "buyurtmani tasdiqlash MVP'ga kirmaydi" deyilgan, D-25 esa uni qo'shdi. intent.md ni Muzaffar qo'lda yangilaydi | Muzaffar | S17 dan oldin |
 | Q-11 | Mijozdan shaxsiy ma'lumotga rozilik matni (Q-01 qoldig'i) | Kompaniya yuristi | Pilot (S16) |
-| Q-12 | Airnet serveri: VPS yoki ajratilgan server; CPU/RAM/disk; Docker o'rnatish mumkinmi; domen va HTTPS; zaxira uchun ikkinchi joy; kim boshqaradi | Muzaffar + Airnet | Airnet'da sinov o'rnatish (S04 dan keyin), S16 |
+| Q-12 | Airnet serveri: VPS yoki ajratilgan server; CPU/RAM/disk; Docker o'rnatish mumkinmi; domen va HTTPS; zaxira uchun ikkinchi joy; kim boshqaradi | Muzaffar + Airnet | Qisman javob (2026-11-29): VPS, 4 CPU, 6 GB RAM, 100 GB SSD (D-35). Hali ochiq: operatsion tizim, Docker ruxsati (KVM), domen va HTTPS, zaxira uchun ikkinchi joy, kim boshqaradi. Bloklaydi: Airnet'da sinov o'rnatish (S04 dan keyin) |
 | Q-13 | Prod'da xato kuzatuvi: Sentry (chet el, faqat shaxsiy ma'lumotsiz texnik xatolar) yoki Airnet'da o'zimiz o'rnatadigan vosita (GlitchTip) | Muzaffar (yurist bilan) | S16 |
 
 ## 4. G0 intervyusi qarorlari (2026-11-29)
@@ -146,10 +147,16 @@ Qaror: Supabase Cloud (`ajr-crm-dev`) va Vercel — faqat sinov va preview, faqa
 Xavf: self-hosted Supabase'ni yangilash, zaxira va monitoring endi o'z zimmamizda; Airnet'da erta sinov o'rnatish tavsiya etiladi (plan).
 Ta'sir: spec 1, 8.1, 9.4, 9.10, 9.11, 10; plan 0.1, 0.4, S00, S16; BOSHLASH 4, 8, 9; CLAUDE.md; Q-01, Q-12, Q-13.
 
+### D-35 · 2026-11-29 · Airnet VPS hajmi
+Kontekst: Q-12 ga javob: VPS, 4 CPU, 6 GB RAM, 100 GB SSD.
+Qaror: pilot (1 xona) uchun yetarli, lekin xotira tor. Shuning uchun self-hosted Supabase'dan faqat kerakli servislar ishga tushiriladi: Postgres, Auth, PostgREST, Realtime, Kong. Keraksizlari o'chiriladi (analytics/Logflare, Vector, imgproxy, Edge Functions; Storage va Studio — kerak bo'lgandagina). Postgres xotirasi shu hajmga sozlanadi (`shared_buffers` ~1,5 GB). Next.js shu serverda bitta konteynerda. Zaxira nusxalar shu diskda emas, boshqa joyda saqlanadi.
+Tavsiya: hamma xonalarga (5–6 xona, kuniga 1000+ lid) o'tishdan oldin RAM'ni 8 GB ga oshirish; yuklama sinovini (AC-95) aynan shu VPS'da o'tkazish.
+Ta'sir: plan S00 (`docker-compose.example.yml`), S16 (yuklama sinovi Airnet'da).
+
 ## 5. Yangi qaror yozish formati
 
 ```
-### D-35 · 2026-12-03 · <qisqa nom>
+### D-36 · 2026-12-03 · <qisqa nom>
 Kontekst: nima uchun qaror kerak bo'ldi.
 Qaror: nima tanlandi.
 Muqobillar: nimalar ko'rib chiqildi va nega tanlanmadi.
