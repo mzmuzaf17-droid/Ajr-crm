@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Etap 1+2 · Buyurtmaga o'tkazish</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.mut{color:#625D75;font-size:12px}
+.seg{flex:1 1 0;min-width:0;min-height:52px;border:0;padding:0 16px 0 24px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;font-size:13px;font-weight:700;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.seg small{font-size:11.5px;font-weight:500}
+.ck{display:flex;align-items:center;gap:10px;background:#FFFFFF;border:1px solid #E7E3F5;border-radius:12px;padding:8px 10px;min-height:44px;box-sizing:border-box}
+.ok{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:#16A34A;color:#FFFFFF;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.v{font-weight:600;font-size:13px}
+.inp{display:flex;flex-direction:column;gap:4px;background:#FFFFFF;border:1px solid #FDE68A;border-radius:12px;padding:8px 10px}
+.inp input{border:0;padding:4px 0;font-size:14px;background:transparent;color:#1E1B2E}
+</style>
+</helmet>
+<div style="width: 960px; height: 640px; box-sizing: border-box; background: #F5F3FF; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #1E1B2E; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #E7E3F5; border-radius: 20px; padding-bottom: 16px">
+
+<div style="padding: 14px 18px 0; display: flex; gap: 8px">
+<div role="group" aria-label="Etaplar" style="flex: 1 1 auto; display: flex; gap: 2px">
+<button type="button" class="seg" style="background: #EDE9FE; color: #4423D8; padding-left: 14px; border-radius: 12px 0 0 12px; clip-path: polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)">Yangi<small>29-noy 17:20</small></button>
+<button type="button" class="seg" style="background: #EDE9FE; color: #4423D8">Ko'tarmadi<small>1 urinish</small></button>
+<button type="button" class="seg" aria-current="step" style="background: #6D4AFF; color: #FFFFFF">Qayta qo'ng'iroq<small>bugun 14:30</small></button>
+<button type="button" class="seg" style="background: #BBF7D0; color: #14532D; border-radius: 0 12px 12px 0; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,12px 50%)">Buyurtma chiqarildi<small>760 000 so'm</small></button>
+</div>
+<button type="button" style="min-height: 52px; padding: 0 12px 0 14px; border-radius: 12px; border: 1px solid #FCA5A5; background: #FFFFFF; color: #991B1B; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px">Yo'qotildi<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+
+<div style="margin: 12px 18px 0; border: 1px solid #86EFAC; background: #F0FDF4; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><b style="color: #166534; font-size: 15px">Buyurtmaga o'tkazish</b><span style="font-size: 13px; font-weight: 600; color: #92400E">2 ta ma'lumot yetishmayapti — shu yerda to'ldiring</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<div class="ck"><span class="ok" aria-hidden="true">✓</span><div><div class="mut">Ism</div><div class="v">Gulnora Rahimova</div></div></div>
+<div class="ck"><span class="ok" aria-hidden="true">✓</span><div><div class="mut">Telefon</div><div class="v">+998 90 *** 45 67</div></div></div>
+<div class="ck"><span class="ok" aria-hidden="true">✓</span><div><div class="mut">Viloyat, tuman</div><div class="v">Samarqand, Urgut</div></div></div>
+<div class="ck"><span class="ok" aria-hidden="true">✓</span><div><div class="mut">Savat</div><div class="v">Qora Sedana × 2, Omega × 1 · 760 000 so'm</div></div></div>
+<div class="inp"><label for="st" class="mut">Ko'cha, uy, mo'ljal</label><input id="st" placeholder="Masalan: Navoiy ko'chasi 12, bozor yonida"></div>
+<div class="inp"><label for="ord" class="mut">ORD raqami (eski ERP'dan)</label><input id="ord" placeholder="ORD-"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center">
+<span class="mut" style="flex: 1 1 200px">Hammasi to'liq bo'lsa, bu oyna chiqmaydi: lid darhol o'tadi.</span>
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #E7E3F5; background: #FFFFFF; color: #1E1B2E; font-weight: 600">Bekor qilish</button>
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #15803D; color: #FFFFFF; font-weight: 700">Saqlash va o'tkazish</button>
+</div>
+</div>
+
+</div>
+
+<div style="align-self: center; display: flex; align-items: center; gap: 12px; background: #1C1533; color: #FFFFFF; border-radius: 14px; padding: 10px 16px; box-shadow: 0 12px 32px rgba(28,21,51,0.25)">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #16A34A; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">✓</span>
+<span>Ma'lumot to'liq bo'lsa: <b>Buyurtma chiqarildi · ORD-48213 · 760 000 so'm</b> — oynasiz, darhol</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Etap 1+2 · Yo'qotildi menyusi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+.mut{color:#625D75;font-size:12px}
+.seg{flex:1 1 0;min-width:0;min-height:52px;border:0;padding:0 16px 0 24px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;font-size:13px;font-weight:700;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%)}
+.seg small{font-size:11.5px;font-weight:500}
+.mi{display:flex;flex-direction:column;align-items:flex-start;width:100%;padding:8px 10px;border:0;border-radius:10px;background:transparent;color:#1E1B2E;font-size:14px;font-weight:600;text-align:left}
+.mi small{font-size:12px;font-weight:500;color:#625D75}
+.rc{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #E7E3F5;background:#FFFFFF;color:#1E1B2E;font-weight:600;font-size:13px}
+</style>
+</helmet>
+<div style="width: 960px; height: 640px; box-sizing: border-box; background: #F5F3FF; padding: 24px; font-family: Inter, system-ui, sans-serif; color: #1E1B2E; font-size: 14px; line-height: 1.45">
+<div style="background: #FFFFFF; border: 1px solid #E7E3F5; border-radius: 20px; padding-bottom: 16px">
+
+<div style="padding: 14px 18px 0; display: flex; gap: 8px">
+<div role="group" aria-label="Etaplar" style="flex: 1 1 auto; display: flex; gap: 2px">
+<button type="button" class="seg" style="background: #EDE9FE; color: #4423D8; padding-left: 14px; border-radius: 12px 0 0 12px; clip-path: polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%)">Yangi<small>29-noy 17:20</small></button>
+<button type="button" class="seg" aria-current="step" style="background: #6D4AFF; color: #FFFFFF">Ko'tarmadi<small>hozir · 1 urinish</small></button>
+<button type="button" class="seg" style="background: #F1F0F7; color: #4A4560">Qayta qo'ng'iroq<small>vaqt so'raladi</small></button>
+<button type="button" class="seg" style="background: #F1F0F7; color: #4A4560; border-radius: 0 12px 12px 0; clip-path: polygon(0 0,100% 0,100% 100%,0 100%,12px 50%)">Buyurtma chiqarildi<small>760 000 so'm</small></button>
+</div>
+<button type="button" aria-expanded="true" style="min-height: 52px; padding: 0 12px 0 14px; border-radius: 12px; border: 1px solid #DC2626; background: #FEF2F2; color: #991B1B; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px">Yo'qotildi<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 15l-6-6-6 6"></path></svg></button>
+</div>
+
+<div style="margin: 12px 18px 0; display: flex; gap: 12px; align-items: flex-start">
+
+<div style="flex: 1 1 auto; border: 1px solid #FCA5A5; background: #FEF2F2; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><b style="color: #991B1B; font-size: 15px">Yo'qotildi: mijoz rad etdi</b><span class="mut">Sababni tanlang</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button type="button" class="rc" aria-pressed="true" style="background: #FEE2E2; border-color: #DC2626">Qimmat</button>
+<button type="button" class="rc">Hozir pul yo'q</button>
+<button type="button" class="rc">Kerak emas</button>
+<button type="button" class="rc">Natijasiga ishonmaydi</button>
+<button type="button" class="rc">Shifokor bilan maslahatlashadi</button>
+<button type="button" class="rc">Oilasi bilan maslahatlashadi</button>
+<button type="button" class="rc">Boshqa mahsulot ichyapti</button>
+<button type="button" class="rc">Sog'lig'i sabab icha olmaydi</button>
+<button type="button" class="rc">Yetkazish to'g'ri kelmadi</button>
+<button type="button" class="rc">Boshqa</button>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end">
+<button type="button" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #E7E3F5; background: #FFFFFF; color: #1E1B2E; font-weight: 600">Bekor qilish</button>
+<button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: #B91C1C; color: #FFFFFF; font-weight: 700">Yo'qotildi deb yopish</button>
+</div>
+</div>
+
+<div style="flex: 0 0 290px; background: #FFFFFF; border: 1px solid #E7E3F5; border-radius: 16px; box-shadow: 0 12px 32px rgba(28,21,51,0.16); padding: 8px; display: flex; flex-direction: column; gap: 2px">
+<div class="mut" style="padding: 6px 10px 4px; font-weight: 700">Lidni yopish</div>
+<button type="button" class="mi" style="background: #FEF2F2">Rad etdi<small>sabab tanlanadi</small></button>
+<button type="button" class="mi">Bog'lanib bo'lmadi<small>barcha urinishlar tugadi</small></button>
+<button type="button" class="mi">Spam yoki noto'g'ri raqam<small>odam ariza qoldirmagan</small></button>
+<button type="button" class="mi">Dublikat<small>bu raqam boshqa kartada bor, o'shanga qo'shiladi</small></button>
+</div>
+
+</div>
+
+<div style="margin: 16px 18px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span class="mut" style="font-weight: 700">Yopilgandan keyin:</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; background: #B91C1C; color: #FFFFFF; font-weight: 700; font-size: 13px">Yo'qotildi · Rad etdi</span>
+<span class="mut">chiziq kulrang bo'ladi, menyuda "Qayta ochish" paydo bo'ladi</span>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":960,"height":640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -54,11 +54,11 @@ Claude Code canvasni ocha olmaydi, shuning uchun rasmlarini berasiz.
 
 ## 4. Supabase
 
-1. https://supabase.com da 2 ta loyiha oching: `ajr-crm-dev` va `ajr-crm-prod`.
-   - Server mintaqasini yurist javobidan keyin tanlang (`docs/decisions.md` Q-01). Dev uchun hozircha istalgan mintaqa, faqat soxta ma'lumot.
-2. Ikkala loyihada: **Authentication → Sign In / Providers** — "Allow new users to sign up"ni **o'chiring**.
+1. https://supabase.com da **1 ta** loyiha oching: `ajr-crm-dev` (sinov uchun). Mintaqa istalgan (masalan, Frankfurt) — bu yerda faqat soxta ma'lumot bo'ladi.
+   - Haqiqiy (prod) baza Supabase Cloud'da emas, O'zbekistonda Airnet serverida bo'ladi (`docs/decisions.md` D-34, S16).
+2. Shu loyihada: **Authentication → Sign In / Providers** — "Allow new users to sign up"ni **o'chiring**.
 3. Dev loyihaning **Project ID**sini (Settings → General) `.mcp.json` dagi `DEV_PROJECT_REF_BU_YERGA` o'rniga yozing.
-   - **Hech qachon** prod ID'sini yozmang.
+   - Bu yerga faqat sinov loyihasining ID'si yoziladi.
    - `read_only=true`ni olib tashlamang.
 4. Commit qiling.
 
@@ -144,18 +144,18 @@ npx supabase link --project-ref <DEV_ID>
 npx supabase db push
 ```
 
-Prod bazaga — faqat pilotdan oldin, `docs/runbook.md` checklist bilan (S16 da yoziladi).
+Prod bazaga (Airnet serveri) — faqat pilotdan oldin, `docs/runbook.md` checklist bilan (S16 da yoziladi).
 
-Vercel:
+Vercel (faqat sinov uchun, haqiqiy ma'lumot yo'q):
 1. Repo'ni ulang.
-2. Environment Variables'ga `.env.example` dagi nomlarni dev/prod qiymatlari bilan kiriting.
+2. Environment Variables'ga `.env.example` dagi nomlarni sinov (dev) qiymatlari bilan kiriting.
 3. `SUPABASE_SECRET_KEY` — faqat "Server", hech qachon `NEXT_PUBLIC_` bilan emas.
 
 ## 9. Xavfsizlik eslatmalari
 
 - Kalit, parol yoki token'ni **hech qachon** Claude chatiga yozmang. `.env.local`ni o'zingiz to'ldirasiz.
 - Supabase MCP faqat **dev** loyihaga va **read_only**.
-- Haqiqiy mijoz ma'lumotini lokal bazaga yuklamang; seed faqat soxta.
+- Haqiqiy mijoz ma'lumotini lokal bazaga, Supabase Cloud'ga yoki Vercel'ga yuklamang — u faqat Airnet serverida bo'ladi; seed faqat soxta.
 - `.claude/settings.json` va hook'larni Claude o'zgartira olmaydi. O'zgartirish kerak bo'lsa, o'zingiz qilasiz.
 - Har PR'da CI yashil bo'lmasa — birlashtirmang.
 

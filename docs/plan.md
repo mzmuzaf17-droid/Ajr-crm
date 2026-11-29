@@ -15,8 +15,8 @@
 | Supabase kliyenti | `@supabase/supabase-js` + `@supabase/ssr`; seansni yangilash Next 16 `proxy.ts` orqali |
 | Validatsiya | zod (har bir server action va route kirishida) |
 | Testlar | pgTAP (`supabase test db`) — RLS, funksiyalar, triggerlar; Vitest — sof funksiyalar; Playwright — foydalanuvchi oqimlari |
-| Xatolar | Sentry (`@sentry/nextjs`) |
-| Hosting | Vercel (preview har PR uchun, production `main`dan) |
+| Xatolar | Sentry (`@sentry/nextjs`), prod'da ham; shaxsiy ma'lumot yuborilmaydi (`Q-13`) |
+| Hosting | Sinov: Vercel (preview har PR uchun) + Supabase Cloud. Prod: O'zbekistonda Airnet serveri — Next.js (`output: 'standalone'`, Docker) + self-hosted Supabase (Docker Compose) (D-34) |
 | CI | GitHub Actions: lint, typecheck, unit, db testlar, e2e |
 
 ### 0.2 Papka tuzilmasi
@@ -52,8 +52,8 @@ docs/
 | Muhit | Nima | Kim yangilaydi |
 |---|---|---|
 | Lokal | `supabase start` (Docker Desktop) + `npm run dev` | Claude Code |
-| Dev (bulut) | Alohida Supabase loyiha `ajr-crm-dev` + Vercel preview | Muzaffar (`supabase db push`) |
-| Production | Supabase `ajr-crm-prod` + Vercel production | Faqat Muzaffar, checklist bilan |
+| Sinov (bulut) | Supabase Cloud `ajr-crm-dev` + Vercel preview; **faqat soxta ma'lumot** | Muzaffar (`supabase db push`) |
+| Production | O'zbekistonda Airnet serveri: self-hosted Supabase + Next.js (Docker); haqiqiy ma'lumot | Faqat Muzaffar, `docs/runbook.md` checklist bilan |
 
 Supabase MCP faqat **dev** loyihaga, **read_only** rejimda ulanadi.
 
@@ -76,13 +76,15 @@ Supabase MCP faqat **dev** loyihaga, **read_only** rejimda ulanadi.
 |---|---|---|
 | G0 | S00 dan oldin | `intent.md` direktor tomonidan tasdiqlangan; A01–A22 ko'rib chiqilgan |
 | G1 | S04 dan keyin | Tilda va qo'lda kiritilgan lid to'g'ri xonaga tushadi; dublikat ishlaydi; RLS testlari yashil |
-| G2 | S11 dan keyin | Operator lidni boshidan oxirigacha yopa oladi; qizil qoida ishlaydi; Muzaffar test muhitida o'zi bosib ko'rgan |
+| G2 | S11 dan keyin (S17 bilan) | Operator lidni boshidan oxirigacha yopa oladi; ish boshqaruvchi buyurtmani tasdiqlaydi yoki qaytaradi; qizil qoida ishlaydi; Muzaffar test muhitida o'zi bosib ko'rgan |
 | G3 | S15 dan keyin | Rahbar paneli va hisobot raqamlari view bilan bir xil; barcha AC testlari yashil |
 | G4 | S16 dan keyin (pilot) | Yuklama sinovi, xavfsizlik ko'rigi, zaxira tiklash sinovi, runbook, yurist javobi (Q-01) |
 
 ## 2. Bo'laklar
 
 Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
+Qurish tartibi: S00 … S10, **S17**, S11 … S16 (S17 keyin qo'shilgan, D-25).
+Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — self-hosted muhitdagi muammolar pilot oldidan emas, erta chiqsin (Q-12 javobidan keyin).
 
 ### S00 — Loyiha skeleti
 - **Maqsad:** bo'sh, lekin to'liq sozlangan loyiha: CI yashil.
@@ -91,8 +93,9 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
   2. Vitest, Playwright (Chromium), `@supabase/supabase-js`, `@supabase/ssr`, zod, react-hook-form.
   3. `supabase` CLI'ni devDependency qilib o'rnatish, `npx supabase init`, `npx supabase start`. `.env.local`ni Muzaffar `.env.example`dan o'zi yaratadi (Claude `.env` fayllarga tegmaydi) — unga `npx supabase status` chiqishidan qaysi qiymat qayerga yozilishini ayting.
   4. `package.json` buyruqlari (0.5); `.github/workflows/ci.yml` yashil. CI'ga e2e job qo'shing: lokal Supabase kalitlarini `supabase status -o env` dan olib, Playwright'ni ishga tushiradi.
-  5. Sentry wizard (DSN keyin qo'yiladi).
-  6. Bitta smoke test: Vitest (`format.ts` uchun), Playwright (bosh sahifa ochiladi).
+  5. Sentry wizard (DSN keyin qo'yiladi); shaxsiy ma'lumot yuborilmasligi (`sendDefaultPii: false`, `beforeSend` tozalash).
+  6. `next.config`da `output: 'standalone'`, `Dockerfile` va `docker-compose.example.yml` (Airnet uchun namuna; D-34). Compose'da faqat kerakli Supabase servislari, 6 GB RAM'ga sig'adigan sozlama (D-35). CI'da Docker image yig'ilishini tekshirish.
+  7. Bitta smoke test: Vitest (`format.ts` uchun), Playwright (bosh sahifa ochiladi).
 - **Isbot:** `npm run check` va `npm run test:e2e` natijasi; CI havolasi.
 
 ### S01 — Baza asosi va RLS
@@ -101,7 +104,7 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
   1. Enum'lar, jadvallar (spec 4.1), CHECK va indekslar — bir nechta kichik migratsiya.
   2. Har jadvalda RLS + policy'lar; yordamchi funksiyalar: `current_app_role()`, `current_room_id()`, `can_see_lead(lead_id)` (`stable`, `security definer`, `search_path = ''`, `anon`dan yopiq). Diqqat: `current_role` Postgres'da band nom — ishlatmang.
   3. `lead_events`, `audit_log` — faqat insert. Nozik ma'lumot: `customers.phone_e164` ustunini `authenticated`dan yopish, `phone_masked` generated ustun, `get_full_phone(lead_id)`, `lead_private` jadvali (spec 9.6).
-  4. Seed: 2 xona, 1 admin, 1 direktor, 2 ish boshqaruvchi, 4 operator (soxta), 6 mahsulot (namuna narx), rad sabablari, viloyatlar/tumanlar, 3 manba.
+  4. Seed: 2 xona, 1 admin, 1 direktor, 2 ish boshqaruvchi, 4 operator (soxta), 6 mahsulot (namuna narxlar: asl, lid, standart, baza, eng past), operatorlarga smena, rad sabablari, viloyatlar/tumanlar, 3 manba.
   5. pgTAP: har jadval × 4 rol × select/insert/update/delete.
   6. `npm run db:types`.
 - **Isbot:** `npm run test:db` chiqishi (testlar soni, hammasi ok); Supabase advisors'da xavfsizlik ogohlantirishi yo'q.
@@ -115,7 +118,7 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **AC:** AC-10, AC-11 (bazaga yozilishi), AC-12, AC-13, AC-14, AC-15, AC-16, AC-18.
 - **Vazifalar:**
   1. Vitest: `normalizePhone()` (spec 6.8 barcha ko'rinishlar), `parseInbound()` (Tilda form-data, JSON).
-  2. pgTAP: `ingest_application()` — yangi lid, 7 kun ichida qo'shish, yo'qotilganni qayta ochish, idempotentlik, xonasiz.
+  2. pgTAP: `ingest_application()` — yangi mijoz, eski mijoz (`returning_customer`: yangi lid + belgi, avtomatik qo'shish yo'q), idempotentlik, xonasiz.
   3. Funksiya va route `/api/inbound/[sourceKey]`, token tekshirish, so'rov chegarasi.
   4. Seed'ga sinov manbasi; `scripts/send-test-lead.mjs` (lokal sinov uchun).
 - **Isbot:** test natijalari + curl bilan yuborilgan namunaviy so'rov va bazadagi natija.
@@ -126,14 +129,14 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **Isbot:** Playwright oqimi + skrinshot. **→ G1 darvozasi.**
 
 ### S05 — Rahbar paneli: taqsimlash
-- **AC:** AC-11 (ekranda jonli), AC-20, AC-21, AC-22, AC-25.
-- **Vazifalar:** `assign_leads(lead_ids[], operator_id)` funksiyasi (partiya yaratadi); taqsimlanmagan ro'yxat kutish vaqti bilan; checkbox + operator tanlash; Realtime kanal `room:{id}` (Broadcast from Database, private, `realtime.messages` policy); 1 lid narxini o'zgartirish.
+- **AC:** AC-11 (ekranda jonli), AC-15 ("Eski mijoz" belgisi ekranda), AC-20, AC-21, AC-22, AC-25.
+- **Vazifalar:** `assign_leads(lead_ids[], operator_id)` funksiyasi (partiya yaratadi); taqsimlanmagan ro'yxat kutish vaqti bilan; checkbox + operator tanlash; Realtime kanal `room:{id}` (Broadcast from Database, private, `realtime.messages` policy); "Eski mijoz" belgisi va qisqa ma'lumot; 1 lid xarajatini (`rooms.lead_cost`) o'zgartirish.
 - **Isbot:** pgTAP (day_closed operatorga rad), Playwright (5 lid → 1 partiya), ikkinchi brauzerda yangi lid 10 s ichida paydo bo'lishi.
 
 ### S06 — Mijozlarim: navbat, kanban, ro'yxat
 - **AC:** AC-30, AC-31, AC-39 (ko'rinishi), AC-60 (ro'yxat jami).
 - **Vazifalar:** `lead_health` view; navbat tartibi (spec 7.3); kanban 5 ustun; ro'yxat (server sahifalash, URL parametrlari); "Ishdaman / Kun yopildi" + `work_sessions`; telefon faqat `phone_masked`dan (to'liq raqam ro'yxatga hech qachon kelmasligini pgTAP bilan tekshirish).
-- **Isbot:** Playwright 3 ko'rinish; skrinshot 1440px va 375px.
+- **Isbot:** Playwright 3 ko'rinish; skrinshot 1440px va 1280px.
 
 ### S07 — Lid kartochkasi: ko'rinish, tarix, qo'ng'iroq
 - **AC:** AC-32, AC-42, AC-43.
@@ -141,19 +144,24 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **Isbot:** pgTAP (version mos kelmasa rad), Playwright (urinish hisoblanadi, ikki brauzerda qulf).
 
 ### S08 — Etap chizig'i, Qayta qo'ng'iroq, Ko'tarmadi jadvali
-- **AC:** AC-33, AC-38, AC-40, AC-45.
-- **Vazifalar:** `change_stage()` funksiyasi (spec 5.2, hozircha no_answer/callback/reopen); etap chizig'i komponenti; Qayta qo'ng'iroq oynasi (soat bo'yicha yuklama `operator_hour_load(date)`); Ko'tarmadi jadvali (`next_retry_at()` — Vitest + pgTAP, ish soatiga surish); Supabase Cron: har daqiqa `notify_due_tasks()`, har soat `auto_close_unreachable()`.
+- **AC:** AC-33, AC-38, AC-40, AC-45, AC-48.
+- **Vazifalar:** `change_stage()` funksiyasi (spec 5.2, hozircha no_answer/callback/reopen); etap chizig'i komponenti; Qayta qo'ng'iroq oynasi (soat bo'yicha yuklama `operator_hour_load(date)`); Ko'tarmadi jadvali (`next_retry_at()` — Vitest + pgTAP, operator smenasiga surish, D-26); Supabase Cron: har daqiqa `notify_due_tasks()`, har soat `auto_close_unreachable()`.
 - **Isbot:** jadval uchun jadvalli test (urinish № → kutilgan vaqt); Playwright oqimi.
 
 ### S09 — Savat va Buyurtmaga o'tkazish
-- **AC:** AC-34, AC-41.
-- **Vazifalar:** `set_cart_item()`; mahsulot oynasi (ui.md); buyurtma tekshiruv oynasi; `change_stage(... 'ordered')` — tekshiruv, `order_total` muzlatish; `ord_pattern` sozlamasi.
+- **AC:** AC-34, AC-41, AC-47.
+- **Vazifalar:** `set_cart_item()` (narx turi, qo'lda narx `>= min_price`, `price_changed` hodisasi); mahsulot oynasi (ui.md); buyurtma tekshiruv oynasi; `change_stage(... 'ordered')` — tekshiruv, `order_total` muzlatish; `ord_pattern` sozlamasi.
 - **Isbot:** pgTAP (to'liq emas → rad; to'liq → ordered, summa to'g'ri), Playwright (yetishmagan maydonni to'ldirib o'tkazish).
 
 ### S10 — Yo'qotildi va Qayta ochish
-- **AC:** AC-35, AC-36, AC-37, AC-38.
-- **Vazifalar:** `change_stage(... 'lost')` barcha turlari; "Yo'qotildi ▾" menyusi; Rad etdi oynasi; yopilganda vazifalar yopilishi; Qayta ochish.
+- **AC:** AC-35, AC-36, AC-37, AC-38, AC-44.
+- **Vazifalar:** `change_stage(... 'lost')` barcha turlari; "Yo'qotildi ▾" menyusi; Rad etdi oynasi; yopilganda vazifalar yopilishi; Qayta ochish (faqat yo'qotilgan lid); kanbanda sudrash → tegishli oyna (D-29).
 - **Isbot:** pgTAP (har tur uchun shartlar), Playwright.
+
+### S17 — Buyurtmani tasdiqlash (D-25) · S10 dan keyin, S11 dan oldin quriladi
+- **AC:** AC-26, AC-27, AC-28, AC-29.
+- **Vazifalar:** `order_review` ustuni va CHECK; `review_order()` (tasdiqlash / qaytarish: sabab + vaqt, callback vazifa); tasdiqlangan lidni o'zgartirishni bazada taqiqlash (admindan tashqari); `order_pending`, `order_rejected` bildirishnomalari; rahbar panelida "Tasdiq kutayotgan buyurtmalar"; kartochka va kanbanda holat belgisi.
+- **Isbot:** pgTAP (huquqlar, qaytarish shartlari, tasdiqlangandan keyin rad), Playwright (operator chiqaradi → ish boshqaruvchi qaytaradi → operator qayta chiqaradi → tasdiqlanadi).
 
 ### S11 — Vazifalar va "keyingi qadam yo'q"
 - **AC:** AC-36, AC-39.
@@ -166,7 +174,7 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **Isbot:** pgTAP (bildirishnoma kimga yaratiladi), Playwright ikki seansda.
 
 ### S13 — Rahbar paneli: ko'rsatkichlar, Diqqat, o'tkazish
-- **AC:** AC-23, AC-24, AC-39, AC-46.
+- **AC:** AC-23, AC-24, AC-29, AC-39, AC-46.
 - **Vazifalar:** `batch_stats`, `operator_stats_today/month` view'lari; operator kartochkalari; "Diqqat" ro'yxati; `reassign_leads(lead_ids[], to_operator, reason)`; "Operator ketdi"; Cron: kunlik `escalate_overdue_callbacks()`.
 - **Isbot:** pgTAP: view raqamlari qo'lda hisoblangan namunaga teng; Playwright.
 
@@ -183,12 +191,13 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 ### S16 — Pilotga tayyorgarlik
 - **AC:** AC-81, AC-95.
 - **Vazifalar:**
-  1. Yuklama sinovi: `scripts/load/` (k6 yoki Node skript) — 5000 ariza/sutka tezligi va 100 000 lidli seed; natija `docs/load-test.md`.
+  1. Yuklama sinovi: `scripts/load/` (k6 yoki Node skript) — 5000 ariza/sutka tezligi va 100 000 lidli seed, **Airnet VPS'ning o'zida** (4 CPU / 6 GB, D-35); natija `docs/load-test.md`.
   2. Xavfsizlik ko'rigi: `security-reviewer` agent + Supabase advisors; topilganlarni tuzatish.
-  3. Zaxira: Supabase PITR/kunlik zaxira yoqilgan, tiklash sinovi `docs/runbook.md`da.
+  3. Zaxira: Airnet serverida kunlik `pg_dump` + WAL arxivi, nusxa boshqa joyda (O'zbekistonda); tiklash sinovi `docs/runbook.md`da.
   4. `docs/runbook.md`: webhook'ni eski ERP'ga qaytarish, Sentry ogohlantirishi, kim kimga qo'ng'iroq qiladi.
   5. Operator uchun 1 sahifalik qo'llanma `docs/operator-qollanma.md`.
-  6. Production loyiha, domen, Sentry DSN, Vercel env (Muzaffar qiladi, Claude ro'yxat beradi).
+  6. Airnet serverida prod o'rnatish: self-hosted Supabase (Docker Compose), Next.js konteyneri, domen va HTTPS, muhit o'zgaruvchilari, migratsiyalarni qo'llash, ro'yxatdan o'tishni o'chirish, admin MFA. Claude qo'llanma va checklist beradi, Muzaffar (Airnet bilan) bajaradi.
+  7. Ko'chirish sinovi: bo'sh Airnet bazasiga hamma migratsiyalar + soxta seed, keyin e2e testlar shu serverga qarshi.
 - **Isbot:** hisobotlar va checklist. **→ G4: pilot boshlanadi.**
 
 ## 3. Progress
@@ -212,5 +221,6 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 | S14 | ☐ | | | |
 | S15 | ☐ | | | |
 | S16 | ☐ | | | |
+| S17 | ☐ | | | S10 dan keyin quriladi |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).
