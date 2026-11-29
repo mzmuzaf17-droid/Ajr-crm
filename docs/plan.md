@@ -15,7 +15,7 @@
 | Supabase kliyenti | `@supabase/supabase-js` + `@supabase/ssr`; seansni yangilash Next 16 `proxy.ts` orqali |
 | Validatsiya | zod (har bir server action va route kirishida) |
 | Testlar | pgTAP (`supabase test db`) — RLS, funksiyalar, triggerlar; Vitest — sof funksiyalar; Playwright — foydalanuvchi oqimlari |
-| Xatolar | Sentry (`@sentry/nextjs`) — sinovda; prod uchun `Q-13` |
+| Xatolar | Sentry (`@sentry/nextjs`), prod'da ham; shaxsiy ma'lumot yuborilmaydi (`Q-13`) |
 | Hosting | Sinov: Vercel (preview har PR uchun) + Supabase Cloud. Prod: O'zbekistonda Airnet serveri — Next.js (`output: 'standalone'`, Docker) + self-hosted Supabase (Docker Compose) (D-34) |
 | CI | GitHub Actions: lint, typecheck, unit, db testlar, e2e |
 

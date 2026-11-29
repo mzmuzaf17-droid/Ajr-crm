@@ -440,7 +440,7 @@ Barcha matnlar o'zbek (lotin) tilida. Dizayn tizimi va har ekran tafsiloti: `doc
 | Mavzu | Yorug' va qorong'i, har xodim o'zi tanlaydi |
 | Qurilma | Faqat kompyuter (Chrome, 1280px+); telefonga moslash talab qilinmaydi (D-30) |
 | Kirish imkoniyati | Klaviatura bilan ishlash, ko'rinadigan fokus, kontrast 4.5:1 |
-| Xatolar | Sinovda Sentry; prod'da xato kuzatuvi `Q-13` bo'yicha. Xato xabarlariga shaxsiy ma'lumot (telefon, ism, sog'liq) tushmaydi. Foydalanuvchiga tushunarli o'zbekcha xabar |
+| Xatolar | Sentry (sinov va prod, `Q-13`): faqat texnik ma'lumot. Xato xabarlariga shaxsiy ma'lumot (telefon, ism, sog'liq) tushmaydi. Foydalanuvchiga tushunarli o'zbekcha xabar |
 | Ko'chirilish | Ilova self-hosted Supabase (Docker) va oddiy Node.js serverda (Next.js `output: 'standalone'`, Docker) to'liq ishlaydi. Faqat Vercel yoki Supabase Cloud'da bor xususiyatlar ishlatilmaydi (Vercel Cron, Edge Config, Vercel Firewall, Vercel KV/Blob, Supabase Edge Functions va h.k.). Rejalashtirilgan ishlar — bazadagi `pg_cron` (D-34) |
 | "Jami" raqamlar | Har doim butun filtr bo'yicha, sahifa bo'yicha emas |
 

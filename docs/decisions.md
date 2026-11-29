@@ -86,7 +86,7 @@
 | Q-10 | intent.md 3- va 5-bo'limida "buyurtmani tasdiqlash MVP'ga kirmaydi" deyilgan, D-25 esa uni qo'shdi. intent.md ni Muzaffar qo'lda yangilaydi | Muzaffar | S17 dan oldin |
 | Q-11 | Mijozdan shaxsiy ma'lumotga rozilik matni (Q-01 qoldig'i) | Kompaniya yuristi | Pilot (S16) |
 | Q-12 | Airnet serveri: VPS yoki ajratilgan server; CPU/RAM/disk; Docker o'rnatish mumkinmi; domen va HTTPS; zaxira uchun ikkinchi joy; kim boshqaradi | Muzaffar + Airnet | Qisman javob (2026-11-29): VPS, 4 CPU, 6 GB RAM, 100 GB SSD (D-35). Hali ochiq: operatsion tizim, Docker ruxsati (KVM), domen va HTTPS, zaxira uchun ikkinchi joy, kim boshqaradi. Bloklaydi: Airnet'da sinov o'rnatish (S04 dan keyin) |
-| Q-13 | Prod'da xato kuzatuvi: Sentry (chet el, faqat shaxsiy ma'lumotsiz texnik xatolar) yoki Airnet'da o'zimiz o'rnatadigan vosita (GlitchTip) | Muzaffar (yurist bilan) | S16 |
+| Q-13 | Prod'da xato kuzatuvi: Sentry (chet el, faqat shaxsiy ma'lumotsiz texnik xatolar) yoki Airnet'da o'zimiz o'rnatadigan vosita (GlitchTip) | Muzaffar (yurist bilan) | Javob (2026-11-29): Muzaffar rozi — prod'da ham Sentry, faqat texnik ma'lumot (telefon, ism, sog'liq javoblari yuborilmaydi) |
 
 ## 4. G0 intervyusi qarorlari (2026-11-29)
 
