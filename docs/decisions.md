@@ -12,7 +12,7 @@
 | D-03 | Har bir manba bitta xonaga bog'lanadi (reklama xona bo'yicha yoqiladi) | Muzaffar |
 | D-04 | Lid boshqa operatorga avtomatik o'tmaydi | Muzaffar |
 | D-05 | Qayta qo'ng'iroq 3 kun kechiksa, ish boshqaruvchiga signal | Muzaffar |
-| D-06 | Bir telefon 7 kun ichida qayta kelsa — eski kartochkaga qo'shiladi | Muzaffar |
+| D-06 | ~~Bir telefon 7 kun ichida qayta kelsa — eski kartochkaga qo'shiladi~~ → D-27 bilan almashtirildi | Muzaffar |
 | D-07 | Rad sabablari: 9 ta + "Boshqa" (matn majburiy), admin o'zgartiradi | Muzaffar |
 | D-08 | Operator holati faqat "Ishdaman / Kun yopildi" (tanaffus yo'q) | Muzaffar |
 | D-09 | Yorug' va qorong'i mavzu | Muzaffar |
@@ -30,52 +30,111 @@
 | D-21 | Rahbar panelida har operator: yuklama, natija, holat, oxirgi partiya (soni, vaqti, ochiq, %, summa) va 1 lid narxi bo'yicha xarajat | Muzaffar |
 | D-22 | AI yordamchi (Gemini) — MVP'dan keyin; faqat pullik API, RLS bilan ishlaydigan oldindan yozilgan funksiyalar orqali | Reja |
 | D-23 | Stack: Next.js 16 + Supabase + Vercel + GitHub; shadcn/ui; Vitest, pgTAP, Playwright | Reja |
+| D-24 | Mahsulot narxlari: asl narx (ma'lumot) + 3 sotuv narxi (lid, standart, baza) + eng past narx; operator har safar narx turini tanlaydi yoki qo'lda yozadi | G0 intervyusi |
+| D-25 | Buyurtmani ish boshqaruvchi tasdiqlaydi yoki operatorga qaytaradi — MVP'ga kiradi | G0 intervyusi |
+| D-26 | Ikki smena: 1-smena 09:00–18:00, 2-smena 15:00–21:00; har operatorda doimiy smena | G0 intervyusi |
+| D-27 | Eski mijozdan ariza: avtomatik qo'shish yo'q, yangi lid "Eski mijoz" belgisi bilan; ish boshqaruvchi hal qiladi | G0 intervyusi |
+| D-28 | Operatorning asosiy ko'rsatkichi — tasdiqlangan buyurtma summasi (tasdiq % emas) | G0 intervyusi |
+| D-29 | Kanbanda sudrash mumkin, lekin etap oyna orqali tasdiqlangach o'zgaradi | G0 intervyusi |
+| D-30 | Hamma xodim kompyuterda ishlaydi; telefonga moslash talab qilinmaydi | G0 intervyusi |
+| D-31 | Direktor ham to'liq telefon raqamini ko'radi (faqat ko'rish) | G0 intervyusi |
+| D-32 | Nomlash: xonaning "1 lid narxi" → "1 lid xarajati" (`rooms.lead_cost`), mahsulotning "Lid narxi" bilan adashmasligi uchun | Claude taklifi |
 
-## 2. Taxminlar (tasdiqlanmagan standart qarorlar)
+## 2. Taxminlar (2026-11-29 G0 intervyusida ko'rib chiqildi)
 
 | ID | Taxmin | Holat |
 |---|---|---|
-| A01 | Rad etdi, Bog'lanib bo'lmadi, Spam, Dublikat — kanbanda bitta "Yo'qotildi" ustuni, turi kartochkada | Kutilmoqda |
-| A02 | Buyurtma uchun majburiy: ism, telefon, viloyat, tuman, ko'cha/uy, savat ≥1, ORD (`^ORD-\d{3,}$`); mo'ljal ixtiyoriy | Kutilmoqda |
-| A03 | Ko'tarmadi jadvali: 15 daq → 1 soat → 3 soat → ertasi 10:00 → har kuni 10:00; 5 kundan keyin avtomatik "Bog'lanib bo'lmadi" | Kutilmoqda |
-| A04 | Narxni faqat admin belgilaydi; operator narx va chegirmani o'zgartira olmaydi | Kutilmoqda |
-| A05 | To'liq telefon: operator (o'z lidi), ish boshqaruvchi (o'z xonasi), admin; direktor ko'rmaydi | Kutilmoqda |
-| A06 | "Qayta ochish": operator (o'z lidi) va ish boshqaruvchi; Ko'tarmadi etapiga, 15 daqiqaga urinish vazifasi | Kutilmoqda |
-| A07 | Direktor — hamma xonani faqat o'qiydi; sozlamalar faqat adminda | Kutilmoqda |
-| A08 | Ish soatlari 09:00–20:00 (Toshkent); jadval vaqtlari shu oraliqqa suriladi | Kutilmoqda |
-| A09 | Bir vaqtda tahrirlash: yumshoq qulf (2 daq) + `version` | Kutilmoqda |
-| A10 | Partiya = bitta "biriktirish" bosilishi (1 ta lid bo'lsa ham) | Kutilmoqda |
-| A11 | 7 kun ichida takroriy ariza: lid yo'qotilgan bo'lsa — qayta ochiladi (Yangi, o'sha operatorda); buyurtma bo'lgan bo'lsa — faqat bildirishnoma | Kutilmoqda |
-| A12 | "Gaplashilgan" = etapi Qayta qo'ng'iroq, Buyurtma yoki Rad etdi bo'lgan lid; tasdiq % = buyurtma / gaplashilgan | Kutilmoqda |
-| A13 | Spam va Bog'lanib bo'lmadi uchun kamida 1 qo'ng'iroq urinishi majburiy | Kutilmoqda |
-| A14 | Qo'ng'iroq urinishi = "Qo'ng'iroq qilish" tugmasi bosilishi (MicroSIP haqiqiy qo'ng'iroqni bildirmaydi) | Kutilmoqda |
-| A15 | "Kun yopildi" operatorga yangi lid biriktirilmaydi; o'zidagi lidlar o'zida qoladi | Kutilmoqda |
-| A16 | Mahsulot narxlari maketdagi namuna; haqiqiy narxlar admin tomonidan kiritiladi | Kutilmoqda |
-| A17 | Sog'liq javoblari eksportga va kelajakdagi AI'ga yuborilmaydi | Kutilmoqda |
-| A18 | Asosiy qurilma — kompyuter brauzeri (Chrome); rahbar paneli telefonda ham ishlaydi | Kutilmoqda |
-| A19 | Bildirishnoma ovozi faqat tab ochiq bo'lganda; push yo'q | Kutilmoqda |
-| A20 | Kanbanda faqat oxirgi 7 kunda yopilgan lidlar; eskilari ro'yxatda filtr bilan | Kutilmoqda |
-| A21 | Kanbanda kartochkani sudrab etap o'zgartirilmaydi (faqat kartochka ichidan) | Kutilmoqda |
-| A22 | Qo'ng'iroq xulosasi bloki MVP'da bo'sh holat matni bilan turadi | Kutilmoqda |
+| A01 | Rad etdi, Bog'lanib bo'lmadi, Spam, Dublikat — kanbanda bitta "Yo'qotildi" ustuni, turi kartochkada | Tasdiqlandi (2026-11-29) |
+| A02 | Buyurtma uchun majburiy: ism, telefon, viloyat, tuman, ko'cha/uy, savat ≥1, ORD (`^ORD-\d{3,}$`); mo'ljal ixtiyoriy | Tasdiqlandi (2026-11-29) |
+| A03 | Ko'tarmadi jadvali: 15 daq → 1 soat → 3 soat → ertasi 10:00 → har kuni 10:00; 5 kundan keyin avtomatik "Bog'lanib bo'lmadi" | Tasdiqlandi (2026-11-29); vaqtlar operator smenasiga suriladi (D-26) |
+| A04 | Narxni faqat admin belgilaydi; operator narx va chegirmani o'zgartira olmaydi | O'zgardi → D-24 |
+| A05 | To'liq telefon: operator (o'z lidi), ish boshqaruvchi (o'z xonasi), admin; direktor ko'rmaydi | O'zgardi → D-31 (direktor ham ko'radi) |
+| A06 | "Qayta ochish": operator (o'z lidi) va ish boshqaruvchi; Ko'tarmadi etapiga, 15 daqiqaga urinish vazifasi | O'zgardi → D-25. Yo'qotilgan lidni qayta ochish taklifdagidek qoldi; buyurtmani qayta ochish yo'q |
+| A07 | Direktor — hamma xonani faqat o'qiydi; sozlamalar faqat adminda | Tasdiqlandi (2026-11-29) |
+| A08 | Ish soatlari 09:00–20:00 (Toshkent); jadval vaqtlari shu oraliqqa suriladi | O'zgardi → D-26 (ikki smena) |
+| A09 | Bir vaqtda tahrirlash: yumshoq qulf (2 daq) + `version` | Tasdiqlandi (2026-11-29) |
+| A10 | Partiya = bitta "biriktirish" bosilishi (1 ta lid bo'lsa ham) | Tasdiqlandi (2026-11-29): "oxirgi marta nechta lid olgan" |
+| A11 | 7 kun ichida takroriy ariza: lid yo'qotilgan bo'lsa — qayta ochiladi (Yangi, o'sha operatorda); buyurtma bo'lgan bo'lsa — faqat bildirishnoma | O'zgardi → D-27 |
+| A12 | "Gaplashilgan" = etapi Qayta qo'ng'iroq, Buyurtma yoki Rad etdi bo'lgan lid; tasdiq % = buyurtma / gaplashilgan | O'zgardi → D-28. M3 uchun "gaplashilgan" ta'rifi saqlandi |
+| A13 | Spam va Bog'lanib bo'lmadi uchun kamida 1 qo'ng'iroq urinishi majburiy | Tasdiqlandi (2026-11-29) |
+| A14 | Qo'ng'iroq urinishi = "Qo'ng'iroq qilish" tugmasi bosilishi (MicroSIP haqiqiy qo'ng'iroqni bildirmaydi) | Tasdiqlandi (2026-11-29) |
+| A15 | "Kun yopildi" operatorga yangi lid biriktirilmaydi; o'zidagi lidlar o'zida qoladi | Tasdiqlandi (2026-11-29) |
+| A16 | Mahsulot narxlari maketdagi namuna; haqiqiy narxlar admin tomonidan kiritiladi | Tasdiqlandi (2026-11-29): haqiqiy narxlarni admin pilotdan oldin kiritadi |
+| A17 | Sog'liq javoblari eksportga va kelajakdagi AI'ga yuborilmaydi | Tasdiqlandi (2026-11-29) |
+| A18 | Asosiy qurilma — kompyuter brauzeri (Chrome); rahbar paneli telefonda ham ishlaydi | O'zgardi → D-30 |
+| A19 | Bildirishnoma ovozi faqat tab ochiq bo'lganda; push yo'q | Tasdiqlandi (2026-11-29) |
+| A20 | Kanbanda faqat oxirgi 7 kunda yopilgan lidlar; eskilari ro'yxatda filtr bilan | Tasdiqlandi (2026-11-29) |
+| A21 | Kanbanda kartochkani sudrab etap o'zgartirilmaydi (faqat kartochka ichidan) | O'zgardi → D-29 |
+| A22 | Qo'ng'iroq xulosasi bloki MVP'da bo'sh holat matni bilan turadi | Tasdiqlandi (2026-11-29) |
 
 ## 3. Ochiq savollar
 
 | ID | Savol | Kim javob beradi | Bloklaydi |
 |---|---|---|---|
-| Q-01 | Supabase serveri qaysi davlatda bo'ladi va mijozdan rozilik matni qanday? (shaxsiy ma'lumotlar qonuni) | Kompaniya yuristi | Pilot (S16) |
+| Q-01 | Supabase serveri qaysi davlatda bo'ladi va mijozdan rozilik matni qanday? (shaxsiy ma'lumotlar qonuni) | Kompaniya yuristi | Qisman javob (2026-11-29): server chet elda bo'lishi mumkin. Rozilik matni — hali ochiq, pilotdan (S16) oldin |
 | Q-02 | IP-telefoniya provayderi kim, API'si bormi? (o'tkazib yuborilgan qo'ng'iroq → lid, yozuvlar) | Muzaffar | Keyingi bosqich |
-| Q-03 | Mahsulotlarning haqiqiy narxlari | Muzaffar | S09 (seed) |
+| Q-03 | Mahsulotlarning haqiqiy narxlari | Muzaffar | Javob: seed'da namuna narxlar; haqiqiy narxlarni (asl, lid, standart, baza, eng past) admin pilotdan oldin kiritadi |
 | Q-04 | Har mahsulotning 1 donasi necha kunga yetadi | Muzaffar | Keyingi bosqich |
-| Q-05 | Eski ERP'dagi ORD raqamining aniq formati | Muzaffar | S09 |
-| Q-06 | intent.md'ni kim tasdiqlaydi; byudjet va muddat | Direktor | S00 dan oldin |
-| Q-07 | Tumanlar ro'yxati manbasi (oldingi `crm-system` loyihasidagi ro'yxatni ishlatsa bo'ladimi) | Muzaffar | S01 |
-| Q-08 | Pilot uchun qaysi xona | Direktor + Muzaffar | S16 |
-| Q-09 | A01–A22 taxminlarini tasdiqlash | Muzaffar | Tegishli bo'lak |
+| Q-05 | Eski ERP'dagi ORD raqamining aniq formati | Muzaffar | Javob: `ORD-123` (ORD-, kamida 3 raqam), admin sozlamada o'zgartira oladi |
+| Q-06 | intent.md'ni kim tasdiqlaydi; byudjet va muddat | Direktor | Javob: direktor rozi (2026-11-29). intent.md ni D-25 bo'yicha yangilash kerak — Q-10 |
+| Q-07 | Tumanlar ro'yxati manbasi (oldingi `crm-system` loyihasidagi ro'yxatni ishlatsa bo'ladimi) | Muzaffar | Javob: Claude ochiq rasmiy ro'yxatdan tayyorlaydi (S01), Muzaffar tekshiradi |
+| Q-08 | Pilot uchun qaysi xona | Direktor + Muzaffar | Javob: Muzaffar biladi; S16 da sozlamalarga kiritiladi |
+| Q-09 | A01–A22 taxminlarini tasdiqlash | Muzaffar | Yopildi (2026-11-29) |
+| Q-10 | intent.md 3- va 5-bo'limida "buyurtmani tasdiqlash MVP'ga kirmaydi" deyilgan, D-25 esa uni qo'shdi. intent.md ni Muzaffar qo'lda yangilaydi | Muzaffar | S17 dan oldin |
+| Q-11 | Mijozdan shaxsiy ma'lumotga rozilik matni (Q-01 qoldig'i) | Kompaniya yuristi | Pilot (S16) |
 
-## 4. Yangi qaror yozish formati
+## 4. G0 intervyusi qarorlari (2026-11-29)
+
+### D-24 · 2026-11-29 · Mahsulot narxlari
+Kontekst: A04 da narxni faqat admin belgilaydi, operator o'zgartirmaydi deb taxmin qilingan edi. Haqiqatda har mahsulotda bir nechta narx bor va operator holatga qarab narxni tanlaydi.
+Qaror: har mahsulotda (1 dona uchun) asl narx — faqat ma'lumot uchun, savatda ko'rsatilmaydi; lid narxi — reklamadan kelgan yangi mijoz; standart narx; baza narxi — oldin olgan mijoz; eng past narx — operator qo'lda bundan pastga tushira olmaydi. Savatda operator har mahsulot uchun narx turini o'zi tanlaydi (oldindan tanlangan tur yo'q) yoki "Qo'lda" narx yozadi. Qo'lda narxga sabab so'ralmaydi, o'zgarish tarixga yoziladi. Narxlarni faqat admin belgilaydi.
+Misol (Muzaffar, 4 dona): asl 1 600 000, lid 1 200 000, standart 1 000 000, baza 950 000; qo'lda 900 000 yoki 1 100 000 bo'lishi mumkin.
+Muqobillar: soniga qarab paket narxi — rad etildi, narx har dona uchun. Pastki chegara = 3 narxning eng pasti — rad etildi (misoldagi 900 000 baza narxidan past).
+Ta'sir: spec 2, 3, 4.1 (`products`, `lead_items.price_kind`), 7.4; ui 6.3; AC-41, AC-47; S01, S09.
+
+### D-25 · 2026-11-29 · Buyurtmani ish boshqaruvchi tasdiqlaydi
+Kontekst: A06 (qayta ochish) savoliga javob: buyurtmani ish boshqaruvchi tasdiqlaydi; tasdiqlangan lidni faqat logistika o'zgartiradi, operator tegina olmaydi; tasdiqlanmasa qayta aloqaga qaytadi.
+Qaror: "Buyurtma chiqarildi" → `order_review = pending` → ish boshqaruvchi "Tasdiqlash" (lid qulflanadi, MVP'da faqat admin o'zgartiradi, keyin logistika roli) yoki "Qaytarish" (sabab + vaqt majburiy, lid o'sha operatorda "Qayta qo'ng'iroq"ga qaytadi). Summa faqat tasdiqlangan buyurtmalardan hisoblanadi. Yo'qotilgan lidni qayta ochish taklifdagidek qoldi (operator o'z lidini, ish boshqaruvchi o'z xonasini).
+Muqobillar: alohida "Tasdiqlanmagan" bo'lim — rad etildi (operatorga qaytarish tanlandi). Tasdiqlashni keyingi bosqichga qoldirish — rad etildi.
+Ta'sir: intent.md bilan zid (Q-10); spec 3, 4.1 (`leads.order_review`), 5.1–5.3, 6.7, 7.5, 11 (M4), 13, 14; AC-26…AC-29, AC-38; yangi bo'lak S17.
+
+### D-26 · 2026-11-29 · Ikki smena
+Kontekst: A08 da ish soatlari 09:00–20:00 deb taxmin qilingan edi.
+Qaror: 1-smena 09:00–18:00, 2-smena 15:00–21:00. Har operatorga admin doimiy smena belgilaydi (`profiles.shift`). Ko'tarmadi jadvali va qayta qo'ng'iroq vaqti operator smenasidan tashqariga tushsa, uning keyingi smenasi boshiga suriladi. Qayta qo'ng'iroq oynasida faqat smena soatlari ko'rsatiladi.
+Ta'sir: spec 4.1 (`profiles.shift`, `app_settings.shifts`), 5.2, 6.3; ui 6.3; AC-40, AC-48; S01, S08.
+
+### D-27 · 2026-11-29 · Eski mijoz (D-06 va A11 o'rniga)
+Kontekst: Har xonada takroriy arizalar bo'yicha o'z tartibi bor; buni ish boshqaruvchi hal qilishi kerak.
+Qaror: avtomatik qo'shish va qayta ochish yo'q. Bazada bor telefondan kelgan ariza yangi lid bo'lib taqsimlanmaganlarga tushadi va "Eski mijoz" belgisi bilan chiqadi: oldingi lidlar soni, oxirgisi qachon, kimda, natijasi. Ish boshqaruvchi biriktiradi yoki "Dublikat" deb yopadi. Lid biriktirilgach, operator oldingi murojaatlarni ko'radi (intervyuda yakuniy javob shu bo'ldi). Idempotentlik (bir xil tranid) o'zgarmadi. `duplicate_window_days` sozlamasi olib tashlandi.
+Muqobillar: xona sozlamasi bo'yicha avtomatik qoida — rad etildi (murakkab).
+Ta'sir: spec 4.1 (`dedup_result`), 6.2, 6.7, 7.5, 11 (M6); AC-15, AC-16, AC-17; S03, S05.
+
+### D-28 · 2026-11-29 · Operator ko'rsatkichi — summa
+Kontekst: Operator reklama lididan tashqari eski mijozlar bilan ham ishlab buyurtma chiqaradi, shuning uchun "buyurtma / olgan lid" foizi uni to'g'ri o'lchamaydi.
+Qaror: operator kartochkasi va ekranida asosiy raqam — tasdiqlangan buyurtma summasi va soni (bugun / oy); tasdiq % ko'rsatilmaydi. Partiya statistikasida (D-21) partiya bo'yicha buyurtma % qoladi. Kunlik hisobotda M4 = buyurtma summasi; M3 (bog'lanish darajasi) uchun "gaplashilgan" ta'rifi saqlandi.
+Ta'sir: spec 7.3, 7.5, 11; ui 6.2, 6.5; AC-29.
+
+### D-29 · 2026-11-29 · Kanbanda sudrash
+Qaror: kartochkani boshqa ustunga sudrash mumkin; tashlanganda kartochka ichidagi oyna ochiladi (qayta qo'ng'iroq vaqti, buyurtma tekshiruvi, yo'qotish turi va sababi). Oyna tasdiqlanmaguncha etap o'zgarmaydi. "Buyurtma chiqarildi" ustunidan sudrab bo'lmaydi.
+Ta'sir: spec 5.3, 7.3; ui 6.2; AC-44; S10.
+
+### D-30 · 2026-11-29 · Faqat kompyuter
+Qaror: hamma xodim kompyuterda (Chrome) ishlaydi; 375px telefon talabi olib tashlandi. Tekshiruv o'lchamlari 1440px va 1280px.
+Ta'sir: spec 10; plan S06; `ui-verifier` agenti.
+
+### D-31 · 2026-11-29 · Direktor to'liq telefonni ko'radi
+Qaror: direktor to'liq telefon raqamini ko'radi (`get_full_phone` unga ham ruxsat beradi), lekin hech narsani o'zgartirmaydi va sog'liq javoblarini (`lead_private`) ko'rmaydi.
+Ta'sir: spec 3, 9.6; pgTAP testlari.
+
+### D-32 · 2026-11-29 · "1 lid xarajati" nomi
+Kontekst: D-24 dan keyin "Lid narxi" ikki xil ma'noda ishlatilardi: xonaning reklama xarajati va mahsulotning sotuv narxi.
+Qaror: xona uchun "1 lid xarajati" (`rooms.lead_cost`, `batches.lead_cost_snapshot`); "Lid narxi" faqat mahsulot narxi turi uchun.
+Ta'sir: spec 2, 3, 4.1, 6.5, 7.5, AC-20, AC-25; ui 6.5; plan S05.
+
+## 5. Yangi qaror yozish formati
 
 ```
-### D-24 · 2026-12-03 · <qisqa nom>
+### D-33 · 2026-12-03 · <qisqa nom>
 Kontekst: nima uchun qaror kerak bo'ldi.
 Qaror: nima tanlandi.
 Muqobillar: nimalar ko'rib chiqildi va nega tanlanmadi.

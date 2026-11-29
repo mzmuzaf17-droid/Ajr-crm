@@ -64,9 +64,9 @@ Kontrast: matn va fon kamida 4.5:1. Qorong'i mavzuda etap fonlari 20% shaffoflik
 Telefon (maska `+998 __ ___ __ __`) va parol. Xatoda: "Telefon yoki parol noto'g'ri". Standart parol, "ro'yxatdan o'tish" yo'q.
 
 ### 6.2 Mijozlarim (`/mijozlar`)
-- Tepada: sarlavha "Mijozlarim", almashtirgich **Navbat | Kanban | Ro'yxat**, "Ishdaman / Kun yopildi" tugmasi, bugungi 3 raqam (qo'ng'iroq urinishlari, buyurtmalar, tasdiq %).
+- Tepada: sarlavha "Mijozlarim", almashtirgich **Navbat | Kanban | Ro'yxat**, "Ishdaman / Kun yopildi" tugmasi, bugungi 3 raqam (qo'ng'iroq urinishlari, buyurtmalar soni, buyurtma summasi).
 - **Navbat:** katta "Keyingi lid" kartochkasi (ism, yashirin telefon, mahsulot, sabab: "Qayta qo'ng'iroq vaqti keldi · 14:30" yoki "Yangi · 12 daqiqa kutyapti", "Ochish" tugmasi), ostida navbat ro'yxati.
-- **Kanban:** 5 ustun, sarlavhada soni. Kartochka: avatar bosh harflari, ism, `+998 90 *** 45 67`, mahsulot tegi (rangli), keyingi qadam ("bugun 14:30"), qizil hoshiya agar `is_red`. Kartochka bosilsa lid ochiladi. Sudrash yo'q.
+- **Kanban:** 5 ustun, sarlavhada soni. Kartochka: avatar bosh harflari, ism, `+998 90 *** 45 67`, mahsulot tegi (rangli), keyingi qadam ("bugun 14:30"), qizil hoshiya agar `is_red`. Kartochka bosilsa lid ochiladi. Boshqa ustunga sudrash mumkin: tashlanganda tegishli oyna ochiladi (Qayta qo'ng'iroq, Buyurtma, Yo'qotildi), bekor qilinsa kartochka joyiga qaytadi; "Buyurtma chiqarildi" ustunidan sudrab bo'lmaydi (D-29). "Buyurtma chiqarildi" kartochkasida chip: "Tasdiq kutilmoqda" yoki "Tasdiqlandi".
 - **Ro'yxat:** ustunlar — Mijoz, Telefon (yashirin), Etap, Keyingi qadam, Mahsulot, Manba, Keldi. Kechikkan qator qizil fonda. Pastda "Jami: N" (butun filtr bo'yicha).
 - Bo'sh holat: "Hozircha sizga biriktirilgan lid yo'q. Ish boshqaruvchi biriktirganda shu yerda paydo bo'ladi."
 
@@ -76,9 +76,9 @@ Grid: `grid-template-columns: minmax(260px, 320px) 1fr`, oraliq 16px; < 1024px d
 **Chap ustun**
 1. To'q kartochka (`--sidebar` fon): 52px avatar (bosh harflar), ism (18px), telefon, "Mas'ul: Dilnoza Yusupova", **"Qo'ng'iroq qilish"** (48px, to'liq kenglik, `--primary`, ikonka telefon, `href="callto:+998..."`), "2 ta qo'ng'iroq · oxirgisi bugun 10:04".
 2. Ma'lumotlar kartochkasi (`dl`): Viloyat, tuman · Ko'cha, uy (bo'sh bo'lsa to'q sariq "Kiritilmagan") · Mo'ljal · Manba · Formadagi javob · Lid keldi · Buyurtma raqami · Oldingi murojaatlar. Har maydon bosilganda joyida tahrirlanadi.
-3. **Buyurtma (savat)** kartochkasi: sarlavha + "+ Mahsulot". Har qator: nomi, `250 000 so'm × 2`, `−` `2` `+`, qator summasi. Pastda chiziqcha, "Jami" (20px qalin), "2 xil mahsulot · 3 dona". Bo'sh: "Hali mahsulot tanlanmagan."
+3. **Buyurtma (savat)** kartochkasi: sarlavha + "+ Mahsulot". Har qator: nomi, narx turi tanlagichi (Lid narxi · Standart · Baza narxi · Qo'lda), `250 000 so'm × 2`, `−` `2` `+`, qator summasi. "Qo'lda" tanlansa narx maydoni ochiladi; eng past narxdan kam bo'lsa maydon ostida qizil "Eng past narx: 225 000 so'm". Asl narx ko'rsatilmaydi. Pastda chiziqcha, "Jami" (20px qalin), "2 xil mahsulot · 3 dona". Bo'sh: "Hali mahsulot tanlanmagan."
 
-**Mahsulot oynasi** (Dialog, 640px): sarlavha "Mahsulot qo'shish", izoh "bir nechtasini birdaniga tanlash mumkin", qidiruv, 3 ustunli plitkalar (rangli belgi, nomi, narxi; "+ Tanlash" → `−  N dona  +`; tanlangan plitka binafsha hoshiya). Pastda: "Tanlandi: 3 xil · 4 dona" va summa, "Bekor qilish", **"Savatga qo'shish"**.
+**Mahsulot oynasi** (Dialog, 640px): sarlavha "Mahsulot qo'shish", izoh "bir nechtasini birdaniga tanlash mumkin", qidiruv, 3 ustunli plitkalar (rangli belgi, nomi, uch narx: Lid / Standart / Baza; "+ Tanlash" → `−  N dona  +` va narx turi tugmalari `Lid · Standart · Baza · Qo'lda` — oldindan tanlangan tur yo'q; tanlangan plitka binafsha hoshiya). Pastda: "Tanlandi: 3 xil · 4 dona" va summa, "Bekor qilish", **"Savatga qo'shish"** (narx turi tanlanmagan mahsulot bo'lsa o'chiq, izoh: "Har bir mahsulot uchun narx turini tanlang").
 
 **O'ng qism**
 1. Bo'limlar (tablar): **Chat** · Qo'ng'iroqlar · Vazifalar · N.
@@ -86,18 +86,19 @@ Grid: `grid-template-columns: minmax(260px, 320px) 1fr`, oraliq 16px; < 1024px d
    - O'tgan etap: fon #EDE9FE, matn #4423D8. Joriy: `--primary` fon, oq matn (Buyurtma joriy bo'lsa #15803D). Tanlanayotgan (oyna ochiq): #DDD6FE. Keyingi: #F1F0F7. Lid yo'qotilgan bo'lsa hammasi kulrang.
    - Har segmentda 2 qator: nomi (13px qalin) va izoh (11.5px): Yangi — "29-noy 17:20"; Ko'tarmadi — "hozir · 1 urinish"; Qayta qo'ng'iroq — "bugun 14:30" yoki "vaqt so'raladi"; Buyurtma — savat summasi.
    - O'ngda **"Yo'qotildi ▾"** (oq fon, qizil hoshiya; yopilgan bo'lsa qizil fon "Yo'qotildi · Rad etdi").
+   - Buyurtma chiqarilgan lidda chiziq ostida holat: "Tasdiq kutilmoqda" (to'q sariq chip) yoki "Tasdiqlandi · Kamola, 14:20" (yashil). Ish boshqaruvchida "Tasdiqlash" (yashil) va "Qaytarish" tugmalari; Qaytarish oynasi: sabab (majburiy) + Qayta qo'ng'iroq oynasidagi kabi kun va soat, **"Operatorga qaytarish"**. Tasdiqlangan lidda operator va ish boshqaruvchi uchun barcha o'zgartirish tugmalari o'chiq.
    - < 768px: chiziq o'rniga bitta tugma "● Ko'tarmadi · 1 kun ▾", bosilsa hamma etaplar ro'yxati.
 3. **Qayta qo'ng'iroq oynasi** (chiziq ostida, sariq #FFFBEB fon, #FDE68A hoshiya):
    - Sarlavha "Qachon qayta qo'ng'iroq qilasiz?" + "Vaqtsiz o'tkazib bo'lmaydi: shu vaqtga vazifa o'zi qo'yiladi".
    - Tezkor: "30 daqiqadan keyin · 12:45", "1 soatdan keyin · 13:15" (+ MVP'dan keyin: "Xulosa bo'yicha · bugun 14:30").
    - Kun: Bugun / Ertaga / Indinga (sana ostida), "Boshqa sana" (kalendar).
-   - Soat: 10:00 … 17:00 tugmalari, har birida "N ta" (operatorning shu soatdagi ochiq vazifalari). ≥5 — qizil, 0 — yashil, tanlangan — `--primary`. Ish soatidan tashqari soat ko'rsatilmaydi.
+   - Soat: operator smenasidagi soatlar (1-smena 09:00 … 17:00, 2-smena 15:00 … 20:00) tugmalari, har birida "N ta" (operatorning shu soatdagi ochiq vazifalari). ≥5 — qizil, 0 — yashil, tanlangan — `--primary`. Smenadan tashqari soat ko'rsatilmaydi.
    - Izoh maydoni, "Tanlandi: Ertaga, 10:00", "Bekor qilish", **"Qayta qo'ng'iroqqa o'tkazish"**.
 4. **Buyurtma oynasi** (yashil #F0FDF4 fon, #86EFAC hoshiya):
    - "Buyurtmaga o'tkazish" + holat: "2 ta ma'lumot yetishmayapti — shu yerda to'ldiring" (to'q sariq) yoki "Hammasi to'liq" (yashil).
    - 2 ustunli tekshiruv: ✓ Ism · ✓ Telefon · ✓ Viloyat, tuman · ✓ Savat (qisqa tarkib + summa) · input "Ko'cha, uy, mo'ljal" · input "ORD raqami (eski ERP'dan)". Yetishmagan input hoshiyasi to'q sariq; bosilgandan keyin ham bo'sh bo'lsa qizil.
    - "Hammasi to'liq bo'lsa, bu oyna chiqmaydi: lid darhol o'tadi." · "Bekor qilish" · **"Saqlash va o'tkazish"** (#15803D).
-5. **Yo'qotildi menyusi**: "Lidni yopish" sarlavhasi; Rad etdi ("sabab tanlanadi"), Bog'lanib bo'lmadi ("barcha urinishlar tugadi"), Spam yoki noto'g'ri raqam ("odam ariza qoldirmagan"), Dublikat ("bu raqam boshqa kartada bor, o'shanga qo'shiladi"). Yopilgan lidda ajratgich va "Qayta ochish" ("Ko'tarmadi etapiga qaytadi").
+5. **Yo'qotildi menyusi**: "Lidni yopish" sarlavhasi; Rad etdi ("sabab tanlanadi"), Bog'lanib bo'lmadi ("barcha urinishlar tugadi"), Spam yoki noto'g'ri raqam ("odam ariza qoldirmagan"), Dublikat ("bu raqam boshqa kartada bor, o'shanga qo'shiladi"). Yo'qotilgan lidda ajratgich va "Qayta ochish" ("Ko'tarmadi etapiga qaytadi").
    - **Rad etdi oynasi** (qizil #FEF2F2): sabab chiplari (sozlamalardagi ro'yxat), "Boshqa" tanlansa matn maydoni (majburiy), "Bekor qilish", **"Yo'qotildi deb yopish"** (#B91C1C).
 6. **Qo'ng'iroq bloki (joy)**: kulrang yumshoq kartochka, "Qo'ng'iroq yozuvlari va qisqa xulosa telefoniya ulangandan keyin shu yerda ko'rinadi." Kelajakda: pleer, kayfiyat/e'tiroz chiplari, baho, "Qisqa xulosa" va "Shu bo'yicha vazifa qo'shish".
 7. **Lenta** (nuqtali fon): sana ajratgichi ("Bugun"); tizim yozuvi — markazda kulrang chip ("17:40 · Qo'ng'iroq urinishi · Ko'tarmadi"); o'z xabarim — o'ngda `--primary` pufak; boshqalarniki — chapda 32px avatar + oq pufak, tepasida "**Kamola Nazarova** · operator · 11:42"; `@ism` binafsha fon bilan; xabar ostida "Dilnozaga bildirishnoma ketdi · o'qildi".
@@ -110,9 +111,10 @@ Grid: `grid-template-columns: minmax(260px, 320px) 1fr`, oraliq 16px; < 1024px d
 Popover 420px: "Bildirishnomalar", "Hammasi o'qildi"; tablar "Hammasi · N", "Meni belgilashgan · N", "Vazifalar · N"; har qator: avatar/ikonka, "**Kamola Nazarova** sizni belgiladi", lid nomi · vaqt, xabar parchasi, o'qilmagan nuqta. Pastda: "Yangi xabar kelganda ekran burchagida chiqadi va ovoz beradi."
 
 ### 6.5 Rahbar paneli (`/xona`)
-- Tepada: xona nomi, "1 lid narxi: 25 000 so'm · O'zgartirish", 5 ta KPI plitka.
-- Chapda (≈40%): **Taqsimlanmagan lidlar** — checkbox, ism, yashirin telefon, manba, "kutyapti 12 daq" (30+ daq — qizil); pastda operator tanlash (faqat ishda bo'lganlar) va **"N ta lidni biriktirish"**.
-- O'ngda: operator kartochkalari (2 ustunli grid): ism + holat nuqtasi, "Faol: 23", "Tasdiq: bugun 18% · oy 21%", **Oxirgi partiya**: "12 lid · 10:30", progress (yopilgan/ochiq), "Buyurtma: 3 (25%)", "Summa: 2 280 000 so'm", "Xarajat: 300 000 so'm".
+- Tepada: xona nomi, "1 lid xarajati: 25 000 so'm · O'zgartirish", 5 ta KPI plitka.
+- Chapda (≈40%): **Taqsimlanmagan lidlar** — checkbox, ism, yashirin telefon, manba, "kutyapti 12 daq" (30+ daq — qizil), "Eski mijoz" chipi (bosilsa: "3 ta oldingi lid · oxirgisi 12-noyabr · Dilnoza · Rad etdi: Qimmat"); pastda operator tanlash (faqat ishda bo'lganlar) va **"N ta lidni biriktirish"**.
+- O'ngda: operator kartochkalari (2 ustunli grid): ism + holat nuqtasi, "Faol: 23", "Summa: bugun 2 280 000 · oy 31 400 000 so'm", "Buyurtma: bugun 8 · oy 112", "Tasdiq kutmoqda: 2", **Oxirgi partiya**: "12 lid · 10:30", progress (yopilgan/ochiq), "Buyurtma: 3 (25%)", "Summa: 2 280 000 so'm", "Xarajat: 300 000 so'm".
+- **Tasdiq kutayotgan buyurtmalar** (taqsimlanmaganlar ostida): operator, mijoz, savat qisqa tarkibi, summa, ORD, kutish vaqti; "Tasdiqlash", "Qaytarish", "Ochish".
 - Pastda: **Diqqat talab qiladi** ro'yxati (sabab chipi bilan: "3 kun kechikdi", "Keyingi qadam yo'q", "45 daq kutyapti") va har birida "O'tkazish".
 
 ## 7. Formatlash
@@ -144,8 +146,12 @@ Oy nomlari: yanvar, fevral, mart, aprel, may, iyun, iyul, avgust, sentabr, oktab
 | work.working | Ishdaman |
 | work.day_closed | Kun yopildi |
 | task.callback / retry / reminder / check_order | Qayta qo'ng'iroq / Qayta urinish / Eslatma / Buyurtmani tekshirish |
+| order.pending / confirmed | Tasdiq kutilmoqda / Tasdiqlandi |
+| price.lead / standard / base / manual | Lid narxi / Standart / Baza narxi / Qo'lda |
+| shift.morning / evening | 1-smena (09:00–18:00) / 2-smena (15:00–21:00) |
+| customer.returning | Eski mijoz |
 
-Xato xabarlari (namuna): "Kartochka yangilandi, qayta yuklang" · "Avval kun va soatni tanlang" · "Sababni tanlang" · "Kamida bitta qo'ng'iroq urinishi kerak" · "Bu xodim hozir ishda emas" · "Internet bilan aloqa yo'q, qayta urinib ko'ring".
+Xato xabarlari (namuna): "Kartochka yangilandi, qayta yuklang" · "Avval kun va soatni tanlang" · "Sababni tanlang" · "Kamida bitta qo'ng'iroq urinishi kerak" · "Bu xodim hozir ishda emas" · "Internet bilan aloqa yo'q, qayta urinib ko'ring" · "Narx eng past narxdan kam bo'lishi mumkin emas" · "Qaytarish sababini yozing" · "Tasdiqlangan buyurtmani o'zgartirib bo'lmaydi".
 
 ## 9. Holatlar
 

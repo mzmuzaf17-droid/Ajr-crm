@@ -76,13 +76,14 @@ Supabase MCP faqat **dev** loyihaga, **read_only** rejimda ulanadi.
 |---|---|---|
 | G0 | S00 dan oldin | `intent.md` direktor tomonidan tasdiqlangan; A01–A22 ko'rib chiqilgan |
 | G1 | S04 dan keyin | Tilda va qo'lda kiritilgan lid to'g'ri xonaga tushadi; dublikat ishlaydi; RLS testlari yashil |
-| G2 | S11 dan keyin | Operator lidni boshidan oxirigacha yopa oladi; qizil qoida ishlaydi; Muzaffar test muhitida o'zi bosib ko'rgan |
+| G2 | S11 dan keyin (S17 bilan) | Operator lidni boshidan oxirigacha yopa oladi; ish boshqaruvchi buyurtmani tasdiqlaydi yoki qaytaradi; qizil qoida ishlaydi; Muzaffar test muhitida o'zi bosib ko'rgan |
 | G3 | S15 dan keyin | Rahbar paneli va hisobot raqamlari view bilan bir xil; barcha AC testlari yashil |
 | G4 | S16 dan keyin (pilot) | Yuklama sinovi, xavfsizlik ko'rigi, zaxira tiklash sinovi, runbook, yurist javobi (Q-01) |
 
 ## 2. Bo'laklar
 
 Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
+Qurish tartibi: S00 … S10, **S17**, S11 … S16 (S17 keyin qo'shilgan, D-25).
 
 ### S00 — Loyiha skeleti
 - **Maqsad:** bo'sh, lekin to'liq sozlangan loyiha: CI yashil.
@@ -101,7 +102,7 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
   1. Enum'lar, jadvallar (spec 4.1), CHECK va indekslar — bir nechta kichik migratsiya.
   2. Har jadvalda RLS + policy'lar; yordamchi funksiyalar: `current_app_role()`, `current_room_id()`, `can_see_lead(lead_id)` (`stable`, `security definer`, `search_path = ''`, `anon`dan yopiq). Diqqat: `current_role` Postgres'da band nom — ishlatmang.
   3. `lead_events`, `audit_log` — faqat insert. Nozik ma'lumot: `customers.phone_e164` ustunini `authenticated`dan yopish, `phone_masked` generated ustun, `get_full_phone(lead_id)`, `lead_private` jadvali (spec 9.6).
-  4. Seed: 2 xona, 1 admin, 1 direktor, 2 ish boshqaruvchi, 4 operator (soxta), 6 mahsulot (namuna narx), rad sabablari, viloyatlar/tumanlar, 3 manba.
+  4. Seed: 2 xona, 1 admin, 1 direktor, 2 ish boshqaruvchi, 4 operator (soxta), 6 mahsulot (namuna narxlar: asl, lid, standart, baza, eng past), operatorlarga smena, rad sabablari, viloyatlar/tumanlar, 3 manba.
   5. pgTAP: har jadval × 4 rol × select/insert/update/delete.
   6. `npm run db:types`.
 - **Isbot:** `npm run test:db` chiqishi (testlar soni, hammasi ok); Supabase advisors'da xavfsizlik ogohlantirishi yo'q.
@@ -115,7 +116,7 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **AC:** AC-10, AC-11 (bazaga yozilishi), AC-12, AC-13, AC-14, AC-15, AC-16, AC-18.
 - **Vazifalar:**
   1. Vitest: `normalizePhone()` (spec 6.8 barcha ko'rinishlar), `parseInbound()` (Tilda form-data, JSON).
-  2. pgTAP: `ingest_application()` — yangi lid, 7 kun ichida qo'shish, yo'qotilganni qayta ochish, idempotentlik, xonasiz.
+  2. pgTAP: `ingest_application()` — yangi mijoz, eski mijoz (`returning_customer`: yangi lid + belgi, avtomatik qo'shish yo'q), idempotentlik, xonasiz.
   3. Funksiya va route `/api/inbound/[sourceKey]`, token tekshirish, so'rov chegarasi.
   4. Seed'ga sinov manbasi; `scripts/send-test-lead.mjs` (lokal sinov uchun).
 - **Isbot:** test natijalari + curl bilan yuborilgan namunaviy so'rov va bazadagi natija.
@@ -126,14 +127,14 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **Isbot:** Playwright oqimi + skrinshot. **→ G1 darvozasi.**
 
 ### S05 — Rahbar paneli: taqsimlash
-- **AC:** AC-11 (ekranda jonli), AC-20, AC-21, AC-22, AC-25.
-- **Vazifalar:** `assign_leads(lead_ids[], operator_id)` funksiyasi (partiya yaratadi); taqsimlanmagan ro'yxat kutish vaqti bilan; checkbox + operator tanlash; Realtime kanal `room:{id}` (Broadcast from Database, private, `realtime.messages` policy); 1 lid narxini o'zgartirish.
+- **AC:** AC-11 (ekranda jonli), AC-15 ("Eski mijoz" belgisi ekranda), AC-20, AC-21, AC-22, AC-25.
+- **Vazifalar:** `assign_leads(lead_ids[], operator_id)` funksiyasi (partiya yaratadi); taqsimlanmagan ro'yxat kutish vaqti bilan; checkbox + operator tanlash; Realtime kanal `room:{id}` (Broadcast from Database, private, `realtime.messages` policy); "Eski mijoz" belgisi va qisqa ma'lumot; 1 lid xarajatini (`rooms.lead_cost`) o'zgartirish.
 - **Isbot:** pgTAP (day_closed operatorga rad), Playwright (5 lid → 1 partiya), ikkinchi brauzerda yangi lid 10 s ichida paydo bo'lishi.
 
 ### S06 — Mijozlarim: navbat, kanban, ro'yxat
 - **AC:** AC-30, AC-31, AC-39 (ko'rinishi), AC-60 (ro'yxat jami).
 - **Vazifalar:** `lead_health` view; navbat tartibi (spec 7.3); kanban 5 ustun; ro'yxat (server sahifalash, URL parametrlari); "Ishdaman / Kun yopildi" + `work_sessions`; telefon faqat `phone_masked`dan (to'liq raqam ro'yxatga hech qachon kelmasligini pgTAP bilan tekshirish).
-- **Isbot:** Playwright 3 ko'rinish; skrinshot 1440px va 375px.
+- **Isbot:** Playwright 3 ko'rinish; skrinshot 1440px va 1280px.
 
 ### S07 — Lid kartochkasi: ko'rinish, tarix, qo'ng'iroq
 - **AC:** AC-32, AC-42, AC-43.
@@ -141,19 +142,24 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **Isbot:** pgTAP (version mos kelmasa rad), Playwright (urinish hisoblanadi, ikki brauzerda qulf).
 
 ### S08 — Etap chizig'i, Qayta qo'ng'iroq, Ko'tarmadi jadvali
-- **AC:** AC-33, AC-38, AC-40, AC-45.
-- **Vazifalar:** `change_stage()` funksiyasi (spec 5.2, hozircha no_answer/callback/reopen); etap chizig'i komponenti; Qayta qo'ng'iroq oynasi (soat bo'yicha yuklama `operator_hour_load(date)`); Ko'tarmadi jadvali (`next_retry_at()` — Vitest + pgTAP, ish soatiga surish); Supabase Cron: har daqiqa `notify_due_tasks()`, har soat `auto_close_unreachable()`.
+- **AC:** AC-33, AC-38, AC-40, AC-45, AC-48.
+- **Vazifalar:** `change_stage()` funksiyasi (spec 5.2, hozircha no_answer/callback/reopen); etap chizig'i komponenti; Qayta qo'ng'iroq oynasi (soat bo'yicha yuklama `operator_hour_load(date)`); Ko'tarmadi jadvali (`next_retry_at()` — Vitest + pgTAP, operator smenasiga surish, D-26); Supabase Cron: har daqiqa `notify_due_tasks()`, har soat `auto_close_unreachable()`.
 - **Isbot:** jadval uchun jadvalli test (urinish № → kutilgan vaqt); Playwright oqimi.
 
 ### S09 — Savat va Buyurtmaga o'tkazish
-- **AC:** AC-34, AC-41.
-- **Vazifalar:** `set_cart_item()`; mahsulot oynasi (ui.md); buyurtma tekshiruv oynasi; `change_stage(... 'ordered')` — tekshiruv, `order_total` muzlatish; `ord_pattern` sozlamasi.
+- **AC:** AC-34, AC-41, AC-47.
+- **Vazifalar:** `set_cart_item()` (narx turi, qo'lda narx `>= min_price`, `price_changed` hodisasi); mahsulot oynasi (ui.md); buyurtma tekshiruv oynasi; `change_stage(... 'ordered')` — tekshiruv, `order_total` muzlatish; `ord_pattern` sozlamasi.
 - **Isbot:** pgTAP (to'liq emas → rad; to'liq → ordered, summa to'g'ri), Playwright (yetishmagan maydonni to'ldirib o'tkazish).
 
 ### S10 — Yo'qotildi va Qayta ochish
-- **AC:** AC-35, AC-36, AC-37, AC-38.
-- **Vazifalar:** `change_stage(... 'lost')` barcha turlari; "Yo'qotildi ▾" menyusi; Rad etdi oynasi; yopilganda vazifalar yopilishi; Qayta ochish.
+- **AC:** AC-35, AC-36, AC-37, AC-38, AC-44.
+- **Vazifalar:** `change_stage(... 'lost')` barcha turlari; "Yo'qotildi ▾" menyusi; Rad etdi oynasi; yopilganda vazifalar yopilishi; Qayta ochish (faqat yo'qotilgan lid); kanbanda sudrash → tegishli oyna (D-29).
 - **Isbot:** pgTAP (har tur uchun shartlar), Playwright.
+
+### S17 — Buyurtmani tasdiqlash (D-25) · S10 dan keyin, S11 dan oldin quriladi
+- **AC:** AC-26, AC-27, AC-28, AC-29.
+- **Vazifalar:** `order_review` ustuni va CHECK; `review_order()` (tasdiqlash / qaytarish: sabab + vaqt, callback vazifa); tasdiqlangan lidni o'zgartirishni bazada taqiqlash (admindan tashqari); `order_pending`, `order_rejected` bildirishnomalari; rahbar panelida "Tasdiq kutayotgan buyurtmalar"; kartochka va kanbanda holat belgisi.
+- **Isbot:** pgTAP (huquqlar, qaytarish shartlari, tasdiqlangandan keyin rad), Playwright (operator chiqaradi → ish boshqaruvchi qaytaradi → operator qayta chiqaradi → tasdiqlanadi).
 
 ### S11 — Vazifalar va "keyingi qadam yo'q"
 - **AC:** AC-36, AC-39.
@@ -166,7 +172,7 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 - **Isbot:** pgTAP (bildirishnoma kimga yaratiladi), Playwright ikki seansda.
 
 ### S13 — Rahbar paneli: ko'rsatkichlar, Diqqat, o'tkazish
-- **AC:** AC-23, AC-24, AC-39, AC-46.
+- **AC:** AC-23, AC-24, AC-29, AC-39, AC-46.
 - **Vazifalar:** `batch_stats`, `operator_stats_today/month` view'lari; operator kartochkalari; "Diqqat" ro'yxati; `reassign_leads(lead_ids[], to_operator, reason)`; "Operator ketdi"; Cron: kunlik `escalate_overdue_callbacks()`.
 - **Isbot:** pgTAP: view raqamlari qo'lda hisoblangan namunaga teng; Playwright.
 
@@ -212,5 +218,6 @@ Har bo'lak formati: **Maqsad · AC · Vazifalar (tartib bilan) · Isbot**.
 | S14 | ☐ | | | |
 | S15 | ☐ | | | |
 | S16 | ☐ | | | |
+| S17 | ☐ | | | S10 dan keyin quriladi |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).

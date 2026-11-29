@@ -1,6 +1,6 @@
 # AJR CRM
 
-AJR Sedana (COD, kuniga 1000+ lid) uchun lid va operator ishini boshqaradigan CRM. MVP: bitta pilot xona, lid kelgandan "Buyurtma chiqarildi"gacha.
+AJR Sedana (COD, kuniga 1000+ lid) uchun lid va operator ishini boshqaradigan CRM. MVP: bitta pilot xona, lid kelgandan "Buyurtma chiqarildi" va ish boshqaruvchi tasdig'igacha.
 Hujjatlar: `docs/intent.md` (nima uchun, **tegilmaydi**) · `docs/spec.md` (nima, AC-xx) · `docs/plan.md` (bo'laklar S00–S16, progress) · `docs/ui.md` (dizayn) · `docs/decisions.md` (qarorlar, taxminlar).
 
 ## Stack

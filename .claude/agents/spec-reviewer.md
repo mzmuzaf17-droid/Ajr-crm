@@ -25,7 +25,7 @@ Sizga bo'lak ID'si (masalan, S08) beriladi. Agar berilmasa, `git branch --show-c
 Bo'lak: S08
 AC holati:
 - AC-33 ✅ bajarilgan · test: supabase/tests/database/stage_callback.test.sql
-- AC-40 ⚠️ kod bor, lekin ish soatidan tashqari holat testlanmagan
+- AC-40 ⚠️ kod bor, lekin smenadan tashqari holat testlanmagan
 - AC-45 ❌ bildirishnoma bir marta yuborilishi tekshirilmagan
 Bo'lakdan tashqari o'zgarishlar: ...
 Qoidalar buzilishi: ...
