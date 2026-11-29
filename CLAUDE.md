@@ -4,7 +4,8 @@ AJR Sedana (COD, kuniga 1000+ lid) uchun lid va operator ishini boshqaradigan CR
 Hujjatlar: `docs/intent.md` (nima uchun, **tegilmaydi**) · `docs/spec.md` (nima, AC-xx) · `docs/plan.md` (bo'laklar S00–S16, progress) · `docs/ui.md` (dizayn) · `docs/decisions.md` (qarorlar, taxminlar).
 
 ## Stack
-Next.js 16 (App Router, TS strict) · Supabase (Postgres, Auth, RLS, Realtime Broadcast, Cron) · Tailwind + shadcn/ui · zod · Vitest · pgTAP · Playwright · Sentry · Vercel.
+Next.js 16 (App Router, TS strict) · Supabase (Postgres, Auth, RLS, Realtime Broadcast, Cron) · Tailwind + shadcn/ui · zod · Vitest · pgTAP · Playwright · Sentry · Vercel (faqat sinov).
+Prod: O'zbekistonda Airnet serveri — self-hosted Supabase + Next.js `standalone` (Docker). Tizim kelajakda eski ERP'ni to'liq almashtiradi (D-33, D-34).
 
 ## Buyruqlar
 - `npm run dev` · `npm run check` (lint + typecheck + unit + db testlar) · `npm run test:e2e`
@@ -24,6 +25,7 @@ Next.js 16 (App Router, TS strict) · Supabase (Postgres, Auth, RLS, Realtime Br
 - Kalitlar: brauzerda faqat `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. `SUPABASE_SECRET_KEY` faqat `src/lib/supabase/admin.ts` orqali, faqat serverda. `.env*` fayllarni o'qima va yozma (`.env.example` bundan mustasno).
 - Telefon: ro'yxatlar `customers.phone_masked`dan; to'liq raqam faqat `get_full_phone(lead_id)` orqali (ustun bazada yopiq). Formadagi javoblar (sog'liq) `lead_private` jadvalida, eksportga va log'larga tushmaydi.
 - Ekrandagi har raqam bitta `view`dan olinadi; "Jami" butun filtr bo'yicha, sahifa bo'yicha emas.
+- Kod self-hosted muhitda ishlashi shart: faqat Vercel yoki Supabase Cloud'da bor xususiyatlarni ishlatma (Vercel Cron/KV/Blob/Edge Config/Firewall, Supabase Edge Functions). Rejalashtirilgan ishlar — `pg_cron`.
 - Production bazaga hech narsa qo'llama: `supabase db push`, `supabase link` — faqat Muzaffar qo'lda.
 - Haqiqiy mijoz ma'lumoti repoga, seed'ga, testga tushmaydi — faqat soxta.
 

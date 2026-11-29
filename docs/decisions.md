@@ -29,7 +29,7 @@
 | D-20 | Qo'ng'iroq xulosasi uchun ekranda joy qoldiriladi, integratsiya keyin | Muzaffar |
 | D-21 | Rahbar panelida har operator: yuklama, natija, holat, oxirgi partiya (soni, vaqti, ochiq, %, summa) va 1 lid narxi bo'yicha xarajat | Muzaffar |
 | D-22 | AI yordamchi (Gemini) — MVP'dan keyin; faqat pullik API, RLS bilan ishlaydigan oldindan yozilgan funksiyalar orqali | Reja |
-| D-23 | Stack: Next.js 16 + Supabase + Vercel + GitHub; shadcn/ui; Vitest, pgTAP, Playwright | Reja |
+| D-23 | Stack: Next.js 16 + Supabase + Vercel + GitHub; shadcn/ui; Vitest, pgTAP, Playwright (hosting D-34 bo'yicha aniqlashtirildi) | Reja |
 | D-24 | Mahsulot narxlari: asl narx (ma'lumot) + 3 sotuv narxi (lid, standart, baza) + eng past narx; operator har safar narx turini tanlaydi yoki qo'lda yozadi | G0 intervyusi |
 | D-25 | Buyurtmani ish boshqaruvchi tasdiqlaydi yoki operatorga qaytaradi — MVP'ga kiradi | G0 intervyusi |
 | D-26 | Ikki smena: 1-smena 09:00–18:00, 2-smena 15:00–21:00; har operatorda doimiy smena | G0 intervyusi |
@@ -38,6 +38,8 @@
 | D-29 | Kanbanda sudrash mumkin, lekin etap oyna orqali tasdiqlangach o'zgaradi | G0 intervyusi |
 | D-30 | Hamma xodim kompyuterda ishlaydi; telefonga moslash talab qilinmaydi | G0 intervyusi |
 | D-31 | Direktor ham to'liq telefon raqamini ko'radi (faqat ko'rish) | G0 intervyusi |
+| D-33 | Yangi tizim kelajakda eski ERP'ni to'liq almashtiradi; MVP — birinchi bosqich, keyingi modullarga yo'l ochiq quriladi | Muzaffar |
+| D-34 | Sinov — Supabase Cloud + Vercel (faqat soxta ma'lumot); haqiqiy ma'lumot — O'zbekistonda, Airnet serverida (self-hosted Supabase + Next.js Docker) | Muzaffar |
 | D-32 | Nomlash: xonaning "1 lid narxi" → "1 lid xarajati" (`rooms.lead_cost`), mahsulotning "Lid narxi" bilan adashmasligi uchun | Claude taklifi |
 
 ## 2. Taxminlar (2026-11-29 G0 intervyusida ko'rib chiqildi)
@@ -71,7 +73,7 @@
 
 | ID | Savol | Kim javob beradi | Bloklaydi |
 |---|---|---|---|
-| Q-01 | Supabase serveri qaysi davlatda bo'ladi va mijozdan rozilik matni qanday? (shaxsiy ma'lumotlar qonuni) | Kompaniya yuristi | Qisman javob (2026-11-29): server chet elda bo'lishi mumkin. Rozilik matni — hali ochiq, pilotdan (S16) oldin |
+| Q-01 | Supabase serveri qaysi davlatda bo'ladi va mijozdan rozilik matni qanday? (shaxsiy ma'lumotlar qonuni) | Kompaniya yuristi | Javob (2026-11-29, aniqlashtirildi): haqiqiy ma'lumot O'zbekistonda, Airnet serverida (D-34); Supabase Cloud va Vercel — faqat sinov, soxta ma'lumot. Rozilik matni — Q-11 |
 | Q-02 | IP-telefoniya provayderi kim, API'si bormi? (o'tkazib yuborilgan qo'ng'iroq → lid, yozuvlar) | Muzaffar | Keyingi bosqich |
 | Q-03 | Mahsulotlarning haqiqiy narxlari | Muzaffar | Javob: seed'da namuna narxlar; haqiqiy narxlarni (asl, lid, standart, baza, eng past) admin pilotdan oldin kiritadi |
 | Q-04 | Har mahsulotning 1 donasi necha kunga yetadi | Muzaffar | Keyingi bosqich |
@@ -82,6 +84,8 @@
 | Q-09 | A01–A22 taxminlarini tasdiqlash | Muzaffar | Yopildi (2026-11-29) |
 | Q-10 | intent.md 3- va 5-bo'limida "buyurtmani tasdiqlash MVP'ga kirmaydi" deyilgan, D-25 esa uni qo'shdi. intent.md ni Muzaffar qo'lda yangilaydi | Muzaffar | S17 dan oldin |
 | Q-11 | Mijozdan shaxsiy ma'lumotga rozilik matni (Q-01 qoldig'i) | Kompaniya yuristi | Pilot (S16) |
+| Q-12 | Airnet serveri: VPS yoki ajratilgan server; CPU/RAM/disk; Docker o'rnatish mumkinmi; domen va HTTPS; zaxira uchun ikkinchi joy; kim boshqaradi | Muzaffar + Airnet | Airnet'da sinov o'rnatish (S04 dan keyin), S16 |
+| Q-13 | Prod'da xato kuzatuvi: Sentry (chet el, faqat shaxsiy ma'lumotsiz texnik xatolar) yoki Airnet'da o'zimiz o'rnatadigan vosita (GlitchTip) | Muzaffar (yurist bilan) | S16 |
 
 ## 4. G0 intervyusi qarorlari (2026-11-29)
 
@@ -131,10 +135,21 @@ Kontekst: D-24 dan keyin "Lid narxi" ikki xil ma'noda ishlatilardi: xonaning rek
 Qaror: xona uchun "1 lid xarajati" (`rooms.lead_cost`, `batches.lead_cost_snapshot`); "Lid narxi" faqat mahsulot narxi turi uchun.
 Ta'sir: spec 2, 3, 4.1, 6.5, 7.5, AC-20, AC-25; ui 6.5; plan S05.
 
+### D-33 · 2026-11-29 · Eski ERP'ni to'liq almashtirish
+Kontekst: Muzaffar: yangi tizim eski ERP o'rniga qilinmoqda, kelajakda hamma narsa shu tizimda bo'ladi.
+Qaror: MVP (lid → tasdiqlangan buyurtma) — birinchi bosqich. Keyingi bosqichlar: buyurtma, logistika va kuryer, BTS, vykup, ombor, oylik va bonus, qayta sotuv, telefoniya, AI. Hozir qurilmaydi, lekin ma'lumotlar modeli va kod tuzilmasi ularga ochiq: modullar alohida domen, rollar kengayadi, `customers` markaziy yozuv.
+Ta'sir: spec 1, 14; intent.md (Q-10).
+
+### D-34 · 2026-11-29 · Muhitlar va server joylashuvi
+Kontekst: Muzaffar: hozir Supabase va Vercel'da sinaymiz, keyin haqiqiy ma'lumot O'zbekistondagi Airnet serveriga joylanadi.
+Qaror: Supabase Cloud (`ajr-crm-dev`) va Vercel — faqat sinov va preview, faqat soxta ma'lumot; Supabase Cloud'da prod loyiha ochilmaydi. Prod — Airnet serverida self-hosted Supabase (Docker Compose) va Next.js `standalone` konteyneri. Kod faqat bulutda bor xususiyatlarga bog'lanmaydi (CLAUDE.md qoidasi), rejalashtirilgan ishlar `pg_cron`da, so'rov chegarasi bazada. Zaxira Airnet tomonda, O'zbekistonda.
+Xavf: self-hosted Supabase'ni yangilash, zaxira va monitoring endi o'z zimmamizda; Airnet'da erta sinov o'rnatish tavsiya etiladi (plan).
+Ta'sir: spec 1, 8.1, 9.4, 9.10, 9.11, 10; plan 0.1, 0.4, S00, S16; BOSHLASH 4, 8, 9; CLAUDE.md; Q-01, Q-12, Q-13.
+
 ## 5. Yangi qaror yozish formati
 
 ```
-### D-33 · 2026-12-03 · <qisqa nom>
+### D-35 · 2026-12-03 · <qisqa nom>
 Kontekst: nima uchun qaror kerak bo'ldi.
 Qaror: nima tanlandi.
 Muqobillar: nimalar ko'rib chiqildi va nega tanlanmadi.

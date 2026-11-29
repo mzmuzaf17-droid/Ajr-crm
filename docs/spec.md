@@ -25,6 +25,10 @@
 
 **Tashqarida:** 13-bo'limga qarang.
 
+**Uzoq maqsad:** yangi tizim kelajakda eski ERP'ni to'liq almashtiradi (D-33). MVP — birinchi bosqich; ma'lumotlar modeli va kod keyingi modullar (buyurtma, logistika, ombor, oylik) qo'shilishiga ochiq quriladi (14-bo'lim).
+
+**Muhitlar:** sinov — Supabase Cloud + Vercel, faqat soxta ma'lumot; haqiqiy ma'lumot — O'zbekistonda, Airnet serverida (self-hosted Supabase + Next.js) (D-34).
+
 **Pilot:** bitta xona. Shu xona uchun yoqilgan reklama manbalari faqat yangi tizimga ulanadi (`AC-81`).
 
 ## 2. Atamalar
@@ -389,7 +393,7 @@ Barcha matnlar o'zbek (lotin) tilida. Dizayn tizimi va har ekran tafsiloti: `doc
 - Maydonlarni ajratish: `name|Name|ism` → ism; `phone|Phone|telefon` → telefon; `tranid` yoki `leadgen_id` yoki `id` → `external_id`; qolgan hammasi `form_answers`; `utm_*` → `utm`.
 - Tilda ulanishni tekshirish uchun yuboradigan sinov so'roviga (`test=test` kabi, telefonsiz) 200 qaytariladi, lid yaratilmaydi.
 - Javob 2 soniyadan tez; xatoda 5xx (manba qayta yuboradi, idempotentlik takror yozishni to'xtatadi).
-- So'rovlar soni cheklanadi (bitta manbadan daqiqasiga 120 ta); oshsa 429. Serverless'da xotiradagi hisoblagich ishlamaydi — hisob bazada (oxirgi daqiqadagi `lead_applications`) yoki Vercel Firewall qoidasi bilan.
+- So'rovlar soni cheklanadi (bitta manbadan daqiqasiga 120 ta); oshsa 429. Serverless'da xotiradagi hisoblagich ishlamaydi — hisob bazada (oxirgi daqiqadagi `lead_applications`). Vercel Firewall ishlatilmaydi: prod Airnet serverida (D-34).
 - Route `SUPABASE_SECRET_KEY` bilan faqat `ingest_application()`ni chaqiradi; bu funksiyani bajarish huquqi faqat `service_role`da (`authenticated` va `anon`dan olib tashlangan).
 - Ariza qabul qilingandan ekranda ko'ringuncha ≤ 10 soniya (`AC-11`).
 
@@ -409,7 +413,7 @@ Barcha matnlar o'zbek (lotin) tilida. Dizayn tizimi va har ekran tafsiloti: `doc
 1. **RLS hamma jadvalda.** Har bir rol uchun ruxsat policy bilan yoziladi va pgTAP testi bilan isbotlanadi (`AC-90`).
 2. **anon roli hech narsaga kira olmaydi.** Hech bir funksiya `anon`ga ochilmaydi; har yangi funksiyadan keyin `revoke execute ... from public, anon`. (Oldingi `crm-system` loyihasida `SECURITY DEFINER` funksiyasi `anon`ga ochiq qolib, butun baza o'qilishi mumkin bo'lgan — takrorlanmasin.)
 3. **`SECURITY DEFINER`** faqat zarur bo'lsa; ichida `auth.uid()` va rolni tekshiradi; `set search_path = ''`.
-4. **Kalitlar:** `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` brauzerda; `SUPABASE_SECRET_KEY` faqat serverda (webhook va admin amallari), hech qachon `NEXT_PUBLIC_` bilan emas. Kalitlar faqat Vercel/Supabase sozlamalarida, repoda emas.
+4. **Kalitlar:** `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` brauzerda; `SUPABASE_SECRET_KEY` faqat serverda (webhook va admin amallari), hech qachon `NEXT_PUBLIC_` bilan emas. Kalitlar faqat hosting sozlamalarida (sinov: Vercel/Supabase; prod: Airnet serveridagi muhit o'zgaruvchilari), repoda emas.
 5. **Ochiq ro'yxatdan o'tish o'chirilgan.** Xodimni faqat admin yaratadi; vaqtinchalik parol bir marta ko'rsatiladi; birinchi kirishda almashtiriladi.
 6. **Telefon yashirish va sog'liq javoblari** — bazada majburlanadi, ekranda emas:
    - `customers.phone_e164` ustuni `authenticated`dan yopiq; hamma joy `phone_masked`ni o'qiydi.
@@ -419,8 +423,8 @@ Barcha matnlar o'zbek (lotin) tilida. Dizayn tizimi va har ekran tafsiloti: `doc
 7. **Eksport** faqat admin, `audit_log`ga yoziladi; telefon to'liq faqat admin eksportida.
 8. **Admin uchun 2 bosqichli kirish** (Supabase Auth MFA, TOTP) — `/sozlamalar` va eksport AAL2 talab qiladi.
 9. **Audit:** etap, biriktirish, o'tkazish, rol, narx, eksport — hammasi yoziladi; `lead_events` va `audit_log` jadvallarida `update`/`delete` taqiqlangan.
-10. **Zaxira nusxa:** Supabase Pro kunlik zaxira; tiklash oyiga 1 marta sinaladi.
-11. **Server joylashuvi va rozilik matni** — kompaniya yuristi tasdiqlaydi (`Q-01`).
+10. **Zaxira nusxa:** prod (Airnet) bazasining kunlik zaxirasi (`pg_dump` + WAL arxivi), asosiy serverdan tashqarida, lekin O'zbekistonda saqlanadi; tiklash oyiga 1 marta sinaladi (`docs/runbook.md`).
+11. **Server joylashuvi:** haqiqiy mijoz ma'lumoti faqat O'zbekistonda, Airnet serverida (D-34). Supabase Cloud va Vercel — faqat sinov, faqat soxta ma'lumot. Rozilik matni — kompaniya yuristi (`Q-11`).
 12. **Repo gigiyenasi:** `.env*` (`.env.example`dan tashqari), ma'lumotlar bazasi fayllari va haqiqiy mijoz ma'lumoti repoga tushmaydi; seed faqat soxta ma'lumot.
 
 ## 10. Nofunksional talablar
@@ -436,7 +440,8 @@ Barcha matnlar o'zbek (lotin) tilida. Dizayn tizimi va har ekran tafsiloti: `doc
 | Mavzu | Yorug' va qorong'i, har xodim o'zi tanlaydi |
 | Qurilma | Faqat kompyuter (Chrome, 1280px+); telefonga moslash talab qilinmaydi (D-30) |
 | Kirish imkoniyati | Klaviatura bilan ishlash, ko'rinadigan fokus, kontrast 4.5:1 |
-| Xatolar | Sentry; foydalanuvchiga tushunarli o'zbekcha xabar |
+| Xatolar | Sinovda Sentry; prod'da xato kuzatuvi `Q-13` bo'yicha. Xato xabarlariga shaxsiy ma'lumot (telefon, ism, sog'liq) tushmaydi. Foydalanuvchiga tushunarli o'zbekcha xabar |
+| Ko'chirilish | Ilova self-hosted Supabase (Docker) va oddiy Node.js serverda (Next.js `output: 'standalone'`, Docker) to'liq ishlaydi. Faqat Vercel yoki Supabase Cloud'da bor xususiyatlar ishlatilmaydi (Vercel Cron, Edge Config, Vercel Firewall, Vercel KV/Blob, Supabase Edge Functions va h.k.). Rejalashtirilgan ishlar — bazadagi `pg_cron` (D-34) |
 | "Jami" raqamlar | Har doim butun filtr bo'yicha, sahifa bo'yicha emas |
 
 ## 11. Metrikalar (kunlik hisobot)
@@ -535,6 +540,12 @@ Format: **Berilgan / Qachon / Unda.** Har AC kamida bitta avtomatik test bilan y
 Logistika va logistika roli, kuryer va BTS integratsiyasi, vykup hisobi, oylik va bonus, mijozga SMS/Telegram, qo'ng'iroq yozuvi va AI tahlil/xulosa (faqat bo'sh joy), AI yordamchi (Gemini), ombor, reklama analitikasi, qayta sotuv voronkasi, Meta API bilan to'g'ridan-to'g'ri integratsiya, mobil ilova, Ehson va Umra.
 
 ## 14. Keyingi bosqichlarga tayyorgarlik (hozir qurilmaydi, lekin yo'l yopilmasin)
+
+Yangi tizim kelajakda eski ERP'ni to'liq almashtiradi (D-33): buyurtmani boshqarish, logistika va kuryer, BTS, vykup, ombor, oylik va bonus, qayta sotuv, telefoniya, AI yordamchi. Shuning uchun hozirdan:
+- Har yangi modul o'z jadvallari, funksiyalari va RLS policy'lari bilan alohida domen bo'lib qo'shiladi (`src/features/<domain>/`, migratsiyalar domen nomi bilan). MVP jadvallari keyingi modullar uchun qayta yozilmaydi, faqat kengaytiriladi.
+- `app_role` enum'iga keyin rollar qo'shiladi (masalan, `logistics`, `accountant`, `warehouse`); RLS yordamchi funksiyalari (`current_app_role()`, `can_see_lead()`) yangi rol qo'shish oson bo'ladigan qilib yoziladi.
+- Mijoz (`customers`) — markaziy yozuv: kelajakdagi buyurtmalar, yetkazishlar, qayta sotuv shunga bog'lanadi.
+- Pul, sana, telefon formatlari va `lead_events`/`audit_log` yozish tartibi hamma modulda bir xil.
 
 - `leads`dagi qo'ng'iroq xulosasi bloki va `days_per_unit` ustuni kelajak uchun.
 - AI yordamchi uchun: barcha o'qish so'rovlari RLS bilan ishlaydigan, oldindan yozilgan funksiyalar sifatida quriladi — keyin Gemini aynan shularni chaqiradi.
