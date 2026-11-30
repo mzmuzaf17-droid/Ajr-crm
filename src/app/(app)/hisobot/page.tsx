@@ -35,8 +35,10 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
        order by day desc, room_id`,
       [days, room],
     );
-    const ops = await tx.q<{ full_name: string; room_id: string; orders_month: number; sum_month: number; active_leads: number; attempts_today: number; hours: number }>(
+    const ops = await tx.q<{ full_name: string; room_id: string; orders_month: number; sum_month: number; active_leads: number; attempts_today: number; hours: number; late_month: number }>(
       `select s.full_name, s.room_id, s.orders_month, s.sum_month, s.active_leads, s.attempts_today,
+              (select count(*) from public.v_attendance a where a.profile_id = s.operator_id and a.is_late
+                 and date_trunc('month', a.day) = date_trunc('month', now() at time zone 'Asia/Tashkent'))::int as late_month,
               coalesce((select round(sum(extract(epoch from coalesce(w.ended_at, now()) - w.started_at)) / 3600.0, 1)
                         from public.work_sessions w where w.profile_id = s.operator_id
                         and (w.started_at at time zone 'Asia/Tashkent')::date = (now() at time zone 'Asia/Tashkent')::date), 0) as hours
@@ -119,7 +121,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
           <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-muted text-left text-xs text-subtle">
               <tr>
-                {['Operator', 'Xona', 'Faol lidlar', 'Bugun urinish', 'Bugun ish soati', 'Urinish / soat', 'Oy: buyurtma', 'Oy: summa'].map((h) => (
+                {['Operator', 'Xona', 'Faol lidlar', 'Bugun urinish', 'Bugun ish soati', 'Urinish / soat', 'Oy: buyurtma', 'Oy: summa', 'Oy: kechikish'].map((h) => (
                   <th key={h} className="px-3 py-2 font-semibold first:pl-5">
                     {h}
                   </th>
@@ -137,6 +139,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                   <td className="px-3 py-2">{o.hours > 0 ? (o.attempts_today / o.hours).toFixed(1) : '—'}</td>
                   <td className="px-3 py-2">{o.orders_month}</td>
                   <td className="px-3 py-2 whitespace-nowrap">{money(o.sum_month)}</td>
+                  <td className={`px-3 py-2 ${o.late_month > 0 ? 'font-semibold text-danger' : ''}`}>{o.late_month}</td>
                 </tr>
               ))}
             </tbody>

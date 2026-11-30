@@ -17,6 +17,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     sources: await tx.q<SettingsData['sources'][number]>('select id, name, kind::text, public_key, room_id, is_active from public.sources order by created_at'),
     products: await tx.q<SettingsData['products'][number]>('select * from public.products order by sort'),
     reasons: await tx.q<SettingsData['reasons'][number]>('select id, name, requires_note, sort, is_active from public.refuse_reasons order by sort'),
+    // S21: plans for this and next month (one row per active operator and month).
+    plans: await tx.q<SettingsData['plans'][number]>(
+      `with m as (select date_trunc('month', now() at time zone 'Asia/Tashkent')::date as month
+                  union all select (date_trunc('month', now() at time zone 'Asia/Tashkent') + interval '1 month')::date)
+       select p.id as profile_id, p.full_name, r.name as room_name, m.month::text as month, pl.orders_target, pl.sum_target
+       from public.profiles p cross join m left join public.rooms r on r.id = p.room_id
+       left join public.operator_plans pl on pl.profile_id = p.id and pl.month = m.month
+       where p.role = 'operator' and p.is_active order by r.name, p.full_name`,
+    ),
+    months: (
+      await tx.q<{ m: string }>(
+        `select date_trunc('month', now() at time zone 'Asia/Tashkent')::date::text as m
+         union all select (date_trunc('month', now() at time zone 'Asia/Tashkent') + interval '1 month')::date::text order by 1`,
+      )
+    ).map((r) => r.m),
     tags: await tx.q<SettingsData['tags'][number]>('select id, name, color, is_active from public.tags order by sort, name'),
     settings: Object.fromEntries((await tx.q<{ key: string; value: unknown }>('select key, value from public.app_settings')).map((r) => [r.key, r.value])),
     audit: await tx.q<SettingsData['audit'][number]>(

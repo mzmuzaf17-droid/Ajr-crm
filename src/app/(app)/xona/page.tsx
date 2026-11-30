@@ -3,7 +3,7 @@ import { AutoRefresh } from '@/components/auto-refresh';
 import { Card, CardTitle, Kpi, PageHeader } from '@/components/ui';
 import type { LeadRow } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
-import { money, pct, when } from '@/lib/format';
+import { money, pct, time, when } from '@/lib/format';
 import { SHIFT_LABEL } from '@/lib/labels';
 import {
   AttentionList,
@@ -97,7 +97,17 @@ export default async function RoomPage({
        order by 7, v.created_at limit 100`,
       [room.id],
     );
-    return { rooms, room, kpi: kpi!, unassigned, operators, pending, attention };
+    // S21: today's arrival and this month's plan per operator (AC-131, AC-133).
+    const attendance = await tx.q<{ profile_id: string; arrived_at: Date; late_minutes: number; is_late: boolean }>(
+      `select profile_id, arrived_at, late_minutes, is_late from public.v_attendance
+       where room_id = $1 and day = (now() at time zone 'Asia/Tashkent')::date`,
+      [room.id],
+    );
+    const plans = await tx.q<{ operator_id: string; orders_target: number; orders_done: number; pace_low: boolean }>(
+      'select operator_id, orders_target, orders_done, pace_low from public.v_plan_progress where room_id = $1',
+      [room.id],
+    );
+    return { rooms, room, kpi: kpi!, unassigned, operators, pending, attention, attendance, plans };
   });
   if (!data) return <p>Xona topilmadi.</p>;
   const { room, kpi } = data;
@@ -178,6 +188,28 @@ export default async function RoomPage({
                     </span>
                   </div>
                   <span className="text-xs text-subtle">{o.shift ? SHIFT_LABEL[o.shift] : ''}</span>
+                  {(() => {
+                    const a = data.attendance.find((x) => x.profile_id === o.operator_id);
+                    const pl = data.plans.find((x) => x.operator_id === o.operator_id);
+                    return (
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="attendance">
+                        {a ? (
+                          <span className={a.is_late ? 'font-semibold text-danger' : ''}>
+                            Keldi {time(a.arrived_at)}
+                            {a.is_late ? ` · kechikdi ${a.late_minutes} daq` : ''}
+                          </span>
+                        ) : (
+                          <span className="text-subtle">Bugun kelmagan</span>
+                        )}
+                        {pl && (
+                          <span className={pl.pace_low ? 'text-[#B45309]' : ''}>
+                            Reja: {pl.orders_done} / {pl.orders_target}
+                            {pl.pace_low ? ' · sur’at past' : ''}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <span>
                       Faol: <b>{o.active_leads}</b>

@@ -250,6 +250,11 @@ export async function seedDemo(driver: Driver) {
          (select max(e.created_at) from public.lead_events e where e.lead_id = l.id and e.kind in ('stage_changed', 'reopened')),
          l.created_at)`,
     );
+    // Demo plans (S21): this month for the active operators.
+    await tx.q(
+      `insert into public.operator_plans (profile_id, month, orders_target, sum_target)
+       select p.id, date_trunc('month', now() at time zone 'Asia/Tashkent')::date, 20, 15000000 from public.profiles p where p.role = 'operator' and p.is_active`,
+    );
     // Demo tags (S18): the admin keeps this list in Settings.
     const tags = await tx.q<{ id: string; name: string }>(
       `insert into public.tags (name, color, sort) values ('VIP', '#7C3AED', 1), ('Qayta mijoz', '#0EA5E9', 2), ('Shoshilinch', '#DC2626', 3)

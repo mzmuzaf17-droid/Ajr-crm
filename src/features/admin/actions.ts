@@ -168,3 +168,17 @@ export async function saveTag(input: { id: string | null; name: string; color: s
     .parse(input);
   return run(() => db(me, (tx) => tx.q('select public.admin_save_tag($1, $2, $3, $4)', [v.id, v.name, v.color, v.is_active])), paths);
 }
+
+/** Monthly plan per operator (S21, AC-130): confirmed orders and money. */
+export async function setPlan(input: { profileId: string; month: string; orders: number; sum: number }) {
+  const me = await requireAdminAal2();
+  const v = z
+    .object({
+      profileId: uuid,
+      month: z.string().regex(/^\d{4}-\d{2}-01$/),
+      orders: z.number().int().min(0).max(100_000),
+      sum: z.number().int().min(0).max(100_000_000_000),
+    })
+    .parse(input);
+  return run(() => db(me, (tx) => tx.q('select public.admin_set_plan($1, $2::date, $3, $4)', [v.profileId, v.month, v.orders, v.sum])), paths);
+}

@@ -6,6 +6,8 @@ import { KanbanBoard, type ColumnTotals } from '@/features/leads/kanban-board';
 import { StageChip } from '@/features/leads/lead-chip';
 import { SavedFilters, type SavedFilter } from '@/features/leads/saved-filters';
 import { PresetChips } from '@/features/leads/preset-chips';
+import { ArriveBanner } from '@/features/plan/arrive-banner';
+import { PlanCard, RatingCard, type PlanProgress, type RatingRow } from '@/features/plan/plan-card';
 import { TagChips } from '@/features/leads/tag-chips';
 import type { LeadRow, LeadTag } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
@@ -43,11 +45,20 @@ export default async function MyLeadsPage({
 
   const data = await db(me, async (tx) => {
     const [stats] = await tx.q<Stats>('select * from public.v_operator_stats where operator_id = auth.uid()');
+    // S21: plan, rating and today's arrival on the operator's home (AC-131..AC-133).
+    const [plan] = await tx.q<PlanProgress>('select * from public.v_plan_progress where operator_id = auth.uid()');
+    const rating = await tx.q<RatingRow>('select * from public.room_rating(null)');
+    const [arrival] = await tx.q<{ arrived_at: Date | null; shift_start: string | null }>(
+      `select (select arrived_at from public.v_attendance a where a.profile_id = auth.uid() and a.day = (now() at time zone 'Asia/Tashkent')::date) as arrived_at,
+              (select value from public.app_settings where key = 'shifts') -> coalesce(p.shift::text, 'all') ->> 'start' as shift_start
+       from public.profiles p where p.id = auth.uid()`,
+    );
+    const home = { plan: plan ?? null, rating, arrival: arrival ?? { arrived_at: null, shift_start: null } };
     if (view === 'navbat') {
       const rows = await tx.q<LeadRow>(
         'select * from public.v_queue where assigned_to = auth.uid() order by queue_group, queue_sort limit 200',
       );
-      return { stats, rows, total: rows.length, totals: {}, options: null };
+      return { stats, rows, total: rows.length, totals: {}, options: null, home };
     }
     const options = {
       sources: await tx.q<{ id: string; name: string }>('select id, name from public.sources order by name'),
@@ -66,7 +77,7 @@ export default async function MyLeadsPage({
         list.params,
       );
       const totals: ColumnTotals = Object.fromEntries(sums.map((r) => [r.stage, { n: r.n, sum: Number(r.sum) }]));
-      return { stats, rows, total: rows.length, totals, options };
+      return { stats, rows, total: rows.length, totals, options, home };
     }
     const rows = await tx.q<LeadRow>(
       `select v.* from public.v_leads v ${list.where} order by ${list.order} limit ${PAGE} offset ${(page - 1) * PAGE}`,
@@ -77,7 +88,7 @@ export default async function MyLeadsPage({
       `select count(*)::int as n from public.leads v ${list.where}`,
       list.params,
     );
-    return { stats, rows, total: count?.n ?? 0, totals: {}, options };
+    return { stats, rows, total: count?.n ?? 0, totals: {}, options, home };
   });
 
   const s = data.stats;
@@ -93,6 +104,13 @@ export default async function MyLeadsPage({
         }
         actions={<LinkButton href="/lid/yangi">+ Yangi lid</LinkButton>}
       />
+      {!data.home.arrival.arrived_at && <ArriveBanner shiftStart={data.home.arrival.shift_start} />}
+      {view === 'navbat' && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <PlanCard p={data.home.plan} />
+          <RatingCard rows={data.home.rating} />
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Bugun qo‘ng‘iroq urinishlari" value={s?.attempts_today ?? 0} />
         <Kpi label="Faol lidlar" value={s?.active_leads ?? 0} />

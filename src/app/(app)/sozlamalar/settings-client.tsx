@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Badge, Button, Card, Field, Input, Notice, Select, cx } from '@/components/ui';
-import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, saveTag, updateSource } from '@/features/admin/actions';
+import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, saveTag, setPlan, updateSource } from '@/features/admin/actions';
 import type { ActionResult } from '@/lib/action';
 import { formatPhone } from '@/lib/phone';
 import { money, when } from '@/lib/format';
@@ -16,6 +16,8 @@ export interface SettingsData {
   products: { id: string; name: string; color: string; list_price: number; price_lead: number; price_standard: number; price_base: number; min_price: number; sort: number; is_active: boolean }[];
   reasons: { id: string; name: string; requires_note: boolean; sort: number; is_active: boolean }[];
   tags: { id: string; name: string; color: string; is_active: boolean }[];
+  plans: { profile_id: string; full_name: string; room_name: string | null; month: string; orders_target: number | null; sum_target: number | null }[];
+  months: string[];
   settings: Record<string, unknown>;
   audit: { created_at: Date; action: string; entity: string | null; meta: Record<string, unknown>; actor: string | null }[];
 }
@@ -27,6 +29,7 @@ const TABS = [
   ['mahsulotlar', 'Mahsulotlar va narxlar'],
   ['sabablar', 'Rad sabablari'],
   ['teglar', 'Teglar'],
+  ['rejalar', 'Rejalar'],
   ['jadval', 'Jadval'],
   ['audit', 'Audit jurnali'],
 ] as const;
@@ -66,6 +69,7 @@ export function Settings({ data, tab }: { data: SettingsData; tab: string }) {
       {tab === 'mahsulotlar' && <Products data={data} />}
       {tab === 'sabablar' && <Reasons data={data} />}
       {tab === 'teglar' && <Tags data={data} />}
+      {tab === 'rejalar' && <Plans data={data} />}
       {tab === 'jadval' && <Schedule data={data} />}
       {tab === 'audit' && <Audit data={data} />}
     </>
@@ -457,6 +461,57 @@ function Reasons({ data }: { data: SettingsData }) {
           </label>
           <Button type="submit" size="sm" disabled={pending}>
             {r ? 'Saqlash' : 'Qo‘shish'}
+          </Button>
+        </form>
+      ))}
+    </div>
+  );
+}
+
+/** Monthly plans (S21, AC-130): confirmed orders and money per operator. */
+function Plans({ data }: { data: SettingsData }) {
+  const { act, msg, pending } = useAct();
+  const [month, setMonth] = useState(data.months[0]!);
+  const rows = data.plans.filter((p) => p.month === month);
+  return (
+    <div className="flex flex-col gap-2">
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      <div className="flex items-center gap-2">
+        <label htmlFor="plan-month" className="text-sm font-semibold">
+          Oy
+        </label>
+        <Select id="plan-month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44">
+          {data.months.map((m) => (
+            <option key={m} value={m}>
+              {m.slice(0, 7)}
+            </option>
+          ))}
+        </Select>
+        <p className="text-sm text-subtle">Reja tasdiqlangan buyurtmalar bo‘yicha hisoblanadi. Ish kunlari: dushanba–shanba.</p>
+      </div>
+      {rows.map((p) => (
+        <form
+          key={`${p.profile_id}-${month}`}
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            act(() => setPlan({ profileId: p.profile_id, month, orders: Number(f.get('orders')) || 0, sum: Number(String(f.get('sum')).replace(/\D/g, '')) || 0 }), () => 'Saqlandi');
+          }}
+        >
+          <span className="min-w-48 flex-1 font-semibold">
+            {p.full_name} <span className="text-xs font-normal text-subtle">{p.room_name ?? ''}</span>
+          </span>
+          <label className="flex items-center gap-1 text-sm">
+            Buyurtma
+            <Input name="orders" type="number" min={0} defaultValue={p.orders_target ?? ''} className="w-24" aria-label={`${p.full_name}: buyurtma rejasi`} />
+          </label>
+          <label className="flex items-center gap-1 text-sm">
+            Summa, so‘m
+            <Input name="sum" inputMode="numeric" defaultValue={p.sum_target ?? ''} className="w-40" aria-label={`${p.full_name}: summa rejasi`} />
+          </label>
+          <Button type="submit" size="sm" disabled={pending}>
+            Saqlash
           </Button>
         </form>
       ))}

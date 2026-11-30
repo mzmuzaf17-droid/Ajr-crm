@@ -254,7 +254,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
 | S19 | ◐ | — | 2026-11-30 | Qurildi: /hisobot/analitika (bog‘lanish tezligi ish vaqtida, voronka, yo‘qotish sabablari), tayyor filtrlar, tarix filtri va qidiruv, doimiy izoh, guruhlangan bildirishnomalar. 100k lidda analitika < 0,25 s |
 | S20 | ◐ | — | 2026-11-30 | Qurildi: /import (CSV, XLSX, Facebook forma CSV; ko‘rib chiqish → import; takror qator yaratilmaydi), webhook bilan bitta yozish yo‘li (`app_private.ingest_into`). Bog‘liqliksiz XLSX o‘quvchi |
-| S21 | ☐ | — | — | Reja, reyting, davomat (D-38) |
+| S21 | ◐ | — | 2026-11-30 | Qurildi: sozlamalarda oylik reja, operator sahifasida “Mening rejam” va reyting, “Keldim”, rahbar panelida kelish/kechikish va reja, hisobotda oylik kechikishlar |
 | S22 | ☐ | — | — | Skript, qaytarish, yo'qotilganlar hovuzi (D-38) |
 | S18 | ◐ | — | 2026-11-30 | Qurildi: qidiruv + filtr (etap, manba, teg, sana), saqlangan filtrlar (10 ta), ‹ › filtr bo‘yicha, kanban summasi va etap vaqti, teglar (sozlamalar + kartochka). 52 baza, 46 unit, 18 e2e test. Muzaffar demoda ko‘radi |
 
