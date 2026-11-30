@@ -23,6 +23,14 @@
       "w": 1440,
       "x": 3040,
       "y": 0
+    },
+    "VariantB2.dc.html": {
+      "x": 1520,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "B2 — B asosida: o‘zgarishlar kulrang va kichik, suhbat chiroyli",
+      "is_interactive": true
     }
   },
   "createdOnFiles": {
@@ -46,7 +54,8 @@
   "order": [
     "Main.dc.html",
     "VariantB.dc.html",
-    "VariantC.dc.html"
+    "VariantC.dc.html",
+    "VariantB2.dc.html"
   ],
   "pages": [],
   "title": "AJR CRM — mijoz kartasi variantlari"
