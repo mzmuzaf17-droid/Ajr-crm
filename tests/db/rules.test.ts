@@ -1021,3 +1021,81 @@ describe('presets match the read model (AC-113)', () => {
     expect(r.isRed + r.overdue).toBeGreaterThan(0);
   });
 });
+
+describe('lead import (S20; AC-120, AC-121, AC-122)', () => {
+  const row = (n: number, name: string, phone: string, ext: string, answers: Record<string, string> = {}) => ({
+    row: n,
+    name,
+    phone,
+    product: 'Qora Sedana',
+    external_id: ext,
+    utm: { utm_source: 'ig' },
+    answers,
+  });
+
+  it('preview counts without writing; import writes like the webhook; the same rows twice create nothing', async () => {
+    const r = await asOwner(db, async (tx) => {
+      const old = await one<{ p: string }>(tx, 'select phone_e164 as p from public.customers order by created_at limit 1');
+      const rows = [
+        row(2, 'Yangi Mijoz', '93 555 01 01', 'ext-1', { Yoshi: '45' }),
+        row(3, 'Eski Mijoz', old.p, 'ext-2'),
+        row(4, 'Xato Raqam', '12345', 'ext-3'),
+        row(5, 'Yangi Mijoz', '93 555 01 01', 'ext-1'),
+      ];
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.manager2 })]);
+      await tx.q('set local role authenticated');
+      const leadsBefore = (await one<{ n: number }>(tx, 'select count(*)::int as n from public.leads')).n;
+      const preview = (await one<{ r: Record<string, unknown> }>(tx, 'select public.import_leads(null, $1, $2, true) as r', ['f.csv', JSON.stringify(rows)])).r;
+      const afterPreview = (await one<{ n: number }>(tx, 'select count(*)::int as n from public.leads')).n;
+      const done = (await one<{ r: Record<string, unknown> }>(tx, 'select public.import_leads(null, $1, $2, false) as r', ['f.csv', JSON.stringify(rows)])).r;
+      const created = await tx.q<{ full_name: string; is_returning: boolean; room_id: string; source_kind: string }>(
+        `select full_name, is_returning, room_id, source_kind::text from public.v_leads where full_name in ('Yangi Mijoz', 'Eski Mijoz') and source_kind = 'import' order by full_name`,
+      );
+      const again = (await one<{ r: Record<string, unknown> }>(tx, 'select public.import_leads(null, $1, $2, false) as r', ['f.csv', JSON.stringify(rows)])).r;
+      const imports = (await one<{ n: number }>(tx, 'select count(*)::int as n from public.imports')).n;
+      await tx.q('reset role');
+      const audit = (await one<{ n: number }>(tx, `select count(*)::int as n from public.audit_log where action = 'import'`)).n;
+      const answers = await one<{ a: Record<string, string> }>(
+        tx,
+        `select p.form_answers as a from public.lead_private p join public.leads l on l.id = p.lead_id where l.full_name = 'Yangi Mijoz'`,
+      );
+      return { leadsBefore, afterPreview, preview, done, created, again, imports, audit, answers: answers.a };
+    });
+    expect(r.afterPreview).toBe(r.leadsBefore);
+    expect(r.preview).toMatchObject({ new_customers: 1, returning: 1, duplicates: 1, errors: [{ row: 4, reason: 'Telefon raqami noto‘g‘ri' }] });
+    expect(r.done).toMatchObject({ created: 2, new_customers: 1, returning: 1, duplicates: 1 });
+    expect(r.created).toEqual([
+      { full_name: 'Eski Mijoz', is_returning: true, room_id: DEMO_ROOMS.room2, source_kind: 'import' },
+      { full_name: 'Yangi Mijoz', is_returning: false, room_id: DEMO_ROOMS.room2, source_kind: 'import' },
+    ]);
+    expect(r.again).toMatchObject({ created: 0, duplicates: 4 - 1 });
+    expect(r.imports).toBe(2);
+    expect(r.audit).toBe(2);
+    expect(r.answers).toEqual({ Yoshi: '45' });
+  });
+
+  it('only manager (own room) and admin (chosen room) may import; 5000 rows at most', async () => {
+    const rows = JSON.stringify([row(2, 'A', '93 555 02 02', 'x')]);
+    await as(U.dilnoza, (tx) => fails(tx.q('select public.import_leads(null, $1, $2, true)', ['f.csv', rows]), 'FORBIDDEN'));
+    await as(U.admin, (tx) => fails(tx.q('select public.import_leads(null, $1, $2, true)', ['f.csv', rows]), 'ROOM_REQUIRED'));
+    const big = JSON.stringify(Array.from({ length: 5001 }, (_, i) => row(i + 2, 'A', '93 555 02 02', `x${i}`)));
+    await as(U.manager2, (tx) => fails(tx.q('select public.import_leads(null, $1, $2, true)', ['f.csv', big]), 'TOO_MANY_ROWS'));
+    const ok = await as(U.admin, (tx) => one<{ r: { new_customers: number } }>(tx, 'select public.import_leads($1, $2, $3, true) as r', [DEMO_ROOMS.room3, 'f.csv', rows]));
+    expect(ok.r.new_customers).toBe(1);
+  });
+
+  it('a manager sees only own room imports (RLS)', async () => {
+    const r = await asOwner(db, async (tx) => {
+      await tx.q(`insert into public.imports (room_id, file_name, rows_total, created_by) values ($1, 'a.csv', 1, $2), ($3, 'b.csv', 1, $4)`, [
+        DEMO_ROOMS.room2,
+        U.manager2,
+        DEMO_ROOMS.room3,
+        U.manager3,
+      ]);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.manager2 })]);
+      await tx.q('set local role authenticated');
+      return tx.q<{ file_name: string }>('select file_name from public.imports');
+    });
+    expect(r.map((x) => x.file_name)).toEqual(['a.csv']);
+  });
+});

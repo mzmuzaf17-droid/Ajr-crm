@@ -559,8 +559,8 @@ Format: **Berilgan / Qachon / Unda.** Har AC kamida bitta avtomatik test bilan y
 - **AC-116** Bildirishnomalar panelida bir xil turdagi bildirishnomalar (masalan, "Vazifa vaqti keldi") bitta qatorga guruhlanadi: "N ta …", bosilsa ichidagilar ochiladi.
 
 **S20 — Lidlarni fayldan import qilish**
-- **AC-120** Admin (barcha xonalar) yoki ish boshqaruvchi (faqat o'z xonasi) CSV yoki XLSX yuklaydi. Ustunlar: Ism*, Telefon*, Mahsulot, Viloyat, Izoh; Facebook reklama formasidan yuklangan CSV o'zgartirmasdan taniladi (ism, telefon, forma javoblari). Yuklashdan oldin "Ko'rib chiqish": nechta yangi lid, nechta mavjud ochiq lidga ariza, nechta eski mijoz, nechta xato qator.
-- **AC-121** Tasdiqlangach har qator `ingest_application` qoidalari bilan yoziladi (telefon normallashadi, ochiq lid bo'lsa yangi lid yaratilmaydi, eski mijoz belgilanadi, forma javoblari `lead_private`ga). Bir faylda 5000 qatorgacha. Har import `imports` jadvaliga va `audit_log`ga yoziladi; bir xil fayl ikki marta yuklansa dublikat lid paydo bo'lmaydi.
+- **AC-120** Admin (barcha xonalar) yoki ish boshqaruvchi (faqat o'z xonasi) CSV yoki XLSX yuklaydi. Ustunlar: Ism*, Telefon*, Mahsulot, Viloyat, Izoh; Facebook reklama formasidan yuklangan CSV o'zgartirmasdan taniladi (ism, telefon, forma javoblari). Yuklashdan oldin "Ko'rib chiqish": nechta yangi mijoz, nechta eski mijoz, nechta avval yuklangan, nechta xato qator.
+- **AC-121** Tasdiqlangach har qator webhook (`ingest_application`) qoidalari bilan yoziladi: telefon normallashadi, har qator yangi lid, telefoni bazada bor bo'lsa "Eski mijoz" belgisi (6.2, D-27 — tizim avtomatik birlashtirmaydi), forma javoblari `lead_private`ga. Bir faylda 5000 qatorgacha. Har import `imports` jadvaliga va `audit_log`ga yoziladi; xuddi shu qator (FB lead ID yoki telefon + ism) ikkinchi marta yuklansa, lid yaratilmaydi ("avval yuklangan").
 - **AC-122** Xato qatorlar (telefon noto'g'ri, ism yo'q) o'tkazib yuboriladi va hisobotda qator raqami va sababi bilan ko'rsatiladi.
 
 **S21 — Reja, reyting, davomat**
