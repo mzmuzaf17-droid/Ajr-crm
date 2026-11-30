@@ -107,13 +107,17 @@ a{color:#8fb0ff}a:hover{color:#c3d3ff}
 
   <!-- right column -->
   <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">
-    <div style="display:flex;align-items:center;gap:10px">
-      <button class="btn" aria-label="Orqaga" style="min-height:38px;padding:0 12px">‹ Lidlar</button>
-      <span style="font-size:13px;color:#9fb0cf">3 / 46</span>
-      <div style="flex:1"></div>
-      <button class="btn" aria-label="Oldingi" style="min-height:38px;width:38px;padding:0">‹</button>
-      <button class="btn" aria-label="Keyingi" style="min-height:38px;width:38px;padding:0">›</button>
-    </div>
+    <nav aria-label="Lid navigatsiyasi" style="display:flex;align-items:center;gap:12px;height:40px;padding:0 4px;font-size:13px">
+      <a href="#" style="color:#8ea0c2;text-decoration:none">Lidlar</a>
+      <span style="color:#3a4c72">/</span>
+      <span style="color:#e6ecf8;font-weight:600">Gulnora Rahimova</span>
+      <span style="flex:1"></span>
+      <span style="display:flex;align-items:center;border:1px solid #22365f;border-radius:10px;overflow:hidden">
+        <button aria-label="Oldingi lid" style="width:34px;height:32px;background:transparent;border:0;color:#c3d3ff;cursor:pointer;font-size:15px">‹</button>
+        <span style="padding:0 10px;color:#8ea0c2;border-left:1px solid #22365f;border-right:1px solid #22365f;line-height:32px">3 / 46</span>
+        <button aria-label="Keyingi lid" style="width:34px;height:32px;background:transparent;border:0;color:#c3d3ff;cursor:pointer;font-size:15px">›</button>
+      </span>
+    </nav>
     <div class="pn" style="flex:1;min-height:0;display:flex;flex-direction:column">
       <!-- activity feed: one minimal stream -->
       <div style="display:flex;align-items:center;padding:0 20px;border-bottom:1px solid #1d3159">
@@ -129,39 +133,27 @@ a{color:#8fb0ff}a:hover{color:#c3d3ff}
       </sc-if>
 
       <div style="flex:1;min-height:0;overflow:hidden;padding:14px 20px;font-size:13px;line-height:1.5">
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div style="color:#6f81a6;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding-top:4px">29-noyabr</div>
-          <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:baseline">
-            <span style="color:#6f81a6;font-size:12px">17:20</span>
-            <div>Lid keldi <span style="color:#8ea0c2">· Instagram forma</span><div style="color:#8ea0c2">“Bo‘g‘imlarim og‘riydi, narxini bilmoqchiman”</div></div>
-          </div>
-          <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:baseline">
-            <span style="color:#6f81a6;font-size:12px">17:40</span>
-            <div><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff6b8a;margin:0 6px 1px 0"></span>Yangi lead → Ko‘tarmadi <span style="color:#8ea0c2">· Dilnoza</span></div>
-          </div>
-          <div style="color:#6f81a6;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding-top:4px">Bugun</div>
-          <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:baseline">
-            <span style="color:#6f81a6;font-size:12px">10:04</span>
-            <div>Qo‘ng‘iroq, 1:12 <span style="color:#8ea0c2">· Dilnoza</span> <button aria-label="Yozuvni tinglash" style="background:transparent;border:0;color:#8fb0ff;font:12px Inter,sans-serif;cursor:pointer;padding:0 0 0 6px">Tinglash</button><div style="color:#c9d4ea"><span style="color:#a99cf0;font-size:12px;font-weight:600">AI</span> Ishda edi, narxini so‘radi — 15:30 da qayta qo‘ng‘iroq, Omega bilan taklif qiling. <button onClick="{{ toggleAi }}" aria-expanded="{{ aiOpen }}" style="background:transparent;border:0;color:#8fb0ff;font:12px Inter,sans-serif;cursor:pointer;padding:0">{{ aiLabel }}</button></div><sc-if value="{{ aiOpen }}" hint-placeholder-val="{{ false }}"><div style="margin-top:6px;padding-left:10px;border-left:2px solid #2c4475;color:#9fb0cf">Kayfiyat: ijobiy. E’tiroz: vaqti yo‘q, oilasi bilan maslahatlashadi. Tavsiya: 4 dona — 950 000, Omega qo‘shing. Operator bahosi 8/10. <a href="#">Transkript</a></div></sc-if></div>
-          </div>
-          <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:baseline">
-            <span style="color:#6f81a6;font-size:12px">10:04</span>
-            <div><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff6b8a;margin:0 6px 1px 0"></span>Ko‘tarmadi, 2-urinish <span style="color:#8ea0c2">· vazifa bugun 15:30</span></div>
-          </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="text-align:center;color:#8ea0c2;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding-top:4px">29-noyabr</div>
+          <div style="display:flex;align-items:center;gap:10px;color:#6f81a6;font-size:12px"><span style="flex:1;height:1px;background:#1d3159"></span><span>17:20 · Lid keldi · Instagram forma · “Bo‘g‘imlarim og‘riydi, narxini bilmoqchiman”</span><span style="flex:1;height:1px;background:#1d3159"></span></div>
+          <div style="display:flex;align-items:center;gap:10px;color:#6f81a6;font-size:12px"><span style="flex:1;height:1px;background:#1d3159"></span><span>17:40 · Yangi lead → Ko‘tarmadi · Dilnoza</span><span style="flex:1;height:1px;background:#1d3159"></span></div>
+          <div style="text-align:center;color:#8ea0c2;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding-top:4px">Bugun</div>
+          <div style="display:flex;align-items:center;gap:10px;color:#6f81a6;font-size:12px"><span style="flex:1;height:1px;background:#1d3159"></span><span>10:03 · Raqam nusxalandi · Dilnoza</span><span style="flex:1;height:1px;background:#1d3159"></span></div>
+          <div style="display:flex;align-items:center;gap:10px;color:#6f81a6;font-size:12px"><span style="flex:1;height:1px;background:#1d3159"></span><span>10:04 · Qo‘ng‘iroq 1:12 · Ko‘tarmadi, 2-urinish → vazifa 15:30</span><span style="flex:1;height:1px;background:#1d3159"></span></div>
 
+          <div style="display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-radius:10px;background:#16294f;border:1px solid #2d2a7a">
+            <span style="color:#a99cf0;font-size:12px;font-weight:700">AI</span>
+            <span style="flex:1;min-width:0">Ishda edi, narxini so‘radi — 15:30 da qayta qo‘ng‘iroq, Omega bilan taklif qiling.<sc-if value="{{ aiOpen }}" hint-placeholder-val="{{ false }}"><span style="color:#9fb0cf"> Kayfiyat: ijobiy. E’tiroz: vaqti yo‘q. Tavsiya: 4 dona — 950 000, Omega qo‘shing. Baho 8/10.</span></sc-if></span>
+            <button onClick="{{ toggleAi }}" aria-expanded="{{ aiOpen }}" style="background:transparent;border:0;color:#8fb0ff;font:12px Inter,sans-serif;cursor:pointer;padding:0;flex-shrink:0">{{ aiLabel }}</button>
+          </div>
           <sc-for list="{{ notes }}" as="n" hint-placeholder-count="2">
-            <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:baseline">
-              <span style="color:#6f81a6;font-size:12px">{{ n.time }}</span>
-              <div style="display:flex;gap:10px;align-items:baseline">
-                <div style="flex:1"><span style="font-weight:600">{{ n.author }}</span> <span style="color:#6f81a6;font-size:12px">{{ n.role }}</span><div>{{ n.text }}</div></div>
-                <button onClick="{{ n.togglePin }}" aria-pressed="{{ n.isPinned }}" style="background:transparent;border:0;color:{{ n.pinColor }};font:12px Inter,sans-serif;cursor:pointer">{{ n.pinLabel }}</button>
-              </div>
+            <div style="display:flex;align-items:baseline;gap:10px;padding:8px 12px;border-radius:10px;background:{{ n.bg }};border:1px solid {{ n.border }}">
+              <span style="font-weight:600;color:{{ n.nameColor }};flex-shrink:0">{{ n.author }}</span>
+              <span style="flex:1;min-width:0">{{ n.text }}</span>
+              <span style="color:#8ea0c2;font-size:12px;flex-shrink:0">{{ n.time }}</span>
+              <button onClick="{{ n.togglePin }}" aria-pressed="{{ n.isPinned }}" style="background:transparent;border:0;color:{{ n.pinColor }};font:12px Inter,sans-serif;cursor:pointer;flex-shrink:0;padding:0">{{ n.pinLabel }}</button>
             </div>
           </sc-for>
-          <div style="display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:baseline">
-            <span style="color:#6f81a6;font-size:12px">10:03</span>
-            <div><span style="color:#8ea0c2">Raqam nusxalandi · Dilnoza</span></div>
-          </div>
         </div>
       </div>
       <!-- open task, right above the note box -->
@@ -200,7 +192,7 @@ const idx = list.findIndex((x) => x.id === curId);
 const opt = (x) => ({ ...x, selected: x.id === curId, check: x.id === curId ? '✓' : '', bg: x.id === curId ? '#1a2f5c' : 'transparent', pick: () => this.setState({ stage: x.id, stagesOpen: false }) });
 const pinnedId = st.pinned !== undefined ? st.pinned : 'n2';
 const notesRaw = [
-  { id: 'n1', author: 'Dilnoza', initials: 'DK', role: 'operator', time: '10:05', avatarBg: '#4c7dff', text: 'Ishda ekan, tushdan keyin qo‘ng‘iroq qilishni so‘radi. Bo‘g‘im uchun.' },
+  { id: 'n1', mine: true, author: 'Siz', initials: 'DK', role: 'operator', time: '10:05', avatarBg: '#4c7dff', text: 'Ishda ekan, tushdan keyin qo‘ng‘iroq qilishni so‘radi. Bo‘g‘im uchun.' },
   { id: 'n2', author: 'Bobur Aliyev', initials: 'BA', role: 'ROP', time: '11:42', avatarBg: '#8b5cf6', text: 'Omega’ni ham qo‘shib taklif qiling, oldin olgan mijoz.' }
 ];
 const pinnedNote = notesRaw.find((x) => x.id === pinnedId) || null;
@@ -217,7 +209,7 @@ return {
   hasPin: !!pinnedNote,
   pinned: pinnedNote || { author: '', text: '' },
   unpin: () => this.setState({ pinned: null }),
-  notes: notesRaw.map((x) => ({ ...x, isPinned: x.id === pinnedId, pinLabel: x.id === pinnedId ? 'Pinlangan' : 'Pin', pinColor: x.id === pinnedId ? '#f2c14e' : '#6f81a6', border: x.id === pinnedId ? '#8a6a1f' : '#2c4475', togglePin: () => this.setState({ pinned: x.id === pinnedId ? null : x.id }) }))
+  notes: notesRaw.map((x) => ({ ...x, bg: x.mine ? '#23408e' : '#16294f', nameColor: x.mine ? '#c3d3ff' : '#e6ecf8', isPinned: x.id === pinnedId, pinLabel: x.id === pinnedId ? 'Pinlangan' : 'Pin', pinColor: x.id === pinnedId ? '#f2c14e' : '#6f81a6', border: x.id === pinnedId ? '#8a6a1f' : (x.mine ? '#3b5bb5' : '#22365f'), togglePin: () => this.setState({ pinned: x.id === pinnedId ? null : x.id }) }))
 };
 }
 }
