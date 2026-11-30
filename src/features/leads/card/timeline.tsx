@@ -80,6 +80,8 @@ function eventText(e: Item, names: Map<string, string>): string {
       return 'Kartochka “Baribir ochish” bilan ochildi';
     case 'room_changed':
       return 'Xonaga yuborildi';
+    case 'stage_undone':
+      return `Qaytarildi: ${STAGE_LABEL[String(d.from) as Stage] ?? d.from} → ${STAGE_LABEL[String(d.to) as Stage] ?? d.to}`;
     case 'pinned_note_changed':
       return d.note ? `Doimiy izoh: ${String(d.note)}` : 'Doimiy izoh olib tashlandi';
     case 'tags_changed': {

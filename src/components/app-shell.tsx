@@ -1,5 +1,5 @@
 'use client';
-import { BarChart3, Bell, ChevronDown, ClipboardList, FileUp, Inbox, LayoutDashboard, ListChecks, LogOut, Moon, Plus, Settings, Sun, TrendingUp, Users } from 'lucide-react';
+import { ArchiveRestore, BarChart3, Bell, ChevronDown, ClipboardList, FileUp, Inbox, LayoutDashboard, ListChecks, LogOut, Moon, Plus, Settings, Sun, TrendingUp, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -21,6 +21,7 @@ const NAV: NavItem[] = [
   { href: '/lidlar', label: 'Barcha lidlar', icon: ClipboardList, roles: ['manager', 'director', 'admin'] },
   { href: '/xonasiz', label: 'Xonasiz lidlar', icon: Inbox, roles: ['admin'] },
   { href: '/import', label: 'Import', icon: FileUp, roles: ['manager', 'admin'] },
+  { href: '/yoqotilganlar', label: 'Yo‘qotilganlar', icon: ArchiveRestore, roles: ['manager', 'admin'] },
   { href: '/lid/yangi', label: 'Yangi lid', icon: Plus, roles: ['operator', 'manager', 'admin'] },
   { href: '/hisobot', label: 'Hisobot', icon: BarChart3, roles: ['manager', 'director', 'admin'] },
   { href: '/hisobot/analitika', label: 'Analitika', icon: TrendingUp, roles: ['manager', 'director', 'admin'] },

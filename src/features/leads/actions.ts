@@ -370,3 +370,20 @@ export async function setPinnedNote(leadId: string, note: string) {
   if (!v.success) return { ok: false as const, error: v.error.issues[0]?.message ?? 'Ma’lumot noto‘g‘ri' };
   return run(() => db(me, (tx) => tx.q('select public.set_pinned_note($1, $2)', [v.data.leadId, v.data.note])), leadPaths(v.data.leadId));
 }
+
+/** Undo my last stage change within 30 s (S22, AC-141). */
+export async function undoStageChange(leadId: string) {
+  const me = await requireMe();
+  const v = uuid.parse(leadId);
+  return run(() => db(me, (tx) => tx.q('select public.undo_stage_change($1)', [v])), leadPaths(v));
+}
+
+/** Lost leads pool → operator, reopened with the "Qayta ochish" rule (S22, AC-142). */
+export async function reopenToOperator(input: { leadIds: string[]; operatorId: string; note: string }) {
+  const me = await requireMe(['manager', 'admin']);
+  const v = z.object({ leadIds: z.array(uuid).min(1).max(200), operatorId: uuid, note: z.string().max(300) }).parse(input);
+  return run(
+    () => db(me, (tx) => tx.q<{ n: number }>('select public.reopen_to_operator($1::uuid[], $2, $3) as n', [v.leadIds, v.operatorId, v.note])),
+    ['/yoqotilganlar', '/xona', '/lidlar'],
+  );
+}

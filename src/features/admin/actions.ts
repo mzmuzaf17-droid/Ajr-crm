@@ -182,3 +182,12 @@ export async function setPlan(input: { profileId: string; month: string; orders:
     .parse(input);
   return run(() => db(me, (tx) => tx.q('select public.admin_set_plan($1, $2::date, $3, $4)', [v.profileId, v.month, v.orders, v.sum])), paths);
 }
+
+/** Call script step (S22, AC-140). */
+export async function saveScriptStep(input: { id: string | null; title: string; body: string; sort: number; is_active: boolean }) {
+  const me = await requireAdminAal2();
+  const v = z
+    .object({ id: uuid.nullable(), title: z.string().trim().min(1).max(120), body: z.string().max(2000), sort: z.number().int(), is_active: z.boolean() })
+    .parse(input);
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_script_step($1, $2, $3, $4, $5)', [v.id, v.title, v.body, v.sort, v.is_active])), paths);
+}

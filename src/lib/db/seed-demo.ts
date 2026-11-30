@@ -250,6 +250,15 @@ export async function seedDemo(driver: Driver) {
          (select max(e.created_at) from public.lead_events e where e.lead_id = l.id and e.kind in ('stage_changed', 'reopened')),
          l.created_at)`,
     );
+    // Demo call script (S22).
+    await tx.q(
+      `insert into public.call_script_steps (sort, title, body) values
+         (1, 'Salomlashish', 'Assalomu alaykum! AJR Sedana kompaniyasidan, ismim … . Siz saytimizda ariza qoldirgan edingiz.'),
+         (2, 'Ehtiyojni aniqlash', 'Qaysi mahsulot qiziqtirdi? Kim uchun olmoqchisiz? Avval ishlatganmisiz?'),
+         (3, 'Taklif', 'Mahsulot foydasi, narxi va yetkazib berish shartlarini aytish.'),
+         (4, 'E’tirozlar', 'Qimmat — kurs narxi va natijani tushuntirish; o‘ylab ko‘raman — qayta qo‘ng‘iroq vaqtini kelishish.'),
+         (5, 'Yakunlash', 'Manzil, mo‘ljal va yetkazib berish kunini tasdiqlash, rahmat aytish.')`,
+    );
     // Demo plans (S21): this month for the active operators.
     await tx.q(
       `insert into public.operator_plans (profile_id, month, orders_target, sum_target)

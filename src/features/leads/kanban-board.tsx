@@ -5,7 +5,8 @@ import { useState, useTransition } from 'react';
 import { Avatar, cx } from '@/components/ui';
 import { duration, minutesSince, money, when } from '@/lib/format';
 import { LOST_LABEL, STAGE_LABEL, STAGES, stageStyle, type Stage } from '@/lib/labels';
-import { changeStage } from './actions';
+import { useNow } from '@/lib/use-now';
+import { changeStage, undoStageChange } from './actions';
 import { TagChips } from './tag-chips';
 import type { LeadRow } from './types';
 
@@ -24,6 +25,10 @@ export function KanbanBoard({ rows, totals, from }: { rows: LeadRow[]; totals: C
   const [over, setOver] = useState<Stage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // "↩ Qaytarish" for a direct drop on "Ko'tarmadi" (S22, AC-141).
+  const [undo, setUndo] = useState<{ id: string; name: string; at: number } | null>(null);
+  const now = useNow(1000);
+  const left = undo ? 30 - Math.floor((now - undo.at) / 1000) : 0;
 
   function drop(target: Stage) {
     const l = drag;
@@ -39,6 +44,7 @@ export function KanbanBoard({ rows, totals, from }: { rows: LeadRow[]; totals: C
       start(async () => {
         const r = await changeStage({ leadId: l.id, to: 'no_answer', version: l.version });
         if (!r.ok) setError(r.error);
+        else setUndo({ id: l.id, name: l.full_name ?? 'Ismsiz', at: Date.now() });
         router.refresh();
       });
       return;
@@ -52,6 +58,26 @@ export function KanbanBoard({ rows, totals, from }: { rows: LeadRow[]; totals: C
         <p role="alert" className="text-sm font-semibold text-danger">
           {error}
         </p>
+      )}
+      {undo && left > 0 && left <= 30 && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-sidebar px-4 py-3 text-sm text-white shadow-2xl">
+          <span>{undo.name} «Ko‘tarmadi» etapiga o‘tkazildi</span>
+          <button
+            type="button"
+            disabled={pending}
+            className="rounded-lg bg-white/15 px-3 py-1.5 font-semibold hover:bg-white/25"
+            onClick={() =>
+              start(async () => {
+                const r = await undoStageChange(undo.id);
+                setUndo(null);
+                if (!r.ok) setError(r.error);
+                router.refresh();
+              })
+            }
+          >
+            ↩ Qaytarish · {left}
+          </button>
+        </div>
       )}
       <p className="text-xs text-subtle">
         Kartochkani boshqa ustunga sudrang: etap oynasi ochiladi. Yopilganlar — oxirgi 7 kun.

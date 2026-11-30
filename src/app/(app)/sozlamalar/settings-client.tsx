@@ -2,8 +2,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select, cx } from '@/components/ui';
-import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, saveTag, setPlan, updateSource } from '@/features/admin/actions';
+import { Badge, Button, Card, Field, Input, Notice, Select, Textarea, cx } from '@/components/ui';
+import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, saveScriptStep, saveTag, setPlan, updateSource } from '@/features/admin/actions';
 import type { ActionResult } from '@/lib/action';
 import { formatPhone } from '@/lib/phone';
 import { money, when } from '@/lib/format';
@@ -18,6 +18,7 @@ export interface SettingsData {
   tags: { id: string; name: string; color: string; is_active: boolean }[];
   plans: { profile_id: string; full_name: string; room_name: string | null; month: string; orders_target: number | null; sum_target: number | null }[];
   months: string[];
+  script: { id: string; title: string; body: string; sort: number; is_active: boolean }[];
   settings: Record<string, unknown>;
   audit: { created_at: Date; action: string; entity: string | null; meta: Record<string, unknown>; actor: string | null }[];
 }
@@ -30,6 +31,7 @@ const TABS = [
   ['sabablar', 'Rad sabablari'],
   ['teglar', 'Teglar'],
   ['rejalar', 'Rejalar'],
+  ['skript', 'Skript'],
   ['jadval', 'Jadval'],
   ['audit', 'Audit jurnali'],
 ] as const;
@@ -70,6 +72,7 @@ export function Settings({ data, tab }: { data: SettingsData; tab: string }) {
       {tab === 'sabablar' && <Reasons data={data} />}
       {tab === 'teglar' && <Tags data={data} />}
       {tab === 'rejalar' && <Plans data={data} />}
+      {tab === 'skript' && <Script data={data} />}
       {tab === 'jadval' && <Schedule data={data} />}
       {tab === 'audit' && <Audit data={data} />}
     </>
@@ -462,6 +465,51 @@ function Reasons({ data }: { data: SettingsData }) {
           <Button type="submit" size="sm" disabled={pending}>
             {r ? 'Saqlash' : 'Qo‘shish'}
           </Button>
+        </form>
+      ))}
+    </div>
+  );
+}
+
+/** Call script (S22, AC-140): operators read it in the lead card. */
+function Script({ data }: { data: SettingsData }) {
+  const { act, msg, pending } = useAct();
+  return (
+    <div className="flex flex-col gap-2">
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      <p className="text-sm text-subtle">Operator lid kartochkasida “Qo‘ng‘iroq skripti”ni ochib, bosqichlarni tartib bilan o‘qiydi.</p>
+      {[...data.script, null].map((st) => (
+        <form
+          key={st?.id ?? 'new'}
+          className="flex flex-col gap-2 rounded-2xl border border-line bg-card px-4 py-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            act(
+              () =>
+                saveScriptStep({
+                  id: st?.id ?? null,
+                  title: String(f.get('title')),
+                  body: String(f.get('body') ?? ''),
+                  sort: Number(f.get('sort')) || 0,
+                  is_active: f.get('active') === 'on',
+                }),
+              () => 'Saqlandi',
+            );
+            if (!st) e.currentTarget.reset();
+          }}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <Input name="sort" defaultValue={st?.sort ?? data.script.length + 1} className="w-16" aria-label="Tartib" />
+            <Input name="title" defaultValue={st?.title} placeholder="Yangi bosqich, masalan: Salomlashish" className="min-w-64 flex-1" maxLength={120} required aria-label="Bosqich nomi" />
+            <label className="flex items-center gap-1 text-sm">
+              <input type="checkbox" name="active" defaultChecked={st?.is_active ?? true} className="size-4" /> Faol
+            </label>
+            <Button type="submit" size="sm" disabled={pending}>
+              {st ? 'Saqlash' : 'Qo‘shish'}
+            </Button>
+          </div>
+          <Textarea name="body" defaultValue={st?.body} placeholder="Operator nima deydi (ixtiyoriy)" maxLength={2000} aria-label="Bosqich matni" />
         </form>
       ))}
     </div>

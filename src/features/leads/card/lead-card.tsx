@@ -13,6 +13,8 @@ import { StageChip } from '../lead-chip';
 import type { LeadRow, LeadTag } from '../types';
 import { Cart } from './cart';
 import { PinnedNote } from './pinned-note';
+import { ScriptPanel } from './script-panel';
+import { UndoBar } from './undo-bar';
 import { TagEditor } from './tag-editor';
 import { StageBar } from './stage-bar';
 import { Timeline } from './timeline';
@@ -83,6 +85,7 @@ export interface CardData {
   /** Operator list query the card was opened from (AC-102); kept on ‹ › and the back link. */
   navFrom: string | null;
   allTags: LeadTag[];
+  script: { id: string; title: string; body: string }[];
   prevId: string | null;
   nextLead: { id: string; full_name: string | null; next_task_at: Date | null } | null;
   openPanel: 'callback' | 'ordered' | 'lost' | 'reopen' | null;
@@ -189,6 +192,7 @@ export function LeadCard({ data }: { data: CardData }) {
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,340px)_1fr]">
           <div className="flex flex-col gap-4">
             <CustomerCard />
+            <ScriptPanel />
             <InfoCard />
             <Cart />
           </div>
@@ -196,6 +200,7 @@ export function LeadCard({ data }: { data: CardData }) {
             <StageBar />
             <PinnedNote />
             <Timeline />
+            <UndoBar />
           </div>
         </div>
       </div>

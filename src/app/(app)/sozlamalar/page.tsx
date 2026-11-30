@@ -32,6 +32,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
          union all select (date_trunc('month', now() at time zone 'Asia/Tashkent') + interval '1 month')::date::text order by 1`,
       )
     ).map((r) => r.m),
+    script: await tx.q<SettingsData['script'][number]>('select id, title, body, sort, is_active from public.call_script_steps order by sort, created_at'),
     tags: await tx.q<SettingsData['tags'][number]>('select id, name, color, is_active from public.tags order by sort, name'),
     settings: Object.fromEntries((await tx.q<{ key: string; value: unknown }>('select key, value from public.app_settings')).map((r) => [r.key, r.value])),
     audit: await tx.q<SettingsData['audit'][number]>(

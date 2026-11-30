@@ -16,7 +16,7 @@
 | Taqsimlanmagan lidlar (rahbar paneli) | p95 **499 ms** | < 1,5 s |
 | Kunlik hisobot, 14 kun (direktor) | p95 **334 ms** | — |
 | Analitika, 30 kun: bog'lanish tezligi (S19) | p95 **180 ms** | — (ish vaqti daqiqalari lidga bir marta yoziladi; avval qatorma-qator hisoblash 65 s edi) |
-| Analitika, 30 kun: voronka samaradorligi (S19) | p95 **236 ms** | — |
+| Analitika, 30 kun: voronka samaradorligi (S19, S22 dan keyin ham) | p95 **240 ms** | — |
 | Analitika, 30 kun: yo'qotish sabablari (S19) | p95 **99 ms** | — |
 
 Natija: **o'tdi** (so'rov vaqtlari sahifa chegarasining ⅓ qismidan kam).

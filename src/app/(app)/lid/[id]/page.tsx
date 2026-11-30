@@ -70,6 +70,9 @@ export default async function LeadPage({
        left join public.sources s on s.id = a.source_id where a.lead_id = $1 order by a.received_at`,
       [id],
     );
+    const script = await tx.q<{ id: string; title: string; body: string }>(
+      'select id, title, body from public.call_script_steps where is_active order by sort, created_at',
+    );
     const allTags = await tx.q<LeadTag>('select id, name, color from public.tags where is_active order by sort, name');
     const nav = from
       ? await tx.q<{ id: string; full_name: string | null; next_task_at: Date | null }>(
@@ -108,6 +111,7 @@ export default async function LeadPage({
       apps,
       nav,
       allTags,
+      script,
       shifts: settings?.shifts ?? {},
       ordPattern: settings?.ord_pattern ?? '^ORD-\\d{3,}$',
       customerName: customer[0]?.full_name ?? null,
