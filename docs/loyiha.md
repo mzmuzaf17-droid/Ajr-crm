@@ -60,7 +60,7 @@ Yon panelga keyin bo'limlar qo'shiladi (ERP: Buyurtmalar, Ombor, Yetkazish, Moli
 ┌ Oy davomida: kunlik tasdiqlangan buyurtmalar (ustunli grafik) ─┐
 └────────────────────────────────────────────────────────────────┘
 ```
-- Bulardan tashqari kartochka: **Mening oyligim (shu oy)** — hisoblangan maosh/bonus (formula Q6 da aniqlanadi).
+- Bulardan tashqari kartochka: **Mening oyligim (shu oy)** — hisoblangan oylik (formula 4.5 da) va keyingi 1 mln bonusgacha qancha qolgani.
 - "Tasdiqlangan" = shu oy `Buyurtma tasdiqlandi`ga o'tgan lidlar (soni + summa).
 - "Jarayonda" = yopilmagan barcha lidlar (Yangi, Ko'tarmadi, Bog'lanildi, O'ylab ko'radi).
 - Ro'yxatda muddati o'tganlar tepada, qizil. Bosilsa — lid kartochkasi ochiladi.
@@ -79,7 +79,7 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 - Mahsulot va manba.
 - Tez tugmalar: `Ko'tarmadi` · `Gaplashdik` · `Qayta qo'ng'iroq` · `Buyurtma` · `Rad etdi`.
 - Izoh yozish; tarix (kim, qachon, nima qildi).
-- Buyurtma formasi: mahsulot(lar), soni, narx, chegirma, jami, manzil, yetkazish sanasi.
+- Buyurtma formasi: mahsulot(lar), soni, jami narx (4.6 narx qoidasi bo'yicha avtomatik, operator o'zgartira oladi, lekin bir dona 225 000 dan pastga emas), manzil, yetkazish sanasi.
 
 ### 4.3 Vazifalar — 3 ustunli Kanban
 
@@ -103,7 +103,31 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 - Kunlik trend: kelgan lid va tasdiqlangan buyurtma.
 - ERP'dan keyin voronka davom etadi: Yuborildi → Yetkazildi (vykup) / Qaytdi.
 
-### 4.5 AI agent (keyingi bosqich, hozir faqat joyi)
+### 4.5 Operator oyligi
+
+Oylik = **shu oy tasdiqlangan buyurtmalar summasining 10 %** + **har to'liq 40 mln so'm uchun 1 mln so'm bonus**.
+
+Misol: oyda 95 mln so'm → 9 500 000 + 2 × 1 000 000 = **11 500 000 so'm**.
+
+Hisob SQL funksiyasida (foiz va bonus qadami sozlamada, keyin o'zgartirsa bo'ladi). Dashboard'da va Analitika'da bir xil raqam.
+
+### 4.6 Mahsulotlar va narx qoidasi
+
+Mahsulotlar: **AJR Sedana Men, Women, Kids, Omega, Ocean Estet for Men** (Q3 da tasdiqlanadi).
+
+| Soni | Jami narx | Bir donasi |
+|---|---|---|
+| 1 | 400 000 | 400 000 |
+| 2 | ? (Q7) | |
+| 3 | ? (Q7) | |
+| 4 | 950 000 | 237 500 |
+| 5 | 1 150 000 | 230 000 |
+| 6+ | soni × 225 000 | 225 000 (eng past chegara) |
+
+- Narx buyurtmadagi umumiy dona soniga qarab avtomatik qo'yiladi.
+- Operator narxni qo'lda o'zgartira oladi, lekin bir dona 225 000 so'mdan arzon bo'lmaydi (bazada tekshiriladi).
+
+### 4.7 AI agent (keyingi bosqich, hozir faqat joyi)
 
 Rejadagi imkoniyatlar (tartib bilan):
 1. Ma'lumotga savol: "Bu hafta qaysi mahsulot yaxshi sotildi?" — faqat raqamlar, mijoz shaxsiy ma'lumoti AI'ga yuborilmaydi.
@@ -119,7 +143,7 @@ Rejadagi imkoniyatlar (tartib bilan):
 | 3 | Gaplashdik | Bog'lanildi, maslahat berildi | izoh | — (keyingi qadam tanlanadi) |
 | 4 | O'ylab ko'radi | Keyinroq qaror qiladi | qayta qo'ng'iroq vaqti | `Qayta qo'ng'iroq`, ko'rsatilgan vaqtda |
 | 5 | ✅ Buyurtma tasdiqlandi | CRM yakuni | buyurtma formasi | — |
-| ✕ | Rad etdi | | sabab (ro'yxatdan) | — |
+| ✕ | Rad etdi | | sabab (ro'yxatdan) + ixtiyoriy izoh; "Boshqa" tanlansa izoh majburiy | — |
 | ✕ | Noto'g'ri raqam / Dubl | | — | — |
 
 Qoidalar:
@@ -139,7 +163,8 @@ Qoidalar:
 |---|---|
 | `users` | login, parol xeshi, ism, rol (operator/admin), faol |
 | `customers` | ism, telefon (E.164, yashirin), viloyat, manzil, birinchi kelgan sana |
-| `products` | nom, narx (so'm), faol |
+| `products` | nom, bir dona narxi (so'm), faol |
+| `price_tiers` | soni → jami narx (4.6 jadvali), bir dona minimal narx |
 | `sources` | nom, webhook kaliti |
 | `leads` | customer, product, source, etap, urinishlar soni, rad sababi, kelgan vaqt, birinchi qo'ng'iroq vaqti |
 | `tasks` | lead, tur, muddat (vaqt), bajarildi vaqti, kim |
@@ -175,7 +200,9 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 
 - ~~Q1~~ Javob (2026-11-30): oy raqamlari **va** operator oyligi Dashboard'da ko'rinadi.
 - ~~Q2~~ Javob: qo'lda, sayt formasi, Facebook/Instagram, Telegram bot — hammasi.
-- Q6. Operator oyligi qanday hisoblanadi? (masalan: belgilangan maosh + har tasdiqlangan buyurtmadan X so'm yoki summaning Y %)
-- Q3. Mahsulotlar ro'yxati va narxlari (taxminan nechta)?
-- Q4. Rad etish sabablari ro'yxati (masalan: qimmat, ishonmadi, kerak emas, boshqa joydan oldi).
-- Q5. Ko'tarmadi jadvali (+1s, +3s, ertaga) va 5 urinish chegarasi to'g'rimi?
+- ~~Q6~~ Javob: summaning 10 % + har 40 mln uchun 1 mln bonus (4.5).
+- ~~Q4~~ Javob: qimmat, ishonmadi, kerak emas, boshqa joydan oldi, Boshqa + izoh maydoni.
+- ~~Q5~~ Javob: +1 soat, +3 soat, ertaga 10:00; 5 urinishdan keyin yopish taklifi — tasdiqlandi.
+- Q3. Mahsulot nomlari to'g'rimi (4.6)?
+- Q7. 2 va 3 dona narxi; turli mahsulotlar aralash olinsa ham chegirma umumiy soniga qarab hisoblanadimi?
+- Q8. Oylik qaysi summadan: tasdiqlangan buyurtmadanmi yoki keyin (ERP) yetkazilib to'langanidanmi?
