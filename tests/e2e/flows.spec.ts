@@ -92,9 +92,11 @@ test('leads: kanban and list views with a total over the whole filter', async ({
   await page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: 'Lidlar' }).click();
   await expect(page.getByRole('region', { name: 'Yangi lead' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Most zakaz' })).toBeVisible();
+  // Closed leads stay on the board with no time limit: both views count the same leads.
+  const kanbanTotal = await page.getByText(/Jami: \d+ ta/).innerText();
   await page.getByRole('link', { name: 'Ro‘yxat' }).click();
   await expect(page.getByRole('columnheader', { name: 'Etap' })).toBeVisible();
-  await expect(page.getByText(/Jami: \d+ ta/)).toBeVisible();
+  await expect(page.getByText(/Jami: \d+ ta/)).toHaveText(kanbanTotal);
   await page.getByLabel('Etap').selectOption({ label: 'Atkaz' });
   await page.getByRole('button', { name: 'Qidirish' }).click();
   await expect(page).toHaveURL(/etap=refused/);

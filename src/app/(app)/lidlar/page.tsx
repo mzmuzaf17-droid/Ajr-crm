@@ -50,6 +50,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         stage: r.stage,
         full_name: r.full_name,
         phone: r.phone_e164,
+        owner_name: r.owner_name,
+        created_at: new Date(r.created_at).toISOString(),
         product_name: r.product_name,
         source_name: r.source_name,
         attempts: r.attempts,
@@ -156,7 +158,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         title="Lidlar"
         subtitle={
           <>
-            Jami: <b>{number(total)}</b> ta{view === 'kanban' ? ' (yopilganlar — oxirgi 7 kun)' : ''}
+            Jami: <b>{number(total)}</b> ta
           </>
         }
         actions={

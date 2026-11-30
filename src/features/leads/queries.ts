@@ -10,6 +10,7 @@ export interface LeadRow {
   full_name: string;
   phone_masked: string;
   phone_e164: string;
+  owner_name: string | null;
   region: string | null;
   address: string | null;
   product_id: string | null;
@@ -73,7 +74,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   return w.length ? `where ${w.join(' and ')}` : '';
 }
 
-export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, phone_e164, region, address, product_id, product_name, source_name, source_kind,
+export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
@@ -87,11 +88,11 @@ export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) 
   return { total: total?.n ?? 0, rows };
 }
 
-/** Kanban: per stage, count over the whole filter + the first cards. Closed stages: last 7 days only. */
+/** Kanban: per stage, count over the whole filter + the first cards (closed stages included, no time limit). */
 export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const params: unknown[] = [];
   const w = where(f, params);
-  const scope = `${w ? `${w} and` : 'where'} (is_open or stage_changed_at > now() - interval '7 days')`;
+  const scope = w;
   const counts = await tx.q<{ stage: Stage; n: number }>(
     `select stage, count(*)::int as n from public.v_leads ${scope} group by stage`,
     params,
@@ -129,7 +130,6 @@ export interface EventRow {
 
 export interface CardLead extends LeadRow {
   customer_id: string;
-  owner_name: string | null;
   assigned_at: Date | null;
   first_call_at: Date | null;
   order_id: string | null;
@@ -151,7 +151,7 @@ export interface Profile {
 export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
   const [lead] = await tx.q<CardLead>(
-    `select ${LEAD_COLS}, customer_id, owner_name, assigned_at, first_call_at, order_id from public.v_leads where id = $1`,
+    `select ${LEAD_COLS}, customer_id, assigned_at, first_call_at, order_id from public.v_leads where id = $1`,
     [id],
   );
   if (!lead) return null;
