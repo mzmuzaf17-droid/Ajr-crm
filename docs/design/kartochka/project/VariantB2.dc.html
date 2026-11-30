@@ -132,6 +132,18 @@ a{color:#8fb0ff}a:hover{color:#c3d3ff}
         </div>
       </sc-if>
 
+      <!-- AI summary of the last call: always on top of the stream -->
+      <div style="margin:12px 20px 0;padding:10px 14px;border-radius:12px;background:#18204a;border:1px solid #2a2f6e;font-size:13px;color:#c9d4ea">
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span style="color:#a99cf0;font-weight:700;font-size:11px;letter-spacing:.04em;flex-shrink:0">AI XULOSA</span>
+          <span style="color:#8ea0c2;font-size:12px;flex-shrink:0">oxirgi qo‘ng‘iroq · bugun 10:04 · 1:12</span>
+          <span style="flex:1"></span>
+          <a href="#" style="color:#8fb0ff;font-size:12px;text-decoration:none;flex-shrink:0">Tinglash</a>
+          <button onClick="{{ toggleAi }}" aria-expanded="{{ aiOpen }}" style="background:transparent;border:0;color:#8fb0ff;font:12px Inter,sans-serif;cursor:pointer;padding:0;flex-shrink:0">{{ aiLabel }}</button>
+        </div>
+        <div style="margin-top:4px;font-size:14px;color:#e6ecf8">Ishda edi, narxini so‘radi — 15:30 da qayta qo‘ng‘iroq, Omega bilan taklif qiling.</div>
+        <sc-if value="{{ aiOpen }}" hint-placeholder-val="{{ false }}"><div style="margin-top:4px;color:#9fb0cf">Kayfiyat: ijobiy · E’tiroz: vaqti yo‘q · Tavsiya: 4 dona — 950 000, Omega qo‘shing · Baho 8/10</div></sc-if>
+      </div>
       <!-- one chronological stream: lead changes small and grey, conversation as tidy messages -->
       <div style="flex:1;min-height:0;overflow:hidden;padding:12px 20px;font-size:14px;line-height:1.5">
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -150,11 +162,6 @@ a{color:#8fb0ff}a:hover{color:#c3d3ff}
             <span>10:04</span><span style="width:5px;height:5px;border-radius:50%;background:#3a4c72;justify-self:center"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Qo‘ng‘iroq 1:12 · Dilnoza · <a href="#" style="color:#8fb0ff;text-decoration:none">Tinglash</a></span>
           </div>
 
-          <div style="margin-left:62px;padding:8px 12px;border-radius:10px;background:#18204a;border:1px solid #2a2f6e;font-size:13px;color:#c9d4ea">
-            <span style="color:#a99cf0;font-weight:700;font-size:11px;margin-right:6px">AI XULOSA</span>Ishda edi, narxini so‘radi — 15:30 da qayta qo‘ng‘iroq, Omega bilan taklif qiling.
-            <sc-if value="{{ aiOpen }}" hint-placeholder-val="{{ false }}"><div style="margin-top:4px;color:#9fb0cf">Kayfiyat: ijobiy · E’tiroz: vaqti yo‘q · Tavsiya: 4 dona — 950 000, Omega qo‘shing · Baho 8/10</div></sc-if>
-            <button onClick="{{ toggleAi }}" aria-expanded="{{ aiOpen }}" style="background:transparent;border:0;color:#8fb0ff;font:12px Inter,sans-serif;cursor:pointer;padding:0 0 0 6px">{{ aiLabel }}</button>
-          </div>
           <div style="display:grid;grid-template-columns:44px 10px minmax(0,1fr);gap:8px;align-items:center;font-size:12px;color:#6f81a6">
             <span>10:04</span><span style="width:5px;height:5px;border-radius:50%;background:#3a4c72;justify-self:center"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ko‘tarmadi, 2-urinish → vazifa bugun 15:30 · Tizim</span>
           </div>
