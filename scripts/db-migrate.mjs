@@ -5,7 +5,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import postgres from 'postgres';
 
-const url = process.env.DATABASE_URL;
+// Neon on Vercel also provides a direct (unpooled) URL: migrations prefer it.
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
   console.error('DATABASE_URL is not set');
   process.exit(1);

@@ -67,3 +67,14 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 
 - `https://crm.ajr.uz/api/health` → `{"ok":true,"demo":false}`
 - Kirish → Dashboard ochiladi; test lid qo'shib, "Buyurtma" bilan tasdiqlang; Analitika'da ko'rinadi.
+
+## 7. Vercel demo (sinov) — haqiqiy baza bilan
+
+`DATABASE_URL` bo'lmasa, Vercel har bir serverda o'z vaqtinchalik bazasini ochadi: birinchi ochilish sekin, o'zgarishlar boshqa so'rovda "yo'qoladi". Barqaror demo uchun:
+
+1. Vercel → loyiha **ajr-crm** → **Storage** → **Create Database** → **Neon (Postgres)** → bepul reja → loyihaga ulang (Production va Preview). `DATABASE_URL` o'zi qo'shiladi.
+2. **Settings → Environment Variables**: `DEMO_SEED` = `1` (faqat soxta demo ma'lumot uchun; haqiqiy ishda qo'ymang).
+3. **Deployments → Redeploy**. Build paytida jadvallar yaratiladi va bo'sh bazaga demo ma'lumot yuklanadi (`scripts/prebuild.mjs`).
+4. Tekshirish: `/api/health` → `"demo": false`.
+
+Server mintaqasi `vercel.json`da: `fra1` (Frankfurt) — O'zbekistonga AQShdan ko'ra yaqinroq.
