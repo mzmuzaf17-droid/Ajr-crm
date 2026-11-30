@@ -132,18 +132,45 @@ a{color:#8fb0ff}a:hover{color:#c3d3ff}
         </div>
       </sc-if>
 
-      <!-- AI summary of the last call: always on top of the stream -->
+      <!-- AI summary + call recording of the last call: always on top of the stream -->
       <div style="margin:12px 20px 0;padding:10px 14px;border-radius:12px;background:#18204a;border:1px solid #2a2f6e;font-size:13px;color:#c9d4ea">
         <div style="display:flex;align-items:baseline;gap:8px">
           <span style="color:#a99cf0;font-weight:700;font-size:11px;letter-spacing:.04em;flex-shrink:0">AI XULOSA</span>
-          <span style="color:#8ea0c2;font-size:12px;flex-shrink:0">oxirgi qo‘ng‘iroq · bugun 10:04 · 1:12</span>
+          <span style="color:#8ea0c2;font-size:12px;flex-shrink:0">oxirgi qo‘ng‘iroq · bugun 10:04 · Dilnoza</span>
           <span style="flex:1"></span>
-          <a href="#" style="color:#8fb0ff;font-size:12px;text-decoration:none;flex-shrink:0">Tinglash</a>
           <button onClick="{{ toggleAi }}" aria-expanded="{{ aiOpen }}" style="background:transparent;border:0;color:#8fb0ff;font:12px Inter,sans-serif;cursor:pointer;padding:0;flex-shrink:0">{{ aiLabel }}</button>
         </div>
         <div style="margin-top:4px;font-size:14px;color:#e6ecf8">Ishda edi, narxini so‘radi — 15:30 da qayta qo‘ng‘iroq, Omega bilan taklif qiling.</div>
-        <sc-if value="{{ aiOpen }}" hint-placeholder-val="{{ false }}"><div style="margin-top:4px;color:#9fb0cf">Kayfiyat: ijobiy · E’tiroz: vaqti yo‘q · Tavsiya: 4 dona — 950 000, Omega qo‘shing · Baho 8/10</div></sc-if>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+          <button aria-label="Qo‘ng‘iroq yozuvini tinglash" style="width:30px;height:30px;border-radius:50%;border:0;background:#a99cf0;color:#18204a;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg></button>
+          <span style="display:flex;align-items:center;gap:2px;flex:1;height:20px" aria-hidden="true"><span style="width:3px;height:6px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:10px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:14px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:8px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:16px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:12px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:18px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:9px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:13px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:7px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:15px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:11px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:17px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:10px;border-radius:2px;background:#a99cf0"></span><span style="width:3px;height:6px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:12px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:16px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:8px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:14px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:10px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:7px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:13px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:9px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:15px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:11px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:6px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:12px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:9px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:14px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:8px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:10px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:13px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:7px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:11px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:9px;border-radius:2px;background:#3b3f7a"></span><span style="width:3px;height:6px;border-radius:2px;background:#3b3f7a"></span></span>
+          <span style="font-size:12px;color:#8ea0c2;flex-shrink:0">0:31 / 1:12</span>
+          <button style="background:#232a5e;border:0;border-radius:6px;color:#c4b5fd;font:600 11px Inter,sans-serif;padding:3px 6px;cursor:pointer;flex-shrink:0">1x</button>
+          <a href="#" aria-label="Yozuvni yuklab olish" style="color:#8fb0ff;font-size:12px;text-decoration:none;flex-shrink:0">Yuklab olish</a>
+        </div>
+        <sc-if value="{{ aiOpen }}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:8px;color:#9fb0cf">Kayfiyat: ijobiy · E’tiroz: vaqti yo‘q · Tavsiya: 4 dona — 950 000, Omega qo‘shing · Baho 8/10</div>
+          <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#141a40;font-size:12px;line-height:1.6;color:#c9d4ea">
+            <b style="color:#c4b5fd">Operator:</b> Assalomu alaykum, Gulnora opa, AJR Sedanadan Dilnoza…<br>
+            <b style="color:#7ee2b8">Mijoz:</b> Ha, eshitaman, hozir ishdaman, narxi qancha edi?<br>
+            <a href="#" style="color:#8fb0ff;text-decoration:none">To‘liq transkript ›</a>
+          </div>
+          <div style="margin-top:10px">
+            <div style="font-size:11px;color:#8ea0c2;letter-spacing:.04em;margin-bottom:2px">BARCHA QO‘NG‘IROQLAR · 2</div>
+            <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #2a2f6e;font-size:12px">
+              <button aria-label="bugun 10:04 yozuvini tinglash"  style="width:26px;height:26px;border-radius:50%;border:0;background:#2d2a7a;color:#c4b5fd;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg></button>
+              <span style="color:#e6ecf8;width:120px">bugun 10:04</span><span style="color:#8ea0c2;width:48px">1:12</span><span style="color:#8ea0c2;flex:1">Dilnoza · gaplashdi</span>
+              <a href="#" style="color:#8fb0ff;text-decoration:none">Transkript</a>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #2a2f6e;font-size:12px">
+              <button aria-label="29-noy 17:40 yozuvini tinglash" disabled style="width:26px;height:26px;border-radius:50%;border:0;background:#1d2450;color:#4c5585;display:flex;align-items:center;justify-content:center;cursor:default"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"></path></svg></button>
+              <span style="color:#e6ecf8;width:120px">29-noy 17:40</span><span style="color:#8ea0c2;width:48px">0:00</span><span style="color:#8ea0c2;flex:1">Dilnoza · ko‘tarmadi</span>
+              <span style="color:#4c5585">yozuv yo‘q</span>
+            </div>
+          </div>
+        </sc-if>
       </div>
+
       <!-- one chronological stream: lead changes small and grey, conversation as tidy messages -->
       <div style="flex:1;min-height:0;overflow:hidden;padding:12px 20px;font-size:14px;line-height:1.5">
         <div style="display:flex;flex-direction:column;gap:8px">
