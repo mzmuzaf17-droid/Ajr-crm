@@ -268,7 +268,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S20 | ◐ | — | 2026-11-30 | Qurildi: /import (CSV, XLSX, Facebook forma CSV; ko‘rib chiqish → import; takror qator yaratilmaydi), webhook bilan bitta yozish yo‘li (`app_private.ingest_into`). Bog‘liqliksiz XLSX o‘quvchi |
 | S21 | ◐ | — | 2026-11-30 | Qurildi: sozlamalarda oylik reja, operator sahifasida “Mening rejam” va reyting, “Keldim”, rahbar panelida kelish/kechikish va reja, hisobotda oylik kechikishlar |
 | S22 | ◐ | — | 2026-11-30 | Qurildi: sozlamalarda qo‘ng‘iroq skripti va kartochkada panel, etapni 30 soniyada qaytarish (kartochka va kanban), /yoqotilganlar hovuzi (sabab va davr filtri, operatorga qayta berish) |
-| S23 | ◐ | — | 2026-11-30 | Operator oynasi v2 (D-39): qorong'i dizayn, qobiq, bosh sahifa, vazifalar, o'zbekcha sana |
+| S23 | ◐ | — | 2026-11-30 | Qurildi: “Tungi” dizayn (Onest, siyoh-ko‘k, oltin summa), yozuvli yig‘iladigan menyu + foydalanuvchi menyusi, Ctrl+K qidiruv (oxirgi 4 raqam ham), operator bosh sahifasi (Keyingi lid + qo‘ng‘iroq, reja, reyting, bugungi vazifalar), Vazifalarim (bo‘limlar, Bajarildi/Ko‘chirish, hafta), o‘zbekcha sana tanlagich. 1440/1280 da surilish yo‘q |
 | S18 | ◐ | — | 2026-11-30 | Qurildi: qidiruv + filtr (etap, manba, teg, sana), saqlangan filtrlar (10 ta), ‹ › filtr bo‘yicha, kanban summasi va etap vaqti, teglar (sozlamalar + kartochka). 52 baza, 46 unit, 18 e2e test. Muzaffar demoda ko‘radi |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).

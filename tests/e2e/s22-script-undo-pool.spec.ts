@@ -5,6 +5,7 @@ import { login, USERS } from './helpers';
 
 test('operator reads the call script in the lead card (AC-140)', async ({ page }) => {
   await login(page, USERS.dilnoza);
+  await page.goto('/mijozlar?v=navbat');
   await page.getByRole('link', { name: 'Ochish' }).click();
   await page.getByRole('button', { name: /Qo‘ng‘iroq skripti/ }).click();
   await expect(page.getByTestId('script')).toContainText('Salomlashish');
@@ -49,5 +50,6 @@ test('manager gives a lost lead from the pool back to an operator (AC-142)', asy
 test('operators do not see the pool', async ({ page }) => {
   await login(page, USERS.dilnoza);
   await page.goto('/yoqotilganlar');
-  await expect(page).toHaveURL(/\/mijozlar/);
+  await expect(page).not.toHaveURL(/yoqotilganlar/);
+  await expect(page.getByTestId('next-lead')).toBeVisible();
 });

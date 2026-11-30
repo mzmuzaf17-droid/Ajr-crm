@@ -189,7 +189,7 @@ export function LeadCard({ data }: { data: CardData }) {
             <Notice tone="danger">{error}</Notice>
           </div>
         )}
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,340px)_1fr]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
             <CustomerCard />
             <ScriptPanel />

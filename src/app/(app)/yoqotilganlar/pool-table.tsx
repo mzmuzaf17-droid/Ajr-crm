@@ -27,7 +27,14 @@ export function PoolTable({ leads, operators }: { leads: PoolLead[]; operators: 
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
   const [pending, start] = useTransition();
-  if (leads.length === 0) return <EmptyState title="Bu filtr bo‘yicha yo‘qotilgan lid yo‘q" />;
+  // Keep the confirmation when the last lead has just been given away.
+  if (leads.length === 0)
+    return (
+      <div className="flex flex-col gap-3">
+        {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+        <EmptyState title="Bu filtr bo‘yicha yo‘qotilgan lid yo‘q" />
+      </div>
+    );
   const all = picked.length === leads.length;
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 

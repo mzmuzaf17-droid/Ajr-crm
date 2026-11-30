@@ -1294,3 +1294,39 @@ describe('S22 script, undo, lost pool (AC-140, AC-141, AC-142)', () => {
     expect(r).toEqual({ n: 1, l: { stage: 'no_answer', assigned_to: U.kamola }, t: [{ kind: 'retry', assignee_id: U.kamola }] });
   });
 });
+
+describe('global search (S23, AC-152)', () => {
+  it('operator finds own leads by name, full phone and last 4 digits; never another operator’s', async () => {
+    const { searchLeads } = await import('@/features/search/search');
+    const r = await asOwner(db, async (tx) => {
+      const mine = await one<{ id: string; full_name: string; phone: string }>(
+        tx,
+        `select l.id, l.full_name, c.phone_e164 as phone from public.leads l join public.customers c on c.id = l.customer_id
+         where l.assigned_to = $1 and l.full_name is not null order by l.created_at limit 1`,
+        [U.dilnoza],
+      );
+      const other = await one<{ full_name: string; phone: string }>(
+        tx,
+        `select l.full_name, c.phone_e164 as phone from public.leads l join public.customers c on c.id = l.customer_id
+         where l.assigned_to = $1 and l.full_name is not null order by l.created_at limit 1`,
+        [U.kamola],
+      );
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.dilnoza })]);
+      await tx.q('set local role authenticated');
+      return {
+        mine,
+        byName: await searchLeads(tx, mine.full_name.split(' ')[0]!),
+        byPhone: await searchLeads(tx, mine.phone),
+        byLast4: await searchLeads(tx, mine.phone.slice(-4)),
+        otherName: await searchLeads(tx, other.full_name),
+        otherPhone: await searchLeads(tx, other.phone),
+      };
+    });
+    expect(r.byName.map((x) => x.id)).toContain(r.mine.id);
+    expect(r.byPhone.map((x) => x.id)).toContain(r.mine.id);
+    expect(r.byLast4.map((x) => x.id)).toContain(r.mine.id);
+    expect(r.otherName.filter((x) => x.full_name === r.otherName[0]?.full_name && x.assignee_name === 'Kamola Nazarova')).toEqual([]);
+    expect(r.otherPhone).toEqual([]);
+    expect(r.byName.length).toBeLessThanOrEqual(8);
+  });
+});

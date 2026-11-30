@@ -116,7 +116,7 @@ export function KanbanBoard({ rows, totals, from }: { rows: LeadRow[]; totals: C
                     </span>
                   </h3>
                   {st !== 'lost' && (
-                    <p className="mt-0.5 pl-5 text-xs text-subtle tabular-nums" data-testid="column-sum">
+                    <p className={cx('mt-0.5 pl-5 text-xs tabular-nums', t.sum > 0 ? 'font-semibold text-money' : 'text-subtle')} data-testid="column-sum">
                       {money(t.sum)}
                     </p>
                   )}

@@ -13,6 +13,8 @@ import {
   type Stage,
   type TaskKind,
 } from '@/lib/labels';
+import { DateField } from '@/components/date-field';
+import { addDays, timeSlots } from '@/lib/calendar';
 import { completeTask, createTask, moveTask, postMessage } from '../actions';
 import { roleName, useCard, type CardData } from './lead-card';
 
@@ -271,7 +273,8 @@ function TaskBar() {
   const l = data.lead;
   const task = data.tasks[0];
   const [moving, setMoving] = useState(false);
-  const [moveTo, setMoveTo] = useState('');
+  const [moveDay, setMoveDay] = useState(addDays(localDateISO(), 1));
+  const [moveTime, setMoveTime] = useState('10:00');
   if (task) {
     return (
       <div className="flex flex-wrap items-center gap-3 border-t border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-sm dark:border-[#78350f] dark:bg-[#2a1f06]">
@@ -286,21 +289,22 @@ function TaskBar() {
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (moveTo)
+                if (moveDay)
                   act(
-                    () => moveTask(task.id, l.id, new Date(moveTo + ':00+05:00').toISOString()),
+                    () => moveTask(task.id, l.id, fromLocal(moveDay, moveTime).toISOString()),
                     () => setMoving(false),
                   );
               }}
             >
-              <Input
-                type="datetime-local"
-                aria-label="Yangi vaqt"
-                value={moveTo}
-                onChange={(e) => setMoveTo(e.target.value)}
-                className="!min-h-9 w-auto"
-              />
-              <Button type="submit" size="sm" disabled={!moveTo}>
+              <DateField value={moveDay} onChange={setMoveDay} min={localDateISO()} clearable={false} aria-label="Yangi kun" className="w-40" />
+              <Select aria-label="Yangi soat" value={moveTime} onChange={(e) => setMoveTime(e.target.value)} className="!min-h-9 w-24">
+                {timeSlots('08:00', '21:00').map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </Select>
+              <Button type="submit" size="sm" disabled={!moveDay}>
                 Saqlash
               </Button>
             </form>
@@ -452,14 +456,13 @@ function Composer() {
             <option value="today">Bugun</option>
             <option value="tomorrow">Ertaga</option>
           </Select>
-          <Input
-            type="time"
-            aria-label="Soat"
-            value={hour}
-            disabled={whenPreset === '30m'}
-            onChange={(e) => setHour(e.target.value)}
-            step={900}
-          />
+          <Select aria-label="Soat" value={hour} disabled={whenPreset === '30m'} onChange={(e) => setHour(e.target.value)}>
+            {timeSlots('08:00', '21:00').map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </Select>
           <Select aria-label="Mas’ul" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
             {data.staff.map((s) => (
               <option key={s.id} value={s.id}>

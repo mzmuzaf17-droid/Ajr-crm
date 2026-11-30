@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Input, Textarea, cx } from '@/components/ui';
 import { date as fmtDate, fromLocal, localDateISO, money, time, when } from '@/lib/format';
 import { LOST_LABEL, STAGE_LABEL, type LostKind, type Stage } from '@/lib/labels';
+import { DateField } from '@/components/date-field';
 import { changeStage, hourLoad, reviewOrder } from '../actions';
 import { useNow } from '@/lib/use-now';
 import { useCard } from './lead-card';
@@ -70,28 +71,28 @@ export function StageBar() {
   return (
     <Card className="p-4">
       <div className="flex flex-col gap-2 sm:flex-row">
-        <div role="group" aria-label="Etaplar" className="flex flex-1 gap-0.5">
+        <div role="group" aria-label="Etaplar" className="flex min-w-0 flex-1 gap-0.5">
           {FLOW.map((s, i) => {
             const isCur = s === l.stage;
             const done = curIdx >= 0 && i < curIdx;
             const target = (panel === 'callback' && s === 'callback') || (panel === 'ordered' && s === 'ordered');
-            let bg = '#F1F0F7';
-            let fg = '#4A4560';
+            // Colours from tokens (globals.css), so both themes read (AC-155).
+            let bg = 'var(--seg-bg)';
+            let fg = 'var(--seg-fg)';
             if (l.stage === 'lost') {
-              bg = '#F1F0F7';
-              fg = '#625D75';
+              fg = 'var(--muted-foreground)';
             } else if (target) {
-              bg = '#DDD6FE';
-              fg = '#1E1B2E';
+              bg = 'var(--seg-target-bg)';
+              fg = 'var(--seg-target-fg)';
             } else if (isCur && s === 'ordered') {
               bg = '#15803D';
               fg = '#FFFFFF';
             } else if (isCur) {
-              bg = '#6D4AFF';
+              bg = 'var(--primary)';
               fg = '#FFFFFF';
             } else if (done) {
-              bg = '#EDE9FE';
-              fg = '#4423D8';
+              bg = 'var(--seg-done-bg)';
+              fg = 'var(--seg-done-fg)';
             }
             return (
               <button
@@ -99,6 +100,7 @@ export function StageBar() {
                 type="button"
                 className="stage-seg flex min-h-[52px] min-w-0 flex-1 flex-col items-start justify-center px-6 text-left text-[13px] font-bold first:rounded-l-xl first:pl-3.5 last:rounded-r-xl disabled:cursor-default"
                 style={{ background: bg, color: fg }}
+                title={STAGE_LABEL[s]}
                 aria-current={isCur ? 'step' : undefined}
                 disabled={!canChange || s === 'new'}
                 onClick={() => pick(s)}
@@ -415,20 +417,22 @@ function WhenPicker({
               <small className="text-[11.5px] font-medium">{fmtDate(new Date(`${d}T12:00:00+05:00`))}</small>
             </button>
           ))}
-          <label className="flex min-h-11 flex-col justify-center rounded-xl border border-dashed border-[#F59E0B] bg-card px-2.5 text-xs font-semibold text-[#92400E] dark:text-[#fde68a]">
+          <div className="flex flex-col justify-center gap-0.5 text-xs font-semibold text-[#92400E] dark:text-[#fde68a]">
             Boshqa sana
-            <input
-              type="date"
+            <DateField
+              value={p.days.includes(p.day) ? '' : p.day}
               min={p.days[0]}
-              className="bg-transparent text-xs text-fg"
-              onChange={(e) => {
-                if (e.target.value) {
-                  p.setDay(e.target.value);
+              clearable={false}
+              aria-label="Boshqa sana"
+              className="w-40"
+              onChange={(v) => {
+                if (v) {
+                  p.setDay(v);
                   p.setHour(null);
                 }
               }}
             />
-          </label>
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">

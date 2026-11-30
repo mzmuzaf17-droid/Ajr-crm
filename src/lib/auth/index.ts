@@ -63,7 +63,7 @@ export async function requireAdminAal2(): Promise<Me> {
 export function homeFor(role: Role): string {
   switch (role) {
     case 'operator':
-      return '/mijozlar';
+      return '/'; // Bosh sahifa (S23, AC-150)
     case 'manager':
       return '/xona';
     case 'director':

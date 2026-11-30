@@ -5,7 +5,7 @@ import { login, USERS } from './helpers';
 
 test('operator sees the plan and the room rating; "Keldim" records arrival (AC-131, AC-132, AC-133)', async ({ page }) => {
   await login(page, USERS.kamola);
-  await page.goto('/mijozlar?v=navbat');
+  await page.goto('/'); // S23: plan, rating and arrival are on the home page
   const plan = page.getByTestId('my-plan');
   await expect(plan).toContainText('Tasdiqlangan buyurtmalar');
   await expect(plan).toContainText(/\/ 20/);
@@ -31,6 +31,6 @@ test('admin sets a monthly plan in settings (AC-130)', async ({ page }) => {
   await expect(page.getByText('Saqlandi')).toBeVisible();
 
   await login(page, USERS.kamola);
-  await page.goto('/mijozlar?v=navbat');
+  await page.goto('/'); // S23: plan, rating and arrival are on the home page
   await expect(page.getByTestId('my-plan')).toContainText(/\/ 25/);
 });

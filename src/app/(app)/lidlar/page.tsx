@@ -3,6 +3,7 @@ import { Card, Input, LinkButton, PageHeader, Select, buttonClass, cx } from '@/
 import { filterQuery, filterSql, parseFilter } from '@/features/leads/filters';
 import { StageChip } from '@/features/leads/lead-chip';
 import { PresetChips } from '@/features/leads/preset-chips';
+import { DateField } from '@/components/date-field';
 import type { LeadRow } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
 import { money, when } from '@/lib/format';
@@ -87,8 +88,8 @@ export default async function AllLeadsPage({ searchParams }: { searchParams: Pro
               ))}
             </Select>
           )}
-          <Input type="date" name="dan" defaultValue={f.from ?? ''} aria-label="Sanadan" />
-          <Input type="date" name="gacha" defaultValue={f.to ?? ''} aria-label="Sanagacha" />
+          <DateField name="dan" value={f.from ?? ''} aria-label="Sanadan" placeholder="Sanadan" />
+          <DateField name="gacha" value={f.to ?? ''} aria-label="Sanagacha" placeholder="Sanagacha" />
           <div className="flex gap-2 md:col-span-4 xl:col-span-8">
             <button type="submit" className={buttonClass('primary')}>
               Filtrlash

@@ -1,107 +1,481 @@
 'use client';
-import { ArchiveRestore, BarChart3, Bell, ChevronDown, ClipboardList, FileUp, Inbox, LayoutDashboard, ListChecks, LogOut, Moon, Plus, Settings, Sun, TrendingUp, Users } from 'lucide-react';
+import {
+  ArchiveRestore,
+  BarChart3,
+  Bell,
+  ChevronDown,
+  ChevronsUpDown,
+  ClipboardList,
+  FileUp,
+  Home,
+  Inbox,
+  KeyRound,
+  LayoutDashboard,
+  ListChecks,
+  LogOut,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { logout } from '@/features/auth/actions';
-import { markNotificationsRead, saveTheme, setWorkStatus } from '@/features/common/actions';
+import { markNotificationsRead, saveTheme, searchLeadsAction, setWorkStatus } from '@/features/common/actions';
+import { StageChip } from '@/features/leads/lead-chip';
+import type { SearchHit } from '@/features/search/search';
 import type { Me, Role } from '@/lib/auth';
-import { when } from '@/lib/format';
-import { ROLE_LABEL } from '@/lib/labels';
+import { initials, when } from '@/lib/format';
+import { LOST_LABEL, ROLE_LABEL } from '@/lib/labels';
 import { useMounted } from '@/lib/use-now';
 import { cx } from './ui';
 
-type NavItem = { href: string; label: string; icon: typeof Users; roles: Role[] };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof Users;
+  roles: Role[];
+  group: 'ish' | 'boshqaruv' | 'osish' | 'sozlama';
+};
 
+/** D-39 / AC-151: labeled, grouped menu. */
 const NAV: NavItem[] = [
-  { href: '/mijozlar', label: 'Mijozlarim', icon: Users, roles: ['operator'] },
-  { href: '/vazifalar', label: 'Vazifalarim', icon: ListChecks, roles: ['operator', 'manager'] },
-  { href: '/xona', label: 'Xona', icon: LayoutDashboard, roles: ['manager', 'admin'] },
-  { href: '/lidlar', label: 'Barcha lidlar', icon: ClipboardList, roles: ['manager', 'director', 'admin'] },
-  { href: '/xonasiz', label: 'Xonasiz lidlar', icon: Inbox, roles: ['admin'] },
-  { href: '/import', label: 'Import', icon: FileUp, roles: ['manager', 'admin'] },
-  { href: '/yoqotilganlar', label: 'Yo‘qotilganlar', icon: ArchiveRestore, roles: ['manager', 'admin'] },
-  { href: '/lid/yangi', label: 'Yangi lid', icon: Plus, roles: ['operator', 'manager', 'admin'] },
-  { href: '/hisobot', label: 'Hisobot', icon: BarChart3, roles: ['manager', 'director', 'admin'] },
-  { href: '/hisobot/analitika', label: 'Analitika', icon: TrendingUp, roles: ['manager', 'director', 'admin'] },
-  { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings, roles: ['admin'] },
+  { href: '/', label: 'Bosh sahifa', icon: Home, roles: ['operator'], group: 'ish' },
+  { href: '/mijozlar', label: 'Mijozlarim', icon: Users, roles: ['operator'], group: 'ish' },
+  { href: '/vazifalar', label: 'Vazifalarim', icon: ListChecks, roles: ['operator', 'manager'], group: 'ish' },
+  { href: '/xona', label: 'Xona', icon: LayoutDashboard, roles: ['manager', 'admin'], group: 'ish' },
+  {
+    href: '/lidlar',
+    label: 'Barcha lidlar',
+    icon: ClipboardList,
+    roles: ['manager', 'director', 'admin'],
+    group: 'boshqaruv',
+  },
+  { href: '/xonasiz', label: 'Xonasiz lidlar', icon: Inbox, roles: ['admin'], group: 'boshqaruv' },
+  {
+    href: '/yoqotilganlar',
+    label: 'Yo‘qotilganlar',
+    icon: ArchiveRestore,
+    roles: ['manager', 'admin'],
+    group: 'boshqaruv',
+  },
+  { href: '/import', label: 'Import', icon: FileUp, roles: ['manager', 'admin'], group: 'boshqaruv' },
+  { href: '/hisobot', label: 'Hisobot', icon: BarChart3, roles: ['manager', 'director', 'admin'], group: 'osish' },
+  {
+    href: '/hisobot/analitika',
+    label: 'Analitika',
+    icon: TrendingUp,
+    roles: ['manager', 'director', 'admin'],
+    group: 'osish',
+  },
+  { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings, roles: ['admin'], group: 'sozlama' },
 ];
+const GROUPS: { id: NavItem['group']; label: string | null }[] = [
+  { id: 'ish', label: 'Ish' },
+  { id: 'boshqaruv', label: 'Boshqaruv' },
+  { id: 'osish', label: 'O‘sish' },
+  { id: 'sozlama', label: null },
+];
+const NAV_KEY = 'ajr-nav-collapsed';
+function navSubscribe(cb: () => void) {
+  window.addEventListener(NAV_KEY, cb);
+  window.addEventListener('storage', cb);
+  return () => {
+    window.removeEventListener(NAV_KEY, cb);
+    window.removeEventListener('storage', cb);
+  };
+}
+function navCollapsed(): boolean {
+  try {
+    return localStorage.getItem(NAV_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export function AppShell({ me, demo, children }: { me: Me; demo: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const items = NAV.filter((n) => n.roles.includes(me.role));
+  // Remembered per viewer (D-39); the server renders the open menu.
+  const collapsed = useSyncExternalStore(navSubscribe, navCollapsed, () => false);
+  const toggle = () => {
+    try {
+      localStorage.setItem(NAV_KEY, collapsed ? '0' : '1');
+    } catch {
+      /* storage may be blocked */
+    }
+    window.dispatchEvent(new Event(NAV_KEY));
+  };
+  const under = (h: string) =>
+    pathname === h ||
+    (h !== '/' && pathname.startsWith(h + '/')) ||
+    // A lead card belongs to "Mijozlarim" for an operator (D-39).
+    (h === '/mijozlar' && pathname.startsWith('/lid/') && pathname !== '/lid/yangi');
+  // The most specific item wins (/hisobot/analitika is not also "Hisobot").
+  const isActive = (n: NavItem) => under(n.href) && !items.some((o) => o.href.length > n.href.length && under(o.href));
+  const canCreate = me.role !== 'director';
+
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="flex min-h-screen flex-col md:flex-row md:gap-3 md:p-3">
       <nav
         aria-label="Asosiy menyu"
-        className="order-last flex shrink-0 items-center gap-1 overflow-x-auto bg-sidebar px-2 py-2 md:order-first md:w-[72px] md:flex-col md:py-4"
+        className={cx(
+          'order-last flex shrink-0 items-center gap-1 overflow-x-auto border-t border-line bg-sidebar px-2 py-2 md:sticky md:top-3 md:order-first md:h-[calc(100vh-1.5rem)] md:flex-col md:items-stretch md:overflow-visible md:rounded-[22px] md:border md:px-3 md:py-4',
+          collapsed ? 'md:w-[76px]' : 'md:w-[236px]',
+        )}
       >
-        <Link
-          href="/"
-          className="mb-0 hidden size-10 items-center justify-center rounded-xl bg-primary text-xs font-bold text-white md:mb-4 md:flex"
-          aria-label="Bosh sahifa"
-        >
-          AJR
-        </Link>
-        {items.map((n) => {
-          const under = (h: string) =>
-            pathname === h || (h !== '/' && pathname.startsWith(h + '/') && h !== '/lid/yangi');
-          // The most specific item wins (/hisobot/analitika is not also "Hisobot").
-          const active = under(n.href) && !items.some((o) => o.href.length > n.href.length && under(o.href));
-          const Icon = n.icon;
-          return (
+        <div className="mb-3 hidden items-center gap-2.5 px-1 md:flex">
+          <Link
+            href="/"
+            className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-xs font-bold text-white"
+            aria-label="AJR CRM — bosh sahifa"
+          >
+            AJR
+          </Link>
+          {!collapsed && (
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[15px] font-bold text-white">AJR CRM</span>
+              <span className="block truncate text-xs text-sidebar-fg">{me.room_name ?? 'AJR Sedana'}</span>
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={toggle}
+            className={cx(
+              'ml-auto flex size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10',
+              collapsed && 'hidden',
+            )}
+            aria-label="Menyuni yig‘ish"
+            title="Menyuni yig‘ish"
+          >
+            <PanelLeftClose size={17} aria-hidden="true" />
+          </button>
+        </div>
+        {collapsed && (
+          <button
+            type="button"
+            onClick={toggle}
+            className="mb-2 hidden size-10 items-center justify-center self-center rounded-lg text-sidebar-fg hover:bg-white/10 md:flex"
+            aria-label="Menyuni ochish"
+            title="Menyuni ochish"
+          >
+            <PanelLeftOpen size={17} aria-hidden="true" />
+          </button>
+        )}
+        <div className="flex items-center gap-1 md:flex-1 md:flex-col md:items-stretch md:gap-0.5 md:overflow-y-auto">
+          {GROUPS.map((g) => {
+            const list = items.filter((n) => n.group === g.id);
+            if (list.length === 0) return null;
+            return (
+              <div
+                key={g.id}
+                className="flex items-center gap-1 md:mt-2 md:flex-col md:items-stretch md:gap-0.5 md:first:mt-0"
+              >
+                {g.label && !collapsed && (
+                  <span className="hidden px-3 pt-1 pb-1 text-xs font-semibold text-sidebar-fg/70 md:block">
+                    {g.label}
+                  </span>
+                )}
+                {list.map((n) => {
+                  const active = isActive(n);
+                  const Icon = n.icon;
+                  return (
+                    <Link
+                      key={n.href}
+                      href={n.href}
+                      title={collapsed ? n.label : undefined}
+                      aria-current={active ? 'page' : undefined}
+                      className={cx(
+                        'flex size-11 shrink-0 items-center gap-3 rounded-xl text-sm font-semibold transition-colors md:size-auto md:min-h-10',
+                        collapsed ? 'justify-center md:px-0' : 'justify-center md:justify-start md:px-3',
+                        active ? 'bg-primary text-white' : 'text-sidebar-fg hover:bg-white/8 hover:text-white',
+                      )}
+                    >
+                      <Icon size={19} aria-hidden="true" className="shrink-0" />
+                      <span className={cx('truncate', collapsed ? 'sr-only' : 'sr-only md:not-sr-only')}>
+                        {n.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {canCreate && (
             <Link
-              key={n.href}
-              href={n.href}
-              title={n.label}
-              aria-label={n.label}
-              aria-current={active ? 'page' : undefined}
+              href="/lid/yangi"
+              aria-current={pathname === '/lid/yangi' ? 'page' : undefined}
+              title={collapsed ? 'Yangi lid' : undefined}
               className={cx(
-                'group relative flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors',
-                active ? 'bg-primary text-white' : 'text-sidebar-fg hover:bg-white/10',
+                'flex size-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 text-sm font-semibold text-white hover:border-primary hover:bg-primary/20 md:mt-3 md:size-auto md:min-h-10',
+                !collapsed && 'md:px-3',
               )}
             >
-              <Icon size={20} aria-hidden="true" />
-              <span className="pointer-events-none absolute left-14 z-50 hidden rounded-lg bg-sidebar px-2 py-1 text-xs whitespace-nowrap text-white shadow-lg group-hover:md:block">
-                {n.label}
-              </span>
+              <Plus size={18} aria-hidden="true" />
+              <span className={collapsed ? 'sr-only' : 'sr-only md:not-sr-only'}>Yangi lid</span>
             </Link>
-          );
-        })}
+          )}
+        </div>
+        <UserMenu me={me} collapsed={collapsed} />
       </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col md:gap-3">
         {demo && (
-          <div className="bg-[#FFFBEB] px-4 py-1.5 text-center text-xs font-semibold text-[#92400E] dark:bg-[#3a2a08] dark:text-[#fde68a]">
+          <div className="bg-[#FFFBEB] px-4 py-1.5 text-center text-xs font-semibold text-[#92400E] md:rounded-xl dark:bg-[#2a2108] dark:text-[#fde68a]">
             Demo rejim: barcha ma’lumotlar soxta va vaqtinchalik (server qayta ishga tushsa, boshlang‘ich holatga
             qaytadi).
           </div>
         )}
-        <header className="flex flex-wrap items-center justify-end gap-2 border-b border-line bg-card/60 px-4 py-2 backdrop-blur">
-          <div className="mr-auto flex items-center gap-2 text-sm">
-            <span className="font-semibold">{me.full_name}</span>
-            <span className="text-subtle">
-              {ROLE_LABEL[me.role]}
-              {me.room_name ? ` · ${me.room_name}` : ''}
-            </span>
+        <header className="flex flex-wrap items-center gap-2 border-b border-line bg-card/70 px-4 py-2 backdrop-blur md:rounded-[18px] md:border">
+          <GlobalSearch />
+          <div className="ml-auto flex items-center gap-2">
+            {me.role !== 'director' && me.role !== 'admin' && <WorkStatus status={me.work_status} />}
+            <NotificationBell />
           </div>
-          {me.role !== 'director' && me.role !== 'admin' && <WorkStatus status={me.work_status} />}
-          <NotificationBell />
-          <ThemeToggle />
-          <form action={logout}>
-            <button
-              type="submit"
-              className="flex size-10 items-center justify-center rounded-xl text-subtle hover:bg-muted"
-              aria-label="Chiqish"
-              title="Chiqish"
-            >
-              <LogOut size={18} aria-hidden="true" />
-            </button>
-          </form>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-1 md:pr-0">{children}</main>
       </div>
     </div>
+  );
+}
+
+/** AC-151: who I am, password, theme, sign out. */
+function UserMenu({ me, collapsed }: { me: Me; collapsed: boolean }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useMounted();
+  const dark = !mounted || resolvedTheme !== 'light';
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onClick = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
+  }, [open]);
+  const item = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted';
+  return (
+    <div className="relative ml-auto md:mt-2 md:ml-0 md:border-t md:border-white/10 md:pt-3" ref={box}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={`Foydalanuvchi menyusi: ${me.full_name}`}
+        onClick={() => setOpen((v) => !v)}
+        className={cx(
+          'flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left hover:bg-white/8',
+          collapsed && 'md:justify-center',
+        )}
+      >
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/30 text-xs font-bold text-white"
+          aria-hidden="true"
+        >
+          {initials(me.full_name)}
+        </span>
+        {!collapsed && (
+          <span className="hidden min-w-0 flex-1 leading-tight md:block">
+            <span className="block truncate text-sm font-semibold text-white">{me.full_name}</span>
+            <span className="block truncate text-xs text-sidebar-fg">{ROLE_LABEL[me.role]}</span>
+          </span>
+        )}
+        {!collapsed && (
+          <ChevronsUpDown size={15} className="hidden shrink-0 text-sidebar-fg md:block" aria-hidden="true" />
+        )}
+      </button>
+      {open && (
+        <div className="absolute right-0 bottom-full z-50 mb-2 w-60 rounded-2xl border border-line bg-card p-1.5 text-fg shadow-2xl md:right-auto md:left-0">
+          <div className="px-3 py-2">
+            <p className="truncate text-sm font-semibold">{me.full_name}</p>
+            <p className="truncate text-xs text-subtle">
+              {ROLE_LABEL[me.role]}
+              {me.room_name ? `, ${me.room_name}` : ''}
+            </p>
+          </div>
+          <Link href="/parol" className={item} onClick={() => setOpen(false)}>
+            <KeyRound size={16} aria-hidden="true" /> Parolni o‘zgartirish
+          </Link>
+          <button
+            type="button"
+            className={item}
+            onClick={() => {
+              const next = dark ? 'light' : 'dark';
+              setTheme(next);
+              void saveTheme(next);
+              setOpen(false);
+            }}
+          >
+            {dark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            {dark ? 'Yorug‘ mavzu' : 'Tungi mavzu'}
+          </button>
+          <form action={logout}>
+            <button type="submit" className={cx(item, 'text-danger')}>
+              <LogOut size={16} aria-hidden="true" /> Chiqish
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** AC-152: Ctrl+K — name, full phone or last 4 digits; Enter opens the lead. */
+function GlobalSearch() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<SearchHit[]>([]);
+  const [cursor, setCursor] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setOpen(true);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    if (open) setTimeout(() => input.current?.focus(), 0);
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      if (q.trim().length < 2) {
+        if (alive) setHits([]);
+        return;
+      }
+      setBusy(true);
+      const r = await searchLeadsAction(q).catch(() => []);
+      if (alive) {
+        setHits(r);
+        setCursor(0);
+        setBusy(false);
+      }
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [q, open]);
+  const go = (h: SearchHit) => {
+    setOpen(false);
+    setQ('');
+    router.push(`/lid/${h.id}`);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex min-h-10 w-full max-w-sm items-center gap-2 rounded-xl border border-line bg-muted px-3 text-sm text-subtle hover:text-fg"
+        aria-label="Lid yoki telefon qidirish (Ctrl+K)"
+      >
+        <Search size={16} aria-hidden="true" />
+        <span className="flex-1 text-left">Lid yoki telefon qidirish</span>
+        <kbd className="rounded-md border border-line px-1.5 py-0.5 font-sans text-[11px] font-semibold">Ctrl K</kbd>
+      </button>
+      {open && (
+        <div
+          className="fixed inset-0 z-[60] flex items-start justify-center bg-[rgb(6_9_20/0.6)] px-4 pt-[12vh]"
+          onMouseDown={() => setOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Qidiruv"
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-line bg-card shadow-2xl"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b border-line px-4">
+              <Search size={18} className="text-subtle" aria-hidden="true" />
+              <input
+                ref={input}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setOpen(false);
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setCursor((c) => Math.min(c + 1, hits.length - 1));
+                  }
+                  if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setCursor((c) => Math.max(c - 1, 0));
+                  }
+                  if (e.key === 'Enter' && hits[cursor]) go(hits[cursor]!);
+                }}
+                placeholder="Ism, telefon yoki oxirgi 4 raqam"
+                aria-label="Qidiruv so‘zi"
+                role="combobox"
+                aria-expanded={hits.length > 0}
+                aria-controls="search-results"
+                className="h-14 flex-1 bg-transparent text-[15px] outline-none placeholder:text-subtle/70 focus-visible:outline-none"
+              />
+              <kbd className="rounded-md border border-line px-1.5 py-0.5 font-sans text-[11px] text-subtle">Esc</kbd>
+            </div>
+            <ul
+              id="search-results"
+              role="listbox"
+              aria-label="Topilgan lidlar"
+              className="max-h-[50vh] overflow-auto p-1.5"
+            >
+              {q.trim().length >= 2 && !busy && hits.length === 0 && (
+                <li className="px-3 py-6 text-center text-sm text-subtle">
+                  Hech narsa topilmadi. Ismni yoki raqamni tekshiring.
+                </li>
+              )}
+              {hits.map((h, i) => (
+                <li key={h.id} role="option" aria-selected={i === cursor}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setCursor(i)}
+                    onClick={() => go(h)}
+                    className={cx(
+                      'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left',
+                      i === cursor && 'bg-muted',
+                    )}
+                  >
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-bold text-primary-strong"
+                      aria-hidden="true"
+                    >
+                      {initials(h.full_name)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{h.full_name ?? 'Ismsiz'}</span>
+                      <span className="block truncate text-xs text-subtle">
+                        {h.phone_masked}
+                        {h.assignee_name ? `, ${h.assignee_name}` : ''}
+                      </span>
+                    </span>
+                    <StageChip stage={h.stage} lostLabel={h.lost_kind ? LOST_LABEL[h.lost_kind] : null} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {q.trim().length < 2 && (
+              <p className="px-4 pb-4 text-xs text-subtle">
+                Masalan: “Bekzod”, “90 123 45 67” yoki “4567”. ↑ ↓ bilan tanlang, Enter — ochish.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -129,27 +503,6 @@ function WorkStatus({ status }: { status: Me['work_status'] }) {
     >
       <span className={cx('size-2 rounded-full', working ? 'bg-[#16A34A]' : 'bg-[#94A3B8]')} aria-hidden="true" />
       {working ? 'Ishdaman' : 'Kun yopildi'}
-    </button>
-  );
-}
-
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useMounted();
-  const dark = mounted && resolvedTheme === 'dark';
-  return (
-    <button
-      type="button"
-      className="flex size-10 items-center justify-center rounded-xl text-subtle hover:bg-muted"
-      aria-label={dark ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu'}
-      title={dark ? 'Yorug‘ mavzu' : 'Qorong‘i mavzu'}
-      onClick={() => {
-        const next = dark ? 'light' : 'dark';
-        setTheme(next);
-        void saveTheme(next);
-      }}
-    >
-      {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>
   );
 }

@@ -35,6 +35,7 @@ test('one-click presets filter the list and keep "Jami" in step (AC-113)', async
 
 test('history filter and search; pinned note is shown and logged (AC-114, AC-115)', async ({ page }) => {
   await login(page, USERS.dilnoza);
+  await page.goto('/mijozlar?v=navbat');
   await page.getByRole('link', { name: 'Ochish' }).click();
   await page.getByRole('button', { name: 'Doimiy izoh qo‘shish' }).click();
   await page.getByLabel(/Doimiy izoh/).fill('Faqat kechqurun qo‘ng‘iroq qiling');

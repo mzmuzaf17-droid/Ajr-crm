@@ -1,4 +1,4 @@
-import { Card, CardTitle, cx } from '@/components/ui';
+import { Card, cx } from '@/components/ui';
 import { money } from '@/lib/format';
 
 export interface PlanProgress {
@@ -35,7 +35,7 @@ function Progress({ label, done, target, fmt }: { label: string; done: number; t
 export function PlanCard({ p }: { p: PlanProgress | null }) {
   return (
     <Card className="flex flex-col gap-3 p-5" data-testid="my-plan">
-      <CardTitle>Mening rejam</CardTitle>
+      <h2 className="text-[15px] font-bold">Mening rejam</h2>
       {!p ? (
         <p className="text-sm text-subtle">Bu oy uchun reja qo‘yilmagan. Admin sozlamalarda qo‘yadi.</p>
       ) : (
@@ -74,7 +74,7 @@ export interface RatingRow {
 export function RatingCard({ rows }: { rows: RatingRow[] }) {
   return (
     <Card className="flex flex-col gap-2 p-5" data-testid="rating">
-      <CardTitle>Reyting · shu oy</CardTitle>
+      <h2 className="text-[15px] font-bold">Reyting, shu oy</h2>
       {rows.length === 0 ? (
         <p className="text-sm text-subtle">Xonada operator yo‘q.</p>
       ) : (
@@ -87,7 +87,7 @@ export function RatingCard({ rows }: { rows: RatingRow[] }) {
                 {r.is_me ? ' (siz)' : ''}
               </span>
               <span className="text-subtle tabular-nums">{r.orders_month} ta</span>
-              <span className="w-32 text-right tabular-nums">{money(Number(r.sum_month))}</span>
+              <span className="w-32 text-right text-money tabular-nums">{money(Number(r.sum_month))}</span>
             </li>
           ))}
         </ol>

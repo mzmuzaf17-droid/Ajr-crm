@@ -1,18 +1,18 @@
 import Link from 'next/link';
 import { AutoRefresh } from '@/components/auto-refresh';
-import { Card, EmptyState, Input, Kpi, LinkButton, PageHeader, Select, buttonClass, cx } from '@/components/ui';
+import { Card, EmptyState, Input, LinkButton, PageHeader, Select, buttonClass, cx } from '@/components/ui';
 import { filterQuery, operatorList, type OperatorList } from '@/features/leads/filters';
 import { KanbanBoard, type ColumnTotals } from '@/features/leads/kanban-board';
 import { StageChip } from '@/features/leads/lead-chip';
 import { SavedFilters, type SavedFilter } from '@/features/leads/saved-filters';
+import { DateField } from '@/components/date-field';
 import { PresetChips } from '@/features/leads/preset-chips';
-import { ArriveBanner } from '@/features/plan/arrive-banner';
-import { PlanCard, RatingCard, type PlanProgress, type RatingRow } from '@/features/plan/plan-card';
 import { TagChips } from '@/features/leads/tag-chips';
+import { queueReason as reason } from '@/features/leads/queue-reason';
 import type { LeadRow, LeadTag } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
-import { duration, money, when } from '@/lib/format';
-import { LOST_LABEL, STAGE_LABEL, STAGES, TASK_LABEL, type Stage } from '@/lib/labels';
+import { when } from '@/lib/format';
+import { LOST_LABEL, STAGE_LABEL, STAGES, type Stage } from '@/lib/labels';
 
 export const metadata = { title: 'Mijozlarim' };
 
@@ -23,13 +23,6 @@ const VIEWS = [
 ] as const;
 const PAGE = 25;
 
-type Stats = {
-  attempts_today: number;
-  orders_today: number;
-  sum_today: number;
-  pending_orders: number;
-  active_leads: number;
-};
 
 export default async function MyLeadsPage({
   searchParams,
@@ -44,21 +37,11 @@ export default async function MyLeadsPage({
   const list = operatorList({ ...sp, v: view === 'kanban' ? 'kanban' : 'royxat' });
 
   const data = await db(me, async (tx) => {
-    const [stats] = await tx.q<Stats>('select * from public.v_operator_stats where operator_id = auth.uid()');
-    // S21: plan, rating and today's arrival on the operator's home (AC-131..AC-133).
-    const [plan] = await tx.q<PlanProgress>('select * from public.v_plan_progress where operator_id = auth.uid()');
-    const rating = await tx.q<RatingRow>('select * from public.room_rating(null)');
-    const [arrival] = await tx.q<{ arrived_at: Date | null; shift_start: string | null }>(
-      `select (select arrived_at from public.v_attendance a where a.profile_id = auth.uid() and a.day = (now() at time zone 'Asia/Tashkent')::date) as arrived_at,
-              (select value from public.app_settings where key = 'shifts') -> coalesce(p.shift::text, 'all') ->> 'start' as shift_start
-       from public.profiles p where p.id = auth.uid()`,
-    );
-    const home = { plan: plan ?? null, rating, arrival: arrival ?? { arrived_at: null, shift_start: null } };
     if (view === 'navbat') {
       const rows = await tx.q<LeadRow>(
         'select * from public.v_queue where assigned_to = auth.uid() order by queue_group, queue_sort limit 200',
       );
-      return { stats, rows, total: rows.length, totals: {}, options: null, home };
+      return { rows, total: rows.length, totals: {}, options: null };
     }
     const options = {
       sources: await tx.q<{ id: string; name: string }>('select id, name from public.sources order by name'),
@@ -77,7 +60,7 @@ export default async function MyLeadsPage({
         list.params,
       );
       const totals: ColumnTotals = Object.fromEntries(sums.map((r) => [r.stage, { n: r.n, sum: Number(r.sum) }]));
-      return { stats, rows, total: rows.length, totals, options, home };
+      return { rows, total: rows.length, totals, options };
     }
     const rows = await tx.q<LeadRow>(
       `select v.* from public.v_leads v ${list.where} order by ${list.order} limit ${PAGE} offset ${(page - 1) * PAGE}`,
@@ -88,40 +71,13 @@ export default async function MyLeadsPage({
       `select count(*)::int as n from public.leads v ${list.where}`,
       list.params,
     );
-    return { stats, rows, total: count?.n ?? 0, totals: {}, options, home };
+    return { rows, total: count?.n ?? 0, totals: {}, options };
   });
 
-  const s = data.stats;
   return (
     <div className="flex flex-col gap-5">
       <AutoRefresh seconds={15} />
-      <PageHeader
-        title={`Salom, ${me.full_name.split(' ')[0]}`}
-        subtitle={
-          me.work_status === 'working'
-            ? 'Siz ishdasiz: yangi lidlar biriktirilishi mumkin'
-            : 'Kun yopilgan: yangi lid biriktirilmaydi'
-        }
-        actions={<LinkButton href="/lid/yangi">+ Yangi lid</LinkButton>}
-      />
-      {!data.home.arrival.arrived_at && <ArriveBanner shiftStart={data.home.arrival.shift_start} />}
-      {view === 'navbat' && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <PlanCard p={data.home.plan} />
-          <RatingCard rows={data.home.rating} />
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Bugun qo‘ng‘iroq urinishlari" value={s?.attempts_today ?? 0} />
-        <Kpi label="Faol lidlar" value={s?.active_leads ?? 0} />
-        <Kpi label="Tasdiq kutayotgan buyurtma" value={s?.pending_orders ?? 0} />
-        <Kpi
-          tone="dark"
-          label="Bugun tasdiqlangan summa"
-          value={money(s?.sum_today ?? 0)}
-          hint={<span className="text-sidebar-fg">{s?.orders_today ?? 0} ta buyurtma</span>}
-        />
-      </div>
+      <PageHeader title="Mijozlarim" subtitle="Navbat — kimga hozir qo‘ng‘iroq qilish; Kanban va Ro‘yxat — barcha lidlaringiz" actions={<LinkButton href="/lid/yangi">+ Yangi lid</LinkButton>} />
 
       <div className="flex flex-wrap items-center gap-1 border-b border-line" role="tablist" aria-label="Ko‘rinish">
         {VIEWS.map((v) => (
@@ -148,16 +104,6 @@ export default async function MyLeadsPage({
   );
 }
 
-function reason(l: LeadRow): string {
-  if (l.next_task_at && new Date(l.next_task_at) <= new Date()) {
-    return `${TASK_LABEL[l.next_task_kind ?? 'callback']} vaqti keldi · ${when(l.next_task_at)}`;
-  }
-  if (l.stage === 'new') return `Yangi · ${duration(l.waiting_minutes ?? 0)} kutyapti`;
-  if (l.is_red) return 'Keyingi qadam yo‘q';
-  return l.next_task_at
-    ? `${TASK_LABEL[l.next_task_kind ?? 'callback']} · ${when(l.next_task_at)}`
-    : STAGE_LABEL[l.stage];
-}
 
 function QueueView({ rows }: { rows: LeadRow[] }) {
   if (rows.length === 0)
@@ -170,7 +116,7 @@ function QueueView({ rows }: { rows: LeadRow[] }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(320px,420px)_1fr]">
       <Card className="flex flex-col gap-3 border-2 border-primary p-5">
-        <p className="text-xs font-bold tracking-wide text-primary-strong uppercase">Keyingi lid</p>
+        <p className="text-sm font-semibold text-primary-strong">Keyingi lid</p>
         <div>
           <p className="text-xl font-bold">{next.full_name ?? 'Ismsiz'}</p>
           <p className="text-subtle">{next.phone_masked}</p>
@@ -290,13 +236,13 @@ function FilterBar({ list, options }: { list: OperatorList; options: Options }) 
           <label htmlFor="f-dan" className="text-xs font-semibold text-subtle">
             Kelgan sana: dan
           </label>
-          <Input id="f-dan" type="date" name="dan" defaultValue={f.from ?? ''} />
+          <DateField id="f-dan" name="dan" value={f.from ?? ''} className="w-40" />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="f-gacha" className="text-xs font-semibold text-subtle">
             gacha
           </label>
-          <Input id="f-gacha" type="date" name="gacha" defaultValue={f.to ?? ''} />
+          <DateField id="f-gacha" name="gacha" value={f.to ?? ''} className="w-40" />
         </div>
         <div className="flex gap-2">
           <button type="submit" className={buttonClass('primary')}>

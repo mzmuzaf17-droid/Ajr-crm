@@ -11,8 +11,11 @@ test('login: wrong password is rejected, no account probing (AC-02)', async ({ p
 
 test('operator: queue, masked phones, kanban and list (AC-30, AC-31)', async ({ page }) => {
   await login(page, USERS.dilnoza);
+  // S23 (AC-150): the operator starts on the home page; the queue is under "Mijozlarim".
+  await expect(page.getByTestId('next-lead')).toBeVisible();
+  await page.getByRole('link', { name: 'Mijozlarim' }).click();
   await expect(page).toHaveURL(/mijozlar/);
-  await expect(page.getByText('Keyingi lid')).toBeVisible();
+  await expect(page.getByText('Keyingi lid', { exact: true })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/\+998 9\d \d{3} \d{2} \d{2}/);
   await page.screenshot({ path: 'test-results/ui/navbat.png' });
   await page.getByRole('tab', { name: 'Kanban' }).click();
@@ -24,6 +27,7 @@ test('operator: queue, masked phones, kanban and list (AC-30, AC-31)', async ({ 
 
 test('operator: open lead card, call attempt, callback requires time (AC-32, AC-33)', async ({ page }) => {
   await login(page, USERS.dilnoza);
+  await page.goto('/mijozlar?v=navbat');
   await page.getByRole('link', { name: 'Ochish' }).click();
   await expect(page.getByRole('group', { name: 'Etaplar' })).toBeVisible();
   await page.screenshot({ path: 'test-results/ui/lid-kartochkasi.png', fullPage: true });
@@ -104,6 +108,7 @@ test('login is locked after 10 wrong passwords for a phone', async ({ page }) =>
 
 test('lead card ‹ › follow the operator queue order (AC-42)', async ({ page }) => {
   await login(page, USERS.kamola);
+  await page.goto('/mijozlar');
   await page.getByRole('tab', { name: 'Ro‘yxat' }).click();
   await page.getByRole('tab', { name: 'Navbat' }).click();
   await page.getByRole('link', { name: 'Ochish' }).click();
@@ -120,6 +125,7 @@ test('lead card ‹ › follow the operator queue order (AC-42)', async ({ page 
 
 test('kanban: dropping on "Qayta qo‘ng‘iroq" opens the time dialog; cancel keeps the stage (AC-44)', async ({ page }) => {
   await login(page, USERS.kamola);
+  await page.goto('/mijozlar');
   await page.getByRole('tab', { name: 'Kanban' }).click();
   const from = page.getByRole('region', { name: 'Yangi' }).getByRole('link').first();
   const href = await from.getAttribute('href');

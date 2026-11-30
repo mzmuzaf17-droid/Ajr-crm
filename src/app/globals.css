@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens: docs/ui.md 3 */
+/* Tokens: docs/ui.md 3. Light = "Yorug'", .dark = "Tungi" (default, D-39). */
 :root {
   --background: #f5f3ff;
   --card: #ffffff;
@@ -20,6 +20,10 @@
   --destructive: #b91c1c;
   --success: #15803d;
   --warning: #b45309;
+  --money: #a16207;
+  --seg-bg: #f1f0f7; --seg-fg: #4a4560;
+  --seg-done-bg: #ede9fe; --seg-done-fg: #4423d8;
+  --seg-target-bg: #ddd6fe; --seg-target-fg: #1e1b2e;
   --st-new-dot: #2563eb; --st-new-bg: #dbeafe; --st-new-fg: #1e40af;
   --st-na-dot: #64748b; --st-na-bg: #f1f5f9; --st-na-fg: #334155;
   --st-cb-dot: #d97706; --st-cb-bg: #fef3c7; --st-cb-fg: #92400e;
@@ -29,22 +33,26 @@
 }
 
 .dark {
-  --background: #120e1f;
-  --card: #1c1533;
-  --muted: #221a3d;
-  --border: #2e2550;
-  --foreground: #ede9fe;
-  --muted-foreground: #b9aee0;
-  --primary: #8b6cff;
-  --primary-hover: #9d82ff;
+  --background: #0b1020;
+  --card: #131a31;
+  --muted: #1a2240;
+  --border: #263055;
+  --foreground: #e9ecf8;
+  --muted-foreground: #98a1c4;
+  --primary: #7b6cff;
+  --primary-hover: #8e81ff;
   --primary-foreground: #ffffff;
-  --primary-strong: #c4b5fd;
-  --primary-soft: #2a2147;
-  --sidebar: #0b0814;
-  --sidebar-foreground: #cfc6f5;
+  --primary-strong: #b9b0ff;
+  --primary-soft: rgb(123 108 255 / 0.16);
+  --sidebar: #0f1530;
+  --sidebar-foreground: #c3c9e6;
   --destructive: #f87171;
   --success: #4ade80;
   --warning: #fbbf24;
+  --money: #f2b84b;
+  --seg-bg: #1a2240; --seg-fg: #98a1c4;
+  --seg-done-bg: rgb(123 108 255 / 0.18); --seg-done-fg: #c9c2ff;
+  --seg-target-bg: rgb(123 108 255 / 0.4); --seg-target-fg: #ffffff;
   --st-new-bg: rgb(37 99 235 / 0.2); --st-new-fg: #bfdbfe;
   --st-na-bg: rgb(100 116 139 / 0.2); --st-na-fg: #e2e8f0;
   --st-cb-bg: rgb(217 119 6 / 0.2); --st-cb-fg: #fde68a;
@@ -70,7 +78,8 @@
   --color-danger: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-money: var(--money);
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 20px;
 }
 
@@ -78,6 +87,15 @@ html,
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Tungi: a quiet glow behind the work, fixed so long pages do not stripe. */
+.dark body {
+  background:
+    radial-gradient(1100px 640px at -5% -10%, #1d2557 0%, transparent 60%),
+    radial-gradient(900px 600px at 105% 110%, #0e2e3c 0%, transparent 55%),
+    var(--background);
+  background-attachment: fixed;
 }
 
 body {
@@ -91,7 +109,12 @@ body {
 }
 
 dialog::backdrop {
-  background: rgb(18 14 31 / 0.45);
+  background: rgb(6 9 20 / 0.6);
+}
+
+.tabular-nums,
+td {
+  font-variant-numeric: tabular-nums;
 }
 
 .stage-seg {
