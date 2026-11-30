@@ -3,6 +3,9 @@ export interface ParsedApplication {
   name: string | null;
   phone: string | null;
   product: string | null;
+  region: string | null;
+  address: string | null;
+  note: string | null;
   externalId: string | null;
   utm: Record<string, string>;
   answers: Record<string, string>;
@@ -10,9 +13,12 @@ export interface ParsedApplication {
   isTest: boolean;
 }
 
-const NAME = ['name', 'Name', 'ism', 'Ism', 'full_name', 'fio'];
+const NAME = ['name', 'Name', 'ism', 'Ism', 'full_name', 'fio', 'first_name'];
 const PHONE = ['phone', 'Phone', 'telefon', 'Telefon', 'phone_number', 'tel'];
 const PRODUCT = ['product', 'Product', 'mahsulot', 'Mahsulot'];
+const REGION = ['region', 'viloyat', 'Viloyat', 'city', 'shahar'];
+const ADDRESS = ['address', 'manzil', 'Manzil'];
+const NOTE = ['note', 'comment', 'izoh', 'Izoh', 'message'];
 const EXTERNAL = ['tranid', 'leadgen_id', 'id', 'lead_id'];
 const SKIP = new Set(['token', 'formid', 'formname', 'test', 'COOKIES', 'referer']);
 
@@ -37,8 +43,15 @@ export function flatten(input: unknown): Record<string, string> {
       }
     }
   }
+  // Telegram Bot API update with a shared contact: { message: { contact: { phone_number, first_name }, text } }
+  const msg = (input as { message?: { contact?: { phone_number?: unknown; first_name?: unknown; last_name?: unknown }; text?: unknown } }).message;
+  if (msg && typeof msg === 'object' && msg.contact) {
+    out.phone = String(msg.contact.phone_number ?? '');
+    out.name = [msg.contact.first_name, msg.contact.last_name].filter(Boolean).map(String).join(' ');
+    if (typeof msg.text === 'string') out.note = msg.text;
+  }
   for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
-    if (k === 'field_data') continue;
+    if (k === 'field_data' || (k === 'message' && out.phone)) continue;
     if (v === null || v === undefined) continue;
     out[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
   }
@@ -48,7 +61,7 @@ export function flatten(input: unknown): Record<string, string> {
 export function parseApplication(raw: Record<string, string>): ParsedApplication {
   const utm: Record<string, string> = {};
   const answers: Record<string, string> = {};
-  const used = new Set([...NAME, ...PHONE, ...PRODUCT, ...EXTERNAL]);
+  const used = new Set([...NAME, ...PHONE, ...PRODUCT, ...REGION, ...ADDRESS, ...NOTE, ...EXTERNAL]);
   for (const [k, v] of Object.entries(raw)) {
     if (k.startsWith('utm_')) utm[k] = v.slice(0, 200);
     else if (!used.has(k) && !SKIP.has(k)) answers[k.slice(0, 100)] = v.slice(0, 1000);
@@ -58,6 +71,9 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
     name: pick(raw, NAME)?.slice(0, 120) ?? null,
     phone: phone?.slice(0, 40) ?? null,
     product: pick(raw, PRODUCT)?.slice(0, 120) ?? null,
+    region: pick(raw, REGION)?.slice(0, 100) ?? null,
+    address: pick(raw, ADDRESS)?.slice(0, 300) ?? null,
+    note: pick(raw, NOTE)?.slice(0, 1000) ?? null,
     externalId: pick(raw, EXTERNAL)?.slice(0, 200) ?? null,
     utm,
     answers,

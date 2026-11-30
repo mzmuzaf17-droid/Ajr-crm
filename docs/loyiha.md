@@ -97,7 +97,7 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 ### 4.4 Analitika — mijozdan buyurtmagacha
 
 - Davr: Bugun · Hafta · Oy · O'zim tanlayman. Filtr: manba, mahsulot.
-- **Voronka**: Lid keldi → Bog'lanildi → Qiziqdi (Gaplashdik/O'ylab ko'radi) → Buyurtma tasdiqlandi. Har qadamda soni va oldingi qadamdan %.
+- **Voronka** (davrda kelgan lidlar bo'yicha): Lid keldi → Qo'ng'iroq qilindi → Bog'lanildi (gaplashdik) → Buyurtma tasdiqlandi. Har qadamda soni, umumiydan % va oldingi qadamdan %.
 - Kesimlar: manba bo'yicha, mahsulot bo'yicha konversiya; rad etish sabablari; ko'tarmadi ulushi.
 - Tezlik: lid kelgandan birinchi qo'ng'iroqqacha o'rtacha vaqt; buyurtmagacha o'rtacha kun.
 - Kunlik trend: kelgan lid va tasdiqlangan buyurtma.
@@ -138,7 +138,7 @@ Rejadagi imkoniyatlar (tartib bilan):
 |---|---|---|---|---|
 | 1 | Yangi | Lid keldi, hali qo'ng'iroq yo'q | — | `Qo'ng'iroq qilish`, hozir |
 | 2 | Ko'tarmadi | Telefon olinmadi | — | qayta urinish: +1 soat, +3 soat, ertaga 10:00. 5 urinishdan keyin taklif: "Yopish" |
-| 3 | Gaplashdik | Bog'lanildi, maslahat berildi | izoh | — (keyingi qadam tanlanadi) |
+| 3 | Gaplashdik | Bog'lanildi, maslahat berildi | izoh + keyingi qo'ng'iroq vaqti | `Qayta qo'ng'iroq`, tanlangan vaqtda |
 | 4 | O'ylab ko'radi | Keyinroq qaror qiladi | qayta qo'ng'iroq vaqti | `Qayta qo'ng'iroq`, ko'rsatilgan vaqtda |
 | 5 | ✅ Buyurtma tasdiqlandi | CRM yakuni | buyurtma formasi | — |
 | ✕ | Rad etdi | | sabab (ro'yxatdan) + ixtiyoriy izoh; "Boshqa" tanlansa izoh majburiy | — |
@@ -178,17 +178,17 @@ Next.js (App Router, TypeScript) · Postgres · Tailwind · Vitest + Playwright.
 ## 9. Bosqichlar
 
 ### CRM (1 operator)
-| # | Bo'lak | Natija |
-|---|---|---|
-| C1 | Asos: login, yon panel, bo'sh sahifalar | Kirib, bo'limlar orasida yurish |
-| C2 | Baza: jadvallar, etap funksiyalari, soxta ma'lumot | Testlar bilan qoidalar ishlaydi |
-| C3 | Lidlar: Ro'yxat + lid kartochkasi + yangi lid | Lidni ochib, etapini o'zgartirish |
-| C4 | Lidlar: Kanban (sudrash) | Kanban ↔ Ro'yxat |
-| C5 | Vazifalar: 3 ustunli Kanban | Bugungi ishlar boshqariladi |
-| C6 | Dashboard | Oy raqamlari + bugungi ishlar |
-| C7 | Analitika: voronka va kesimlar | Mijozdan buyurtmagacha ko'rinadi |
-| C8 | Webhook orqali lid qabul qilish | Lidlar avtomatik keladi |
-| C9 | Prod'ga chiqarish (server, zaxira nusxa) | Operator haqiqiy ishda |
+| # | Bo'lak | Natija | Holat |
+|---|---|---|---|
+| C1 | Asos: login, yon panel, bo'sh sahifalar | Kirib, bo'limlar orasida yurish | ☑ |
+| C2 | Baza: jadvallar, etap funksiyalari, soxta ma'lumot | Testlar bilan qoidalar ishlaydi | ☑ |
+| C3 | Lidlar: Ro'yxat + lid kartochkasi + yangi lid | Lidni ochib, etapini o'zgartirish | ☑ |
+| C4 | Lidlar: Kanban (sudrash) | Kanban ↔ Ro'yxat | ☑ |
+| C5 | Vazifalar: 3 ustunli Kanban | Bugungi ishlar boshqariladi | ☑ |
+| C6 | Dashboard | Oy raqamlari + bugungi ishlar | ☑ |
+| C7 | Analitika: voronka va kesimlar | Mijozdan buyurtmagacha ko'rinadi | ☑ |
+| C8 | Webhook orqali lid qabul qilish | Lidlar avtomatik keladi | ☑ |
+| C9 | Prod'ga chiqarish (server, zaxira nusxa) | Operator haqiqiy ishda | ◐ tayyor, serverga qo'yish kutilmoqda |
 
 ### ERP (CRM ustiga)
 E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (holatlar: yuborildi, yetkazildi, qaytdi) · E3 Ombor va mahsulot qoldig'i · E4 Yetkazish/kuryer · E5 Moliya va operator oyligi/bonus · E6 AI agent · E7 Telefoniya integratsiyasi.

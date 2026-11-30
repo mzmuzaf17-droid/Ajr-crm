@@ -10,8 +10,8 @@ export function PasswordForm() {
       <Field label="Hozirgi (vaqtinchalik) parol" htmlFor="current">
         <Input id="current" name="current" type="password" autoComplete="current-password" required />
       </Field>
-      <Field label="Yangi parol" htmlFor="next" hint="Kamida 10 belgi">
-        <Input id="next" name="next" type="password" autoComplete="new-password" minLength={10} required />
+      <Field label="Yangi parol" htmlFor="next" hint="Kamida 8 belgi">
+        <Input id="next" name="next" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
       <Field label="Yangi parolni takrorlang" htmlFor="repeat">
         <Input id="repeat" name="repeat" type="password" autoComplete="new-password" required />

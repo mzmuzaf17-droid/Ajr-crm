@@ -1,566 +1,374 @@
 'use client';
-import Link from 'next/link';
+import { Copy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select, cx } from '@/components/ui';
-import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, updateSource } from '@/features/admin/actions';
-import type { ActionResult } from '@/lib/action';
-import { formatPhone } from '@/lib/phone';
-import { money, when } from '@/lib/format';
-import { ROLE_LABEL, SHIFT_LABEL } from '@/lib/labels';
+import { Overlay } from '@/components/overlay';
+import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
+import { saveProduct, saveSetting, saveUser, createSource, updateSource } from '@/features/admin/actions';
+import { money } from '@/lib/format';
+import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
 
 export interface SettingsData {
-  profiles: { id: string; full_name: string; phone_e164: string; role: keyof typeof ROLE_LABEL; room_id: string | null; shift: 'morning' | 'evening' | null; is_active: boolean; must_change_password: boolean; work_status: string }[];
-  rooms: { id: string; name: string; manager_id: string | null; lead_cost: number; is_pilot: boolean; is_active: boolean }[];
-  sources: { id: string; name: string; kind: string; public_key: string; room_id: string | null; is_active: boolean }[];
-  products: { id: string; name: string; color: string; list_price: number; price_lead: number; price_standard: number; price_base: number; min_price: number; sort: number; is_active: boolean }[];
-  reasons: { id: string; name: string; requires_note: boolean; sort: number; is_active: boolean }[];
-  settings: Record<string, unknown>;
-  audit: { created_at: Date; action: string; entity: string | null; meta: Record<string, unknown>; actor: string | null }[];
+  meId: string;
+  baseUrl: string;
+  users: { id: string; login: string; full_name: string; role: Role; is_active: boolean }[];
+  products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
+  sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
+  settings: Record<string, number>;
 }
 
-const TABS = [
-  ['xodimlar', 'Xodimlar'],
-  ['xonalar', 'Xonalar'],
-  ['manbalar', 'Manbalar'],
-  ['mahsulotlar', 'Mahsulotlar va narxlar'],
-  ['sabablar', 'Rad sabablari'],
-  ['jadval', 'Jadval'],
-  ['audit', 'Audit jurnali'],
-] as const;
+type Result = { ok: true; data?: unknown } | { ok: false; error: string };
 
-function useAct() {
+function useSave() {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ tone: 'danger' | 'success'; text: string } | null>(null);
-  const act = <T,>(fn: () => Promise<ActionResult<T>>, ok?: (data: T | undefined) => string | void) => {
-    setMsg(null);
+  const [error, setError] = useState<string | null>(null);
+  const save = (fn: () => Promise<Result>, after?: (r: Result & { ok: true }) => void) => {
+    setError(null);
     start(async () => {
       const r = await fn();
-      if (!r.ok) setMsg({ tone: 'danger', text: r.error });
-      else {
-        const text = ok?.(r.data);
-        if (text) setMsg({ tone: 'success', text });
-        router.refresh();
-      }
+      if (!r.ok) return setError(r.error);
+      after?.(r);
+      router.refresh();
     });
   };
-  return { pending, msg, setMsg, act };
+  return { pending, error, save };
 }
 
-export function Settings({ data, tab }: { data: SettingsData; tab: string }) {
+export function SettingsClient({ data }: { data: SettingsData }) {
   return (
-    <>
-      <nav className="flex flex-wrap gap-1 border-b border-line" aria-label="Bo‘limlar">
-        {TABS.map(([id, label]) => (
-          <Link key={id} href={`/sozlamalar?bolim=${id}`} aria-current={tab === id ? 'page' : undefined} className={cx('-mb-px border-b-2 px-3 py-2 text-sm font-semibold', tab === id ? 'border-primary' : 'border-transparent text-subtle')}>
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {tab === 'xodimlar' && <Staff data={data} />}
-      {tab === 'xonalar' && <Rooms data={data} />}
-      {tab === 'manbalar' && <Sources data={data} />}
-      {tab === 'mahsulotlar' && <Products data={data} />}
-      {tab === 'sabablar' && <Reasons data={data} />}
-      {tab === 'jadval' && <Schedule data={data} />}
-      {tab === 'audit' && <Audit data={data} />}
-    </>
-  );
-}
-
-function Staff({ data }: { data: SettingsData }) {
-  const { act, msg, pending } = useAct();
-  const [edit, setEdit] = useState<SettingsData['profiles'][number] | 'new' | null>(null);
-  const [secret, setSecret] = useState<{ name: string; password: string } | null>(null);
-  const room = (id: string | null) => data.rooms.find((r) => r.id === id)?.name ?? '—';
-  return (
-    <div className="flex flex-col gap-3">
-      {secret && (
-        <Notice tone="warn">
-          <b>{secret.name}</b> uchun vaqtinchalik parol (faqat hozir ko‘rinadi, nusxa oling):{' '}
-          <code className="rounded bg-card px-2 py-0.5 font-mono text-base">{secret.password}</code>. Xodim birinchi kirganda o‘z parolini o‘rnatadi.
-          <Button size="sm" variant="ghost" onClick={() => setSecret(null)}>
-            Yashirish
-          </Button>
-        </Notice>
-      )}
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      <div className="flex justify-end">
-        <Button onClick={() => setEdit('new')}>+ Xodim qo‘shish</Button>
-      </div>
-      {edit && (
-        <ProfileForm
-          data={data}
-          initial={edit === 'new' ? null : edit}
-          pending={pending}
-          onCancel={() => setEdit(null)}
-          onSave={(v) =>
-            act(() => saveProfile(v), (d) => {
-              setEdit(null);
-              if (d?.password) setSecret({ name: v.full_name, password: d.password });
-              return 'Saqlandi';
-            })
-          }
-        />
-      )}
-      <Card className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-sm">
-          <thead className="bg-muted text-left text-xs text-subtle">
-            <tr>
-              {['Ism', 'Telefon', 'Rol', 'Xona', 'Smena', 'Holat', ''].map((h) => (
-                <th key={h} className="px-3 py-2 font-semibold first:pl-5">
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {data.profiles.map((p) => (
-              <tr key={p.id} className={cx(!p.is_active && 'opacity-50')}>
-                <td className="px-3 py-2 pl-5 font-semibold">{p.full_name}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{formatPhone(p.phone_e164)}</td>
-                <td className="px-3 py-2">{ROLE_LABEL[p.role]}</td>
-                <td className="px-3 py-2">{room(p.room_id)}</td>
-                <td className="px-3 py-2">{p.shift ? SHIFT_LABEL[p.shift] : '—'}</td>
-                <td className="px-3 py-2">
-                  {!p.is_active ? <Badge className="bg-muted">Ishdan ketgan</Badge> : p.must_change_password ? <Badge className="bg-[#FEF3C7] text-[#92400E]">Parol almashtirilmagan</Badge> : <Badge className="bg-[#DCFCE7] text-[#166534]">Faol</Badge>}
-                </td>
-                <td className="px-3 py-2 text-right whitespace-nowrap">
-                  <Button size="sm" variant="ghost" onClick={() => setEdit(p)}>
-                    Tahrirlash
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => act(() => resetPassword(p.id), (d) => (d?.password ? (setSecret({ name: p.full_name, password: d.password }), 'Parol tiklandi') : undefined))}
-                  >
-                    Parolni tiklash
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+    <div className="grid gap-4 xl:grid-cols-2">
+      <Users data={data} />
+      <Products data={data} />
+      <Sources data={data} />
+      <Pay data={data} />
     </div>
   );
 }
 
-function ProfileForm({
-  data,
-  initial,
-  pending,
-  onSave,
-  onCancel,
-}: {
-  data: SettingsData;
-  initial: SettingsData['profiles'][number] | null;
-  pending: boolean;
-  onSave: (v: Parameters<typeof saveProfile>[0]) => void;
-  onCancel: () => void;
-}) {
-  const [role, setRole] = useState(initial?.role ?? 'operator');
+function Err({ error }: { error: string | null }) {
+  return error ? (
+    <p role="alert" className="text-sm font-semibold text-danger">
+      {error}
+    </p>
+  ) : null;
+}
+
+function Users({ data }: { data: SettingsData }) {
+  const [edit, setEdit] = useState<SettingsData['users'][number] | 'new' | null>(null);
   return (
-    <Card className="p-5">
-      <form
-        className="grid gap-3 md:grid-cols-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          onSave({
-            id: initial?.id ?? null,
-            full_name: String(f.get('full_name')),
-            phone: String(f.get('phone')),
-            role: role as 'operator',
-            room_id: String(f.get('room_id') || '') || null,
-            shift: role === 'operator' ? ((String(f.get('shift')) as 'morning') ?? 'morning') : null,
-            is_active: f.get('is_active') === 'on',
-          });
-        }}
+    <Card>
+      <CardTitle
+        action={
+          <Button size="sm" variant="outline" onClick={() => setEdit('new')}>
+            Foydalanuvchi qo‘shish
+          </Button>
+        }
       >
-        <Field label="Ism familiya" htmlFor="pf-name">
-          <Input id="pf-name" name="full_name" defaultValue={initial?.full_name} required />
-        </Field>
-        <Field label="Telefon (login)" htmlFor="pf-phone">
-          <Input id="pf-phone" name="phone" defaultValue={initial ? formatPhone(initial.phone_e164) : ''} required />
-        </Field>
-        <Field label="Rol" htmlFor="pf-role">
-          <Select id="pf-role" value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-            {Object.entries(ROLE_LABEL).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Xona" htmlFor="pf-room" hint="Operator va ish boshqaruvchi uchun majburiy">
-          <Select id="pf-room" name="room_id" defaultValue={initial?.room_id ?? ''}>
-            <option value="">—</option>
-            {data.rooms.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {role === 'operator' && (
-          <Field label="Smena" htmlFor="pf-shift">
-            <Select id="pf-shift" name="shift" defaultValue={initial?.shift ?? 'morning'}>
-              <option value="morning">{SHIFT_LABEL.morning}</option>
-              <option value="evening">{SHIFT_LABEL.evening}</option>
-            </Select>
-          </Field>
-        )}
-        <label className="flex items-center gap-2 self-end pb-2 text-sm">
-          <input type="checkbox" name="is_active" defaultChecked={initial?.is_active ?? true} className="size-4" /> Faol (ishlayapti)
-        </label>
-        <div className="flex gap-2 md:col-span-3">
-          <Button type="submit" disabled={pending}>
-            {initial ? 'Saqlash' : 'Yaratish va parol berish'}
-          </Button>
-          <Button variant="ghost" onClick={onCancel}>
-            Bekor qilish
-          </Button>
-        </div>
-      </form>
+        Foydalanuvchilar
+      </CardTitle>
+      <ul className="flex flex-col px-3 pb-3">
+        {data.users.map((u) => (
+          <li key={u.id} className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 hover:bg-muted">
+            <span>
+              <span className="font-semibold">{u.full_name}</span>{' '}
+              <span className="font-mono text-xs text-subtle">{u.login}</span>
+            </span>
+            <span className="flex items-center gap-2">
+              <Badge className="bg-muted text-subtle">{ROLE_LABEL[u.role]}</Badge>
+              {!u.is_active && <Badge className="bg-[#FEF2F2] text-danger">O‘chirilgan</Badge>}
+              <Button size="sm" variant="ghost" onClick={() => setEdit(u)}>
+                Tahrirlash
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {edit && (
+        <UserDialog
+          user={edit === 'new' ? null : edit}
+          self={edit !== 'new' && edit.id === data.meId}
+          onClose={() => setEdit(null)}
+        />
+      )}
     </Card>
   );
 }
 
-function Rooms({ data }: { data: SettingsData }) {
-  const { act, msg, pending } = useAct();
-  const managers = data.profiles.filter((p) => p.role === 'manager' && p.is_active);
-  const rows = [...data.rooms, null];
+function UserDialog({
+  user,
+  self,
+  onClose,
+}: {
+  user: SettingsData['users'][number] | null;
+  self: boolean;
+  onClose: () => void;
+}) {
+  const { pending, error, save } = useSave();
   return (
-    <div className="flex flex-col gap-3">
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      {rows.map((r) => (
-        <Card key={r?.id ?? 'new'} className="p-4">
-          <form
-            className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto_auto_auto]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              act(() => saveRoom({ id: r?.id ?? null, name: String(f.get('name')), manager_id: String(f.get('manager') || '') || null, is_pilot: f.get('pilot') === 'on', is_active: f.get('active') === 'on' }), () => 'Saqlandi');
-            }}
-          >
-            <Field label={r ? 'Xona' : 'Yangi xona'}>
-              <Input name="name" defaultValue={r?.name} required aria-label="Xona nomi" />
-            </Field>
-            <Field label="Ish boshqaruvchi">
-              <Select name="manager" defaultValue={r?.manager_id ?? ''} aria-label="Ish boshqaruvchi">
-                <option value="">—</option>
-                {managers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.full_name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <label className="flex items-center gap-2 pb-2 text-sm">
-              <input type="checkbox" name="pilot" defaultChecked={r?.is_pilot} className="size-4" /> Pilot
-            </label>
-            <label className="flex items-center gap-2 pb-2 text-sm">
-              <input type="checkbox" name="active" defaultChecked={r?.is_active ?? true} className="size-4" /> Faol
-            </label>
-            <Button type="submit" disabled={pending}>
-              {r ? 'Saqlash' : 'Qo‘shish'}
-            </Button>
-          </form>
-          {r && <p className="mt-2 text-xs text-subtle">1 lid xarajati: {money(r.lead_cost)} (ish boshqaruvchi o‘z panelida o‘zgartiradi)</p>}
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function Sources({ data }: { data: SettingsData }) {
-  const { act, msg, pending } = useAct();
-  const [created, setCreated] = useState<{ url: string; token: string } | null>(null);
-  const external = data.sources.filter((s) => s.kind === 'tilda' || s.kind === 'form_webhook');
-  return (
-    <div className="flex flex-col gap-3">
-      {created && (
-        <Notice tone="warn">
-          <p className="mb-1 font-semibold">Webhook manzili va token (token faqat hozir ko‘rinadi):</p>
-          <p>
-            URL: <code className="font-mono break-all">{created.url}</code>
-          </p>
-          <p>
-            Token (sarlavha <code>X-AJR-Token</code> yoki <code>?token=</code>): <code className="font-mono break-all">{created.token}</code>
-          </p>
-        </Notice>
-      )}
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      <Card className="p-4">
-        <form
-          className="grid items-end gap-3 md:grid-cols-[2fr_1fr_1fr_auto]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            act(() => createSource({ name: String(f.get('name')), kind: String(f.get('kind')) as 'tilda', room_id: String(f.get('room') || '') || null }), (d) => {
-              if (d) setCreated(d);
-              return 'Manba yaratildi';
-            });
-          }}
-        >
-          <Field label="Yangi manba nomi">
-            <Input name="name" placeholder="Landing /toxir" required aria-label="Manba nomi" />
-          </Field>
-          <Field label="Turi">
-            <Select name="kind" aria-label="Turi">
-              <option value="tilda">Tilda forma</option>
-              <option value="form_webhook">FB/IG forma (Zapier/Make)</option>
-            </Select>
-          </Field>
-          <Field label="Xona">
-            <Select name="room" aria-label="Xona">
-              <option value="">Xonasiz</option>
-              {data.rooms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Button type="submit" disabled={pending}>
-            Yaratish
-          </Button>
-        </form>
-      </Card>
-      <Card>
-        <ul className="divide-y divide-line">
-          {external.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-              <div className="min-w-56 flex-1">
-                <b>{s.name}</b>
-                <div className="font-mono text-xs break-all text-subtle">/api/inbound/{s.public_key}</div>
-              </div>
-              <Select
-                aria-label="Xona"
-                className="w-auto"
-                defaultValue={s.room_id ?? ''}
-                onChange={(e) => act(() => updateSource({ id: s.id, room_id: e.target.value || null, is_active: s.is_active }), () => 'Saqlandi')}
-              >
-                <option value="">Xonasiz</option>
-                {data.rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </Select>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" className="size-4" defaultChecked={s.is_active} onChange={(e) => act(() => updateSource({ id: s.id, room_id: s.room_id, is_active: e.target.checked }), () => 'Saqlandi')} /> Faol
-              </label>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    </div>
-  );
-}
-
-function Products({ data }: { data: SettingsData }) {
-  const { act, msg, pending } = useAct();
-  const rows = [...data.products, null];
-  const num = (f: FormData, k: string) => Number(String(f.get(k) ?? '').replace(/\D/g, '')) || 0;
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-subtle">Narxlar 1 dona uchun. Operator qo‘lda “eng past narx”dan pastga tushira olmaydi. Asl narx faqat ma’lumot uchun.</p>
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      {rows.map((p) => (
-        <Card key={p?.id ?? 'new'} className="p-4">
-          <form
-            className="grid items-end gap-2 md:grid-cols-[2fr_repeat(5,1fr)_70px_auto_auto]"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              act(
-                () =>
-                  saveProduct({
-                    id: p?.id ?? null,
-                    name: String(f.get('name')),
-                    color: String(f.get('color')),
-                    list_price: num(f, 'list'),
-                    price_lead: num(f, 'lead'),
-                    price_standard: num(f, 'standard'),
-                    price_base: num(f, 'base'),
-                    min_price: num(f, 'min'),
-                    sort: num(f, 'sort'),
-                    is_active: f.get('active') === 'on',
-                  }),
-                () => 'Saqlandi (audit jurnaliga yozildi)',
-              );
-            }}
-          >
-            <Field label={p ? 'Mahsulot' : 'Yangi mahsulot'}>
-              <Input name="name" defaultValue={p?.name} required aria-label="Nomi" />
-            </Field>
-            {(
-              [
-                ['list', 'Asl narx', p?.list_price],
-                ['lead', 'Lid narxi', p?.price_lead],
-                ['standard', 'Standart', p?.price_standard],
-                ['base', 'Baza narxi', p?.price_base],
-                ['min', 'Eng past', p?.min_price],
-              ] as const
-            ).map(([k, label, v]) => (
-              <Field key={k} label={label}>
-                <Input name={k} inputMode="numeric" defaultValue={v ?? ''} required aria-label={label} />
-              </Field>
-            ))}
-            <Field label="Tartib">
-              <Input name="sort" inputMode="numeric" defaultValue={p?.sort ?? data.products.length + 1} aria-label="Tartib" />
-            </Field>
-            <input type="color" name="color" defaultValue={p?.color ?? '#6D4AFF'} aria-label="Rang" className="mb-1 h-10 w-12 rounded-lg border border-line" />
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1 text-sm">
-                <input type="checkbox" name="active" defaultChecked={p?.is_active ?? true} className="size-4" /> Faol
-              </label>
-              <Button type="submit" size="sm" disabled={pending}>
-                Saqlash
-              </Button>
-            </div>
-          </form>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function Reasons({ data }: { data: SettingsData }) {
-  const { act, msg, pending } = useAct();
-  return (
-    <div className="flex flex-col gap-2">
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      {[...data.reasons, null].map((r) => (
-        <form
-          key={r?.id ?? 'new'}
-          className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            act(() => saveReason({ id: r?.id ?? null, name: String(f.get('name')), requires_note: f.get('note') === 'on', sort: Number(f.get('sort')) || 0, is_active: f.get('active') === 'on' }), () => 'Saqlandi');
-          }}
-        >
-          <Input name="sort" defaultValue={r?.sort ?? data.reasons.length + 1} className="w-16" aria-label="Tartib" />
-          <Input name="name" defaultValue={r?.name} placeholder="Yangi sabab" className="min-w-64 flex-1" required aria-label="Sabab" />
-          <label className="flex items-center gap-1 text-sm">
-            <input type="checkbox" name="note" defaultChecked={r?.requires_note} className="size-4" /> Matn majburiy
-          </label>
-          <label className="flex items-center gap-1 text-sm">
-            <input type="checkbox" name="active" defaultChecked={r?.is_active ?? true} className="size-4" /> Faol
-          </label>
-          <Button type="submit" size="sm" disabled={pending}>
-            {r ? 'Saqlash' : 'Qo‘shish'}
-          </Button>
-        </form>
-      ))}
-    </div>
-  );
-}
-
-function Schedule({ data }: { data: SettingsData }) {
-  const { act, msg, pending } = useAct();
-  const s = data.settings as {
-    no_answer_schedule: string[];
-    no_answer_max_days: number;
-    callback_overdue_days: number;
-    ord_pattern: string;
-    shifts: Record<string, { start: string; end: string }>;
-  };
-  return (
-    <Card className="p-5">
-      {msg && (
-        <div className="mb-3">
-          <Notice tone={msg.tone}>{msg.text}</Notice>
-        </div>
-      )}
+    <Overlay title={user ? 'Foydalanuvchini tahrirlash' : 'Yangi foydalanuvchi'} onClose={onClose}>
       <form
-        className="grid gap-4 md:grid-cols-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          const shifts = {
-            morning: { start: String(f.get('ms')), end: String(f.get('me')) },
-            evening: { start: String(f.get('es')), end: String(f.get('ee')) },
-            all: { start: String(f.get('ms')) < String(f.get('es')) ? String(f.get('ms')) : String(f.get('es')), end: String(f.get('me')) > String(f.get('ee')) ? String(f.get('me')) : String(f.get('ee')) },
-          };
-          act(async () => {
-            for (const [k, v] of [
-              ['no_answer_schedule', String(f.get('schedule')).split(',').map((x) => x.trim()).filter(Boolean)],
-              ['no_answer_max_days', Number(f.get('max'))],
-              ['callback_overdue_days', Number(f.get('overdue'))],
-              ['ord_pattern', String(f.get('ord'))],
-              ['shifts', shifts],
-            ] as const) {
-              const r = await saveSetting(k, v);
-              if (!r.ok) return r;
-            }
-            return { ok: true as const };
-          }, () => 'Saqlandi');
+        className="flex flex-col gap-4"
+        action={(f) => {
+          const v = Object.fromEntries(f) as Record<string, string>;
+          save(
+            () =>
+              saveUser({
+                id: user?.id,
+                login: v.login ?? '',
+                full_name: v.full_name ?? '',
+                role: (v.role as Role) ?? 'operator',
+                is_active: self ? true : v.is_active === 'on',
+                password: v.password || undefined,
+              }),
+            onClose,
+          );
         }}
       >
-        <Field label="Ko‘tarmadi jadvali" hint="vergul bilan: 15m, 1h, 3h, next_day_10:00, daily_10:00">
-          <Input name="schedule" defaultValue={s.no_answer_schedule.join(', ')} />
+        <Field label="Ism familiya" htmlFor="u-name">
+          <Input id="u-name" name="full_name" defaultValue={user?.full_name} required />
         </Field>
-        <Field label="Necha kundan keyin avtomatik “Bog‘lanib bo‘lmadi”">
-          <Input name="max" type="number" min={1} max={30} defaultValue={s.no_answer_max_days} />
+        <Field label="Login" htmlFor="u-login" hint="Lotin harflar, raqam, . _ -">
+          <Input id="u-login" name="login" defaultValue={user?.login} autoCapitalize="none" required />
         </Field>
-        <Field label="Qayta qo‘ng‘iroq necha kun kechiksa rahbarga signal">
-          <Input name="overdue" type="number" min={1} max={30} defaultValue={s.callback_overdue_days} />
+        <Field label="Rol" htmlFor="u-role">
+          <Select id="u-role" name="role" defaultValue={user?.role ?? 'operator'} disabled={self}>
+            <option value="operator">Operator</option>
+            <option value="admin">Admin</option>
+          </Select>
         </Field>
-        <Field label="ORD raqami andozasi (regex)">
-          <Input name="ord" defaultValue={s.ord_pattern} />
+        {self && <input type="hidden" name="role" value="admin" />}
+        <Field
+          label={user ? 'Yangi vaqtinchalik parol (ixtiyoriy)' : 'Vaqtinchalik parol'}
+          htmlFor="u-pass"
+          hint="Kamida 8 belgi. Birinchi kirishda o‘zgartiriladi."
+        >
+          <Input id="u-pass" name="password" type="text" autoComplete="off" />
         </Field>
-        <Field label="1-smena">
-          <div className="flex gap-2">
-            <Input name="ms" type="time" defaultValue={s.shifts.morning?.start} aria-label="1-smena boshlanishi" />
-            <Input name="me" type="time" defaultValue={s.shifts.morning?.end} aria-label="1-smena tugashi" />
-          </div>
-        </Field>
-        <Field label="2-smena">
-          <div className="flex gap-2">
-            <Input name="es" type="time" defaultValue={s.shifts.evening?.start} aria-label="2-smena boshlanishi" />
-            <Input name="ee" type="time" defaultValue={s.shifts.evening?.end} aria-label="2-smena tugashi" />
-          </div>
-        </Field>
-        <div className="md:col-span-2">
+        {!self && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="is_active" defaultChecked={user?.is_active ?? true} className="size-4" /> Faol
+            (tizimga kira oladi)
+          </label>
+        )}
+        <Err error={error} />
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Bekor qilish
+          </Button>
           <Button type="submit" disabled={pending}>
             Saqlash
           </Button>
         </div>
       </form>
+    </Overlay>
+  );
+}
+
+function Products({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  return (
+    <Card>
+      <CardTitle>Mahsulotlar</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        {[...data.products, null].map((p) => (
+          <form
+            key={p?.id ?? 'new'}
+            className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto_auto]"
+            action={(f) => {
+              const v = Object.fromEntries(f) as Record<string, string>;
+              save(() =>
+                saveProduct({
+                  id: p?.id,
+                  name: v.name ?? '',
+                  price: Number((v.price ?? '0').replace(/\D/g, '')),
+                  is_active: p ? v.is_active === 'on' : true,
+                  sort: p?.sort ?? data.products.length + 1,
+                }),
+              );
+            }}
+          >
+            <Input
+              name="name"
+              defaultValue={p?.name}
+              placeholder={p ? undefined : 'Yangi mahsulot nomi'}
+              aria-label="Mahsulot nomi"
+             
+              required
+            />
+            <Input
+              name="price"
+              defaultValue={p ? String(p.price) : ''}
+              placeholder="Narxi"
+              aria-label="Bir dona narxi (so‘m)"
+              inputMode="numeric"
+             
+            />
+            {p && (
+              <label className="flex items-center gap-1 text-xs">
+                <input type="checkbox" name="is_active" defaultChecked={p.is_active} className="size-4" /> faol
+              </label>
+            )}
+            <Button size="sm" type="submit" variant={p ? 'outline' : 'primary'} disabled={pending}>
+              {p ? 'Saqlash' : 'Qo‘shish'}
+            </Button>
+          </form>
+        ))}
+        <Err error={error} />
+        <p className="text-xs text-subtle">Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi.</p>
+      </div>
     </Card>
   );
 }
 
-function Audit({ data }: { data: SettingsData }) {
+function Sources({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  const [shown, setShown] = useState<{ key: string; token: string } | null>(null);
+  const url = (key: string) => `${data.baseUrl}/api/inbound/${key}`;
   return (
-    <Card className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-muted text-left text-xs text-subtle">
-          <tr>
-            {['Vaqt', 'Kim', 'Amal', 'Obyekt', 'Tafsilot'].map((h) => (
-              <th key={h} className="px-3 py-2 font-semibold first:pl-5">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line">
-          {data.audit.map((a, i) => (
-            <tr key={i}>
-              <td className="px-3 py-2 pl-5 whitespace-nowrap">{when(a.created_at)}</td>
-              <td className="px-3 py-2">{a.actor ?? 'tizim'}</td>
-              <td className="px-3 py-2">{a.action}</td>
-              <td className="px-3 py-2">{a.entity}</td>
-              <td className="max-w-96 truncate px-3 py-2 font-mono text-xs text-subtle">{JSON.stringify(a.meta)}</td>
-            </tr>
+    <Card>
+      <CardTitle>Lid manbalari (webhook)</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
+        {shown && (
+          <Notice tone="success">
+            <p className="mb-1 font-semibold">Manba tayyor. Tokenni hozir nusxalab oling — u qayta ko‘rsatilmaydi.</p>
+            <Copyable label="URL" value={url(shown.key)} />
+            <Copyable label="Token (X-Ajr-Token sarlavhasi yoki ?token=)" value={shown.token} />
+          </Notice>
+        )}
+        <ul className="flex flex-col gap-2">
+          {data.sources.map((s) => (
+            <li key={s.id} className="flex flex-col gap-1 rounded-xl border border-line p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">
+                  {s.name} <span className="text-xs font-normal text-subtle">· {SOURCE_LABEL[s.kind]}</span>
+                </span>
+                <span className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => save(() => updateSource(s.id, s.name, !s.is_active, false))}
+                  >
+                    {s.is_active ? 'O‘chirish' : 'Yoqish'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() =>
+                      save(
+                        () => updateSource(s.id, s.name, s.is_active, true),
+                        (r) => setShown({ key: s.public_key, token: (r.data as { token: string }).token }),
+                      )
+                    }
+                  >
+                    Yangi token
+                  </Button>
+                </span>
+              </div>
+              <Copyable label="URL" value={url(s.public_key)} />
+              {!s.is_active && (
+                <span className="text-xs font-semibold text-danger">O‘chirilgan: lid qabul qilmaydi</span>
+              )}
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
+        <form
+          className="flex flex-wrap items-end gap-2 border-t border-line pt-3"
+          action={(f) => {
+            const v = Object.fromEntries(f) as Record<string, string>;
+            save(
+              () => createSource({ name: v.name ?? '', kind: (v.kind as 'website') ?? 'website' }),
+              (r) => setShown(r.data as { key: string; token: string }),
+            );
+          }}
+        >
+          <Field label="Yangi manba nomi" htmlFor="src-name">
+            <Input id="src-name" name="name" placeholder="Masalan: Instagram reklama" required />
+          </Field>
+          <Field label="Turi" htmlFor="src-kind">
+            <Select id="src-kind" name="kind" defaultValue="website">
+              {(['website', 'facebook', 'instagram', 'telegram', 'other'] as const).map((k) => (
+                <option key={k} value={k}>
+                  {SOURCE_LABEL[k]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Button type="submit" disabled={pending}>
+            Qo‘shish
+          </Button>
+        </form>
+        <Err error={error} />
+        <p className="text-xs text-subtle">
+          JSON yoki forma yuboring: <code>name</code>, <code>phone</code>, ixtiyoriy <code>product</code>,{' '}
+          <code>region</code>, <code>address</code>, <code>note</code>.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function Copyable({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <span className="shrink-0 text-subtle">{label}:</span>
+      <code className="min-w-0 flex-1 truncate rounded bg-muted px-1.5 py-0.5">{value}</code>
+      <button
+        type="button"
+        aria-label={`${label} nusxalash`}
+        className="flex size-7 items-center justify-center rounded hover:bg-muted"
+        onClick={() => {
+          void navigator.clipboard?.writeText(value);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        }}
+      >
+        <Copy className="size-3.5" aria-hidden />
+      </button>
+      {copied && <span className="text-success">nusxalandi</span>}
+    </div>
+  );
+}
+
+const PAY_FIELDS = [
+  ['pay_percent', 'Sotuvdan foiz (%)'],
+  ['bonus_step', 'Bonus qadami (so‘m)'],
+  ['bonus_amount', 'Bonus miqdori (so‘m)'],
+  ['max_attempts', '“Ko‘tarmadi” urinishlari chegarasi'],
+] as const;
+
+function Pay({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  const s = data.settings;
+  return (
+    <Card>
+      <CardTitle>Oylik qoidasi</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5">
+        <p className="text-sm text-subtle">
+          Hozir: sotuvning {s.pay_percent}% + har {money(s.bonus_step ?? 0)} uchun {money(s.bonus_amount ?? 0)} bonus.
+        </p>
+        {PAY_FIELDS.map(([k, label]) => (
+          <form
+            key={k}
+            className="flex items-end gap-2"
+            action={(f) => {
+              const n = Number(String(f.get('v') ?? '').replace(/[^\d.]/g, ''));
+              save(() => saveSetting(k, n));
+            }}
+          >
+            <Field label={label} htmlFor={`set-${k}`}>
+              <Input id={`set-${k}`} name="v" defaultValue={String(s[k] ?? '')} inputMode="decimal" />
+            </Field>
+            <Button size="sm" variant="outline" type="submit" disabled={pending}>
+              Saqlash
+            </Button>
+          </form>
+        ))}
+        <Err error={error} />
+      </div>
     </Card>
   );
 }

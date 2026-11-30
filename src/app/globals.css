@@ -25,6 +25,8 @@
   --st-cb-dot: #d97706; --st-cb-bg: #fef3c7; --st-cb-fg: #92400e;
   --st-ord-dot: #16a34a; --st-ord-bg: #dcfce7; --st-ord-fg: #166534;
   --st-lost-dot: #dc2626; --st-lost-bg: #fee2e2; --st-lost-fg: #991b1b;
+  --st-tk-dot: #7c3aed; --st-tk-bg: #ede9fe; --st-tk-fg: #5b21b6;
+  --st-inv-dot: #a8a29e; --st-inv-bg: #f5f5f4; --st-inv-fg: #57534e;
   color-scheme: light;
 }
 
@@ -50,6 +52,8 @@
   --st-cb-bg: rgb(217 119 6 / 0.2); --st-cb-fg: #fde68a;
   --st-ord-bg: rgb(22 163 74 / 0.2); --st-ord-fg: #bbf7d0;
   --st-lost-bg: rgb(220 38 38 / 0.2); --st-lost-fg: #fecaca;
+  --st-tk-bg: rgb(124 58 237 / 0.22); --st-tk-fg: #ddd6fe;
+  --st-inv-bg: rgb(168 162 158 / 0.2); --st-inv-fg: #e7e5e4;
   color-scheme: dark;
 }
 

@@ -14,4 +14,15 @@ describe('parseApplication (spec 8.1)', () => {
     const p = parseApplication(raw);
     expect(p).toMatchObject({ phone: '901234567', name: 'Ali', externalId: '987' });
   });
+  it('maps region, address and note', () => {
+    expect(parseApplication({ name: 'A', phone: '901234567', viloyat: 'Samarqand', manzil: 'Registon 1', izoh: 'kechqurun' })).toMatchObject({
+      region: 'Samarqand',
+      address: 'Registon 1',
+      note: 'kechqurun',
+    });
+  });
+  it('reads a Telegram contact message', () => {
+    const p = parseApplication(flatten({ update_id: 1, message: { contact: { phone_number: '+998901112233', first_name: 'Ali', last_name: 'Valiyev' } } }));
+    expect(p).toMatchObject({ phone: '+998901112233', name: 'Ali Valiyev', isTest: false });
+  });
 });

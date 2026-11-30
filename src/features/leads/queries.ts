@@ -1,0 +1,162 @@
+import 'server-only';
+import type { Tx } from '@/lib/db';
+import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
+import { STAGES } from '@/lib/labels';
+
+export interface LeadRow {
+  id: string;
+  stage: Stage;
+  attempts: number;
+  full_name: string;
+  phone_masked: string;
+  region: string | null;
+  address: string | null;
+  product_id: string | null;
+  product_name: string | null;
+  source_name: string;
+  source_kind: SourceKind;
+  note: string | null;
+  is_repeat: boolean;
+  is_open: boolean;
+  created_at: Date;
+  stage_changed_at: Date;
+  next_due: Date | null;
+  next_task_kind: TaskKind | null;
+  order_total: number | null;
+  lost_reason: LostReason | null;
+  lost_note: string | null;
+}
+
+export interface LeadFilter {
+  q?: string;
+  stage?: Stage;
+  source?: string;
+  product?: string;
+  from?: string;
+  to?: string;
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export function parseFilter(sp: Record<string, string | string[] | undefined>): LeadFilter {
+  const s = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string).trim() : '');
+  const f: LeadFilter = {};
+  if (s('q')) f.q = s('q').slice(0, 60);
+  if ((STAGES as string[]).includes(s('etap'))) f.stage = s('etap') as Stage;
+  if (UUID.test(s('manba'))) f.source = s('manba');
+  if (UUID.test(s('mahsulot'))) f.product = s('mahsulot');
+  if (DAY.test(s('dan'))) f.from = s('dan');
+  if (DAY.test(s('gacha'))) f.to = s('gacha');
+  return f;
+}
+
+/** WHERE clause over v_leads for a filter; "Jami" uses the same clause (whole filter, not the page). */
+export function where(f: LeadFilter, params: unknown[]): string {
+  const w: string[] = [];
+  const p = (v: unknown) => {
+    params.push(v);
+    return `$${params.length}`;
+  };
+  if (f.q) {
+    const digits = f.q.replace(/\D/g, '');
+    if (digits.length >= 9) w.push(`id in (select public.find_leads_by_phone(${p(f.q)}))`);
+    else if (digits.length === 4 && digits === f.q.replace(/\s/g, '')) w.push(`phone_last4 = ${p(digits)}`);
+    else w.push(`full_name ilike ${p(`%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)}`);
+  }
+  if (f.stage) w.push(`stage = ${p(f.stage)}`);
+  if (f.source) w.push(`source_id = ${p(f.source)}`);
+  if (f.product) w.push(`product_id = ${p(f.product)}`);
+  if (f.from) w.push(`created_at >= (${p(f.from)}::date::timestamp at time zone 'Asia/Tashkent')`);
+  if (f.to) w.push(`created_at < ((${p(f.to)}::date + 1)::timestamp at time zone 'Asia/Tashkent')`);
+  return w.length ? `where ${w.join(' and ')}` : '';
+}
+
+export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, region, address, product_id, product_name, source_name, source_kind,
+  note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
+
+export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
+  const params: unknown[] = [];
+  const w = where(f, params);
+  const [total] = await tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads ${w}`, params);
+  const rows = await tx.q<LeadRow>(
+    `select ${LEAD_COLS} from public.v_leads ${w} order by created_at desc limit ${size} offset ${(page - 1) * size}`,
+    params,
+  );
+  return { total: total?.n ?? 0, rows };
+}
+
+/** Kanban: per stage, count over the whole filter + the first cards. Closed stages: last 7 days only. */
+export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
+  const params: unknown[] = [];
+  const w = where(f, params);
+  const scope = `${w ? `${w} and` : 'where'} (is_open or stage_changed_at > now() - interval '7 days')`;
+  const counts = await tx.q<{ stage: Stage; n: number }>(
+    `select stage, count(*)::int as n from public.v_leads ${scope} group by stage`,
+    params,
+  );
+  const rows = await tx.q<LeadRow>(
+    `select * from (
+       select ${LEAD_COLS}, row_number() over (partition by stage order by
+         case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
+       from public.v_leads ${scope}
+     ) x where rn <= ${perColumn}`,
+    params,
+  );
+  const byStage = Object.fromEntries(STAGES.map((s) => [s, { count: 0, rows: [] as LeadRow[] }])) as Record<
+    Stage,
+    { count: number; rows: LeadRow[] }
+  >;
+  for (const c of counts) byStage[c.stage].count = c.n;
+  for (const r of rows) byStage[r.stage].rows.push(r);
+  return byStage;
+}
+
+export interface EventRow {
+  id: number;
+  kind: string;
+  from_stage: Stage | null;
+  to_stage: Stage | null;
+  note: string | null;
+  data: Record<string, unknown> | null;
+  created_at: Date;
+  actor_name: string | null;
+}
+
+export async function leadDetail(tx: Tx, id: string) {
+  if (!UUID.test(id)) return null;
+  const [lead] = await tx.q<LeadRow & { customer_id: string; first_call_at: Date | null; order_id: string | null }>(
+    `select ${LEAD_COLS}, customer_id, first_call_at, order_id from public.v_leads where id = $1`,
+    [id],
+  );
+  if (!lead) return null;
+  const events = await tx.q<EventRow>(
+    `select id, kind, from_stage, to_stage, note, data, created_at, actor_name from public.v_lead_events where lead_id = $1 order by created_at desc, id desc limit 100`,
+    [id],
+  );
+  const items = lead.order_id
+    ? await tx.q<{ name: string; qty: number }>(
+        `select p.name, i.qty from public.order_items i join public.products p on p.id = i.product_id where i.order_id = $1 order by p.sort`,
+        [lead.order_id],
+      )
+    : [];
+  const [order] = lead.order_id
+    ? await tx.q<{ total: number; address: string | null; delivery_date: string | null; note: string | null }>(
+        `select total, address, delivery_date::text, note from public.orders where id = $1`,
+        [lead.order_id],
+      )
+    : [];
+  const history = await tx.q<{ id: string; stage: Stage; created_at: Date }>(
+    `select id, stage, created_at from public.v_leads where customer_id = $1 and id <> $2 order by created_at desc limit 10`,
+    [lead.customer_id, id],
+  );
+  return { lead, events, items, order: order ?? null, history };
+}
+
+export async function filterOptions(tx: Tx) {
+  const sources = await tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at');
+  const products = await tx.q<{ id: string; name: string; price: number }>(
+    'select id, name, price from public.products where is_active order by sort, name',
+  );
+  return { sources, products };
+}

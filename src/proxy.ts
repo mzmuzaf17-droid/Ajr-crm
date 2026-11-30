@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE, verifySession } from '@/lib/auth/token';
 
-const PUBLIC = ['/kirish', '/api/inbound', '/api/health', '/api/cron'];
+const PUBLIC = ['/kirish', '/api/inbound', '/api/health'];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

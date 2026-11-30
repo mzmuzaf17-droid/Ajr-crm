@@ -149,7 +149,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 export function Avatar({ name, size = 32 }: { name: string | null | undefined; size?: number }) {
-  const parts = (name ?? '?').trim().split(/\s+/);
+  const parts = (name ?? '?').replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/);
   const ini = ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
   return (
     <span
