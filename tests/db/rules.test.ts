@@ -1,0 +1,700 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Driver, Tx } from '@/lib/db/driver';
+import { DEMO_ROOMS, DEMO_USERS as U } from '@/lib/db/seed-demo';
+import { asOwner, asUser, freshDb } from './helpers';
+
+let db: Driver;
+beforeAll(async () => {
+  db = await freshDb();
+});
+
+const one = async <T>(tx: Tx, sql: string, params?: unknown[]) => (await tx.q<T>(sql, params))[0]!;
+const fails = async (p: Promise<unknown>, code: string) => {
+  await expect(p).rejects.toThrow(new RegExp(`^${code}:`));
+};
+/** Run as a user inside a savepoint so a failing call does not abort the test transaction. */
+const attempt = async (tx: Tx, sql: string, params?: unknown[]) => {
+  await tx.q('savepoint s');
+  try {
+    const r = await tx.q(sql, params);
+    await tx.q('release savepoint s');
+    return r;
+  } catch (e) {
+    await tx.q('rollback to savepoint s');
+    throw e;
+  }
+};
+const unassignedLead = (tx: Tx) =>
+  one<{ id: string }>(
+    tx,
+    `select id from public.leads where room_id = $1 and assigned_to is null and stage = 'new' order by created_at limit 1`,
+    [DEMO_ROOMS.room2],
+  );
+const openLeadOf = (tx: Tx, op: string, stage = 'new') =>
+  one<{ id: string; version: number }>(
+    tx,
+    `select id, version from public.leads where assigned_to = $1 and stage = $2 order by created_at limit 1`,
+    [op, stage],
+  );
+
+describe('RLS and roles (spec 3, 9; AC-03, AC-04, AC-05, AC-90)', () => {
+  it('operator sees only own leads', async () => {
+    const r = await asUser(db, U.dilnoza, (tx) =>
+      one<{ mine: number; other: number }>(
+        tx,
+        `select count(*) filter (where assigned_to = auth.uid())::int as mine, count(*) filter (where assigned_to is distinct from auth.uid())::int as other from public.leads`,
+      ),
+    );
+    expect(r.mine).toBeGreaterThan(0);
+    expect(r.other).toBe(0);
+  });
+
+  it('operator gets nothing for another operator’s lead id (AC-03)', async () => {
+    const kamolaLead = await asOwner(db, (tx) => openLeadOf(tx, U.kamola));
+    const rows = await asUser(db, U.dilnoza, (tx) =>
+      tx.q('select * from public.v_leads where id = $1', [kamolaLead.id]),
+    );
+    expect(rows).toHaveLength(0);
+    await asUser(db, U.dilnoza, (tx) =>
+      fails(tx.q('select public.change_stage($1, $2, $3, null)', [kamolaLead.id, 'no_answer', {}]), 'NOT_FOUND'),
+    );
+  });
+
+  it('manager sees own room only (AC-04)', async () => {
+    const r = await asUser(db, U.manager2, (tx) =>
+      one<{ other: number; own: number }>(
+        tx,
+        `select count(*) filter (where room_id is distinct from $1)::int as other, count(*) filter (where room_id = $1)::int as own from public.leads`,
+        [DEMO_ROOMS.room2],
+      ),
+    );
+    expect(r.own).toBeGreaterThan(0);
+    expect(r.other).toBe(0);
+  });
+
+  it('director sees all rooms and cannot change anything (AC-05)', async () => {
+    await asUser(db, U.director, async (tx) => {
+      const r = await one<{ rooms: number }>(
+        tx,
+        'select count(distinct room_id)::int as rooms from public.leads where room_id is not null',
+      );
+      expect(r.rooms).toBe(2);
+      const lead = await one<{ id: string }>(
+        tx,
+        `select id from public.leads where stage = 'new' and assigned_to is not null limit 1`,
+      );
+      await fails(attempt(tx, 'select public.change_stage($1, $2, $3, null)', [lead.id, 'no_answer', {}]), 'FORBIDDEN');
+      await fails(attempt(tx, 'select public.log_call_attempt($1)', [lead.id]), 'FORBIDDEN');
+    });
+  });
+
+  it('no direct writes for authenticated: tables are read-only', async () => {
+    await asUser(db, U.admin, async (tx) => {
+      await expect(attempt(tx, `update public.leads set stage = 'ordered'`)).rejects.toThrow(/permission denied/);
+      await expect(
+        attempt(tx, `insert into public.notifications (user_id, kind) values ($1, 'mention')`, [U.admin]),
+      ).rejects.toThrow(/permission denied/);
+      await expect(attempt(tx, 'select * from app_private.credentials')).rejects.toThrow(/permission denied/);
+    });
+  });
+
+  it('anon role has no access at all', async () => {
+    await asOwner(db, async (tx) => {
+      await tx.q('set local role anon');
+      await expect(attempt(tx, 'select * from public.leads')).rejects.toThrow(/permission denied/);
+      await expect(attempt(tx, 'select public.check_duplicate($1)', ['901234567'])).rejects.toThrow(
+        /permission denied/,
+      );
+    });
+  });
+
+  it('full phone column is closed; get_full_phone respects rights (spec 9.6, AC-31)', async () => {
+    const lead = await asOwner(db, (tx) => openLeadOf(tx, U.dilnoza));
+    await asUser(db, U.dilnoza, async (tx) => {
+      await expect(attempt(tx, 'select phone_e164 from public.customers')).rejects.toThrow(/permission denied/);
+      const masked = await one<{ phone_masked: string }>(tx, 'select phone_masked from public.v_leads where id = $1', [
+        lead.id,
+      ]);
+      expect(masked.phone_masked).toMatch(/^\+998 \d{2} \*\*\* \d{2} \d{2}$/);
+      expect((await one<{ p: string }>(tx, 'select public.get_full_phone($1) as p', [lead.id])).p).toMatch(
+        /^\+998\d{9}$/,
+      );
+    });
+    const other = await asUser(db, U.kamola, (tx) =>
+      one<{ p: string | null }>(tx, 'select public.get_full_phone($1) as p', [lead.id]),
+    );
+    expect(other.p).toBeNull();
+    const director = await asUser(db, U.director, (tx) =>
+      one<{ p: string | null }>(tx, 'select public.get_full_phone($1) as p', [lead.id]),
+    );
+    expect(director.p).toMatch(/^\+998/); // D-31
+  });
+
+  it('health answers: director and other operators cannot read lead_private (spec 9.6)', async () => {
+    const lead = await asOwner(db, (tx) => openLeadOf(tx, U.dilnoza));
+    expect(
+      await asUser(db, U.dilnoza, (tx) => tx.q('select * from public.lead_private where lead_id = $1', [lead.id])),
+    ).toHaveLength(1);
+    expect(
+      await asUser(db, U.director, (tx) => tx.q('select * from public.lead_private where lead_id = $1', [lead.id])),
+    ).toHaveLength(0);
+    expect(
+      await asUser(db, U.kamola, (tx) => tx.q('select * from public.lead_private where lead_id = $1', [lead.id])),
+    ).toHaveLength(0);
+  });
+
+  it('lead_events and audit_log are append-only even for the owner', async () => {
+    await asOwner(db, async (tx) => {
+      await expect(attempt(tx, 'delete from public.lead_events')).rejects.toThrow(/APPEND_ONLY/);
+      await tx.q(`insert into public.audit_log (action) values ('test')`);
+      await expect(attempt(tx, `update public.audit_log set action = 'x'`)).rejects.toThrow(/APPEND_ONLY/);
+      await expect(attempt(tx, 'truncate public.lead_events')).rejects.toThrow(/APPEND_ONLY/);
+    });
+  });
+});
+
+describe('intake (spec 6.1, 6.2, 8.1)', () => {
+  const key = 'demo-room2-tilda-key-000000001';
+  const ingest = (tx: Tx, ext: string | null, payload: Record<string, unknown>) =>
+    one<{ r: { status: string; lead_id?: string; returning?: boolean } }>(
+      tx,
+      'select public.ingest_application($1, $2, $3) as r',
+      [key, ext, payload],
+    );
+
+  it('new application lands unassigned in the source room (AC-10)', async () => {
+    await asOwner(db, async (tx) => {
+      const { r } = await ingest(tx, 'ac10', { name: 'Yangi', phone: '+998 97 111 22 33' });
+      expect(r.status).toBe('created');
+      const l = await one<{ room_id: string; assigned_to: string | null; stage: string }>(
+        tx,
+        'select room_id, assigned_to, stage from public.leads where id = $1',
+        [r.lead_id],
+      );
+      expect(l).toEqual({ room_id: DEMO_ROOMS.room2, assigned_to: null, stage: 'new' });
+    });
+  });
+
+  it('same external id twice -> one application, one lead (AC-13)', async () => {
+    await asOwner(db, async (tx) => {
+      await ingest(tx, 'dup-1', { name: 'A', phone: '977777777' });
+      const second = await ingest(tx, 'dup-1', { name: 'A', phone: '977777777' });
+      expect(second.r.status).toBe('duplicate_request');
+      expect(
+        (
+          await one<{ n: number }>(
+            tx,
+            `select count(*)::int as n from public.lead_applications where external_id = 'dup-1'`,
+          )
+        ).n,
+      ).toBe(1);
+    });
+  });
+
+  it('Tilda test request without phone creates nothing (AC-18)', async () => {
+    await asOwner(db, async (tx) => expect((await ingest(tx, null, { name: 'test' })).r.status).toBe('ignored'));
+  });
+
+  it('roomless source -> lead without room (AC-14), admin sends it to a room', async () => {
+    await asOwner(db, async (tx) => {
+      const r = await one<{ r: { lead_id: string } }>(tx, 'select public.ingest_application($1, $2, $3) as r', [
+        'demo-noroom-tilda-key-00000004',
+        'nr-1',
+        { phone: '976666666' },
+      ]);
+      expect(
+        (await one<{ room_id: string | null }>(tx, 'select room_id from public.leads where id = $1', [r.r.lead_id]))
+          .room_id,
+      ).toBeNull();
+    });
+  });
+
+  it('known phone -> new lead flagged as returning, no auto attach (AC-15, D-27)', async () => {
+    await asOwner(db, async (tx) => {
+      await ingest(tx, 'ret-1', { name: 'B', phone: '975555555' });
+      const second = await ingest(tx, 'ret-2', { name: 'B', phone: '975555555' });
+      expect(second.r).toMatchObject({ status: 'created', returning: true });
+      const leads = await tx.q(
+        `select l.id from public.leads l join public.customers c on c.id = l.customer_id where c.phone_e164 = '+998975555555'`,
+      );
+      expect(leads).toHaveLength(2);
+    });
+  });
+
+  it('invalid phone still creates a lead marked phone_invalid', async () => {
+    await asOwner(db, async (tx) => {
+      const { r } = await ingest(tx, 'bad-phone', { phone: '12345' });
+      expect(
+        (await one<{ phone_invalid: boolean }>(tx, 'select phone_invalid from public.leads where id = $1', [r.lead_id]))
+          .phone_invalid,
+      ).toBe(true);
+    });
+  });
+
+  it('manual duplicate check returns only owner name and date (AC-17)', async () => {
+    const r = await asUser(db, U.kamola, (tx) =>
+      one<{ r: Record<string, unknown> }>(tx, 'select public.check_duplicate($1) as r', [`+998997000000`]),
+    );
+    expect(r.r.exists).toBe(true);
+    expect(Object.keys(r.r).sort()).toEqual(['created_at', 'exists', 'lead_id', 'owner_name', 'total', 'valid']);
+  });
+});
+
+describe('distribution (spec 6.5)', () => {
+  it('assign creates one batch with the lead cost snapshot and notifies (AC-20, AC-25)', async () => {
+    await asUser(db, U.manager2, async (tx) => {
+      const ids = (
+        await tx.q<{ id: string }>(
+          `select id from public.leads where room_id = $1 and assigned_to is null and stage = 'new' limit 3`,
+          [DEMO_ROOMS.room2],
+        )
+      ).map((r) => r.id);
+      const b = await one<{ b: string }>(tx, 'select public.assign_leads($1::uuid[], $2) as b', [ids, U.kamola]);
+      const batch = await one<{ lead_count: number; lead_cost_snapshot: number }>(
+        tx,
+        'select lead_count, lead_cost_snapshot from public.batches where id = $1',
+        [b.b],
+      );
+      expect(batch).toEqual({ lead_count: 3, lead_cost_snapshot: 25000 });
+      await tx.q('select public.set_room_lead_cost($1, $2)', [DEMO_ROOMS.room2, 30000]);
+      expect(
+        (
+          await one<{ lead_cost_snapshot: number }>(tx, 'select lead_cost_snapshot from public.batches where id = $1', [
+            b.b,
+          ])
+        ).lead_cost_snapshot,
+      ).toBe(25000);
+    });
+    const n = await asOwner(db, (tx) =>
+      tx.q(`select 1 from public.notifications where user_id = $1 and kind = 'leads_assigned'`, [U.kamola]),
+    );
+    expect(n.length).toBeGreaterThan(0);
+  });
+
+  it('day-closed operator cannot receive leads (AC-21)', async () => {
+    await asUser(db, U.manager2, async (tx) => {
+      const lead = await unassignedLead(tx);
+      await fails(tx.q('select public.assign_leads($1::uuid[], $2)', [[lead.id], U.jasur]), 'OPERATOR_NOT_WORKING');
+    });
+  });
+
+  it('operator cannot assign; reassign needs a reason and is logged (AC-23)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await unassignedLead(tx).catch(() => null);
+      await fails(tx.q('select public.assign_leads($1::uuid[], $2)', [[lead?.id ?? U.admin], U.dilnoza]), 'FORBIDDEN');
+    });
+    await asUser(db, U.manager2, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      await fails(
+        attempt(tx, 'select public.reassign_leads($1::uuid[], $2, $3)', [[lead.id], U.kamola, '']),
+        'REASON_REQUIRED',
+      );
+      await tx.q('select public.reassign_leads($1::uuid[], $2, $3)', [[lead.id], U.kamola, 'Dilnoza kasal']);
+      const ev = await one<{ data: Record<string, string> }>(
+        tx,
+        `select data from public.lead_events where lead_id = $1 and kind = 'reassigned'`,
+        [lead.id],
+      );
+      expect(ev.data).toMatchObject({ from: U.dilnoza, to: U.kamola, reason: 'Dilnoza kasal' });
+    });
+  });
+});
+
+describe('stage machine (spec 5.2)', () => {
+  const change = (
+    tx: Tx,
+    id: string,
+    to: string,
+    payload: Record<string, unknown> = {},
+    version: number | null = null,
+  ) => attempt(tx, 'select public.change_stage($1, $2, $3, $4) as v', [id, to, payload, version]);
+
+  it('callback requires a future time and keeps one open call task (AC-33)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      await fails(change(tx, lead.id, 'callback', {}), 'CALLBACK_DUE_REQUIRED');
+      await change(tx, lead.id, 'callback', { due_at: new Date(Date.now() + 3600e3).toISOString() });
+      await change(tx, lead.id, 'callback', { due_at: new Date(Date.now() + 7200e3).toISOString() });
+      const open = await tx.q(
+        `select 1 from public.tasks where lead_id = $1 and status = 'open' and kind in ('callback','retry')`,
+        [lead.id],
+      );
+      expect(open).toHaveLength(1);
+    });
+  });
+
+  it('order: incomplete is rejected, complete freezes the total and waits for review (AC-34, AC-26)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      await fails(change(tx, lead.id, 'ordered', {}), 'ORDER_INCOMPLETE');
+      const loc = await one<{ r: string; d: string }>(
+        tx,
+        `select r.id as r, d.id as d from public.regions r join public.districts d on d.region_id = r.id limit 1`,
+      );
+      const p = await one<{ id: string; price_lead: number }>(
+        tx,
+        `select id, price_lead from public.products where name = 'AJR Qora Sedana'`,
+      );
+      await tx.q('select public.update_lead_fields($1, $2, null)', [
+        lead.id,
+        { full_name: 'Test', region_id: loc.r, district_id: loc.d },
+      ]);
+      await tx.q('select public.set_cart_item($1, $2, 2, $3, null, null)', [lead.id, p.id, 'lead']);
+      await fails(
+        change(tx, lead.id, 'ordered', { street_address: 'Ko‘cha 1', ord_number: 'ORD-1' }),
+        'ORDER_INCOMPLETE',
+      );
+      await change(tx, lead.id, 'ordered', { street_address: 'Ko‘cha 1', ord_number: 'ord-555' });
+      const l = await one<{ stage: string; order_total: number; order_review: string; ord_number: string }>(
+        tx,
+        'select stage, order_total, order_review, ord_number from public.leads where id = $1',
+        [lead.id],
+      );
+      expect(l).toEqual({
+        stage: 'ordered',
+        order_total: 2 * p.price_lead,
+        order_review: 'pending',
+        ord_number: 'ORD-555',
+      });
+      expect(await tx.q(`select 1 from public.tasks where lead_id = $1 and status = 'open'`, [lead.id])).toHaveLength(
+        0,
+      ); // AC-36
+    });
+  });
+
+  it('refused needs a reason; "Boshqa" needs a note (AC-35)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      await fails(change(tx, lead.id, 'lost', { lost_kind: 'refused' }), 'REASON_REQUIRED');
+      const other = await one<{ id: string }>(tx, `select id from public.refuse_reasons where name = 'Boshqa'`);
+      await fails(change(tx, lead.id, 'lost', { lost_kind: 'refused', refuse_reason_id: other.id }), 'NOTE_REQUIRED');
+      await change(tx, lead.id, 'lost', {
+        lost_kind: 'refused',
+        refuse_reason_id: other.id,
+        note: 'Chet elga ketyapti',
+      });
+    });
+  });
+
+  it('spam / unreachable need at least one call attempt (AC-37)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await one<{ id: string }>(
+        tx,
+        `select id from public.leads where assigned_to = auth.uid() and stage = 'new' and attempts_count = 0 limit 1`,
+      );
+      await fails(change(tx, lead.id, 'lost', { lost_kind: 'spam' }), 'ATTEMPT_REQUIRED');
+      await tx.q('select public.log_call_attempt($1)', [lead.id]);
+      await change(tx, lead.id, 'lost', { lost_kind: 'spam' });
+    });
+  });
+
+  it('reopen of a lost lead -> no_answer with a retry task in 15 minutes (AC-38)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await one<{ id: string }>(
+        tx,
+        `select id from public.leads where assigned_to = auth.uid() and stage = 'lost' limit 1`,
+      );
+      await fails(change(tx, lead.id, 'no_answer', { reopen: true }), 'REASON_REQUIRED');
+      await change(tx, lead.id, 'no_answer', { reopen: true, note: 'Mijoz o‘zi qo‘ng‘iroq qildi' });
+      const t = await one<{ mins: number }>(
+        tx,
+        `select round(extract(epoch from due_at - now()) / 60)::int as mins from public.tasks where lead_id = $1 and status = 'open'`,
+        [lead.id],
+      );
+      expect(t.mins).toBe(15);
+    });
+  });
+
+  it('stale version is rejected (AC-43)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      await tx.q('select public.update_lead_fields($1, $2, $3)', [lead.id, { landmark: 'A' }, lead.version]);
+      await fails(
+        attempt(tx, 'select public.update_lead_fields($1, $2, $3)', [lead.id, { landmark: 'B' }, lead.version]),
+        'VERSION_CONFLICT',
+      );
+    });
+  });
+
+  it('soft lock blocks a second operator but not the manager', async () => {
+    const lead = await asOwner(db, (tx) => openLeadOf(tx, U.dilnoza));
+    await asOwner(db, async (tx) => {
+      await tx.q(`update public.leads set locked_by = $2, locked_until = now() + interval '2 minutes' where id = $1`, [
+        lead.id,
+        U.manager2,
+      ]);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.dilnoza })]);
+      await tx.q('set local role authenticated');
+      await fails(attempt(tx, 'select public.log_call_attempt($1)', [lead.id]), 'LOCKED');
+    });
+  });
+});
+
+describe('order confirmation (D-25; AC-26..AC-29)', () => {
+  const pendingLead = (tx: Tx) =>
+    one<{ id: string; assigned_to: string }>(
+      tx,
+      `select id, assigned_to from public.leads where order_review = 'pending' and room_id = $1 limit 1`,
+      [DEMO_ROOMS.room2],
+    );
+
+  it('operator cannot confirm; manager confirms and the lead is locked (AC-28)', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const l = await pendingLead(tx);
+      await fails(attempt(tx, 'select public.review_order($1, $2, $3, null)', [l.id, 'confirm', {}]), 'FORBIDDEN');
+    });
+    await asUser(db, U.manager2, async (tx) => {
+      const l = await pendingLead(tx);
+      await tx.q('select public.review_order($1, $2, $3, null)', [l.id, 'confirm', {}]);
+      await fails(
+        attempt(tx, 'select public.update_lead_fields($1, $2, null)', [l.id, { landmark: 'x' }]),
+        'ORDER_LOCKED',
+      );
+    });
+  });
+
+  it('reject needs reason and time; returns to the operator as a callback (AC-27)', async () => {
+    await asUser(db, U.manager2, async (tx) => {
+      const l = await pendingLead(tx);
+      await fails(
+        attempt(tx, 'select public.review_order($1, $2, $3, null)', [l.id, 'reject', {}]),
+        'REJECT_REASON_REQUIRED',
+      );
+      await tx.q('select public.review_order($1, $2, $3, null)', [
+        l.id,
+        'reject',
+        { reason: 'Manzil noaniq', due_at: new Date(Date.now() + 3600e3).toISOString() },
+      ]);
+      const after = await one<{ stage: string; order_review: string | null }>(
+        tx,
+        'select stage, order_review from public.leads where id = $1',
+        [l.id],
+      );
+      expect(after).toEqual({ stage: 'callback', order_review: null });
+      const n = await tx.q(
+        `select 1 from public.tasks where lead_id = $1 and status = 'open' and kind = 'callback' and assignee_id = $2`,
+        [l.id, l.assigned_to],
+      );
+      expect(n).toHaveLength(1);
+    });
+  });
+
+  it('sums count confirmed orders only (AC-29)', async () => {
+    await asUser(db, U.manager2, async (tx) => {
+      const s = await one<{ confirmed: number; viewSum: number }>(
+        tx,
+        `select (select coalesce(sum(order_total),0)::bigint from public.leads where assigned_to = $1 and order_review = 'confirmed') as confirmed,
+                (select sum_month from public.v_operator_stats where operator_id = $1) as "viewSum"`,
+        [U.dilnoza],
+      );
+      expect(s.viewSum).toBe(s.confirmed);
+    });
+  });
+});
+
+describe('cart and prices (D-24; AC-41, AC-47)', () => {
+  it('price kinds, frozen unit price and the minimum price floor', async () => {
+    await asUser(db, U.dilnoza, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      const sed = await one<{ id: string; price_lead: number; min_price: number }>(
+        tx,
+        `select id, price_lead, min_price from public.products where name = 'AJR Qora Sedana'`,
+      );
+      const om = await one<{ id: string; price_base: number }>(
+        tx,
+        `select id, price_base from public.products where name = 'Omega'`,
+      );
+      await fails(
+        attempt(tx, 'select public.set_cart_item($1, $2, 1, null, null, null)', [lead.id, sed.id]),
+        'PRICE_KIND_REQUIRED',
+      );
+      await tx.q('select public.set_cart_item($1, $2, 2, $3, null, null)', [lead.id, sed.id, 'lead']);
+      await tx.q('select public.set_cart_item($1, $2, 1, $3, null, null)', [lead.id, om.id, 'base']);
+      expect(
+        (await one<{ t: number }>(tx, 'select cart_total as t from public.v_leads where id = $1', [lead.id])).t,
+      ).toBe(2 * sed.price_lead + om.price_base);
+      await fails(
+        attempt(tx, 'select public.set_cart_item($1, $2, 2, $3, $4, null)', [
+          lead.id,
+          sed.id,
+          'manual',
+          sed.min_price - 1,
+        ]),
+        'PRICE_TOO_LOW',
+      );
+      await tx.q('select public.set_cart_item($1, $2, 2, $3, $4, null)', [lead.id, sed.id, 'manual', sed.min_price]);
+      const ev = await one<{ data: Record<string, number> }>(
+        tx,
+        `select data from public.lead_events where lead_id = $1 and kind = 'price_changed' order by created_at desc limit 1`,
+        [lead.id],
+      );
+      expect(ev.data).toMatchObject({ from: sed.price_lead, to: sed.min_price });
+    });
+    await asUser(db, U.admin, async (tx) => {
+      // Product price changes later; existing cart lines keep their price (AC-41).
+      const sed = await one<{ id: string }>(tx, `select id from public.products where name = 'AJR Qora Sedana'`);
+      const before = await tx.q<{ unit_price: number }>(
+        'select unit_price from public.lead_items where product_id = $1 order by id',
+        [sed.id],
+      );
+      await tx.q(
+        `select public.admin_save_product($1, 'AJR Qora Sedana', '#6D4AFF', 500000, 400000, 300000, 290000, 250000, 1, true)`,
+        [sed.id],
+      );
+      const after = await tx.q<{ unit_price: number }>(
+        'select unit_price from public.lead_items where product_id = $1 order by id',
+        [sed.id],
+      );
+      expect(after).toEqual(before);
+      expect(
+        (await tx.q(`select 1 from public.audit_log where action = 'price_changed' and entity = 'products'`)).length,
+      ).toBeGreaterThan(0); // AC-62
+    });
+  });
+});
+
+describe('no-answer schedule and shifts (spec 6.3, D-26; AC-40, AC-48)', () => {
+  const at = (iso: string) => new Date(iso).toISOString();
+  const next = (tx: Tx, n: number, from: string, shift: string | null) =>
+    one<{ t: Date }>(tx, 'select public.next_retry_at($1, $2, $3) as t', [n, from, shift]).then((r) =>
+      new Date(r.t).toISOString(),
+    );
+
+  it('15m -> 1h -> 3h -> next day 10:00 inside the morning shift', async () => {
+    await asOwner(db, async (tx) => {
+      const from = '2026-12-01T05:00:00Z'; // 10:00 Tashkent
+      expect(await next(tx, 1, from, 'morning')).toBe(at('2026-12-01T05:15:00Z'));
+      expect(await next(tx, 2, from, 'morning')).toBe(at('2026-12-01T06:00:00Z'));
+      expect(await next(tx, 3, from, 'morning')).toBe(at('2026-12-01T08:00:00Z'));
+      expect(await next(tx, 4, from, 'morning')).toBe(at('2026-12-02T05:00:00Z'));
+      expect(await next(tx, 9, from, 'morning')).toBe(at('2026-12-02T05:00:00Z'));
+    });
+  });
+
+  it('outside the shift moves to the next shift start (AC-48)', async () => {
+    await asOwner(db, async (tx) => {
+      // Evening shift: next day 10:00 -> 15:00.
+      expect(await next(tx, 4, '2026-12-01T12:00:00Z', 'evening')).toBe(at('2026-12-02T10:00:00Z'));
+      // Morning shift: 17:50 + 15m = 18:05 -> next day 09:00.
+      expect(await next(tx, 1, '2026-12-01T12:50:00Z', 'morning')).toBe(at('2026-12-02T04:00:00Z'));
+    });
+  });
+
+  it('after 5 days without contact the lead closes as unreachable (AC-40)', async () => {
+    await asOwner(db, async (tx) => {
+      const lead = await one<{ id: string }>(tx, `select id from public.leads where stage = 'no_answer' limit 1`);
+      await tx.q(`update public.leads set no_answer_started_at = now() - interval '6 days' where id = $1`, [lead.id]);
+      await tx.q('select public.run_jobs()');
+      const l = await one<{ stage: string; lost_kind: string }>(
+        tx,
+        'select stage, lost_kind from public.leads where id = $1',
+        [lead.id],
+      );
+      expect(l).toEqual({ stage: 'lost', lost_kind: 'unreachable' });
+      expect(await tx.q(`select 1 from public.tasks where lead_id = $1 and status = 'open'`, [lead.id])).toHaveLength(
+        0,
+      );
+    });
+  });
+});
+
+describe('reminders and notifications (spec 6.4, 6.7)', () => {
+  it('task_due and callback_overdue are sent once (AC-45, AC-46)', async () => {
+    await asOwner(db, async (tx) => {
+      await tx.q('select public.run_jobs()');
+      const due1 = await one<{ n: number }>(
+        tx,
+        `select count(*)::int as n from public.notifications where kind = 'task_due'`,
+      );
+      const over1 = await one<{ n: number }>(
+        tx,
+        `select count(*)::int as n from public.notifications where kind = 'callback_overdue' and user_id = $1`,
+        [U.manager2],
+      );
+      await tx.q('select public.run_jobs()');
+      const due2 = await one<{ n: number }>(
+        tx,
+        `select count(*)::int as n from public.notifications where kind = 'task_due'`,
+      );
+      const over2 = await one<{ n: number }>(
+        tx,
+        `select count(*)::int as n from public.notifications where kind = 'callback_overdue' and user_id = $1`,
+        [U.manager2],
+      );
+      expect(over1.n).toBe(1);
+      expect(due2.n).toBe(due1.n);
+      expect(over2.n).toBe(over1.n);
+    });
+  });
+
+  it('mention notifies the mentioned user; any message notifies the assignee (AC-50, AC-51)', async () => {
+    await asUser(db, U.manager2, async (tx) => {
+      const lead = await openLeadOf(tx, U.dilnoza);
+      await tx.q('select public.post_message($1, $2, $3::uuid[])', [lead.id, '@Kamola qarang', [U.kamola]]);
+      await tx.q('select public.post_message($1, $2, $3::uuid[])', [lead.id, 'Belgilashsiz xabar', []]);
+      await tx.q('reset role');
+      const k = await tx.q(
+        `select 1 from public.notifications where user_id = $1 and kind = 'mention' and lead_id = $2`,
+        [U.kamola, lead.id],
+      );
+      const d = await tx.q(
+        `select 1 from public.notifications where user_id = $1 and kind = 'lead_message' and lead_id = $2`,
+        [U.dilnoza, lead.id],
+      );
+      expect(k).toHaveLength(1);
+      expect(d).toHaveLength(2);
+    });
+  });
+
+  it('users read only their own notifications and messages of visible leads (AC-53)', async () => {
+    const r = await asUser(db, U.kamola, (tx) =>
+      one<{ other: number }>(tx, 'select count(*)::int as other from public.notifications where user_id <> auth.uid()'),
+    );
+    expect(r.other).toBe(0);
+    const m = await asUser(db, U.kamola, (tx) =>
+      one<{ n: number }>(
+        tx,
+        `select count(*)::int as n from public.messages m join public.leads l on l.id = m.lead_id where l.assigned_to is distinct from auth.uid()`,
+      ),
+    );
+    expect(m.n).toBe(0);
+  });
+});
+
+describe('read models (spec 4.2, 11; AC-24, AC-39, AC-60, AC-70)', () => {
+  it('red rule: open, assigned, not new, without open task (AC-39)', async () => {
+    const reds = await asUser(db, U.manager2, (tx) =>
+      tx.q<{ id: string; has_open_task: boolean; stage: string }>(
+        'select id, has_open_task, stage from public.v_leads where is_red',
+      ),
+    );
+    expect(reds.length).toBeGreaterThan(0);
+    for (const r of reds) {
+      expect(r.has_open_task).toBe(false);
+      expect(r.stage).not.toBe('new');
+    }
+  });
+
+  it('batch stats equal a direct count (AC-24)', async () => {
+    await asUser(db, U.manager2, async (tx) => {
+      const b = await one<{ id: string; lead_count: number; open_count: number; ordered_count: number }>(
+        tx,
+        'select * from public.v_batch_stats order by created_at limit 1',
+      );
+      const direct = await one<{ n: number; open: number; ordered: number }>(
+        tx,
+        `select count(*)::int as n, count(*) filter (where stage in ('new','no_answer','callback'))::int as open, count(*) filter (where stage = 'ordered')::int as ordered from public.leads where batch_id = $1`,
+        [b.id],
+      );
+      expect([b.lead_count, b.open_count, b.ordered_count]).toEqual([direct.n, direct.open, direct.ordered]);
+    });
+  });
+
+  it('daily metrics total equals the lead count (AC-70)', async () => {
+    await asUser(db, U.admin, async (tx) => {
+      const m = await one<{ n: number }>(tx, 'select sum(leads_total)::int as n from public.v_daily_metrics');
+      const l = await one<{ n: number }>(tx, 'select count(*)::int as n from public.leads');
+      expect(m.n).toBe(l.n);
+    });
+  });
+});

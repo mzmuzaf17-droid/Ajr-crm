@@ -1,0 +1,67 @@
+/** Field mapping for inbound applications (spec 8.1). Pure: unit-tested. */
+export interface ParsedApplication {
+  name: string | null;
+  phone: string | null;
+  product: string | null;
+  externalId: string | null;
+  utm: Record<string, string>;
+  answers: Record<string, string>;
+  token: string | null;
+  isTest: boolean;
+}
+
+const NAME = ['name', 'Name', 'ism', 'Ism', 'full_name', 'fio'];
+const PHONE = ['phone', 'Phone', 'telefon', 'Telefon', 'phone_number', 'tel'];
+const PRODUCT = ['product', 'Product', 'mahsulot', 'Mahsulot'];
+const EXTERNAL = ['tranid', 'leadgen_id', 'id', 'lead_id'];
+const SKIP = new Set(['token', 'formid', 'formname', 'test', 'COOKIES', 'referer']);
+
+function pick(o: Record<string, string>, keys: string[]): string | null {
+  for (const k of keys) {
+    const v = o[k];
+    if (v !== undefined && String(v).trim() !== '') return String(v).trim();
+  }
+  return null;
+}
+
+export function flatten(input: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!input || typeof input !== 'object') return out;
+  // Meta Lead Ads via Zapier/Make: field_data: [{ name, values: [] }]
+  const fd = (input as { field_data?: unknown }).field_data;
+  if (Array.isArray(fd)) {
+    for (const f of fd) {
+      if (f && typeof f === 'object' && 'name' in f) {
+        const v = (f as { values?: unknown[] }).values;
+        out[String((f as { name: unknown }).name)] = Array.isArray(v) ? v.map(String).join(', ') : '';
+      }
+    }
+  }
+  for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+    if (k === 'field_data') continue;
+    if (v === null || v === undefined) continue;
+    out[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  }
+  return out;
+}
+
+export function parseApplication(raw: Record<string, string>): ParsedApplication {
+  const utm: Record<string, string> = {};
+  const answers: Record<string, string> = {};
+  const used = new Set([...NAME, ...PHONE, ...PRODUCT, ...EXTERNAL]);
+  for (const [k, v] of Object.entries(raw)) {
+    if (k.startsWith('utm_')) utm[k] = v.slice(0, 200);
+    else if (!used.has(k) && !SKIP.has(k)) answers[k.slice(0, 100)] = v.slice(0, 1000);
+  }
+  const phone = pick(raw, PHONE);
+  return {
+    name: pick(raw, NAME)?.slice(0, 120) ?? null,
+    phone: phone?.slice(0, 40) ?? null,
+    product: pick(raw, PRODUCT)?.slice(0, 120) ?? null,
+    externalId: pick(raw, EXTERNAL)?.slice(0, 200) ?? null,
+    utm,
+    answers,
+    token: raw.token ?? null,
+    isTest: !phone,
+  };
+}

@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tokens: docs/ui.md 3 */
+:root {
+  --background: #f5f3ff;
+  --card: #ffffff;
+  --muted: #faf9ff;
+  --border: #e7e3f5;
+  --foreground: #1e1b2e;
+  --muted-foreground: #625d75;
+  --primary: #6d4aff;
+  --primary-hover: #5b37f0;
+  --primary-foreground: #ffffff;
+  --primary-strong: #4423d8;
+  --primary-soft: #ede9fe;
+  --sidebar: #1c1533;
+  --sidebar-foreground: #cfc6f5;
+  --destructive: #b91c1c;
+  --success: #15803d;
+  --warning: #b45309;
+  --st-new-dot: #2563eb; --st-new-bg: #dbeafe; --st-new-fg: #1e40af;
+  --st-na-dot: #64748b; --st-na-bg: #f1f5f9; --st-na-fg: #334155;
+  --st-cb-dot: #d97706; --st-cb-bg: #fef3c7; --st-cb-fg: #92400e;
+  --st-ord-dot: #16a34a; --st-ord-bg: #dcfce7; --st-ord-fg: #166534;
+  --st-lost-dot: #dc2626; --st-lost-bg: #fee2e2; --st-lost-fg: #991b1b;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #120e1f;
+  --card: #1c1533;
+  --muted: #221a3d;
+  --border: #2e2550;
+  --foreground: #ede9fe;
+  --muted-foreground: #b9aee0;
+  --primary: #8b6cff;
+  --primary-hover: #9d82ff;
+  --primary-foreground: #ffffff;
+  --primary-strong: #c4b5fd;
+  --primary-soft: #2a2147;
+  --sidebar: #0b0814;
+  --sidebar-foreground: #cfc6f5;
+  --destructive: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --st-new-bg: rgb(37 99 235 / 0.2); --st-new-fg: #bfdbfe;
+  --st-na-bg: rgb(100 116 139 / 0.2); --st-na-fg: #e2e8f0;
+  --st-cb-bg: rgb(217 119 6 / 0.2); --st-cb-fg: #fde68a;
+  --st-ord-bg: rgb(22 163 74 / 0.2); --st-ord-fg: #bbf7d0;
+  --st-lost-bg: rgb(220 38 38 / 0.2); --st-lost-fg: #fecaca;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--background);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-fg: var(--foreground);
+  --color-subtle: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-soft: var(--primary-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-foreground);
+  --color-danger: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 20px;
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+body {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(18 14 31 / 0.45);
+}
+
+.stage-seg {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+}
+.stage-seg:first-child {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+}
+.stage-seg:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%);
+}
+
+.dots {
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -41,6 +41,7 @@
 | D-33 | Yangi tizim kelajakda eski ERP'ni to'liq almashtiradi; MVP — birinchi bosqich, keyingi modullarga yo'l ochiq quriladi | Muzaffar |
 | D-34 | Sinov — Supabase Cloud + Vercel (faqat soxta ma'lumot); haqiqiy ma'lumot — O'zbekistonda, Airnet serverida (self-hosted Supabase + Next.js Docker) | Muzaffar |
 | D-35 | Airnet VPS (4 CPU, 6 GB RAM, 100 GB SSD): pilot uchun yetarli, faqat kerakli Supabase servislari; to'liq o'tishdan oldin 8 GB RAM tavsiya | Muzaffar |
+| D-36 | Arxitektura: oddiy Postgres + o'z sessiyamiz (bcrypt + imzolangan cookie), Supabase Auth/PostgREST/Realtime ishlatilmaydi; jonli yangilanish 8 soniyalik so'rov bilan; demo — PGlite; baza testlari — Vitest + PGlite | Claude (prototip), Muzaffar tasdiqlaydi |
 | D-32 | Nomlash: xonaning "1 lid narxi" → "1 lid xarajati" (`rooms.lead_cost`), mahsulotning "Lid narxi" bilan adashmasligi uchun | Claude taklifi |
 
 ## 2. Taxminlar (2026-11-29 G0 intervyusida ko'rib chiqildi)
@@ -87,6 +88,9 @@
 | Q-11 | Mijozdan shaxsiy ma'lumotga rozilik matni (Q-01 qoldig'i) | Kompaniya yuristi | Pilot (S16) |
 | Q-12 | Airnet serveri: VPS yoki ajratilgan server; CPU/RAM/disk; Docker o'rnatish mumkinmi; domen va HTTPS; zaxira uchun ikkinchi joy; kim boshqaradi | Muzaffar + Airnet | Qisman javob (2026-11-29): VPS, 4 CPU, 6 GB RAM, 100 GB SSD (D-35). Hali ochiq: operatsion tizim, Docker ruxsati (KVM), domen va HTTPS, zaxira uchun ikkinchi joy, kim boshqaradi. Bloklaydi: Airnet'da sinov o'rnatish (S04 dan keyin) |
 | Q-13 | Prod'da xato kuzatuvi: Sentry (chet el, faqat shaxsiy ma'lumotsiz texnik xatolar) yoki Airnet'da o'zimiz o'rnatadigan vosita (GlitchTip) | Muzaffar (yurist bilan) | Javob (2026-11-29): Muzaffar rozi — prod'da ham Sentry, faqat texnik ma'lumot (telefon, ism, sog'liq javoblari yuborilmaydi) |
+| Q-14 | Sinov bazasi: Supabase'da `ajr-crm-dev` loyihasi (bepul tarifda 2 ta faol loyiha chegarasi: bittasini to'xtatish yoki pullik tarif) — yoki sinovni to'g'ridan-to'g'ri Airnet'da qilish | Muzaffar | Haqiqiy baza bilan sinov |
+| Q-15 | Admin uchun 2 bosqichli kirish (TOTP ilova, masalan Google Authenticator) — MVP'da majburiymi yoki pilotdan keyinmi | Muzaffar | Pilot (S16) |
+| Q-16 | D-36 arxitekturasini tasdiqlash (Supabase Auth/Realtime o'rniga o'z sessiya va 8 soniyalik yangilanish) | Muzaffar | Keyingi bo'laklar |
 
 ## 4. G0 intervyusi qarorlari (2026-11-29)
 
@@ -153,10 +157,22 @@ Qaror: pilot (1 xona) uchun yetarli, lekin xotira tor. Shuning uchun self-hosted
 Tavsiya: hamma xonalarga (5–6 xona, kuniga 1000+ lid) o'tishdan oldin RAM'ni 8 GB ga oshirish; yuklama sinovini (AC-95) aynan shu VPS'da o'tkazish.
 Ta'sir: plan S00 (`docker-compose.example.yml`), S16 (yuklama sinovi Airnet'da).
 
+### D-36 · 2026-11-29 · Prototip arxitekturasi (TASDIQ KUTILMOQDA)
+Kontekst: Supabase sinov loyihasini ochish ruxsat bermadi (bepul tarifda joy yo'q, pul talab qilishi mumkin). Prod esa Airnet'dagi 6 GB VPS'da bo'ladi (D-34, D-35). Prototipni hoziroq Vercel'da bosib ko'rish kerak edi.
+Qaror:
+- Biznes qoidalari, RLS, view'lar — o'zgarmadi: hammasi Postgres'da (spec 5, 6, 9). Supabase bilan ham, oddiy Postgres bilan ham bir xil migratsiyalar ishlaydi (`auth.uid()`, `authenticated` roli platforma migratsiyasida shartli yaratiladi).
+- Kirish: Supabase Auth o'rniga o'z sessiyamiz — telefon + parol (bcrypt), 12 soatlik imzolangan HttpOnly cookie (jose, HS256), `proxy.ts` tekshiradi. Har so'rov bazaga `set local role authenticated` + JWT claims bilan boradi, shuning uchun RLS aynan Supabase'dagidek ishlaydi.
+- Realtime o'rniga: rahbar paneli va bildirishnomalar har 8 soniyada yangilanadi (AC-11 ≤ 10 s). Brauzer yopiq bo'lsa so'rov yuborilmaydi.
+- Ma'lumotlar bazasi: `DATABASE_URL` bo'lsa — haqiqiy Postgres (Supabase Cloud sinov uchun, Airnet prod); bo'lmasa — ichki PGlite (WASM Postgres) va soxta demo ma'lumot. Vercel demo shunday ishlaydi.
+- Baza testlari pgTAP o'rniga Vitest + PGlite: haqiqiy Postgres yadrosi, Docker shart emas, CI'da ham ishlaydi (40 ta test: RLS, etap mashinasi, savat, jadval, bildirishnomalar, view'lar).
+Muqobillar: to'liq Supabase stack (Auth, PostgREST, Realtime) — Airnet'dagi 6 GB VPS'da 8–10 ta qo'shimcha konteyner, yangilash va zaxira og'irroq; Supabase loyihasisiz demo umuman bo'lmas edi.
+Xavf va qolgan ish: admin uchun 2 bosqichli kirish (spec 9.8, TOTP) hali yo'q — Q-15; kirishga urinishlar sonini cheklash yo'q; PGlite demo serverless'da instansiyalar orasida ma'lumot farq qilishi mumkin (faqat demo).
+Ta'sir: CLAUDE.md, README, plan 0.1; spec 9.4–9.5 (Supabase kalitlari o'rniga DATABASE_URL va SESSION_SECRET).
+
 ## 5. Yangi qaror yozish formati
 
 ```
-### D-36 · 2026-12-03 · <qisqa nom>
+### D-37 · 2026-12-03 · <qisqa nom>
 Kontekst: nima uchun qaror kerak bo'ldi.
 Qaror: nima tanlandi.
 Muqobillar: nimalar ko'rib chiqildi va nega tanlanmadi.

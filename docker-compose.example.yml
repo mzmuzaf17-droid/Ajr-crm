@@ -1,0 +1,37 @@
+# Airnet VPS example (4 CPU / 6 GB RAM / 100 GB SSD — D-35). Copy to docker-compose.yml and fill the secrets.
+# Plain Postgres + the app: the whole stack fits comfortably in 6 GB (no Supabase services needed, D-36).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ajr
+      POSTGRES_USER: ajr_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    command: >
+      postgres -c shared_buffers=1536MB -c effective_cache_size=3GB -c work_mem=16MB
+               -c maintenance_work_mem=256MB -c max_connections=60 -c timezone=Asia/Tashkent
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    secrets: [db_password]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ajr_owner -d ajr']
+      interval: 10s
+
+  app:
+    image: ajr-crm:latest
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: ./app.secrets   # DATABASE_URL, SESSION_SECRET, CRON_SECRET, NEXT_PUBLIC_SENTRY_DSN
+    ports:
+      - '127.0.0.1:3000:3000'   # behind nginx/caddy with HTTPS
+
+volumes:
+  pgdata:
+
+secrets:
+  db_password:
+    file: ./db_password.txt

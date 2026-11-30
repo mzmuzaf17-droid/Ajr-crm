@@ -1,0 +1,83 @@
+/** Formatting rules (docs/ui.md 7). Everything is shown in Asia/Tashkent (UTC+5, no DST). */
+export const TZ = 'Asia/Tashkent';
+
+const MONTHS = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+
+/** 760 000 so'm */
+export function money(n: number | null | undefined): string {
+  const v = Math.round(Number(n ?? 0));
+  const s = String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${v < 0 ? '−' : ''}${s} so‘m`;
+}
+
+export function number(n: number | null | undefined): string {
+  return String(Math.round(Number(n ?? 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+/** Local (Tashkent) parts of an instant. */
+export function local(d: Date | string): { y: number; m: number; d: number; hh: number; mm: number } {
+  const t = new Date(new Date(d).getTime() + 5 * 3600_000);
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth(), d: t.getUTCDate(), hh: t.getUTCHours(), mm: t.getUTCMinutes() };
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function time(d: Date | string): string {
+  const l = local(d);
+  return `${pad(l.hh)}:${pad(l.mm)}`;
+}
+
+function dayIndex(d: Date | string): number {
+  const l = local(d);
+  return Math.floor(Date.UTC(l.y, l.m, l.d) / 86400_000);
+}
+
+/** "bugun 14:30", "ertaga 10:00", "kecha 16:00", "29-noyabr, 17:20" */
+export function when(d: Date | string | null | undefined, now: Date = new Date()): string {
+  if (!d) return '—';
+  const diff = dayIndex(d) - dayIndex(now);
+  if (diff === 0) return `bugun ${time(d)}`;
+  if (diff === 1) return `ertaga ${time(d)}`;
+  if (diff === -1) return `kecha ${time(d)}`;
+  return `${date(d)}, ${time(d)}`;
+}
+
+/** "29-noyabr" */
+export function date(d: Date | string): string {
+  const l = local(d);
+  return `${l.d}-${MONTHS[l.m]}`;
+}
+
+/** "12 daq", "2 soat", "3 kun" */
+export function duration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} daq`;
+  if (m < 60 * 24) return `${Math.floor(m / 60)} soat`;
+  return `${Math.floor(m / 1440)} kun`;
+}
+
+export function minutesSince(d: Date | string, now: Date = new Date()): number {
+  return (now.getTime() - new Date(d).getTime()) / 60000;
+}
+
+export function pct(part: number, whole: number): string {
+  return whole > 0 ? `${Math.round((100 * part) / whole)}%` : '—';
+}
+
+/** ISO date (YYYY-MM-DD) of the local day. */
+export function localDateISO(d: Date | string = new Date()): string {
+  const l = local(d);
+  return `${l.y}-${pad(l.m + 1)}-${pad(l.d)}`;
+}
+
+/** Local date + "HH:MM" in Tashkent -> instant. */
+export function fromLocal(dateISO: string, hhmm: string): Date {
+  const [y, m, d] = dateISO.split('-').map(Number) as [number, number, number];
+  const [hh, mm] = hhmm.split(':').map(Number) as [number, number];
+  return new Date(Date.UTC(y, m - 1, d, hh - 5, mm));
+}
+
+export function initials(name: string | null | undefined): string {
+  const parts = (name ?? '?').trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
+}

@@ -1,0 +1,22 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { SESSION_COOKIE, verifySession } from '@/lib/auth/token';
+
+const PUBLIC = ['/kirish', '/api/inbound', '/api/health', '/api/cron'];
+
+export async function proxy(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+  if (PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
+  const uid = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!uid) {
+    if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Tizimga kiring' }, { status: 401 });
+    const url = req.nextUrl.clone();
+    url.pathname = '/kirish';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'],
+};
