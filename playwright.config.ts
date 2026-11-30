@@ -7,6 +7,8 @@ const REMOTE = process.env.E2E_BASE_URL;
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
+  // Remote demo: serverless cold starts load the demo database snapshot first.
+  expect: { timeout: REMOTE ? 20_000 : 5_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

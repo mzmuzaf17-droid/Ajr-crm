@@ -19,8 +19,9 @@
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:seed": "node scripts/db-migrate.mjs --seed",
     "format": "prettier --write .",
-    "postbuild": "node --experimental-strip-types scripts/demo-snapshot.mts && node scripts/postbuild.mjs",
-    "test:load": "vitest run --project load"
+    "postbuild": "node scripts/postbuild.mjs",
+    "test:load": "vitest run --project load",
+    "prebuild": "node --experimental-strip-types scripts/demo-snapshot.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
