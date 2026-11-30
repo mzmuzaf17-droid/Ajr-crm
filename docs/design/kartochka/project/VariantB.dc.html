@@ -40,26 +40,49 @@ a{color:#8fb0ff}a:hover{color:#c3d3ff}
         </a>
       </div>
       <!-- stage picker under the phone -->
-      <div style="position:relative">
-        <button onClick="{{ toggleStages }}" aria-haspopup="listbox" aria-expanded="{{ stagesOpen }}" style="width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;background:#0d1b34;border:1px solid {{ cur.color }};color:#fff;font:600 14px Inter,sans-serif;cursor:pointer;text-align:left">
-          <span style="width:10px;height:10px;border-radius:50%;background:{{ cur.color }};flex-shrink:0"></span>
-          <span style="flex:1">{{ cur.name }}</span>
-          <span style="font-size:12px;font-weight:500;color:#c3d3ff">{{ cur.meta }}</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      <div style="position:relative;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0d1b34;border:1px solid #2c4475">
+        <button onClick="{{ toggleStages }}" aria-haspopup="listbox" aria-expanded="{{ stagesOpen }}" style="display:flex;align-items:center;gap:10px;padding:0;background:transparent;border:0;color:#e6ecf8;font-family:Inter,sans-serif;cursor:pointer;text-align:left">
+          <span style="width:36px;height:36px;border-radius:10px;background:{{ cur.tint }};color:{{ cur.color }};display:flex;align-items:center;justify-content:center;flex-shrink:0;font:700 15px Inter,sans-serif">{{ cur.mark }}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column">
+            <span style="font-size:11px;color:#8ea0c2;text-transform:uppercase;letter-spacing:.06em">Etap</span>
+            <span style="font-size:15px;font-weight:700">{{ cur.name }} <span style="font-size:12px;font-weight:500;color:{{ cur.color }}">· {{ cur.meta }}</span></span>
+          </span>
+          <span style="display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;background:#1a2f5c;font-size:12px;font-weight:600;color:#c3d3ff">O‘zgartirish
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+          </span>
         </button>
+        <div style="display:flex;gap:3px" aria-label="Voronkadagi o‘rni">
+          <sc-for list="{{ track }}" as="t" hint-placeholder-count="6">
+            <span title="{{ t.name }}" style="flex:1;height:5px;border-radius:3px;background:{{ t.fill }}"></span>
+          </sc-for>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:#9fb0cf">
+          <span style="padding:2px 8px;border-radius:999px;background:#13244a">Bu etapda 3 soat</span>
+          <span style="padding:2px 8px;border-radius:999px;background:#13244a">Lid yoshi 1 kun</span>
+          <span style="padding:2px 8px;border-radius:999px;background:#13244a">1-qo‘ng‘iroq 20 daqda</span>
+        </div>
         <sc-if value="{{ stagesOpen }}" hint-placeholder-val="{{ false }}">
-          <div role="listbox" aria-label="Etapni tanlash" style="position:absolute;left:0;right:0;top:50px;z-index:5;display:flex;flex-direction:column;padding:6px;border-radius:12px;background:#0f1d3d;border:1px solid #2c4475;box-shadow:0 12px 32px rgba(0,0,0,.45)">
-            <sc-for list="{{ stages }}" as="st" hint-placeholder-count="8">
-              <button role="option" aria-selected="{{ st.selected }}" onClick="{{ st.pick }}" style="display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:8px;background:{{ st.bg }};border:0;color:#e6ecf8;font:500 14px Inter,sans-serif;cursor:pointer;text-align:left">
-                <span style="width:10px;height:10px;border-radius:50%;background:{{ st.color }};flex-shrink:0"></span>
-                <span style="flex:1">{{ st.name }}</span>
-                <span style="font-size:11px;color:#8ea0c2">{{ st.hint }}</span>
+          <div role="listbox" aria-label="Etapni tanlash" style="position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:14px;background:#0f1d3d;border:1px solid #2c4475;box-shadow:0 16px 40px rgba(0,0,0,.5)">
+            <span style="padding:4px 8px;font-size:11px;color:#8ea0c2;text-transform:uppercase;letter-spacing:.06em">Jarayon</span>
+            <sc-for list="{{ openStages }}" as="st" hint-placeholder-count="6">
+              <button role="option" aria-selected="{{ st.selected }}" onClick="{{ st.pick }}" style="display:flex;align-items:center;gap:10px;min-height:42px;padding:0 8px;border-radius:10px;background:{{ st.bg }};border:0;color:#e6ecf8;font:500 14px Inter,sans-serif;cursor:pointer;text-align:left">
+                <span style="width:26px;height:26px;border-radius:8px;background:{{ st.tint }};color:{{ st.color }};display:flex;align-items:center;justify-content:center;font:700 12px Inter,sans-serif;flex-shrink:0">{{ st.mark }}</span>
+                <span style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">{{ st.name }}</span><span style="font-size:11px;color:#8ea0c2">{{ st.hint }}</span></span>
+                <span style="color:{{ st.color }};font-weight:700">{{ st.check }}</span>
+              </button>
+            </sc-for>
+            <span style="height:1px;background:#22365f;margin:6px 4px" aria-hidden="true"></span>
+            <span style="padding:4px 8px;font-size:11px;color:#8ea0c2;text-transform:uppercase;letter-spacing:.06em">Yopish</span>
+            <sc-for list="{{ closeStages }}" as="st" hint-placeholder-count="2">
+              <button role="option" aria-selected="{{ st.selected }}" onClick="{{ st.pick }}" style="display:flex;align-items:center;gap:10px;min-height:42px;padding:0 8px;border-radius:10px;background:{{ st.bg }};border:0;color:#e6ecf8;font:500 14px Inter,sans-serif;cursor:pointer;text-align:left">
+                <span style="width:26px;height:26px;border-radius:8px;background:{{ st.tint }};color:{{ st.color }};display:flex;align-items:center;justify-content:center;font:700 12px Inter,sans-serif;flex-shrink:0">{{ st.mark }}</span>
+                <span style="flex:1;display:flex;flex-direction:column"><span style="font-weight:600">{{ st.name }}</span><span style="font-size:11px;color:#8ea0c2">{{ st.hint }}</span></span>
+                <span style="color:{{ st.color }};font-weight:700">{{ st.check }}</span>
               </button>
             </sc-for>
           </div>
         </sc-if>
       </div>
-      <div class="lb" style="color:#c3d3ff">Bu etapda 3 soat · lid yoshi 1 kun</div>
     </div>
 
     <div class="pn" style="padding:14px 16px;display:flex;flex-direction:column">
@@ -153,17 +176,19 @@ renderVals() {
 const st = this.state || {};
 const open = st.aiOpen !== undefined ? st.aiOpen : true;
 const list = [
-  { id: 'new', name: 'Yangi lead', color: '#34c38f', hint: 'qo‘ng‘iroq qilinmagan', meta: '' },
-  { id: 'na', name: 'Ko‘tarmadi', color: '#ff6b8a', hint: '+1s, +3s, ertaga', meta: '2/5 urinish' },
-  { id: 'consult', name: 'Maslahatlashadi', color: '#f5a524', hint: 'oila / shifokor', meta: 'vaqt belgilanadi' },
-  { id: 'cb', name: 'Qayta aloqa', color: '#4c9dff', hint: 'vaqt belgilanadi', meta: 'vaqt belgilanadi' },
-  { id: 'almost', name: 'Most zakaz', color: '#f2c14e', hint: 'sanasi keyinroq', meta: 'sana belgilanadi' },
-  { id: 'order', name: 'Zakaz', color: '#22c55e', hint: 'buyurtma formasi', meta: 'buyurtma' },
-  { id: 'refused', name: 'Atkaz', color: '#ef4444', hint: 'sababi bilan', meta: 'yopildi' },
-  { id: 'spam', name: 'Spam', color: '#8b95a8', hint: 'noto‘g‘ri raqam, dubl', meta: 'yopildi' }
+  { id: 'new', name: 'Yangi lead', mark: '1', color: '#34c38f', tint: '#12302a', hint: 'Hali qo‘ng‘iroq qilinmagan', meta: 'yangi' },
+  { id: 'na', name: 'Ko‘tarmadi', mark: '2', color: '#ff6b8a', tint: '#3a1f2c', hint: 'Avtomatik: +1 soat, +3 soat, ertaga', meta: '2/5 urinish' },
+  { id: 'consult', name: 'Maslahatlashadi', mark: '3', color: '#f5a524', tint: '#3a2a12', hint: 'Oila yoki shifokor bilan', meta: 'qayta qo‘ng‘iroq' },
+  { id: 'cb', name: 'Qayta aloqa', mark: '4', color: '#4c9dff', tint: '#132d52', hint: 'Mijoz vaqt aytdi', meta: 'qayta qo‘ng‘iroq' },
+  { id: 'almost', name: 'Most zakaz', mark: '5', color: '#f2c14e', tint: '#3a3216', hint: 'Oladi, sanasi keyinroq', meta: 'sana kutilmoqda' },
+  { id: 'order', name: 'Zakaz', mark: '✓', color: '#22c55e', tint: '#12302a', hint: 'Buyurtma tasdiqlanadi', meta: 'tasdiqlangan' },
+  { id: 'refused', name: 'Atkaz', mark: '✕', color: '#ef4444', tint: '#3a1717', hint: 'Sababi bilan yopiladi', meta: 'yopilgan' },
+  { id: 'spam', name: 'Spam', mark: '⊘', color: '#8b95a8', tint: '#222b3d', hint: 'Noto‘g‘ri raqam yoki dubl', meta: 'yopilgan' }
 ];
 const curId = st.stage || 'na';
 const cur = list.find((x) => x.id === curId);
+const idx = list.findIndex((x) => x.id === curId);
+const opt = (x) => ({ ...x, selected: x.id === curId, check: x.id === curId ? '✓' : '', bg: x.id === curId ? '#1a2f5c' : 'transparent', pick: () => this.setState({ stage: x.id, stagesOpen: false }) });
 return {
   aiOpen: open,
   aiLabel: open ? 'Yig‘ish ⌃' : 'Batafsil ⌄',
@@ -171,7 +196,9 @@ return {
   stagesOpen: !!st.stagesOpen,
   toggleStages: () => this.setState({ stagesOpen: !st.stagesOpen }),
   cur: cur,
-  stages: list.map((x) => ({ ...x, selected: x.id === curId, bg: x.id === curId ? '#1a2f5c' : 'transparent', pick: () => this.setState({ stage: x.id, stagesOpen: false }) }))
+  track: list.slice(0, 6).map((x, i) => ({ name: x.name, fill: idx >= 6 ? cur.color : (i <= idx ? x.color : '#22365f') })),
+  openStages: list.slice(0, 6).map(opt),
+  closeStages: list.slice(6).map(opt)
 };
 }
 }
