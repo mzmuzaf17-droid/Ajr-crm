@@ -785,3 +785,96 @@ describe('returning customer and assignment rules (AC-16, AC-22)', () => {
     expect(moved.n).toBe(0);
   });
 });
+
+describe('operator window: stage time, kanban totals, tags, saved filters (S18; AC-101, AC-103, AC-104, AC-105)', () => {
+  /** Run several statements as one user in one rolled-back transaction. */
+  const as = <T>(uid: string, fn: (tx: Tx) => Promise<T>) => asUser(db, uid, fn);
+
+  it('stage_changed_at moves when the stage changes (AC-104)', async () => {
+    const r = await as(U.dilnoza, async (tx) => {
+      const l = await openLeadOf(tx, U.dilnoza);
+      const before = await one<{ t: Date }>(tx, 'select stage_changed_at as t from public.v_leads where id = $1', [l.id]);
+      await tx.q('select public.log_call_attempt($1)', [l.id]);
+      await tx.q('select public.change_stage($1, $2, $3, null)', [l.id, 'no_answer', {}]);
+      const after = await one<{ t: Date; now: Date }>(tx, 'select stage_changed_at as t, now() as now from public.v_leads where id = $1', [l.id]);
+      return { before: before.t, after: after.t, now: after.now };
+    });
+    expect(r.before).toBeTruthy();
+    expect(r.after.getTime()).toBe(r.now.getTime());
+  });
+
+  it('kanban column totals equal a direct sum (AC-103)', async () => {
+    const r = await as(U.dilnoza, (tx) =>
+      tx.q<{ stage: string; n: number; total: string; direct: string }>(
+        `select v.stage::text as stage, count(*)::int as n, sum(v.deal_value)::text as total,
+                (select coalesce(sum(case when l.stage = 'ordered' then l.order_total
+                                         when l.stage = 'lost' then 0
+                                         else (select coalesce(sum(li.qty * li.unit_price), 0) from public.lead_items li where li.lead_id = l.id) end), 0)
+                 from public.leads l where l.assigned_to = auth.uid() and l.stage = v.stage)::text as direct
+         from public.v_leads v group by v.stage`,
+      ),
+    );
+    expect(r.length).toBeGreaterThan(1);
+    for (const row of r) expect(row.total).toBe(row.direct);
+    expect(r.some((row) => Number(row.total) > 0)).toBe(true);
+  });
+
+  it('admin creates tags; operator cannot (AC-105)', async () => {
+    await as(U.dilnoza, (tx) => fails(tx.q('select public.admin_save_tag(null, $1, $2, true)', ['VIP', '#7C3AED']), 'FORBIDDEN'));
+    const tags = await as(U.admin, async (tx) => {
+      await tx.q('select public.admin_save_tag(null, $1, $2, true)', ['Test teg A', '#DC2626']);
+      return tx.q<{ name: string }>('select name from public.tags order by name');
+    });
+    expect(tags.map((t) => t.name)).toContain('Test teg A');
+  });
+
+  it('operator tags own lead, it is logged and visible; not another operator’s lead (AC-105)', async () => {
+    const r = await asOwner(db, async (tx) => {
+      const tag = await one<{ id: string }>(tx, `insert into public.tags (name, color) values ('Test teg B', '#0EA5E9') returning id`);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.dilnoza })]);
+      await tx.q('set local role authenticated');
+      const mine = await openLeadOf(tx, U.dilnoza);
+      await tx.q('select public.set_lead_tags($1, $2::uuid[])', [mine.id, [tag.id]]);
+      const row = await one<{ tags: { name: string }[] }>(tx, 'select tags from public.v_leads where id = $1', [mine.id]);
+      const ev = await one<{ n: number }>(tx, `select count(*)::int as n from public.lead_events where lead_id = $1 and kind = 'tags_changed'`, [mine.id]);
+      const kamolaLead = await tx.q('reset role').then(() => openLeadOf(tx, U.kamola));
+      await tx.q('set local role authenticated');
+      let otherErr = '';
+      await attempt(tx, 'select public.set_lead_tags($1, $2::uuid[])', [kamolaLead.id, [tag.id]]).catch((e: Error) => (otherErr = e.message));
+      await tx.q('select public.set_lead_tags($1, $2::uuid[])', [mine.id, []]);
+      const cleared = await one<{ tags: unknown[] }>(tx, 'select tags from public.v_leads where id = $1', [mine.id]);
+      return { names: row.tags.map((t) => t.name), events: ev.n, otherErr, cleared: cleared.tags };
+    });
+    expect(r.names).toEqual(['Test teg B']);
+    expect(r.events).toBe(1);
+    expect(r.otherErr).toMatch(/^NOT_FOUND:/);
+    expect(r.cleared).toEqual([]);
+  });
+
+  it('saved filters are private, limited to 10 and deletable (AC-101)', async () => {
+    const r = await asOwner(db, async (tx) => {
+      const setUser = async (uid: string) => {
+        await tx.q('reset role');
+        await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
+        await tx.q('set local role authenticated');
+      };
+      await setUser(U.dilnoza);
+      const id = await one<{ id: string }>(tx, 'select public.save_filter($1, $2) as id', ['Qayta qo‘ng‘iroqlar', 'etap=callback']);
+      for (let i = 2; i <= 10; i++) await tx.q('select public.save_filter($1, $2)', [`F${i}`, `q=${i}`]);
+      let limitErr = '';
+      await attempt(tx, 'select public.save_filter($1, $2)', ['F11', 'q=11']).catch((e: Error) => (limitErr = e.message));
+      const mine = await one<{ n: number }>(tx, 'select count(*)::int as n from public.saved_filters');
+      await setUser(U.kamola);
+      const theirs = await one<{ n: number }>(tx, 'select count(*)::int as n from public.saved_filters');
+      let delErr = '';
+      await attempt(tx, 'select public.delete_filter($1)', [id.id]).catch((e: Error) => (delErr = e.message));
+      await setUser(U.dilnoza);
+      await tx.q('select public.delete_filter($1)', [id.id]);
+      const left = await one<{ n: number }>(tx, 'select count(*)::int as n from public.saved_filters');
+      return { mine: mine.n, theirs: theirs.n, limitErr, delErr, left: left.n };
+    });
+    expect(r).toMatchObject({ mine: 10, theirs: 0, left: 9 });
+    expect(r.limitErr).toMatch(/^FILTER_LIMIT:/);
+    expect(r.delErr).toMatch(/^NOT_FOUND:/);
+  });
+});

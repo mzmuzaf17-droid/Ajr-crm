@@ -244,6 +244,22 @@ export async function seedDemo(driver: Driver) {
       `update public.messages m set created_at = l.created_at + (m.created_at - now()) + interval '2 hours'
        from public.leads l where l.id = m.lead_id and l.created_at < now() - interval '1 day'`,
     );
-    void returning;
+    // Time in stage (S18) follows the back-dated history.
+    await tx.q(
+      `update public.leads l set stage_changed_at = coalesce(
+         (select max(e.created_at) from public.lead_events e where e.lead_id = l.id and e.kind in ('stage_changed', 'reopened')),
+         l.created_at)`,
+    );
+    // Demo tags (S18): the admin keeps this list in Settings.
+    const tags = await tx.q<{ id: string; name: string }>(
+      `insert into public.tags (name, color, sort) values ('VIP', '#7C3AED', 1), ('Qayta mijoz', '#0EA5E9', 2), ('Shoshilinch', '#DC2626', 3)
+       returning id, name`,
+    );
+    const tag = (n: string) => tags.find((t) => t.name === n)!.id;
+    await tx.q(
+      `insert into public.lead_tags (lead_id, tag_id, created_by) values ($1, $2, $5), ($3, $4, $5), ($1, $4, $5)`,
+      [room2[0], tag('VIP'), returning, tag('Qayta mijoz'), DEMO_USERS.manager2],
+    );
+    await tx.q(`insert into public.lead_tags (lead_id, tag_id, created_by) values ($1, $2, $3)`, [room2[3], tag('Shoshilinch'), DEMO_USERS.dilnoza]);
   });
 }
