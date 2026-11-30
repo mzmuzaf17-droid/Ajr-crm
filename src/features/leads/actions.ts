@@ -105,3 +105,45 @@ export async function revealPhone(lead: string) {
     return r!.r;
   });
 }
+
+export async function logPhoneCopy(lead: string) {
+  const me = await requireMe();
+  const id = uuid.parse(lead);
+  return run(() => db(me, (tx) => tx.q('select public.log_phone_copy($1)', [id])));
+}
+
+export async function pinNote(eventId: number, pin: boolean) {
+  const me = await requireMe();
+  const id = z.number().int().positive().parse(eventId);
+  return run(() => db(me, (tx) => tx.q('select public.pin_note($1, $2)', [id, pin])));
+}
+
+const profileSchema = z.object({
+  for_whom: z.string().trim().max(100),
+  age: z.string().trim().regex(/^\d{0,3}$/, 'Yoshni raqam bilan yozing'),
+  gender: z.enum(['', 'ayol', 'erkak']),
+  problem: z.string().trim().max(300),
+  since: z.string().trim().max(100),
+  previous_product: z.string().trim().max(200),
+  chronic: z.string().trim().max(300),
+  pregnancy: z.string().trim().max(100),
+  allergy: z.string().trim().max(200),
+});
+
+/** Client card "Tahrirlash": name/region/address/product + the BAD questionnaire, one save. */
+export async function saveClient(lead: string, base: z.input<typeof editSchema>, profile: z.input<typeof profileSchema>) {
+  const me = await requireMe();
+  const id = uuid.parse(lead);
+  const b = editSchema.safeParse(base);
+  if (!b.success) return { ok: false as const, error: b.error.issues[0]!.message };
+  const p = profileSchema.safeParse(profile);
+  if (!p.success) return { ok: false as const, error: p.error.issues[0]!.message };
+  return run(
+    () =>
+      db(me, async (tx) => {
+        await tx.q('select public.update_lead($1, $2)', [id, b.data]);
+        await tx.q('select public.save_customer_profile($1, $2)', [id, p.data]);
+      }),
+    ['/lidlar'],
+  );
+}

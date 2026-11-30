@@ -82,6 +82,13 @@ const NOTES = [
   'Bolasi uchun so‘radi',
   'Oldin ham olgan',
 ];
+const PROBLEMS = ['Bo‘g‘im og‘rig‘i', 'Immunitet', 'Charchoq', 'Qon bosimi', 'Bolaning ishtahasi', 'Uyqusizlik'];
+const NOTES2 = [
+  'Ishda ekan, tushdan keyin qo‘ng‘iroq qilishni so‘radi.',
+  'Narxini aytdim, oilasi bilan maslahatlashadi.',
+  'Oldin olgan, natijasi yoqqan.',
+  'Kechqurun 19:00 dan keyin qulay.',
+];
 const PRICE: Record<number, number> = { 1: 400000, 2: 750000, 3: 850000, 4: 950000, 5: 1150000 };
 
 /** Deterministic pseudo-random (same demo data on every build). */
@@ -138,11 +145,13 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       const ageH = i < 8 ? r() * 3 : Math.pow(r(), 1.6) * 45 * 24;
       const created = new Date(now - ageH * H);
       const roll = r();
-      type St = 'new' | 'no_answer' | 'talked' | 'thinking' | 'confirmed' | 'refused' | 'invalid';
+      type St = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'refused' | 'invalid';
       let stage: St;
       if (i < 8) stage = 'new';
       else if (ageH < 48)
-        stage = (['no_answer', 'talked', 'thinking', 'confirmed', 'no_answer'] as St[])[Math.floor(r() * 5)]!;
+        stage = (['no_answer', 'consulting', 'callback', 'confirmed', 'no_answer', 'almost'] as St[])[
+          Math.floor(r() * 6)
+        ]!;
       else
         stage =
           roll < 0.3
@@ -152,9 +161,9 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
               : roll < 0.56
                 ? 'invalid'
                 : roll < 0.7
-                  ? 'thinking'
+                  ? 'callback'
                   : roll < 0.8
-                    ? 'talked'
+                    ? 'consulting'
                     : roll < 0.9
                       ? 'no_answer'
                       : 'confirmed';
@@ -162,7 +171,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       const source = sources[Math.floor(r() * sources.length)]!;
       const name = `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`;
       const firstCall = stage === 'new' ? null : new Date(created.getTime() + (3 + r() * 90) * 60_000);
-      const contacted = ['talked', 'thinking', 'confirmed', 'refused'].includes(stage) ? firstCall : null;
+      const contacted = ['consulting', 'callback', 'almost', 'confirmed', 'refused'].includes(stage) ? firstCall : null;
       const confirmedAt =
         stage === 'confirmed' ? new Date(Math.min(now - 60_000, created.getTime() + r() * 3 * 24 * H)) : null;
       const closed = ['confirmed', 'refused', 'invalid'].includes(stage) ? (confirmedAt ?? firstCall) : null;
@@ -224,12 +233,46 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         );
       }
 
+      if (i % 3 === 0) {
+        await tx.q(
+          `insert into public.customer_profile (customer_id, for_whom, age, gender, problem, since, previous_product)
+           values ($1, $2, $3, $4, $5, $6, $7)`,
+          [
+            c!.id,
+            i % 2 ? 'O‘zi uchun' : 'Onasi uchun',
+            30 + (i % 35),
+            i % 2 ? 'ayol' : 'erkak',
+            PROBLEMS[i % PROBLEMS.length],
+            `${1 + (i % 5)} yil`,
+            i % 4 ? null : 'Boshqa firma Omega',
+          ],
+        );
+      }
+      if (stage !== 'new' && i % 4 === 1) {
+        await tx.q(
+          `insert into public.lead_events (lead_id, actor_id, kind, note, created_at) values ($1, $2, 'note', $3, $4)`,
+          [lead, op, NOTES2[i % NOTES2.length], new Date((firstCall ?? created).getTime() + 60_000)],
+        );
+      }
+      if (stage !== 'new' && i % 11 === 1) {
+        await tx.q(
+          `insert into public.lead_events (lead_id, actor_id, kind, note, created_at, pinned_at, pinned_by) values ($1, $2, 'note', $3, $4, $4, $2)`,
+          [
+            lead,
+            DEMO_USERS.admin,
+            'Omega’ni ham qo‘shib taklif qiling, oldin olgan mijoz.',
+            new Date((firstCall ?? created).getTime() + 120_000),
+          ],
+        );
+      }
+
       // The next step of an open lead.
       let due: Date | null = null;
       let kind: 'call' | 'retry' | 'callback' | null = null;
       if (stage === 'new') [due, kind] = [created, 'call'];
       if (stage === 'no_answer') [due, kind] = [new Date(now + (r() * 30 - 6) * H), 'retry'];
-      if (stage === 'talked' || stage === 'thinking') [due, kind] = [new Date(now + (r() * 120 - 20) * H), 'callback'];
+      if (stage === 'consulting' || stage === 'callback' || stage === 'almost')
+        [due, kind] = [new Date(now + (r() * 120 - 20) * H), 'callback'];
       if (due && kind) {
         await tx.q(
           `insert into public.tasks (lead_id, kind, due_at, assignee_id, created_by, created_at) values ($1, $2, $3, $4, $4, $5)`,
@@ -249,6 +292,8 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         ]);
       }
     }
+    // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
+    await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // A few personal tasks.
     await tx.q(
       `insert into public.tasks (kind, title, due_at, assignee_id, created_by) values

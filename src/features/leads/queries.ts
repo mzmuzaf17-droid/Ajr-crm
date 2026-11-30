@@ -9,6 +9,7 @@ export interface LeadRow {
   attempts: number;
   full_name: string;
   phone_masked: string;
+  phone_e164: string;
   region: string | null;
   address: string | null;
   product_id: string | null;
@@ -72,7 +73,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   return w.length ? `where ${w.join(' and ')}` : '';
 }
 
-export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, region, address, product_id, product_name, source_name, source_kind,
+export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, phone_e164, region, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
@@ -120,19 +121,48 @@ export interface EventRow {
   note: string | null;
   data: Record<string, unknown> | null;
   created_at: Date;
+  actor_id: string | null;
   actor_name: string | null;
+  actor_role: string | null;
+  pinned_at: Date | null;
 }
 
-export async function leadDetail(tx: Tx, id: string) {
+export interface CardLead extends LeadRow {
+  customer_id: string;
+  owner_name: string | null;
+  assigned_at: Date | null;
+  first_call_at: Date | null;
+  order_id: string | null;
+}
+
+export interface Profile {
+  for_whom: string | null;
+  age: number | null;
+  gender: string | null;
+  problem: string | null;
+  since: string | null;
+  previous_product: string | null;
+  chronic: string | null;
+  pregnancy: string | null;
+  allergy: string | null;
+}
+
+/** Everything the full-page client card (design B2) shows. */
+export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
-  const [lead] = await tx.q<LeadRow & { customer_id: string; first_call_at: Date | null; order_id: string | null }>(
-    `select ${LEAD_COLS}, customer_id, first_call_at, order_id from public.v_leads where id = $1`,
+  const [lead] = await tx.q<CardLead>(
+    `select ${LEAD_COLS}, customer_id, owner_name, assigned_at, first_call_at, order_id from public.v_leads where id = $1`,
     [id],
   );
   if (!lead) return null;
   const events = await tx.q<EventRow>(
-    `select id, kind, from_stage, to_stage, note, data, created_at, actor_name from public.v_lead_events where lead_id = $1 order by created_at desc, id desc limit 100`,
+    `select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
+     from public.v_lead_events where lead_id = $1 order by created_at, id limit 300`,
     [id],
+  );
+  const [profile] = await tx.q<Profile>(
+    `select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy from public.customer_profile where customer_id = $1`,
+    [lead.customer_id],
   );
   const items = lead.order_id
     ? await tx.q<{ name: string; qty: number }>(
@@ -146,11 +176,24 @@ export async function leadDetail(tx: Tx, id: string) {
         [lead.order_id],
       )
     : [];
-  const history = await tx.q<{ id: string; stage: Stage; created_at: Date }>(
-    `select id, stage, created_at from public.v_leads where customer_id = $1 and id <> $2 order by created_at desc limit 10`,
+  const [prev] = await tx.q<{ n: number; sum: number }>(
+    `select count(*)::int as n, coalesce(sum(order_total), 0)::bigint as sum from public.v_leads where customer_id = $1 and id <> $2 and order_id is not null`,
     [lead.customer_id, id],
   );
-  return { lead, events, items, order: order ?? null, history };
+  const [task] = await tx.q<{ id: string; kind: string; title: string | null; due_at: Date }>(
+    `select id, kind, title, due_at from public.tasks where lead_id = $1 and done_at is null and canceled_at is null order by due_at limit 1`,
+    [id],
+  );
+  return { lead, events, profile: profile ?? null, items, order: order ?? null, previous: prev!, task: task ?? null };
+}
+
+/** Prev / next lead inside the same filter (list order), for "3 / 46" on the card. */
+export async function neighbours(tx: Tx, f: LeadFilter, id: string) {
+  const params: unknown[] = [];
+  const w = where(f, params);
+  const rows = await tx.q<{ id: string }>(`select id from public.v_leads ${w} order by created_at desc limit 2000`, params);
+  const i = rows.findIndex((r) => r.id === id);
+  return { index: i, total: rows.length, prev: i > 0 ? rows[i - 1]!.id : null, next: i >= 0 && i < rows.length - 1 ? rows[i + 1]!.id : null };
 }
 
 export async function filterOptions(tx: Tx) {

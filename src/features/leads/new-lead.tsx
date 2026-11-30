@@ -47,7 +47,7 @@ function NewLeadDialog({ products, onClose }: { products: ProductOption[]; onClo
       });
       if (!r.ok) return setError(r.error);
       onClose();
-      router.push(`/lidlar?lid=${r.data!.id}${r.data!.duplicate ? '&dubl=1' : ''}`);
+      router.push(`/lid/${r.data!.id}`);
     });
   }
 

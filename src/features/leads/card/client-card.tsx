@@ -1,0 +1,278 @@
+'use client';
+import { Check, ChevronDown, Copy, Phone } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import type { ProductOption } from '@/components/app-shell';
+import { Avatar, cx, Notice } from '@/components/ui';
+import { formatPhone } from '@/lib/phone';
+import { STAGE_HINT, STAGE_LABEL, STAGE_MARK, stageStyle, type Stage } from '@/lib/labels';
+import { changeStage, logPhoneCopy } from '../actions';
+import { allowedActions, StageForm, type Action } from '../stage-forms';
+
+const FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
+
+/** Full number with one-click copy (copy is written to the lead history). */
+export function PhoneCopy({ lead, phone }: { lead: string; phone: string }) {
+  const router = useRouter();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="flex-1 rounded-[10px] border border-line bg-muted px-3 py-2 font-mono text-[17px] font-bold tracking-wide select-all">
+        {formatPhone(phone)}
+      </span>
+      <button
+        type="button"
+        aria-label="Raqamni nusxalash"
+        title="Nusxalash"
+        className={cx(
+          'flex size-11 items-center justify-center rounded-xl border border-line',
+          copied ? 'bg-success text-white' : 'bg-primary-soft text-primary-strong hover:brightness-110',
+        )}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(phone);
+          } catch {
+            /* clipboard blocked: the number is still selectable */
+          }
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+          void logPhoneCopy(lead).then(() => router.refresh());
+        }}
+      >
+        {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      </button>
+      <a
+        href={`tel:${phone}`}
+        aria-label="Qo‘ng‘iroq qilish"
+        title="Qo‘ng‘iroq qilish"
+        className="flex size-11 items-center justify-center rounded-xl bg-primary text-white hover:bg-primary-hover"
+      >
+        <Phone className="size-4" aria-hidden />
+      </a>
+      <span role="status" className="sr-only">
+        {copied ? 'Nusxalandi' : ''}
+      </span>
+    </div>
+  );
+}
+
+export interface PickerLead {
+  id: string;
+  stage: Stage;
+  attempts: number;
+  product_id: string | null;
+  address: string | null;
+  stageFor: string;
+}
+
+/** Stage under the phone: one button, a grouped list, then the details the stage needs. */
+export function StagePicker({
+  lead,
+  products,
+  isAdmin,
+  initial,
+}: {
+  lead: PickerLead;
+  products: ProductOption[];
+  isAdmin: boolean;
+  initial?: string;
+}) {
+  const router = useRouter();
+  const allowed = allowedActions(lead.stage, isAdmin);
+  const [open, setOpen] = useState(false);
+  const [action, setAction] = useState<Action | null>(
+    initial && (allowed as string[]).includes(initial) && initial !== 'no_answer' ? (initial as Action) : null,
+  );
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [suggestClose, setSuggestClose] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const s = stageStyle(lead.stage);
+  const idx = FUNNEL.indexOf(lead.stage);
+  const meta = lead.stage === 'no_answer' ? `${lead.attempts}/5 urinish` : lead.stageFor;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  function send(stage: Action, payload: Record<string, unknown> = {}) {
+    setError(null);
+    start(async () => {
+      const r = await changeStage({ lead: lead.id, stage, ...payload });
+      if (!r.ok) return setError(r.error);
+      setAction(null);
+      setSuggestClose(Boolean(r.data?.suggest_close));
+      setNotice(`Saqlandi: ${STAGE_LABEL[stage]}`);
+      router.refresh();
+    });
+  }
+
+  function pick(st: Action) {
+    setOpen(false);
+    setNotice(null);
+    if (st === 'no_answer') return send('no_answer');
+    setAction(st);
+  }
+
+  const option = (st: Stage) => {
+    const o = stageStyle(st);
+    const enabled = st !== 'new' && (allowed as Stage[]).includes(st);
+    return (
+      <button
+        key={st}
+        type="button"
+        role="option"
+        aria-selected={st === lead.stage}
+        disabled={!enabled}
+        onClick={() => pick(st as Action)}
+        className={cx(
+          'flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-left',
+          st === lead.stage ? 'bg-primary-soft' : 'hover:bg-primary-soft/60',
+          !enabled && 'cursor-not-allowed opacity-40',
+        )}
+      >
+        <span
+          className="flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+          style={{ background: o.bg, color: o.dot }}
+        >
+          {STAGE_MARK[st]}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-semibold">{STAGE_LABEL[st]}</span>
+          <span className="text-[11px] text-subtle">{STAGE_HINT[st]}</span>
+        </span>
+        {st === lead.stage && <Check className="size-4" style={{ color: o.dot }} aria-hidden />}
+      </button>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div ref={box} className="relative flex flex-col gap-2 rounded-xl border border-line bg-muted p-2.5">
+        <button
+          type="button"
+          onClick={() => allowed.length && setOpen((o) => !o)}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          className="flex items-center gap-2.5 text-left"
+          disabled={!allowed.length}
+        >
+          <span
+            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[15px] font-bold"
+            style={{ background: s.bg, color: s.dot }}
+          >
+            {STAGE_MARK[lead.stage]}
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-[11px] tracking-wider text-subtle uppercase">Etap</span>
+            <span className="text-[15px] font-bold">
+              {STAGE_LABEL[lead.stage]}{' '}
+              <span className="text-xs font-medium" style={{ color: s.dot }}>
+                · {meta}
+              </span>
+            </span>
+          </span>
+          {allowed.length > 0 && (
+            <span className="flex items-center gap-1 rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary-strong">
+              O‘zgartirish <ChevronDown className="size-3.5" aria-hidden />
+            </span>
+          )}
+        </button>
+        <div className="flex gap-[3px]" aria-hidden>
+          {FUNNEL.map((st, i) => (
+            <span
+              key={st}
+              title={STAGE_LABEL[st]}
+              className="h-[5px] flex-1 rounded-sm"
+              style={{ background: idx < 0 ? s.dot : i <= idx ? stageStyle(st).dot : 'var(--border)' }}
+            />
+          ))}
+        </div>
+        {open && (
+          <div
+            role="listbox"
+            aria-label="Etapni tanlash"
+            className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex flex-col gap-0.5 rounded-2xl border border-line bg-card p-2 shadow-2xl"
+          >
+            <span className="px-2 py-1 text-[11px] tracking-wider text-subtle uppercase">Jarayon</span>
+            {FUNNEL.map((st) => (
+              option(st)
+            ))}
+            <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
+            <span className="px-2 py-1 text-[11px] tracking-wider text-subtle uppercase">Yopish</span>
+            {option('refused')}
+            {option('invalid')}
+          </div>
+        )}
+      </div>
+      {lead.stage === 'confirmed' && !isAdmin && (
+        <p className="text-xs text-subtle">Zakaz tasdiqlangan. Uni faqat admin qaytara oladi.</p>
+      )}
+      {suggestClose && (
+        <Notice tone="warn">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>5 marta ko‘tarmadi. Spam deb yopasizmi?</span>
+            <button
+              type="button"
+              className="font-semibold underline"
+              onClick={() => send('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
+            >
+              Yopish
+            </button>
+          </div>
+        </Notice>
+      )}
+      {action && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between text-sm">
+            <b>{STAGE_LABEL[action]}</b>
+            <button type="button" className="text-xs text-subtle hover:text-fg" onClick={() => setAction(null)}>
+              Bekor qilish
+            </button>
+          </div>
+          <StageForm
+            stage={action}
+            lead={lead}
+            products={products}
+            pending={pending}
+            onSubmit={(p) => send(action, p)}
+          />
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {error}
+        </p>
+      )}
+      {notice && !error && (
+        <p role="status" className="text-sm font-semibold text-success">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function OwnerLine({ name, since }: { name: string | null; since: string | null }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl border border-line bg-muted px-2.5 py-2">
+      <Avatar name={name ?? '?'} size={30} />
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="text-[11px] text-subtle">Mas’ul operator</span>
+        <span className="truncate text-[13px] font-semibold">{name ?? 'Biriktirilmagan'}</span>
+        {since && <span className="text-[11px] text-subtle">{since}</span>}
+      </div>
+    </div>
+  );
+}

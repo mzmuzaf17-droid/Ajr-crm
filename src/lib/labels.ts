@@ -1,30 +1,46 @@
 /** Screen vocabulary (docs/loyiha.md 5). */
-export type Stage = 'new' | 'no_answer' | 'talked' | 'thinking' | 'confirmed' | 'refused' | 'invalid';
-export type LostReason =
-  'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
+export type Stage = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'refused' | 'invalid';
+export type LostReason = 'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
 export type SourceKind = 'manual' | 'website' | 'facebook' | 'instagram' | 'telegram' | 'other';
 export type Role = 'operator' | 'admin';
 
-export const STAGES: Stage[] = ['new', 'no_answer', 'talked', 'thinking', 'confirmed', 'refused', 'invalid'];
-export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'talked', 'thinking'];
+export const STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'];
+export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
 export const CLOSED_STAGES: Stage[] = ['confirmed', 'refused', 'invalid'];
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  new: 'Yangi',
+  new: 'Yangi lead',
   no_answer: 'Ko‘tarmadi',
-  talked: 'Gaplashdik',
-  thinking: 'O‘ylab ko‘radi',
-  confirmed: 'Buyurtma tasdiqlandi',
-  refused: 'Rad etdi',
-  invalid: 'Noto‘g‘ri raqam / Dubl',
+  consulting: 'Maslahatlashadi',
+  callback: 'Qayta aloqa',
+  almost: 'Most zakaz',
+  confirmed: 'Zakaz',
+  refused: 'Atkaz',
+  invalid: 'Spam',
 };
+
+/** One-line meaning under each stage (stage picker). */
+export const STAGE_HINT: Record<Stage, string> = {
+  new: 'Hali qo‘ng‘iroq qilinmagan',
+  no_answer: 'Avtomatik: +1 soat, +3 soat, ertaga',
+  consulting: 'Oila yoki shifokor bilan',
+  callback: 'Mijoz vaqt aytdi',
+  almost: 'Oladi, sanasi keyinroq',
+  confirmed: 'Buyurtma tasdiqlanadi',
+  refused: 'Sababi bilan yopiladi',
+  invalid: 'Noto‘g‘ri raqam yoki dubl',
+};
+
+/** Badge mark: funnel position, or ✓ ✕ ⊘ for closing stages. */
+export const STAGE_MARK: Record<Stage, string> = { new: '1', no_answer: '2', consulting: '3', callback: '4', almost: '5', confirmed: '✓', refused: '✕', invalid: '⊘' };
 
 const STAGE_VAR: Record<Stage, string> = {
   new: 'new',
   no_answer: 'na',
-  talked: 'tk',
-  thinking: 'cb',
+  consulting: 'cons',
+  callback: 'cb',
+  almost: 'alm',
   confirmed: 'ord',
   refused: 'lost',
   invalid: 'inv',
@@ -69,6 +85,7 @@ export const EVENT_LABEL: Record<string, string> = {
   created: 'Lid keldi',
   repeat: 'Qayta ariza qoldirdi',
   stage: 'Etap o‘zgardi',
+  order_canceled: 'Buyurtma bekor qilindi',
   note: 'Izoh',
   edited: 'Ma’lumot o‘zgardi',
   phone_viewed: 'Telefon raqami ochildi',

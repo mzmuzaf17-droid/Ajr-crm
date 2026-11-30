@@ -1,157 +1,62 @@
 'use client';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
-import { Button, cx, Field, Input, Notice, Select, Textarea } from '@/components/ui';
-import { money } from '@/lib/format';
-import {
-  INVALID_REASONS,
-  PRICE_HINT,
-  REASON_LABEL,
-  REFUSE_REASONS,
-  STAGE_LABEL,
-  type LostReason,
-  type Stage,
-} from '@/lib/labels';
-import { changeStage } from './actions';
+import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
+import { fromLocal, localDateISO, money } from '@/lib/format';
+import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason, type Stage } from '@/lib/labels';
 import { DuePicker, quickDue } from './due-picker';
 
-type Action = Exclude<Stage, 'new'>;
-const BUTTONS: { stage: Action; label: string; variant: 'outline' | 'success' | 'danger' | 'soft' }[] = [
-  { stage: 'no_answer', label: 'Ko‘tarmadi', variant: 'outline' },
-  { stage: 'talked', label: 'Gaplashdik', variant: 'soft' },
-  { stage: 'thinking', label: 'O‘ylab ko‘radi', variant: 'soft' },
-  { stage: 'confirmed', label: 'Buyurtma', variant: 'success' },
-  { stage: 'refused', label: 'Rad etdi', variant: 'outline' },
-  { stage: 'invalid', label: 'Noto‘g‘ri raqam / Dubl', variant: 'outline' },
-];
+export type Action = Exclude<Stage, 'new'>;
+type Submit = (p: Record<string, unknown>) => void;
 
-export interface ActionLead {
-  id: string;
-  stage: Stage;
-  attempts: number;
+/** Which stages a lead can move to from its current one (the database checks the same). */
+export function allowedActions(stage: Stage, isAdmin: boolean): Action[] {
+  if (stage === 'confirmed') return isAdmin ? ['consulting', 'callback', 'almost', 'refused'] : [];
+  if (stage === 'refused' || stage === 'invalid') return ['consulting', 'callback', 'almost', 'confirmed'];
+  return (['no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'] as Action[]).filter(
+    (a) => a !== stage || a === 'no_answer' || a === 'consulting' || a === 'callback' || a === 'almost',
+  );
+}
+
+export interface FormLead {
   product_id: string | null;
   address: string | null;
 }
 
-export function allowedActions(stage: Stage, isAdmin: boolean): Action[] {
-  if (stage === 'confirmed') return isAdmin ? ['thinking', 'refused'] : [];
-  if (stage === 'refused' || stage === 'invalid') return ['talked', 'thinking', 'confirmed'];
-  return ['no_answer', 'talked', 'thinking', 'confirmed', 'refused', 'invalid'];
-}
-
-export function LeadActions({
+/** The details a stage needs (docs/loyiha.md 11.2). "Ko‘tarmadi" needs none and is sent directly. */
+export function StageForm({
+  stage,
   lead,
   products,
-  isAdmin,
-  initial,
+  pending,
+  onSubmit,
 }: {
-  lead: ActionLead;
+  stage: Action;
+  lead: FormLead;
   products: ProductOption[];
-  isAdmin: boolean;
-  initial?: Action;
+  pending: boolean;
+  onSubmit: Submit;
 }) {
-  const router = useRouter();
-  const allowed = allowedActions(lead.stage, isAdmin);
-  const [action, setAction] = useState<Action | null>(
-    initial && allowed.includes(initial) && initial !== 'no_answer' ? initial : null,
-  );
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [suggestClose, setSuggestClose] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
-
-  function send(stage: Action, payload: Record<string, unknown> = {}) {
-    setError(null);
-    start(async () => {
-      const r = await changeStage({ lead: lead.id, stage, ...payload });
-      if (!r.ok) return setError(r.error);
-      setAction(null);
-      setSuggestClose(Boolean(r.data?.suggest_close));
-      setDone(`Saqlandi: ${STAGE_LABEL[stage]}`);
-      router.refresh();
-    });
-  }
-
-  if (allowed.length === 0) {
-    return <p className="text-sm text-subtle">Buyurtma tasdiqlangan. Uni faqat admin qaytara oladi.</p>;
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      {lead.stage === 'confirmed' && (
-        <Notice tone="warn">Admin: buyurtmani bekor qilish uchun yangi etapni tanlang. Buyurtma bekor bo‘ladi.</Notice>
-      )}
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Qo‘ng‘iroq natijasi">
-        {BUTTONS.filter((b) => allowed.includes(b.stage)).map((b) => (
-          <Button
-            key={b.stage}
-            size="sm"
-            variant={action === b.stage ? 'primary' : b.variant}
-            disabled={pending}
-            aria-pressed={action === b.stage}
-            onClick={() => {
-              setDone(null);
-              if (b.stage === 'no_answer') send('no_answer');
-              else setAction(action === b.stage ? null : b.stage);
-            }}
-          >
-            {b.label}
-            {b.stage === 'no_answer' && lead.attempts > 0 && (
-              <span className="text-xs opacity-70">({lead.attempts})</span>
-            )}
-          </Button>
-        ))}
-      </div>
-
-      {suggestClose && (
-        <Notice tone="warn">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>5 marta ko‘tarmadi. Lidni yopasizmi?</span>
-            <span className="flex gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => send('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
-              >
-                Noto‘g‘ri raqam deb yopish
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setSuggestClose(false)}>
-                Davom etish
-              </Button>
-            </span>
-          </div>
-        </Notice>
-      )}
-
-      {action === 'talked' && <TalkedForm pending={pending} onSubmit={(p) => send('talked', p)} />}
-      {action === 'thinking' && <ThinkingForm pending={pending} onSubmit={(p) => send('thinking', p)} />}
-      {action === 'refused' && (
-        <ReasonForm reasons={REFUSE_REASONS} pending={pending} onSubmit={(p) => send('refused', p)} />
-      )}
-      {action === 'invalid' && (
-        <ReasonForm reasons={INVALID_REASONS} pending={pending} onSubmit={(p) => send('invalid', p)} />
-      )}
-      {action === 'confirmed' && (
-        <OrderForm lead={lead} products={products} pending={pending} onSubmit={(p) => send('confirmed', p)} />
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm font-semibold text-danger">
-          {error}
-        </p>
-      )}
-      {done && !error && (
-        <p role="status" className="text-sm font-semibold text-success">
-          {done}
-        </p>
-      )}
-    </div>
-  );
+  if (stage === 'consulting')
+    return (
+      <DueForm
+        pending={pending}
+        onSubmit={onSubmit}
+        label="Qachon qayta qo‘ng‘iroq qilamiz?"
+        noteLabel="Kim bilan maslahatlashadi? (ixtiyoriy)"
+      />
+    );
+  if (stage === 'callback')
+    return <DueForm pending={pending} onSubmit={onSubmit} label="Mijoz aytgan vaqt" noteLabel="Izoh (ixtiyoriy)" />;
+  if (stage === 'almost') return <AlmostForm pending={pending} onSubmit={onSubmit} />;
+  if (stage === 'refused') return <ReasonForm reasons={REFUSE_REASONS} pending={pending} onSubmit={onSubmit} />;
+  if (stage === 'invalid') return <ReasonForm reasons={INVALID_REASONS} pending={pending} onSubmit={onSubmit} />;
+  if (stage === 'confirmed') return <OrderForm lead={lead} products={products} pending={pending} onSubmit={onSubmit} />;
+  return null;
 }
 
-function FormBox({ children, onSubmit }: { children: React.ReactNode; onSubmit: () => void }) {
+function Box({ children, onSubmit }: { children: React.ReactNode; onSubmit: () => void }) {
   return (
     <form
       className="flex flex-col gap-3 rounded-2xl border border-line bg-muted p-4"
@@ -166,64 +71,71 @@ function FormBox({ children, onSubmit }: { children: React.ReactNode; onSubmit: 
   );
 }
 
-function TalkedForm({ pending, onSubmit }: { pending: boolean; onSubmit: (p: Record<string, unknown>) => void }) {
-  const [note, setNote] = useState('');
-  const [due, setDue] = useState(() => quickDue('tomorrow'));
-  const [err, setErr] = useState<string | null>(null);
-  return (
-    <FormBox
-      onSubmit={() => (note.trim() ? onSubmit({ note, due_at: due }) : setErr('Suhbat haqida qisqa izoh yozing'))}
-    >
-      <Field label="Nima gaplashdingiz?" htmlFor="talk-note" error={err}>
-        <Textarea
-          id="talk-note"
-          rows={2}
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            setErr(null);
-          }}
-          autoFocus
-        />
-      </Field>
-      <DuePicker value={due} onChange={setDue} />
-      <Button type="submit" disabled={pending} className="self-start">
-        Saqlash
-      </Button>
-    </FormBox>
-  );
-}
-
-function ThinkingForm({ pending, onSubmit }: { pending: boolean; onSubmit: (p: Record<string, unknown>) => void }) {
-  const [note, setNote] = useState('');
-  const [due, setDue] = useState(() => quickDue('tomorrow'));
-  return (
-    <FormBox onSubmit={() => onSubmit({ note, due_at: due })}>
-      <DuePicker value={due} onChange={setDue} label="Qachon qayta qo‘ng‘iroq qilamiz?" />
-      <Field label="Izoh (ixtiyoriy)" htmlFor="think-note">
-        <Textarea id="think-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
-      <Button type="submit" disabled={pending} className="self-start">
-        Saqlash
-      </Button>
-    </FormBox>
-  );
-}
-
-function ReasonForm({
-  reasons,
+function DueForm({
   pending,
   onSubmit,
+  label,
+  noteLabel,
 }: {
-  reasons: LostReason[];
   pending: boolean;
-  onSubmit: (p: Record<string, unknown>) => void;
+  onSubmit: Submit;
+  label: string;
+  noteLabel: string;
 }) {
+  const [note, setNote] = useState('');
+  const [due, setDue] = useState(() => quickDue('tomorrow'));
+  return (
+    <Box onSubmit={() => onSubmit({ note, due_at: due })}>
+      <DuePicker value={due} onChange={setDue} label={label} />
+      <Field label={noteLabel} htmlFor="stage-note">
+        <Textarea id="stage-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      <Button type="submit" disabled={pending} className="self-start">
+        Saqlash
+      </Button>
+    </Box>
+  );
+}
+
+function AlmostForm({ pending, onSubmit }: { pending: boolean; onSubmit: Submit }) {
+  const [day, setDay] = useState(() => localDateISO(new Date(Date.now() + 7 * 86400_000)));
+  const [note, setNote] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <Box
+      onSubmit={() => {
+        if (!day) return setErr('Sanani tanlang');
+        onSubmit({ note, due_at: fromLocal(day, '10:00').toISOString() });
+      }}
+    >
+      <Field label="Mijoz qachon oladi? (o‘sha kuni 10:00 da qo‘ng‘iroq)" htmlFor="almost-day" error={err}>
+        <Input
+          id="almost-day"
+          type="date"
+          min={localDateISO()}
+          value={day}
+          onChange={(e) => {
+            setDay(e.target.value);
+            setErr(null);
+          }}
+        />
+      </Field>
+      <Field label="Nima uchun keyinroq? (masalan: pensiyadan keyin)" htmlFor="almost-note">
+        <Textarea id="almost-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      <Button type="submit" disabled={pending} className="self-start">
+        Saqlash
+      </Button>
+    </Box>
+  );
+}
+
+function ReasonForm({ reasons, pending, onSubmit }: { reasons: LostReason[]; pending: boolean; onSubmit: Submit }) {
   const [reason, setReason] = useState<LostReason | null>(null);
   const [note, setNote] = useState('');
   const [err, setErr] = useState<string | null>(null);
   return (
-    <FormBox
+    <Box
       onSubmit={() => {
         if (!reason) return setErr('Sababni tanlang');
         if (reason === 'other' && !note.trim()) return setErr('"Boshqa" sabab uchun izoh yozing');
@@ -273,7 +185,7 @@ function ReasonForm({
       <Button type="submit" disabled={pending} className="self-start">
         Saqlash
       </Button>
-    </FormBox>
+    </Box>
   );
 }
 
@@ -283,10 +195,10 @@ function OrderForm({
   pending,
   onSubmit,
 }: {
-  lead: ActionLead;
+  lead: FormLead;
   products: ProductOption[];
   pending: boolean;
-  onSubmit: (p: Record<string, unknown>) => void;
+  onSubmit: Submit;
 }) {
   const [items, setItems] = useState<{ product_id: string; qty: number }[]>([
     { product_id: lead.product_id ?? products[0]?.id ?? '', qty: 1 },
@@ -299,9 +211,11 @@ function OrderForm({
   const qty = items.reduce((s, i) => s + i.qty, 0);
   const sum = Number(total.replace(/\D/g, '')) || 0;
   const used = new Set(items.map((i) => i.product_id));
+  const setQty = (i: number, d: number) =>
+    setItems(items.map((x, j) => (j === i ? { ...x, qty: Math.min(100, Math.max(1, x.qty + d)) } : x)));
 
   return (
-    <FormBox
+    <Box
       onSubmit={() => {
         if (items.some((i) => !i.product_id)) return setErr('Mahsulotni tanlang');
         if (sum <= 0) return setErr('Buyurtma summasini yozing');
@@ -328,7 +242,7 @@ function OrderForm({
                 type="button"
                 aria-label="Kamaytirish"
                 className="flex size-10 items-center justify-center"
-                onClick={() => setItems(items.map((x, j) => (j === i ? { ...x, qty: Math.max(1, x.qty - 1) } : x)))}
+                onClick={() => setQty(i, -1)}
               >
                 <Minus className="size-4" aria-hidden />
               </button>
@@ -339,7 +253,7 @@ function OrderForm({
                 type="button"
                 aria-label="Ko‘paytirish"
                 className="flex size-10 items-center justify-center"
-                onClick={() => setItems(items.map((x, j) => (j === i ? { ...x, qty: Math.min(100, x.qty + 1) } : x)))}
+                onClick={() => setQty(i, 1)}
               >
                 <Plus className="size-4" aria-hidden />
               </button>
@@ -370,7 +284,7 @@ function OrderForm({
         )}
       </div>
       <div className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-subtle">
-        Narx jadvali (ma’lumot uchun):{' '}
+        Narx jadvali:{' '}
         {PRICE_HINT.map(([q, t]) => `${q} — ${money(t)}${q.startsWith('6') ? ' donasi' : ''}`).join(' · ')}
       </div>
       <Field
@@ -407,8 +321,8 @@ function OrderForm({
         </p>
       )}
       <Button type="submit" variant="success" disabled={pending} className="self-start">
-        Buyurtmani tasdiqlash
+        Zakazni tasdiqlash
       </Button>
-    </FormBox>
+    </Box>
   );
 }

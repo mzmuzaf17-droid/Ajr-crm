@@ -1,6 +1,6 @@
 # AJR CRM
 
-BAD sotuv markazi uchun CRM (keyin ERP). Hozir: 1 operator. Yagona hujjat: `docs/loyiha.md` (bo'laklar C1–C9). `docs/archive/v1/` — eski, amal qilmaydi; o'qima.
+BAD sotuv markazi uchun CRM (keyin ERP). Hozir: 1 operator. Yagona hujjat: `docs/loyiha.md` (C1–C9 tayyor; v2.1 — 11-bo'lim). Karta dizayni: `docs/design/kartochka/` (B2). `docs/archive/v1/` — eski, amal qilmaydi; o'qima.
 
 ## Stack
 Next.js (App Router, TS strict, `src/proxy.ts`) · Postgres (qoidalar SQL funksiyalarida, view) · bcrypt + imzolangan cookie · Tailwind · zod · Vitest (+PGlite) · Playwright. `DATABASE_URL` bo'lmasa ichki PGlite + soxta ma'lumot.
@@ -14,7 +14,7 @@ Migratsiya: yangi fayl `supabase/migrations/<YYYYMMDDHHMMSS>_<nom>.sql`; qo'llan
 - Avval test, keyin kod. Test yiqilsa kodni tuzat. "Tayyor"dan oldin isbot: buyruq + natija.
 - Biznes qoidalari (etap, vazifa, dubl) faqat Postgres funksiyalarida, bitta tranzaksiyada.
 - Ekrandagi raqamlar view'dan; "Jami" butun filtr bo'yicha.
-- Telefon ro'yxatlarda yashirin; to'liq raqam faqat funksiya orqali, logga yoziladi.
+- Telefon hamma joyda to'liq ko'rinadi (qaror 2026-11-30); nusxalash `log_phone_copy` orqali tarixga yoziladi. Anketa (sog'liq) `customer_profile`da — eksport va loglarga tushmaydi.
 - Kalitlar (`DATABASE_URL`, `SESSION_SECRET`) faqat serverda. `.env*` ni o'qima/yozma (`.env.example` mumkin).
 - Faqat self-hosted'da ishlaydigan narsa (Vercel/Supabase'ga xos xususiyatlar yo'q).
 - Haqiqiy mijoz ma'lumoti repoga tushmaydi.

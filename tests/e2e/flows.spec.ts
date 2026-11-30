@@ -21,7 +21,7 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   }
 });
 
-test('new lead → Ko‘tarmadi → Buyurtma tasdiqlandi', async ({ page }) => {
+test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
@@ -30,60 +30,75 @@ test('new lead → Ko‘tarmadi → Buyurtma tasdiqlandi', async ({ page }) => {
   await dialog.getByLabel('Mahsulot').selectOption({ label: 'AJR Sedana Kids' });
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
 
-  const panel = page.getByRole('dialog', { name: 'E2E Sinov Mijoz' });
-  await expect(panel).toBeVisible();
-  await expect(panel.getByText('Yangi', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByRole('heading', { name: 'E2E Sinov Mijoz' })).toBeVisible();
+  await expect(page.getByText('+998 97 555 12 34')).toBeVisible();
+  await expect(page.getByText('Mas’ul operator')).toBeVisible();
 
-  await panel.getByRole('button', { name: /^Ko‘tarmadi/ }).click();
-  await expect(panel.getByRole('status')).toContainText('Ko‘tarmadi');
-  await expect(panel.getByText(/Ko‘tarmadi — qayta urinish/)).toBeVisible();
+  await page.getByRole('button', { name: 'Raqamni nusxalash' }).click();
+  await expect(page.getByText(/Raqam nusxalandi/)).toBeVisible();
 
-  await panel.getByRole('button', { name: 'Raqamni ko‘rsatish' }).click();
-  await expect(panel.getByRole('link', { name: /\+998 97 555 12 34/ })).toBeVisible();
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(page.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
 
-  await panel.getByRole('button', { name: 'Buyurtma', exact: true }).click();
-  await panel.getByRole('button', { name: 'Ko‘paytirish' }).click();
-  await panel.getByRole('button', { name: 'Ko‘paytirish' }).click();
-  await panel.getByRole('button', { name: 'Ko‘paytirish' }).click();
-  await panel.getByLabel(/Jami summa \(4 dona\)/).fill('950000');
-  await panel.getByLabel('Manzil').fill('Toshkent, Chilonzor');
-  await panel.getByRole('button', { name: 'Buyurtmani tasdiqlash' }).click();
-  await expect(panel.getByText('Buyurtma: 950 000 so‘m')).toBeVisible();
-  await expect(panel.getByText('AJR Sedana Kids × 4')).toBeVisible();
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /^✓ Zakaz/ }).click();
+  await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  await page.getByLabel(/Jami summa \(4 dona\)/).fill('950000');
+  await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
+  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
+  await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
+  await expect(page.getByText('AJR Sedana Kids').first()).toBeVisible();
 });
 
-test('"Gaplashdik" asks for a note; the lead moves to the task board', async ({ page }) => {
+test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
-  await dialog.getByLabel('Mijoz ismi').fill('E2E Gaplashdik');
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Most Zakaz');
   await dialog.getByLabel('Telefon').fill('97 555 98 76');
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
-  const panel = page.getByRole('dialog', { name: 'E2E Gaplashdik' });
-  await panel.getByRole('button', { name: 'Gaplashdik' }).click();
-  await panel.getByRole('button', { name: 'Saqlash', exact: true }).click();
-  await expect(panel.getByRole('alert')).toContainText('izoh');
-  await panel.getByLabel('Nima gaplashdingiz?').fill('Narxini aytdim, ertaga qaror qiladi');
-  await panel.getByRole('button', { name: 'Ertaga 10:00' }).click();
-  await panel.getByRole('button', { name: 'Saqlash', exact: true }).click();
-  await expect(panel.getByRole('status')).toContainText('Gaplashdik');
+  await expect(page.getByRole('heading', { name: 'E2E Most Zakaz' })).toBeVisible();
+
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /Most zakaz/ }).click();
+  await page.getByLabel('Nima uchun keyinroq? (masalan: pensiyadan keyin)').fill('Pensiyadan keyin oladi');
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Most zakaz');
+
+  await page.getByLabel('Ichki izoh').fill('Muhim: faqat kechqurun qo‘ng‘iroq qiling');
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).last().click();
+  await expect(page.getByText('Muhim: faqat kechqurun qo‘ng‘iroq qiling')).toBeVisible();
+  await page.getByRole('button', { name: 'Pin', exact: true }).click();
+  await expect(page.getByLabel('Pinlangan')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Tahrirlash' }).click();
+  const d = page.getByRole('dialog', { name: 'Mijoz ma’lumoti' });
+  await d.getByLabel('Yoshi').fill('46');
+  await d.getByLabel('Asosiy muammo').fill('Bo‘g‘im og‘rig‘i');
+  await d.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(page.getByText('Bo‘g‘im og‘rig‘i')).toBeVisible();
 
   await page.goto('/vazifalar');
-  await expect(page.getByRole('region', { name: 'Keyingi' }).getByText('E2E Gaplashdik')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Keyingi' }).getByText('E2E Most Zakaz')).toBeVisible();
 });
 
 test('leads: kanban and list views with a total over the whole filter', async ({ page }) => {
   await login(page);
   await page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: 'Lidlar' }).click();
-  await expect(page.getByRole('region', { name: 'Yangi' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'O‘ylab ko‘radi' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Yangi lead' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Most zakaz' })).toBeVisible();
   await page.getByRole('link', { name: 'Ro‘yxat' }).click();
   await expect(page.getByRole('columnheader', { name: 'Etap' })).toBeVisible();
   await expect(page.getByText(/Jami: \d+ ta/)).toBeVisible();
-  await page.getByLabel('Etap').selectOption({ label: 'Rad etdi' });
+  await page.getByLabel('Etap').selectOption({ label: 'Atkaz' });
   await page.getByRole('button', { name: 'Qidirish' }).click();
   await expect(page).toHaveURL(/etap=refused/);
-  await expect(page.locator('tbody tr').first()).toContainText('Rad etdi');
+  await expect(page.locator('tbody tr').first()).toContainText('Atkaz');
 });
 
 test('tasks: three columns, add and complete a personal task', async ({ page }) => {

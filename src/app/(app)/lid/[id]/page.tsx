@@ -1,0 +1,268 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Avatar, Badge } from '@/components/ui';
+import { Activity, NoteBox, TaskLine, type FeedItem } from '@/features/leads/card/activity';
+import { OwnerLine, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
+import { ClientInfo } from '@/features/leads/card/client-info';
+import { filterOptions, leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
+import { db, requireMe, type Me } from '@/lib/auth';
+import { date, duration, local, minutesSince, money, time, when } from '@/lib/format';
+import { REASON_LABEL, ROLE_LABEL, STAGE_LABEL, TASK_LABEL, type LostReason, type TaskKind } from '@/lib/labels';
+
+export const metadata = { title: 'Mijoz kartasi' };
+
+type SP = Record<string, string | string[] | undefined>;
+
+function dayLabel(d: Date, now: Date): string {
+  const a = local(d);
+  const b = local(now);
+  const diff = Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 86400_000);
+  if (diff === 0) return 'Bugun';
+  if (diff === 1) return 'Kecha';
+  return date(d);
+}
+
+/** One line of text for a lead change (the grey rows in the stream). */
+function eventText(e: EventRow, sourceName: string, now: Date): string {
+  const who = e.actor_name ?? 'Tizim';
+  const d = e.data ?? {};
+  switch (e.kind) {
+    case 'created':
+      return `Lid keldi · ${sourceName}${e.note ? ` · “${e.note}”` : ''}`;
+    case 'repeat':
+      return `Qayta ariza qoldirdi${e.note ? ` · “${e.note}”` : ''}`;
+    case 'stage':
+    case 'order': {
+      const parts = [`${e.from_stage ? STAGE_LABEL[e.from_stage] : ''} → ${e.to_stage ? STAGE_LABEL[e.to_stage] : ''}`];
+      if (d.attempt) parts.push(`${String(d.attempt)}-urinish`);
+      if (d.reason) parts.push(REASON_LABEL[d.reason as LostReason]);
+      if (d.total) parts.push(money(Number(d.total)));
+      if (d.due_at) parts.push(`keyingi: ${when(String(d.due_at), now)}`);
+      if (e.note) parts.push(`“${e.note}”`);
+      parts.push(who);
+      return parts.join(' · ');
+    }
+    case 'phone_viewed':
+      return `${d.copy ? 'Raqam nusxalandi' : 'Raqam ochildi'} · ${who}`;
+    case 'task_created':
+      return `Vazifa: ${e.note ?? ''}${d.due_at ? ` · ${when(String(d.due_at), now)}` : ''} · ${who}`;
+    case 'task_done':
+      return `Vazifa bajarildi: ${e.note ?? ''} · ${who}`;
+    case 'edited':
+      return `${e.note ?? 'Ma’lumot o‘zgardi'} · ${who}`;
+    default:
+      return `${e.kind} · ${who}`;
+  }
+}
+
+function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedItem[] {
+  return events.map((e) => {
+    const base = { id: e.id, day: dayLabel(e.created_at, now), time: time(e.created_at) };
+    if (e.kind === 'note') {
+      return {
+        ...base,
+        type: 'note' as const,
+        tab: 'izoh' as const,
+        text: e.note ?? '',
+        author: e.actor_name ?? 'Tizim',
+        role: e.actor_role ? ROLE_LABEL[e.actor_role as Me['role']] : '',
+        mine: e.actor_id === me.id,
+        pinned: !!e.pinned_at,
+      };
+    }
+    const tab =
+      e.kind === 'order'
+        ? 'buyurtma'
+        : e.kind === 'stage' || e.kind === 'created' || e.kind === 'repeat'
+          ? 'etap'
+          : 'boshqa';
+    return { ...base, type: 'event' as const, tab: tab as FeedItem['tab'], text: eventText(e, sourceName, now) };
+  });
+}
+
+export default async function LeadCardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SP>;
+}) {
+  const me = await requireMe();
+  const { id } = await params;
+  const sp = await searchParams;
+  const f = parseFilter(sp);
+  const data = await db(me, async (tx) => {
+    const card = await leadCard(tx, id);
+    if (!card) return null;
+    const nav = await neighbours(tx, f, id);
+    const { products } = await filterOptions(tx);
+    return { card, nav, products };
+  });
+  if (!data) notFound();
+  const { card, nav, products } = data;
+  const { lead, events, profile, items, order, previous, task } = card;
+  const now = new Date();
+
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && !['do'].includes(k)) qs.set(k, v);
+  const backHref = `/lidlar${qs.size ? `?${qs}` : ''}`;
+  const navHref = (to: string) => `/lid/${to}${qs.size ? `?${qs}` : ''}`;
+  const calls = events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
+  const stageFor = duration(minutesSince(lead.stage_changed_at, now));
+
+  return (
+    <div className="-mx-1 flex flex-col gap-3">
+      <nav aria-label="Lid navigatsiyasi" className="flex h-10 items-center gap-3 px-1 text-[13px]">
+        <Link href={backHref} className="text-subtle hover:text-fg">
+          Lidlar
+        </Link>
+        <span className="text-line">/</span>
+        <span className="truncate font-semibold">{lead.full_name}</span>
+        <span className="flex-1" />
+        {nav.index >= 0 && (
+          <span className="flex items-center overflow-hidden rounded-[10px] border border-line">
+            {nav.prev ? (
+              <Link
+                href={navHref(nav.prev)}
+                aria-label="Oldingi lid"
+                className="flex h-8 w-9 items-center justify-center hover:bg-muted"
+              >
+                <ChevronLeft className="size-4" aria-hidden />
+              </Link>
+            ) : (
+              <span className="flex h-8 w-9 items-center justify-center opacity-30">
+                <ChevronLeft className="size-4" aria-hidden />
+              </span>
+            )}
+            <span className="border-x border-line px-2.5 leading-8 text-subtle">
+              {nav.index + 1} / {nav.total}
+            </span>
+            {nav.next ? (
+              <Link
+                href={navHref(nav.next)}
+                aria-label="Keyingi lid"
+                className="flex h-8 w-9 items-center justify-center hover:bg-muted"
+              >
+                <ChevronRight className="size-4" aria-hidden />
+              </Link>
+            ) : (
+              <span className="flex h-8 w-9 items-center justify-center opacity-30">
+                <ChevronRight className="size-4" aria-hidden />
+              </span>
+            )}
+          </span>
+        )}
+      </nav>
+
+      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)]">
+        {/* left: client */}
+        <div className="flex min-w-0 flex-col gap-3">
+          <section className="flex flex-col gap-2.5 rounded-2xl border border-primary/40 bg-primary-soft/40 p-3.5">
+            <div className="flex items-center gap-2.5">
+              <Avatar name={lead.full_name} size={40} />
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[17px] font-bold">{lead.full_name}</h1>
+                <p className="text-xs text-subtle">
+                  {lead.source_name} · {calls} qo‘ng‘iroq{lead.is_repeat ? ' · eski mijoz' : ''}
+                </p>
+              </div>
+              {lead.is_repeat && <Badge className="bg-primary-soft text-primary-strong">eski</Badge>}
+            </div>
+            <PhoneCopy lead={lead.id} phone={lead.phone_e164} />
+            <OwnerLine
+              name={lead.owner_name}
+              since={
+                lead.assigned_at
+                  ? `${when(lead.assigned_at, now)} dan beri · ${duration(minutesSince(lead.assigned_at, now))}`
+                  : null
+              }
+            />
+            <StagePicker
+              lead={{
+                id: lead.id,
+                stage: lead.stage,
+                attempts: lead.attempts,
+                product_id: lead.product_id,
+                address: lead.address,
+                stageFor,
+              }}
+              products={products}
+              isAdmin={me.role === 'admin'}
+              initial={typeof sp.do === 'string' ? sp.do : undefined}
+            />
+            <p className="text-[11px] text-subtle">
+              Bu etapda {stageFor} · lid yoshi {duration(minutesSince(lead.created_at, now))}
+              {lead.first_call_at
+                ? ` · 1-qo‘ng‘iroq ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)}da`
+                : ''}
+            </p>
+          </section>
+
+          <ClientInfo
+            lead={lead.id}
+            base={{
+              full_name: lead.full_name,
+              region: lead.region,
+              address: lead.address,
+              product_id: lead.product_id,
+              product_name: lead.product_name,
+            }}
+            profile={profile}
+            products={products}
+          />
+
+          <section className="rounded-2xl border border-warning/40 bg-card px-4 py-3.5">
+            <h2 className="mb-1 text-[15px] font-bold">Buyurtma</h2>
+            {order ? (
+              <>
+                {items.map((i) => (
+                  <div key={i.name} className="flex justify-between border-b border-line py-2 text-sm">
+                    <span>{i.name}</span>
+                    <span>× {i.qty}</span>
+                  </div>
+                ))}
+                <div className="flex items-baseline justify-between pt-2.5">
+                  <span className="text-xs text-subtle">Jami</span>
+                  <span className="text-[22px] font-bold text-warning">{money(order.total)}</span>
+                </div>
+                {order.delivery_date && (
+                  <p className="text-xs text-subtle">
+                    Yetkazish: {date(order.delivery_date)}
+                    {order.address ? ` · ${order.address}` : ''}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="py-1 text-sm text-subtle">
+                Hali zakaz yo‘q. Etapdan <b>Zakaz</b>ni tanlang — mahsulot, soni va summa so‘raladi.
+              </p>
+            )}
+            <p className="pt-1.5 text-xs text-subtle">
+              Oldingi buyurtmalar: {previous.n ? `${previous.n} ta · ${money(previous.sum)}` : 'yo‘q'}
+            </p>
+          </section>
+        </div>
+
+        {/* right: activity */}
+        <section className="flex min-h-[560px] min-w-0 flex-col rounded-2xl border border-line bg-card lg:h-[calc(100vh-130px)]">
+          <Activity items={feed(events, me, lead.source_name, now)} />
+          <TaskLine
+            lead={lead.id}
+            task={
+              task
+                ? {
+                    id: task.id,
+                    label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
+                    when: when(task.due_at, now),
+                    overdue: new Date(task.due_at) < now,
+                  }
+                : null
+            }
+          />
+          <NoteBox lead={lead.id} />
+        </section>
+      </div>
+    </div>
+  );
+}

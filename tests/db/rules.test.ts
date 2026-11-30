@@ -39,11 +39,12 @@ describe('migrations and demo seed', () => {
       'new',
       'no_answer',
       'refused',
-      'talked',
-      'thinking',
-    ]);
+      'consulting',
+      'callback',
+      'almost',
+    ].sort());
     const bad = await asOwner(db, (tx) =>
-      tx.q(`select l.id from public.leads l where l.stage in ('new','no_answer','talked','thinking')
+      tx.q(`select l.id from public.leads l where l.stage in ('new','no_answer','consulting','callback','almost')
             and (select count(*) from public.tasks t where t.lead_id = l.id and t.done_at is null and t.canceled_at is null) <> 1`),
     );
     expect(bad).toHaveLength(0);
@@ -140,35 +141,31 @@ describe('stage machine', () => {
     });
   });
 
-  it('"Gaplashdik" needs a note and the next call time; "O‘ylab ko‘radi" needs the time', async () => {
-    await asUser(db, U.operator, async (tx) => {
-      const { id } = await newLead(tx);
-      await expect(stage(tx, id, 'talked', { due_at: inHour() })).rejects.toThrow(/NOTE_REQUIRED/);
-    });
-    await asUser(db, U.operator, async (tx) => {
-      const { id } = await newLead(tx);
-      await expect(stage(tx, id, 'talked', { note: 'ok' })).rejects.toThrow(/DUE_REQUIRED/);
-    });
-    await asUser(db, U.operator, async (tx) => {
-      const { id } = await newLead(tx);
-      await expect(stage(tx, id, 'thinking', {})).rejects.toThrow(/DUE_REQUIRED/);
-    });
+  it('Maslahatlashadi / Qayta aloqa / Most zakaz need the next contact time and create a callback', async () => {
+    for (const st of ['consulting', 'callback', 'almost']) {
+      await asUser(db, U.operator, async (tx) => {
+        const { id } = await newLead(tx);
+        await expect(stage(tx, id, st, {})).rejects.toThrow(/DUE_REQUIRED/);
+      });
+    }
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx);
       await expect(
-        stage(tx, id, 'thinking', { due_at: new Date(Date.now() - 3600_000).toISOString() }),
+        stage(tx, id, 'callback', { due_at: new Date(Date.now() - 3600_000).toISOString() }),
       ).rejects.toThrow(/DUE_PAST/);
     });
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx);
-      await stage(tx, id, 'talked', { note: 'Narxini aytdim', due_at: inHour() });
+      await stage(tx, id, 'almost', { note: 'Pensiyadan keyin oladi', due_at: new Date(Date.now() + 5 * 86400_000).toISOString() });
       const t = await openTasks(tx, id);
       expect(t.map((x) => x.kind)).toEqual(['callback']);
       const [l] = await tx.q<J>(
-        'select first_call_at is not null as called, contacted_at is not null as contacted from public.leads where id = $1',
+        'select stage, first_call_at is not null as called, contacted_at is not null as contacted, is_open from public.v_leads where id = $1',
         [id],
       );
-      expect(l).toEqual({ called: true, contacted: true });
+      expect(l).toEqual({ stage: 'almost', called: true, contacted: true, is_open: true });
+      // "Most zakaz" is still an open lead: a repeat application joins it.
+      expect((await newLead(tx)).duplicate).toBe(true);
     });
   });
 
@@ -211,7 +208,7 @@ describe('stage machine', () => {
       const [o] = await tx.q<J>('select total, qty, full_name from public.v_orders where lead_id = $1', [id]);
       expect(o).toEqual({ total: 950000, qty: 4, full_name: 'Test Mijoz' });
       expect(await openTasks(tx, id)).toHaveLength(0);
-      await expect(stage(tx, id, 'talked', { note: 'x', due_at: inHour() })).rejects.toThrow(/FORBIDDEN/);
+      await expect(stage(tx, id, 'consulting', { due_at: inHour() })).rejects.toThrow(/FORBIDDEN/);
     });
   });
 
@@ -222,11 +219,11 @@ describe('stage machine', () => {
       id = (await newLead(tx, '+998977776655')).id;
       await stage(tx, id, 'confirmed', await withProduct(tx));
       await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.admin })]);
-      await stage(tx, id, 'thinking', { due_at: inHour() });
+      await stage(tx, id, 'callback', { due_at: inHour() });
       const [o] = await tx.q<J>('select status from public.orders where lead_id = $1', [id]);
       expect(o!.status).toBe('canceled');
       const [l] = await tx.q<J>('select stage, confirmed_at from public.leads where id = $1', [id]);
-      expect(l).toEqual({ stage: 'thinking', confirmed_at: null });
+      expect(l).toEqual({ stage: 'callback', confirmed_at: null });
     });
   });
 
@@ -266,10 +263,51 @@ describe('tasks', () => {
   });
 });
 
-describe('privacy and access', () => {
-  it('the full phone is not readable directly; get_full_phone returns it and writes history', async () => {
+describe('lead card v2.1', () => {
+  it('shows the full phone and who owns the lead since when; copying is logged', async () => {
     await asUser(db, U.operator, async (tx) => {
-      await expect(tx.q('select phone_e164 from public.customers limit 1')).rejects.toThrow(/permission denied/);
+      const { id } = await newLead(tx, '+998935550011');
+      const [l] = await tx.q<J>('select phone_e164, owner_name, assigned_at is not null as assigned from public.v_leads where id = $1', [id]);
+      expect(l).toEqual({ phone_e164: '+998935550011', owner_name: 'Dilnoza Karimova', assigned: true });
+      await tx.q('select public.log_phone_copy($1)', [id]);
+      const [e] = await tx.q<J>(`select data from public.lead_events where lead_id = $1 and kind = 'phone_viewed'`, [id]);
+      expect(e!.data).toEqual({ copy: true });
+    });
+  });
+
+  it('saves the BAD questionnaire', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id } = await newLead(tx);
+      await tx.q('select public.save_customer_profile($1, $2)', [id, { for_whom: 'O‘zi', age: '46', gender: 'ayol', problem: 'Bo‘g‘im og‘rig‘i' }]);
+      const [p] = await tx.q<J>(
+        'select for_whom, age, gender, problem, allergy from public.customer_profile cp join public.leads l on l.customer_id = cp.customer_id where l.id = $1',
+        [id],
+      );
+      expect(p).toEqual({ for_whom: 'O‘zi', age: 46, gender: 'ayol', problem: 'Bo‘g‘im og‘rig‘i', allergy: null });
+    });
+  });
+
+  it('pins one note per lead', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id } = await newLead(tx);
+      await tx.q('select public.add_note($1, $2)', [id, 'Birinchi']);
+      await tx.q('select public.add_note($1, $2)', [id, 'Muhim izoh']);
+      const notes = await tx.q<{ id: number; note: string }>(`select id, note from public.lead_events where lead_id = $1 and kind = 'note' order by id`, [id]);
+      await tx.q('select public.pin_note($1, true)', [notes[0]!.id]);
+      await tx.q('select public.pin_note($1, true)', [notes[1]!.id]);
+      const pinned = await tx.q<J>('select note from public.v_lead_events where lead_id = $1 and pinned_at is not null', [id]);
+      expect(pinned).toEqual([{ note: 'Muhim izoh' }]);
+      await tx.q('select public.pin_note($1, false)', [notes[1]!.id]);
+      expect(await tx.q('select 1 from public.lead_events where lead_id = $1 and pinned_at is not null', [id])).toHaveLength(0);
+    });
+  });
+});
+
+describe('privacy and access', () => {
+  it('customers of other operators stay hidden; get_full_phone writes history', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      // v2.1: the number is visible to whoever sees the lead (decision 2026-11-30), but not other columns' secrets.
+      await expect(tx.q('select secret_hash from public.sources limit 1')).rejects.toThrow(/permission denied/);
     });
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx, '+998935556677');

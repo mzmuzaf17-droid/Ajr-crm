@@ -3,11 +3,11 @@ import Link from 'next/link';
 import { Card, cx, EmptyState, PageHeader } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
 import { Kanban } from '@/features/leads/kanban';
-import { LeadPanel } from '@/features/leads/lead-panel';
 import { filterOptions, kanbanLeads, listLeads, parseFilter } from '@/features/leads/queries';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, when } from '@/lib/format';
+import { formatPhone } from '@/lib/phone';
 import { STAGES } from '@/lib/labels';
 
 export const metadata = { title: 'Lidlar' };
@@ -31,6 +31,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     return `/lidlar?${p}`;
   };
 
+  const cardHref = (id: string) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'dan', 'gacha'].includes(k)) p.set(k, v);
+    return `/lid/${id}${p.size ? `?${p}` : ''}`;
+  };
+
   let body: React.ReactNode;
   let total = 0;
   if (view === 'kanban') {
@@ -43,6 +49,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         id: r.id,
         stage: r.stage,
         full_name: r.full_name,
+        phone: r.phone_e164,
         product_name: r.product_name,
         source_name: r.source_name,
         attempts: r.attempts,
@@ -81,8 +88,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                     <tr key={r.id} className="border-b border-line last:border-0 hover:bg-muted">
                       <td className="px-4 py-2.5">
                         <Link
-                          href={qs({ view: 'list', sahifa: page, lid: r.id })}
-                          scroll={false}
+                          href={cardHref(r.id)}
                           className="font-semibold hover:text-primary"
                         >
                           {r.full_name}
@@ -93,7 +99,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{r.phone_masked}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{formatPhone(r.phone_e164)}</td>
                       <td className="px-4 py-2.5">{r.product_name ?? '—'}</td>
                       <td className="px-4 py-2.5 text-subtle">{r.source_name}</td>
                       <td className="px-4 py-2.5">
@@ -144,7 +150,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       );
   }
 
-  const lid = typeof sp.lid === 'string' ? sp.lid : null;
   return (
     <>
       <PageHeader
@@ -181,16 +186,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       />
       <LeadFilters sources={sources} products={products} showStage={view === 'list'} />
       {body}
-      {lid && (
-        <LeadPanel
-          key={lid}
-          me={me}
-          id={lid}
-          products={products}
-          initial={typeof sp.do === 'string' ? sp.do : undefined}
-          duplicate={sp.dubl === '1'}
-        />
-      )}
     </>
   );
 }

@@ -1,7 +1,6 @@
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardTitle, cx, EmptyState, Kpi, PageHeader } from '@/components/ui';
-import { LeadPanel } from '@/features/leads/lead-panel';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, minutesSince, money, number, pct, when } from '@/lib/format';
 import { TASK_LABEL, type TaskKind } from '@/lib/labels';
@@ -47,14 +46,9 @@ interface Dash {
   daily: { day: string; count: number; sum: number }[];
 }
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function DashboardPage() {
   const me = await requireMe();
-  const sp = await searchParams;
-  const { d, tasks, products } = await db(me, async (tx) => {
+  const { d, tasks } = await db(me, async (tx) => {
     const [r] = await tx.q<{ d: Dash }>('select public.dashboard() as d');
     const tasks = await tx.q<{
       id: string;
@@ -68,10 +62,7 @@ export default async function DashboardPage({
     }>(
       `select id, lead_id, kind, title, due_at, bucket, full_name, product_name from public.v_tasks where bucket in ('overdue', 'today') order by due_at limit 12`,
     );
-    const products = await tx.q<{ id: string; name: string; price: number }>(
-      'select id, name, price from public.products where is_active order by sort, name',
-    );
-    return { d: r!.d, tasks, products };
+    return { d: r!.d, tasks };
   });
   const now = new Date();
   const monthStart = new Date(d.month_start);
@@ -83,7 +74,6 @@ export default async function DashboardPage({
   const firstDay = new Date(monthStart.getTime() + 5 * 3600_000).toISOString().slice(0, 8);
   const byDay = new Map(d.daily.map((x) => [x.day, x]));
   const bonusProgress = 1 - d.pay.to_next_bonus / d.pay.bonus_step;
-  const lid = typeof sp.lid === 'string' ? sp.lid : null;
 
   return (
     <>
@@ -158,7 +148,7 @@ export default async function DashboardPage({
                 {tasks.map((t) => (
                   <li key={t.id}>
                     <Link
-                      href={t.lead_id ? `/?lid=${t.lead_id}` : '/vazifalar'}
+                      href={t.lead_id ? `/lid/${t.lead_id}` : '/vazifalar'}
                       scroll={false}
                       className={cx(
                         'flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted',
@@ -245,7 +235,6 @@ export default async function DashboardPage({
         </div>
       </Card>
 
-      {lid && <LeadPanel key={lid} me={me} id={lid} products={products} />}
     </>
   );
 }

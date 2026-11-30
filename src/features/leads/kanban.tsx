@@ -1,18 +1,20 @@
 'use client';
 import { Clock, RotateCcw } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { cx } from '@/components/ui';
 import { money, when } from '@/lib/format';
+import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 import { changeStage } from './actions';
-import { allowedActions } from './lead-actions';
+import { allowedActions } from './stage-forms';
 
 export interface KanbanCard {
   id: string;
   stage: Stage;
   full_name: string;
+  phone: string;
   product_name: string | null;
   source_name: string;
   attempts: number;
@@ -29,7 +31,6 @@ export function Kanban({
   isAdmin: boolean;
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const sp = useSearchParams();
   const now = useNow();
   const [drag, setDrag] = useState<KanbanCard | null>(null);
@@ -39,10 +40,9 @@ export function Kanban({
 
   const open = (id: string, act?: Stage) => {
     const p = new URLSearchParams(sp.toString());
-    p.set('lid', id);
+    p.delete('view');
     if (act) p.set('do', act);
-    else p.delete('do');
-    router.push(`${pathname}?${p}`, { scroll: false });
+    router.push(`/lid/${id}${p.size ? `?${p}` : ''}`);
   };
 
   function drop(stage: Stage) {
@@ -131,6 +131,7 @@ export function Kanban({
                             </span>
                           )}
                         </span>
+                        <span className="font-mono text-xs">{formatPhone(c.phone)}</span>
                         <span className="text-xs text-subtle">
                           {c.product_name ?? 'Mahsulot tanlanmagan'} · {c.source_name}
                         </span>

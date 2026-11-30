@@ -213,3 +213,8 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 6. **Buyurtma summasi** qo'lda yoziladi (mahsulotlar + soni + jami).
 7. **Mijoz anketasi (BAD):** kim uchun, yoshi/jinsi, asosiy muammo, qachondan beri, oldin nima ichgan, surunkali kasallik, homiladorlik/emizish, allergiya — maxfiy jadvalda.
 8. **Lidlar sahifasi** SalesGO uslubida (rangli ustunlar, avatar, filtr, sabablar, tanlash, Ctrl+K qidiruv); **mijoz kartasi** alohida to'liq sahifa — variant tanlanadi (`docs/design/kartochka/`).
+
+### v2.1 holati
+- ☑ **D1 — Mijoz kartasi (B2)**: alohida sahifa `/lid/[id]`, 8 etap, etap tanlash raqam tagida, to'liq raqam + nusxalash (tarixga yoziladi), mas'ul operator, BAD anketasi, bitta xronologik oqim (o'zgarishlar kulrang, yozishmalar xabar ko'rinishida, o'zingizniki ko'k), izohni pinlash, vazifa qatori, to'q ko'k dizayn (tugma bilan och rangga).
+- ☐ AI xulosa va qo'ng'iroq yozuvlari — telefoniya ulanganda (E6, E7); kartada joyi tayyor, hozir ko'rsatilmaydi.
+- ☐ Dashboard: reja so'mda (ROP qo'yadi), xonalar va ROP roli, Lidlar sahifasining SalesGO uslubidagi tepa paneli — keyingi bo'laklar.

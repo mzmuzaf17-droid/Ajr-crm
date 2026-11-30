@@ -1,13 +1,13 @@
 'use client';
 import { Check, Clock, Plus } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Button, cx, Field, Input } from '@/components/ui';
 import { DuePicker, quickDue } from '@/features/leads/due-picker';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { fromLocal, localDateISO, time, when } from '@/lib/format';
-import { TASK_LABEL, type Stage, type TaskKind } from '@/lib/labels';
+import { OPEN_STAGES, TASK_LABEL, type Stage, type TaskKind } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 import { completeTask, createTask, rescheduleTask } from './actions';
 
@@ -31,7 +31,6 @@ const COLS: { bucket: Bucket; label: string; hint: string }[] = [
   { bucket: 'later', label: 'Keyingi', hint: 'Ertadan boshlab' },
 ];
 
-const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'talked', 'thinking'];
 
 /** New due time when a card is dropped on "Bugun" (same time today if still ahead, else in 15 min) or "Keyingi" (tomorrow, same time). */
 export function dueForDrop(bucket: Bucket, current: string, now = new Date()): string | null {
@@ -46,8 +45,6 @@ export function dueForDrop(bucket: Bucket, current: string, now = new Date()): s
 
 export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record<Bucket, number> }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const sp = useSearchParams();
   const now = useNow();
   const [drag, setDrag] = useState<TaskCard | null>(null);
   const [over, setOver] = useState<Bucket | null>(null);
@@ -55,11 +52,7 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
-  const openLead = (id: string) => {
-    const p = new URLSearchParams(sp.toString());
-    p.set('lid', id);
-    router.push(`${pathname}?${p}`, { scroll: false });
-  };
+  const openLead = (id: string) => router.push(`/lid/${id}`);
 
   function drop(bucket: Bucket) {
     const t = drag;

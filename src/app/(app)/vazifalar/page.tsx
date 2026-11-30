@@ -1,19 +1,13 @@
 import { PageHeader } from '@/components/ui';
-import { LeadPanel } from '@/features/leads/lead-panel';
 import { TaskBoard, type Bucket, type TaskCard } from '@/features/tasks/board';
 import { db, requireMe } from '@/lib/auth';
 import type { Stage, TaskKind } from '@/lib/labels';
 
 export const metadata = { title: 'Vazifalar' };
 
-export default async function TasksPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function TasksPage() {
   const me = await requireMe();
-  const sp = await searchParams;
-  const { rows, counts, products } = await db(me, async (tx) => {
+  const { rows, counts } = await db(me, async (tx) => {
     const rows = await tx.q<Omit<TaskCard, 'due_at'> & { due_at: Date }>(
       `select * from (
          select id, lead_id, kind, title, due_at, bucket, stage, attempts, full_name, product_name,
@@ -24,10 +18,7 @@ export default async function TasksPage({
     const counts = await tx.q<{ bucket: Bucket; n: number }>(
       'select bucket, count(*)::int as n from public.v_tasks group by bucket',
     );
-    const products = await tx.q<{ id: string; name: string; price: number }>(
-      'select id, name, price from public.products where is_active order by sort, name',
-    );
-    return { rows, counts, products };
+    return { rows, counts };
   });
   const c = { overdue: 0, today: 0, later: 0 } as Record<Bucket, number>;
   for (const r of counts) c[r.bucket] = r.n;
@@ -43,7 +34,6 @@ export default async function TasksPage({
     full_name: r.full_name,
     product_name: r.product_name,
   }));
-  const lid = typeof sp.lid === 'string' ? sp.lid : null;
   return (
     <>
       <PageHeader
@@ -56,7 +46,6 @@ export default async function TasksPage({
         }
       />
       <TaskBoard tasks={tasks} counts={c} />
-      {lid && <LeadPanel key={lid} me={me} id={lid} products={products} />}
     </>
   );
 }
