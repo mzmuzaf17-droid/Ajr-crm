@@ -22,7 +22,7 @@ export default async function AllLeadsPage({ searchParams }: { searchParams: Pro
     const [totals] = await tx.q<{ n: number; ordered: number; sum: number }>(
       `select count(*)::int as n, count(*) filter (where v.order_review = 'confirmed')::int as ordered,
               coalesce(sum(v.order_total) filter (where v.order_review = 'confirmed'), 0)::bigint as sum
-       from public.v_leads v ${where}`,
+       from public.leads v ${where}`,
       params,
     );
     const sources = await tx.q<{ id: string; name: string }>('select id, name from public.sources order by name');

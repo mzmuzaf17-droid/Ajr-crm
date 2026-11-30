@@ -46,3 +46,6 @@ Thumbs.db
 
 # typescript
 *.tsbuildinfo
+
+# demo database snapshot (built by npm run build)
+/.demo/

@@ -86,3 +86,18 @@ test('webhook: wrong token 401, Tilda test 200, real lead created (AC-10, AC-12,
   expect(ok.status()).toBe(200);
   expect((await ok.json()).status).toBe('created');
 });
+
+test('login is locked after 10 wrong passwords for a phone', async ({ page }) => {
+  await page.goto('/kirish');
+  for (let i = 0; i < 10; i++) {
+    await page.getByLabel('Telefon').fill('905555555');
+    await page.getByLabel('Parol').fill(`wrong-${i}`);
+    await page.getByRole('button', { name: 'Kirish' }).click();
+    await expect(page.getByRole('button', { name: 'Kirish' })).toBeEnabled();
+    await expect(page.getByRole('alert').filter({ hasText: /noto‘g‘ri/ })).toBeVisible();
+  }
+  await page.getByLabel('Telefon').fill('905555555');
+  await page.getByLabel('Parol').fill('demo12345');
+  await page.getByRole('button', { name: 'Kirish' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Juda ko‘p noto‘g‘ri urinish' })).toBeVisible();
+});

@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getMe, homeFor, type Role } from '@/lib/auth';
-import { SESSION_COOKIE, SESSION_HOURS, signSession } from '@/lib/auth/token';
+import { MFA_PENDING_COOKIE, SESSION_COOKIE, SESSION_HOURS, signMfaPending, signSession } from '@/lib/auth/token';
 import { asService } from '@/lib/db';
 import { normalizePhone } from '@/lib/phone';
 
@@ -19,6 +19,11 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   const phone = parsed.success ? normalizePhone(parsed.data.phone) : null;
   if (!parsed.success || !phone) return { error: 'Telefon yoki parol noto‘g‘ri' };
 
+  const [lock] = await asService((tx) =>
+    tx.q<{ locked: boolean }>('select coalesce(locked_until > now(), false) as locked from app_private.login_attempts where phone_e164 = $1', [phone]),
+  );
+  if (lock?.locked) return { error: 'Juda ko‘p noto‘g‘ri urinish. 15 daqiqadan keyin qayta urinib ko‘ring' };
+
   const [row] = await asService((tx) =>
     tx.q<{ id: string; password_hash: string; is_active: boolean; must_change_password: boolean; role: Role }>(
       'select * from app_private.login_lookup($1)',
@@ -27,9 +32,29 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
   );
   // Same work and the same answer whether the phone exists or not (no account probing).
   const ok = await bcrypt.compare(parsed.data.password, row?.password_hash ?? DUMMY_HASH);
-  if (!row || !ok || !row.is_active) return { error: 'Telefon yoki parol noto‘g‘ri' };
+  if (!row || !ok || !row.is_active) {
+    await asService((tx) =>
+      tx.q(
+        `insert into app_private.login_attempts (phone_e164, failed) values ($1, 1)
+         on conflict (phone_e164) do update set
+           failed = case when app_private.login_attempts.first_failed_at < now() - interval '15 minutes' then 1 else app_private.login_attempts.failed + 1 end,
+           first_failed_at = case when app_private.login_attempts.first_failed_at < now() - interval '15 minutes' then now() else app_private.login_attempts.first_failed_at end,
+           locked_until = case when app_private.login_attempts.failed + 1 >= 10 and app_private.login_attempts.first_failed_at >= now() - interval '15 minutes'
+                               then now() + interval '15 minutes' end`,
+        [phone],
+      ),
+    );
+    return { error: 'Telefon yoki parol noto‘g‘ri' };
+  }
+  await asService((tx) => tx.q('delete from app_private.login_attempts where phone_e164 = $1', [phone]));
 
   const store = await cookies();
+  const [mfa] = await asService((tx) => tx.q<{ enabled: boolean }>('select enabled from app_private.mfa_totp where profile_id = $1', [row.id]));
+  if (mfa?.enabled) {
+    // Password is right; the TOTP code is the second step (spec 9.8).
+    store.set(MFA_PENDING_COOKIE, await signMfaPending(row.id), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 300 });
+    redirect('/kirish/kod');
+  }
   store.set(SESSION_COOKIE, await signSession(row.id), {
     httpOnly: true,
     sameSite: 'lax',
