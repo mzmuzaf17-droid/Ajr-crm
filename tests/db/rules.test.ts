@@ -1099,3 +1099,95 @@ describe('lead import (S20; AC-120, AC-121, AC-122)', () => {
     expect(r.map((x) => x.file_name)).toEqual(['a.csv']);
   });
 });
+
+describe('S21 plan, rating, attendance (AC-130, AC-131, AC-132, AC-133)', () => {
+  it('working days of a month: Monday to Saturday (AC-131)', async () => {
+    const r = await asOwner(db, (tx) => tx.q<{ total: number; passed: number; remaining: number }>('select * from public.plan_days($1::date)', ['2026-11-30']));
+    expect(r[0]).toEqual({ total: 25, passed: 24, remaining: 1 });
+    const d = await asOwner(db, (tx) => tx.q<{ total: number; passed: number; remaining: number }>('select * from public.plan_days($1::date)', ['2026-12-01']));
+    expect(d[0]).toEqual({ total: 27, passed: 0, remaining: 27 });
+  });
+
+  it('only admin sets a plan; it is audited; progress uses the same confirmed orders as the stats (AC-130, AC-131)', async () => {
+    await as(U.manager2, (tx) => fails(tx.q('select public.admin_set_plan($1, null, 20, 20000000)', [U.dilnoza]), 'FORBIDDEN'));
+    const r = await asOwner(db, async (tx) => {
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.admin })]);
+      await tx.q('set local role authenticated');
+      await tx.q('select public.admin_set_plan($1, null, 20, 20000000)', [U.dilnoza]);
+      await tx.q('reset role');
+      const audit = (await one<{ n: number }>(tx, `select count(*)::int as n from public.audit_log where action = 'settings_changed' and entity = 'operator_plans'`)).n;
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.dilnoza })]);
+      await tx.q('set local role authenticated');
+      const p = await one<{ orders_target: number; orders_done: number; sum_done: number; need_today: number; remaining_days: number; pace_low: boolean; passed_days: number; total_days: number }>(
+        tx,
+        'select * from public.v_plan_progress where operator_id = auth.uid()',
+      );
+      const s = await one<{ orders_month: number; sum_month: number }>(tx, 'select orders_month, sum_month from public.v_operator_stats where operator_id = auth.uid()');
+      return { audit, p, s };
+    });
+    expect(r.audit).toBe(1);
+    expect(r.p.orders_target).toBe(20);
+    expect(r.p.orders_done).toBe(r.s.orders_month);
+    expect(Number(r.p.sum_done)).toBe(Number(r.s.sum_month));
+    expect(r.p.need_today).toBe(r.p.remaining_days > 0 ? Math.ceil(Math.max(0, 20 - r.p.orders_done) / r.p.remaining_days) : 0);
+    expect(r.p.pace_low).toBe(r.p.passed_days > 0 && r.p.orders_done < (20 * r.p.passed_days) / r.p.total_days);
+  });
+
+  it('room rating: operator sees colleagues’ totals, ordered by money then count (AC-132)', async () => {
+    const r = await as(U.dilnoza, (tx) => tx.q<{ rank: number; profile_id: string; sum_month: string; orders_month: number; is_me: boolean }>('select * from public.room_rating(null)'));
+    const direct = await asOwner(db, (tx) =>
+      tx.q<{ id: string; s: string }>(
+        `select p.id, coalesce(sum(l.order_total) filter (where l.order_review = 'confirmed'
+                and date_trunc('month', l.reviewed_at at time zone 'Asia/Tashkent') = date_trunc('month', now() at time zone 'Asia/Tashkent')), 0)::text as s
+         from public.profiles p left join public.leads l on l.assigned_to = p.id
+         where p.role = 'operator' and p.is_active and p.room_id = $1 group by p.id`,
+        [DEMO_ROOMS.room2],
+      ),
+    );
+    expect(r.map((x) => x.profile_id).sort()).toEqual(direct.map((x) => x.id).sort());
+    for (const x of r) expect(String(x.sum_month)).toBe(direct.find((d) => d.id === x.profile_id)!.s);
+    expect(r.filter((x) => x.is_me)).toHaveLength(1);
+    expect(r.map((x) => x.rank)).toEqual([...r.map((x) => x.rank)].sort((a, b) => a - b));
+    for (let i = 1; i < r.length; i++) expect(Number(r[i - 1]!.sum_month)).toBeGreaterThanOrEqual(Number(r[i]!.sum_month));
+  });
+
+  it('attendance: first start of the day, late after shift start + 10 min; yesterday’s open session is closed (AC-133)', async () => {
+    const r = await asOwner(db, async (tx) => {
+      const sh = await one<{ shift: string; start: string }>(
+        tx,
+        `select p.shift::text as shift, (select value from public.app_settings where key = 'shifts') -> p.shift::text ->> 'start' as start from public.profiles p where p.id = $1`,
+        [U.dilnoza],
+      );
+      await tx.q('delete from public.work_sessions where profile_id = $1', [U.dilnoza]);
+      // Came 25 minutes late two days ago; an open session left from yesterday.
+      await tx.q(
+        `insert into public.work_sessions (profile_id, started_at, ended_at) values
+           ($1, ((now() at time zone 'Asia/Tashkent')::date - 2 + $2::time + interval '25 minutes') at time zone 'Asia/Tashkent',
+                ((now() at time zone 'Asia/Tashkent')::date - 2 + $2::time + interval '5 hours') at time zone 'Asia/Tashkent'),
+           ($1, ((now() at time zone 'Asia/Tashkent')::date - 1 + $2::time) at time zone 'Asia/Tashkent', null)`,
+        [U.dilnoza, sh.start],
+      );
+      const late = await one<{ late_minutes: number; is_late: boolean }>(
+        tx,
+        `select late_minutes, is_late from public.v_attendance where profile_id = $1 and day = (now() at time zone 'Asia/Tashkent')::date - 2`,
+        [U.dilnoza],
+      );
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.dilnoza })]);
+      await tx.q('set local role authenticated');
+      await tx.q(`select public.set_work_status('working')`);
+      await tx.q('reset role');
+      const s = await tx.q<{ day: string; open: boolean }>(
+        `select ((started_at at time zone 'Asia/Tashkent')::date - (now() at time zone 'Asia/Tashkent')::date)::text as day, ended_at is null as open
+         from public.work_sessions where profile_id = $1 order by started_at`,
+        [U.dilnoza],
+      );
+      return { late, s };
+    });
+    expect(r.late).toEqual({ late_minutes: 25, is_late: true });
+    expect(r.s).toEqual([
+      { day: '-2', open: false },
+      { day: '-1', open: false },
+      { day: '0', open: true },
+    ]);
+  });
+});
