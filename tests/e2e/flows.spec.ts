@@ -101,3 +101,52 @@ test('login is locked after 10 wrong passwords for a phone', async ({ page }) =>
   await page.getByRole('button', { name: 'Kirish' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Juda ko‘p noto‘g‘ri urinish' })).toBeVisible();
 });
+
+test('lead card ‹ › follow the operator queue order (AC-42)', async ({ page }) => {
+  await login(page, USERS.kamola);
+  await page.getByRole('tab', { name: 'Ro‘yxat' }).click();
+  await page.getByRole('tab', { name: 'Navbat' }).click();
+  await page.getByRole('link', { name: 'Ochish' }).click();
+  await expect(page).toHaveURL(/\/lid\//);
+  const first = page.url();
+  await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Keyingi lid' }).click();
+  await expect(page).not.toHaveURL(first);
+  await expect(page.getByText(/^2 \/ \d+$/)).toBeVisible();
+  await page.getByRole('link', { name: 'Oldingi lid' }).click();
+  await expect(page).toHaveURL(first);
+  await expect(page.getByText(/^1 \/ \d+$/)).toBeVisible();
+});
+
+test('kanban: dropping on "Qayta qo‘ng‘iroq" opens the time dialog; cancel keeps the stage (AC-44)', async ({ page }) => {
+  await login(page, USERS.kamola);
+  await page.getByRole('tab', { name: 'Kanban' }).click();
+  const from = page.getByRole('region', { name: 'Yangi' }).getByRole('link').first();
+  const href = await from.getAttribute('href');
+  await from.dragTo(page.getByRole('region', { name: 'Qayta qo‘ng‘iroq' }));
+  await expect(page).toHaveURL(new RegExp(`${href}\\?etap=callback`));
+  await expect(page.getByRole('button', { name: 'Qayta qo‘ng‘iroqqa o‘tkazish' })).toBeVisible();
+  await page.getByRole('button', { name: 'Bekor qilish' }).click();
+  await expect(page.getByRole('button', { name: 'Qayta qo‘ng‘iroqqa o‘tkazish' })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Etaplar' }).locator('[aria-current="step"]')).toContainText('Yangi');
+  await page.goto('/mijozlar');
+  await page.getByRole('tab', { name: 'Kanban' }).click();
+  await expect(page.getByRole('region', { name: 'Yangi' }).locator(`a[href="${href}"]`)).toBeVisible();
+});
+
+test('clicking a notification opens its lead and marks it read (AC-52)', async ({ page }) => {
+  await login(page, USERS.dilnoza);
+  const bell = page.getByRole('button', { name: /^Bildirishnomalar, o‘qilmagan: \d+$/ });
+  await expect(bell).not.toHaveAccessibleName('Bildirishnomalar, o‘qilmagan: 0');
+  const before = Number((await bell.getAttribute('aria-label'))!.match(/(\d+)$/)![1]);
+  await bell.click();
+  // "N ta yangi lid sizga biriktirildi" opens the queue, not one lead: pick a lead notification.
+  const item = page
+    .locator('li button')
+    .filter({ has: page.getByLabel('O‘qilmagan') })
+    .filter({ hasNotText: 'ta yangi lid sizga biriktirildi' })
+    .first();
+  await item.click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByRole('button', { name: `Bildirishnomalar, o‘qilmagan: ${before - 1}` })).toBeVisible();
+});
