@@ -547,6 +547,33 @@ Format: **Berilgan / Qachon / Unda.** Har AC kamida bitta avtomatik test bilan y
 - **AC-104** Etap o'zgarganda `stage_changed_at` yangilanadi; kanban kartochkasida etapda turgan vaqt ko'rinadi.
 - **AC-105** Admin teg yaratadi; operator o'z lidiga teg qo'yadi va olib tashlaydi — tarixda yozuv paydo bo'ladi; operator teg yarata olmaydi va boshqa operator lidiga teg qo'ya olmaydi; teg bo'yicha filtr ishlaydi.
 
+### SalesGo tajribasidan (S19–S22, D-38)
+
+**S19 — Tezkor analitika va qulayliklar**
+- **AC-110** Hisobotdagi "Bog'lanish tezligi": tanlangan davrda kelgan lidlar uchun kelgandan birinchi qo'ng'iroq urinishigacha **ish vaqtidagi** daqiqalar (ish vaqti — smenalar birlashmasi, `app_settings.shifts`, Asia/Tashkent; tunda kelgan lidning soati ish boshlanganda yuradi): mediana, o'rtacha, "15 daqiqa ichida" ulushi, hali bog'lanilmaganlar soni; operatorlar kesimida ham. Har raqam to'g'ridan-to'g'ri SQL hisobiga teng.
+- **AC-111** "Voronka samaradorligi": davrda kelgan lidlar uchun har etapga yetganlar soni, keyingi etapga o'tish foizi, etapda o'rtacha turgan vaqt (`lead_events` dan), har etapdan yo'qotilganlar soni va "eng ko'p lid «X» etapidan keyin yo'qolyapti" degan bitta jumla.
+- **AC-112** "Lidlar nega yo'qolyapti": 7 kun / 30 kun / shu oy bo'yicha yo'qotilgan lidlar soni va foizi — rad etish sabablari bo'yicha va turlari (Bog'lanib bo'lmadi, Spam, Dublikat) bo'yicha; foizlar yig'indisi 100.
+- **AC-113** Tayyor filtrlar (operator Ro'yxat/Kanban va `/lidlar`): "Vazifasiz", "Vazifasi kechikkan", "Bugun", "Kecha", "7 kun", "30 kun" — bir bosishda; "Jami" shu filtr bo'yicha.
+- **AC-114** Lid kartochkasi tarixida filtr (Hammasi / Chat / Qo'ng'iroqlar / Tizim) va matn bo'yicha qidiruv.
+- **AC-115** Doimiy izoh: lidni o'zgartira oladigan xodim kartochka tepasiga bitta doimiy izoh yozadi yoki o'zgartiradi; har o'zgarish tarixga (`pinned_note_changed`).
+- **AC-116** Bildirishnomalar panelida bir xil turdagi bildirishnomalar (masalan, "Vazifa vaqti keldi") bitta qatorga guruhlanadi: "N ta …", bosilsa ichidagilar ochiladi.
+
+**S20 — Lidlarni fayldan import qilish**
+- **AC-120** Admin (barcha xonalar) yoki ish boshqaruvchi (faqat o'z xonasi) CSV yoki XLSX yuklaydi. Ustunlar: Ism*, Telefon*, Mahsulot, Viloyat, Izoh; Facebook reklama formasidan yuklangan CSV o'zgartirmasdan taniladi (ism, telefon, forma javoblari). Yuklashdan oldin "Ko'rib chiqish": nechta yangi lid, nechta mavjud ochiq lidga ariza, nechta eski mijoz, nechta xato qator.
+- **AC-121** Tasdiqlangach har qator `ingest_application` qoidalari bilan yoziladi (telefon normallashadi, ochiq lid bo'lsa yangi lid yaratilmaydi, eski mijoz belgilanadi, forma javoblari `lead_private`ga). Bir faylda 5000 qatorgacha. Har import `imports` jadvaliga va `audit_log`ga yoziladi; bir xil fayl ikki marta yuklansa dublikat lid paydo bo'lmaydi.
+- **AC-122** Xato qatorlar (telefon noto'g'ri, ism yo'q) o'tkazib yuboriladi va hisobotda qator raqami va sababi bilan ko'rsatiladi.
+
+**S21 — Reja, reyting, davomat**
+- **AC-130** Admin har operatorga oylik reja qo'yadi: tasdiqlangan buyurtmalar soni va summasi (so'm); o'zgarish `audit_log`ga.
+- **AC-131** Operator bosh sahifasida "Mening rejam": shu oy tasdiqlangan buyurtmalar / reja (soni va summasi), progress, qolgan ish kunlari, "Bugun yana N ta kerak" (qolgan reja ÷ qolgan ish kunlari, yuqoriga yaxlitlab), fakt reja × o'tgan kunlar ulushidan past bo'lsa "Sur'at past" ogohlantirishi.
+- **AC-132** Reyting: xonadagi operatorlar shu oy tasdiqlangan buyurtma summasi bo'yicha (teng bo'lsa soni bo'yicha); operator o'z o'rnini va hamkasblarining ismi, soni va summasini ko'radi.
+- **AC-133** Davomat: kun ichida birinchi "Ishdaman" bosilganda kelish vaqti yoziladi; smena boshidan 10 daqiqadan kech bo'lsa "kechikdi N daq". Rahbar panelida bugungi kelish va kechikishlar; hisobotda oy bo'yicha kechikishlar soni.
+
+**S22 — Skript, qaytarish, yo'qotilganlar hovuzi**
+- **AC-140** Admin qo'ng'iroq skriptini yozadi (bosqichlar: tartib, sarlavha, matn). Operator lid kartochkasida "Skript" panelini ochib, bosqichlarni o'qiydi.
+- **AC-141** Etapni o'zgartirgan xodim 30 soniya ichida "Qaytarish"ni bossa, lid oldingi etapga qaytadi, shu o'zgarish bilan bekor qilingan vazifalar tiklanadi, tarixga "Qaytarildi" yoziladi. 30 soniyadan keyin, lidda keyin boshqa o'zgarish bo'lsa yoki "Buyurtma chiqarildi"ga o'tish bo'lsa — rad etiladi.
+- **AC-142** Yo'qotilganlar hovuzi: ish boshqaruvchi (admin — hamma xonalar) yo'qotilgan lidlarni sana va sabab bo'yicha ko'radi, filtrlaydi, tanlanganlarini operatorga qayta ishlash uchun biriktiradi: lid AC-38 qoidasi bilan "Ko'tarmadi"ga qayta ochiladi. Operator hovuzni ko'rmaydi.
+
 ## 13. MVP'ga kirmaydi
 
 Logistika va logistika roli, kuryer va BTS integratsiyasi, vykup hisobi, oylik va bonus, mijozga SMS/Telegram, qo'ng'iroq yozuvi va AI tahlil/xulosa (faqat bo'sh joy), AI yordamchi (Gemini), ombor, reklama analitikasi, qayta sotuv voronkasi, Meta API bilan to'g'ridan-to'g'ri integratsiya, mobil ilova, Ehson va Umra.

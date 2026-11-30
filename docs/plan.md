@@ -173,6 +173,26 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
   5. Sozlamalar: "Teglar" bo'limi (admin).
 - **Isbot:** baza testlari (RLS, huquqlar, summa = to'g'ridan-to'g'ri SQL), Playwright (qidiruv, filtr saqlash/qo'llash, teg qo'yish, `‹ ›` filtr bo'yicha), 1280px skrinshot.
 
+### S19 — Tezkor analitika va qulayliklar (D-38) · S18 dan keyin
+- **AC:** AC-110 – AC-116.
+- **Vazifalar:** `app_private.work_minutes()` (ish vaqti daqiqalari); `v_speed_to_lead`, `v_funnel`, `v_lost_reasons` (yoki davr parametrli `security invoker` funksiyalar); hisobotda "Analitika" bo'limi; tayyor filtrlar (`filters.ts`); kartochka tarix filtri va qidiruv; `leads.pinned_note` + `set_pinned_note()`; bildirishnomalarni guruhlash.
+- **Isbot:** baza testlari (raqam = to'g'ridan-to'g'ri SQL, ish vaqti chegaralari), unit (filtrlar), Playwright.
+
+### S20 — Fayldan import (D-38)
+- **AC:** AC-120 – AC-122.
+- **Vazifalar:** `imports` jadvali + RLS; CSV/XLSX o'qish (serverda, hajm va qator chegarasi); ustunlarni tanish (FB forma); "Ko'rib chiqish" va tasdiqlash; `import_application()` (ichida `ingest_application` qoidalari); sozlamalar va rahbar panelida "Import".
+- **Isbot:** unit (parser: FB CSV, xato qatorlar), baza testlari (dublikat, eski mijoz, takror import, huquqlar), Playwright.
+
+### S21 — Reja, reyting, davomat (D-38)
+- **AC:** AC-130 – AC-133.
+- **Vazifalar:** `operator_plans` jadvali + RLS + `admin_set_plan()`; `v_plan_progress`, `v_rating`; `work_sessions`dan kunlik kelish va kechikish (`v_attendance`); operator sahifasida "Mening rejam" va reyting; rahbar panelida davomat; sozlamalarda reja.
+- **Isbot:** baza testlari (ish kunlari, yaxlitlash, reyting tartibi, kechikish chegarasi), Playwright.
+
+### S22 — Skript, qaytarish, yo'qotilganlar hovuzi (D-38)
+- **AC:** AC-140 – AC-142.
+- **Vazifalar:** `call_script_steps` + `admin_save_script_step()`; kartochkada "Skript" paneli; `undo_stage_change(lead_id, event_id)` (30 s, bekor qilingan vazifalarni tiklash); etap o'zgargach "↩ Qaytarish" xabari; `/yoqotilganlar` (manager/admin) va ommaviy qayta ochish (`reopen_to_operator()`).
+- **Isbot:** baza testlari (qaytarish shartlari, vazifalar tiklanishi, hovuz huquqlari), Playwright.
+
 ### S11 — Vazifalar va "keyingi qadam yo'q"
 - **AC:** AC-36, AC-39.
 - **Vazifalar:** yozish oynasidagi "Vazifa" tab; faol vazifa chizig'i (Bajarildi, Ko'chirish); qizil ogohlantirish; "Vazifalarim" sahifasi (bugun / kechikkan / keyingi).
@@ -232,6 +252,10 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S15 | ◐ | #2 | 2026-11-29 | Prototip: /hisobot M1–M7 |
 | S16 | ◐ | #3 | 2026-11-30 | Yuklama sinovi (PGlite, docs/load-test.md), runbook, operator qo‘llanmasi, Sentry, admin MFA. Airnet’da qayta sinov va o‘rnatish — Muzaffar |
 | S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
+| S19 | ☐ | — | — | Tezkor analitika va qulayliklar (D-38) |
+| S20 | ☐ | — | — | Fayldan import (D-38) |
+| S21 | ☐ | — | — | Reja, reyting, davomat (D-38) |
+| S22 | ☐ | — | — | Skript, qaytarish, yo'qotilganlar hovuzi (D-38) |
 | S18 | ◐ | — | 2026-11-30 | Qurildi: qidiruv + filtr (etap, manba, teg, sana), saqlangan filtrlar (10 ta), ‹ › filtr bo‘yicha, kanban summasi va etap vaqti, teglar (sozlamalar + kartochka). 52 baza, 46 unit, 18 e2e test. Muzaffar demoda ko‘radi |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).

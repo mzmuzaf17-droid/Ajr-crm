@@ -177,6 +177,20 @@ Muqobillar: tayyor javoblar va suhbat skripti — bu safar tanlanmadi; teglarni 
 Taxminlar (tasdiqlansin): saqlangan filtrlar shaxsiy, bir xodimga 10 tagacha; operator teg qo'yishi tarixga yoziladi, lekin bildirishnoma yubormaydi.
 Ta'sir: spec 7.3, AC-100–AC-105; plan S18; ui.md 6.2; yangi migratsiya.
 
+### D-38 · 2026-11-30 · SalesGo tajribasidan olinadigan imkoniyatlar
+Kontekst: Muzaffar SalesGO-Ai (salesgo.tech) CRM'ini o'rganib, foydali imkoniyatlarni olishni so'radi. Claude Muzaffarning akkauntida hamma bo'limlarni ko'rib chiqdi va bitta test lidi bilan to'liq oqimni sinadi (lid "Ozim" — oxirida "Yo'qotildi / Boshqa / Spam — test lid", vazifasi yopildi). Mijoz ma'lumotlari ko'chirilmadi, faqat funksiyalar yozildi.
+Qaror: to'rt bo'lak — S19 tezkor analitika (bog'lanish tezligi ish vaqtida, voronka samaradorligi, yo'qotish sabablari, tayyor filtrlar, tarix filtri, doimiy izoh, guruhlangan bildirishnomalar); S20 CSV/XLSX import (FB forma CSV ham); S21 oylik reja, reyting, davomat; S22 qo'ng'iroq skripti, etapni 30 soniyada qaytarish, yo'qotilganlar hovuzi. Tartib: S19 → S20 → S21 → S22.
+Muqobillar (keyingi bosqichga qoldi, spec 13): telefoniya va qo'ng'iroqni AI baholash, Telegram/WhatsApp/Instagram inbox, AI yordamchi, komissiya/oklad/jarimalar, bir nechta voronka, hujjatlar. SalesGo'dagi kamchiliklar takrorlanmaydi: vaqt mintaqasi xatosi (vazifa 5 soat farq bilan ko'rsatildi), yopilgan lidda ochiq vazifa qolishi, etap o'zgarishida hech qanday tekshiruv yo'qligi.
+Taxminlar (tasdiqlansin):
+- Ish vaqti = smenalar birlashmasi (hozir 09:00–21:00), dushanba–shanba; yakshanba ish kuni emas.
+- Reja — oy uchun, tasdiqlangan buyurtmalar (soni va summasi) bo'yicha; ish kunlari dushanba–shanba.
+- Reytingda operator hamkasblarining ismi, soni va summasini ko'radi.
+- Kechikish chegarasi — smena boshidan 10 daqiqa.
+- Import: admin hamma xonaga, ish boshqaruvchi faqat o'z xonasiga; 5000 qatorgacha.
+- Qaytarish oynasi 30 soniya; "Buyurtma chiqarildi"ga o'tish qaytarilmaydi (tasdiqlash oqimi bor).
+- Yo'qotilganlar hovuzini faqat ish boshqaruvchi va admin ko'radi (telefon maxfiyligi, spec 9.6), operator — yo'q.
+Ta'sir: spec AC-110 – AC-142; plan S19–S22.
+
 ## 5. Yangi qaror yozish formati
 
 ```
