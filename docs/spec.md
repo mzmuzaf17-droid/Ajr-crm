@@ -359,6 +359,10 @@ Barcha matnlar o'zbek (lotin) tilida. Dizayn tizimi va har ekran tafsiloti: `doc
 - **Kanban**: 5 ustun (5.1). Kartochkada: ism, yashirin telefon, mahsulot, keyingi qadam vaqti, qizil belgi. Ustunda faqat oxirgi 7 kun yopilganlar (eskisi — ro'yxatda filtr bilan). Kartochkani boshqa ustunga sudrash mumkin, lekin etap faqat ochilgan oynada tasdiqlangach o'zgaradi (5.3, D-29).
 - **Ro'yxat**: jadval, keyingi qadam bo'yicha tartiblangan, sahifalash serverda, "Jami" butun filtr bo'yicha.
 - Tepada: "Ishdaman / Kun yopildi" almashtirgichi, bugungi ko'rsatkichlar (qo'ng'iroq urinishlari, buyurtmalar soni, buyurtma summasi — tasdiqlangan va tasdiq kutayotgan).
+- **Qidiruv va filtr (S18, D-37):** Kanban va Ro'yxat ustida qidiruv (ism yoki to'liq telefon raqami) va filtrlar: etap, manba, sana (dan–gacha), teg. Operator joriy filtrni nom bilan saqlaydi ("Saqlangan filtrlar", ko'pi bilan 10 ta, faqat o'zi ko'radi), bir bosishda qo'llaydi va o'chiradi. Lid shu ko'rinishdan ochilsa, kartochkadagi `‹ ›` aynan shu filtr va tartib bo'yicha yuradi.
+- **Kanban ustuni (S18):** sarlavhada soni va summasi. Summa: ochiq etaplarda savat summasi (`cart_total`), "Buyurtma chiqarildi"da buyurtma summasi (`order_total`), "Yo'qotildi"da summa ko'rsatilmaydi. Soni ham, summasi ham butun filtr bo'yicha, `v_leads`dan.
+- **Kanban kartochkasi (S18):** etapda turgan vaqt ("3 soat", "2 kun" — `stage_changed_at`dan) va lid teglari.
+- **Teglar (S18):** admin sozlamalarda teg yaratadi (nom, rang, faol). Lidni o'zgartira oladigan xodim (5.3 huquqlari) kartochkada teg qo'yadi yoki olib tashlaydi; har o'zgarish `lead_events`ga (`tags_changed`). Teglar kanban kartochkasida, ro'yxatda va lid kartochkasida ko'rinadi.
 
 ### 7.4 Lid kartochkasi (asosiy ekran)
 - **Tepa panel:** "← Mijozlarim", `‹ 3 / 46 ›` (joriy ko'rinish va filtr bo'yicha oldingi/keyingi lid), keyingi lid nomi, qidiruv, qo'ng'iroqcha, o'z holati.
@@ -534,6 +538,14 @@ Format: **Berilgan / Qachon / Unda.** Har AC kamida bitta avtomatik test bilan y
 - **AC-81** Pilot xona manbalari faqat yangi tizimga ulangan; qolgan xonalar eski ERP'da ishlaydi.
 - **AC-90** Har bir jadval uchun RLS testi: 4 rol × o'qish/yozish ruxsatlari.
 - **AC-95** Yuklama sinovi: 5000 ariza / sutka tezligida 1 soat va 100 000 lidli bazada navbat p95 < 1,5 s.
+
+### Operator oynasi: qidiruv, saqlangan filtr, kanban summasi, teglar (S18, D-37)
+- **AC-100** Operator Ro'yxat yoki Kanbanda ism (qismi) yoki to'liq telefon raqamini yozsa, faqat o'z lidlaridan mos kelganlari qoladi; "Jami" va ustun sonlari shu filtr bo'yicha.
+- **AC-101** Operator joriy filtrni nom bilan saqlaydi, keyin bir bosishda qo'llaydi va o'chiradi; 11-filtr rad etiladi; boshqa xodim uning saqlangan filtrlarini ko'rmaydi (RLS).
+- **AC-102** Ro'yxat yoki Kanbandan (filtr bilan) ochilgan kartochkada `‹ N / M ›` shu filtr va tartib bo'yicha; Navbatdan ochilsa — navbat tartibida (AC-42 ni to'ldiradi).
+- **AC-103** Kanban ustuni sarlavhasida soni va summasi; summa ochiq etaplarda savat summalari yig'indisi, "Buyurtma chiqarildi"da buyurtma summalari yig'indisi; to'g'ridan-to'g'ri SQL hisobiga teng.
+- **AC-104** Etap o'zgarganda `stage_changed_at` yangilanadi; kanban kartochkasida etapda turgan vaqt ko'rinadi.
+- **AC-105** Admin teg yaratadi; operator o'z lidiga teg qo'yadi va olib tashlaydi — tarixda yozuv paydo bo'ladi; operator teg yarata olmaydi va boshqa operator lidiga teg qo'ya olmaydi; teg bo'yicha filtr ishlaydi.
 
 ## 13. MVP'ga kirmaydi
 

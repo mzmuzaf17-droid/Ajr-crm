@@ -68,6 +68,9 @@ Telefon (maska `+998 __ ___ __ __`) va parol. Xatoda: "Telefon yoki parol noto'g
 - **Navbat:** katta "Keyingi lid" kartochkasi (ism, yashirin telefon, mahsulot, sabab: "Qayta qo'ng'iroq vaqti keldi · 14:30" yoki "Yangi · 12 daqiqa kutyapti", "Ochish" tugmasi), ostida navbat ro'yxati.
 - **Kanban:** 5 ustun, sarlavhada soni. Kartochka: avatar bosh harflari, ism, `+998 90 *** 45 67`, mahsulot tegi (rangli), keyingi qadam ("bugun 14:30"), qizil hoshiya agar `is_red`. Kartochka bosilsa lid ochiladi. Boshqa ustunga sudrash mumkin: tashlanganda tegishli oyna ochiladi (Qayta qo'ng'iroq, Buyurtma, Yo'qotildi), bekor qilinsa kartochka joyiga qaytadi; "Buyurtma chiqarildi" ustunidan sudrab bo'lmaydi (D-29). "Buyurtma chiqarildi" kartochkasida chip: "Tasdiq kutilmoqda" yoki "Tasdiqlandi".
 - **Ro'yxat:** ustunlar — Mijoz, Telefon (yashirin), Etap, Keyingi qadam, Mahsulot, Manba, Keldi. Kechikkan qator qizil fonda. Pastda "Jami: N" (butun filtr bo'yicha).
+- **Qidiruv va filtr (S18):** Kanban va Ro'yxat ustida bitta qator: qidiruv maydoni ("Ism yoki telefon"), Etap, Manba, Teg, Sana (dan–gacha) tanlovlari, "Tozalash". O'ngda "Saqlangan filtrlar ▾" (ro'yxat, "Joriy filtrni saqlash", har biri yonida o'chirish belgisi).
+- **Kanban ustuni (S18):** sarlavha "Qayta qo'ng'iroq · 12" va ostida kichik kulrang summa "4 350 000 so'm". Kartochka pastida etapda turgan vaqt ("2 kun") va teglar (rangli kichik chiplar, ko'pi bilan 3 ta + "+N").
+- **Teglar (S18):** lid kartochkasida ism ostida teglar va "+ Teg" tugmasi (ro'yxatdan tanlash, belgi bilan olib tashlash).
 - Bo'sh holat: "Hozircha sizga biriktirilgan lid yo'q. Ish boshqaruvchi biriktirganda shu yerda paydo bo'ladi."
 
 ### 6.3 Lid kartochkasi (`/lid/[id]`)

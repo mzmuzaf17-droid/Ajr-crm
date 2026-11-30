@@ -163,6 +163,16 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 - **Vazifalar:** `order_review` ustuni va CHECK; `review_order()` (tasdiqlash / qaytarish: sabab + vaqt, callback vazifa); tasdiqlangan lidni o'zgartirishni bazada taqiqlash (admindan tashqari); `order_pending`, `order_rejected` bildirishnomalari; rahbar panelida "Tasdiq kutayotgan buyurtmalar"; kartochka va kanbanda holat belgisi.
 - **Isbot:** pgTAP (huquqlar, qaytarish shartlari, tasdiqlangandan keyin rad), Playwright (operator chiqaradi → ish boshqaruvchi qaytaradi → operator qayta chiqaradi → tasdiqlanadi).
 
+### S18 — Operator oynasi: qidiruv, saqlangan filtr, kanban summasi va vaqti, teglar (D-37) · S17 dan keyin
+- **AC:** AC-100, AC-101, AC-102, AC-103, AC-104, AC-105 (AC-42 ni to'ldiradi).
+- **Vazifalar:**
+  1. Migratsiya: `leads.stage_changed_at` (trigger, tarixdan to'ldirish); `tags`, `lead_tags`, `saved_filters` jadvallari + RLS; `set_lead_tags()`, `save_filter()`, `delete_filter()`, `admin_save_tag()`; `v_leads`ga `stage_changed_at`, `deal_value`, `tags` ustunlari.
+  2. `/mijozlar` Kanban va Ro'yxat: qidiruv, filtr paneli (etap, manba, sana, teg), saqlangan filtrlar.
+  3. Kanban: ustunda soni + summa, kartochkada etap vaqti va teglar.
+  4. Lid kartochkasi: teglar (qo'yish/olib tashlash), `‹ ›` filtr bo'yicha (`?from=`).
+  5. Sozlamalar: "Teglar" bo'limi (admin).
+- **Isbot:** baza testlari (RLS, huquqlar, summa = to'g'ridan-to'g'ri SQL), Playwright (qidiruv, filtr saqlash/qo'llash, teg qo'yish, `‹ ›` filtr bo'yicha), 1280px skrinshot.
+
 ### S11 — Vazifalar va "keyingi qadam yo'q"
 - **AC:** AC-36, AC-39.
 - **Vazifalar:** yozish oynasidagi "Vazifa" tab; faol vazifa chizig'i (Bajarildi, Ko'chirish); qizil ogohlantirish; "Vazifalarim" sahifasi (bugun / kechikkan / keyingi).
@@ -222,6 +232,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S15 | ◐ | #2 | 2026-11-29 | Prototip: /hisobot M1–M7 |
 | S16 | ◐ | #3 | 2026-11-30 | Yuklama sinovi (PGlite, docs/load-test.md), runbook, operator qo‘llanmasi, Sentry, admin MFA. Airnet’da qayta sinov va o‘rnatish — Muzaffar |
 | S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
+| S18 | ◐ | — | 2026-11-30 | Operator oynasi (amoCRM uslubida, D-37): qidiruv, saqlangan filtr, kanban summasi/vaqti, teglar |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).
 

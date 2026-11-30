@@ -170,6 +170,13 @@ Qo'shimcha (2026-11-30): admin 2 bosqichli kirish (TOTP, 5 xato urinishdan keyin
 Xavf va qolgan ish: parol bilan kirish urinishlari soni hali cheklanmagan; demo'da bir nusxada qilingan o'zgarish boshqa nusxada ko'rinmasligi mumkin (haqiqiy bazada bunday muammo yo'q — Q-14).
 Ta'sir: CLAUDE.md, README, plan 0.1; spec 9.4–9.5 (Supabase kalitlari o'rniga DATABASE_URL va SESSION_SECRET).
 
+### D-37 · 2026-11-30 · Operator oynasi: amoCRM funksiyalari namuna sifatida
+Kontekst: Muzaffar operator oynasini kuchaytirishni va amoCRM'dagi funksiyalarni namuna qilib olishni so'radi. Hozirgi oyna bilan solishtirilganda amoCRM'da bor, bizda yo'q narsalar ro'yxati berildi; Muzaffar uchtasini tanladi.
+Qaror: S18 bo'lagi — (1) qidiruv va saqlangan filtrlar (`‹ ›` ham shu filtr bo'yicha), (2) kanban ustunida summa, kartochkada etapda turgan vaqt, (3) lid teglari (admin yaratadi, lidni o'zgartira oladigan xodim qo'yadi). Faqat kompyuter ekrani uchun (operatorlar ofisda kompyuterda ishlaydi). amoCRM'ning faqat funksiyalari olinadi; ko'rinish `docs/ui.md` va o'z dizaynimiz bo'yicha.
+Muqobillar: tayyor javoblar va suhbat skripti — bu safar tanlanmadi; teglarni operatorning o'zi yaratishi — rad etildi (teglar tartibsiz ko'payib ketadi, hisobotda foydasiz bo'ladi).
+Taxminlar (tasdiqlansin): saqlangan filtrlar shaxsiy, bir xodimga 10 tagacha; operator teg qo'yishi tarixga yoziladi, lekin bildirishnoma yubormaydi.
+Ta'sir: spec 7.3, AC-100–AC-105; plan S18; ui.md 6.2; yangi migratsiya.
+
 ## 5. Yangi qaror yozish formati
 
 ```
