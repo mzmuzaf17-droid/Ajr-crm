@@ -878,3 +878,70 @@ describe('operator window: stage time, kanban totals, tags, saved filters (S18; 
     expect(r.delErr).toMatch(/^NOT_FOUND:/);
   });
 });
+
+const as = <T>(uid: string, fn: (tx: Tx) => Promise<T>) => asUser(db, uid, fn);
+
+describe('S19 analytics and pinned note (AC-110, AC-111, AC-115)', () => {
+  const wm = (tx: Tx, a: string, b: string) =>
+    one<{ m: number }>(tx, `select public.work_minutes($1::timestamptz, $2::timestamptz)::float as m`, [a, b]).then((r) => r.m);
+
+  it('work minutes count only 09:00–21:00 Tashkent time, Monday to Saturday (AC-110)', async () => {
+    const r = await asOwner(db, async (tx) => ({
+      before: await wm(tx, '2026-11-30T08:00:00+05:00', '2026-11-30T09:30:00+05:00'), // Monday
+      inside: await wm(tx, '2026-11-30T10:00:00+05:00', '2026-11-30T10:07:00+05:00'),
+      night: await wm(tx, '2026-11-30T20:50:00+05:00', '2026-12-01T09:05:00+05:00'),
+      sunday: await wm(tx, '2026-12-05T20:30:00+05:00', '2026-12-07T09:15:00+05:00'), // Sat → Mon
+      reversed: await wm(tx, '2026-11-30T11:00:00+05:00', '2026-11-30T10:00:00+05:00'),
+    }));
+    expect(r).toEqual({ before: 30, inside: 7, night: 15, sunday: 45, reversed: 0 });
+  });
+
+  it('speed to lead uses work minutes up to the first call attempt (AC-110)', async () => {
+    const rows = await asOwner(db, (tx) =>
+      tx.q<{ ok: boolean; attempted: boolean }>(
+        `select (s.work_minutes is not distinct from case when l.first_attempt_at is null then null
+                  else public.work_minutes(l.created_at, l.first_attempt_at) end) as ok,
+                l.first_attempt_at is not null as attempted
+         from public.v_lead_speed s join public.leads l on l.id = s.id`,
+      ),
+    );
+    expect(rows.length).toBeGreaterThan(20);
+    expect(rows.every((r) => r.ok)).toBe(true);
+    expect(rows.some((r) => r.attempted) && rows.some((r) => !r.attempted)).toBe(true);
+  });
+
+  it('stage spans are contiguous and end in the current stage (AC-111)', async () => {
+    const r = await asOwner(db, (tx) =>
+      one<{ leads: number; bad_chain: number; bad_last: number; first_not_new: number }>(
+        tx,
+        `with s as (select *, row_number() over (partition by lead_id order by entered_at, seq) as n,
+                           lead(entered_at) over (partition by lead_id order by entered_at, seq) as nxt,
+                           lead(stage) over (partition by lead_id order by entered_at, seq) as nxt_stage
+                    from public.v_stage_spans)
+         select (select count(distinct lead_id) from s)::int as leads,
+                count(*) filter (where nxt is not null and (left_at is distinct from nxt or next_stage is distinct from nxt_stage))::int as bad_chain,
+                count(*) filter (where nxt is null and (left_at is not null or stage <> (select l.stage from public.leads l where l.id = s.lead_id)))::int as bad_last,
+                count(*) filter (where n = 1 and stage <> 'new')::int as first_not_new
+         from s`,
+      ),
+    );
+    expect(r.leads).toBeGreaterThan(20);
+    expect(r).toMatchObject({ bad_chain: 0, bad_last: 0, first_not_new: 0 });
+  });
+
+  it('operator pins a note on own lead; logged; not on another operator’s lead (AC-115)', async () => {
+    const r = await as(U.dilnoza, async (tx) => {
+      const mine = await openLeadOf(tx, U.dilnoza);
+      await tx.q('select public.set_pinned_note($1, $2)', [mine.id, 'Faqat kechqurun qo‘ng‘iroq qiling']);
+      const row = await one<{ pinned_note: string }>(tx, 'select pinned_note from public.v_leads where id = $1', [mine.id]);
+      const ev = await one<{ n: number }>(tx, `select count(*)::int as n from public.lead_events where lead_id = $1 and kind = 'pinned_note_changed'`, [mine.id]);
+      let tooLong = '';
+      await attempt(tx, 'select public.set_pinned_note($1, $2)', [mine.id, 'x'.repeat(501)]).catch((e: Error) => (tooLong = e.message));
+      return { note: row.pinned_note, events: ev.n, tooLong };
+    });
+    expect(r).toMatchObject({ note: 'Faqat kechqurun qo‘ng‘iroq qiling', events: 1 });
+    expect(r.tooLong).toMatch(/^NOTE_TOO_LONG:/);
+    const kamolaLead = await asOwner(db, (tx) => openLeadOf(tx, U.kamola));
+    await as(U.dilnoza, (tx) => fails(tx.q('select public.set_pinned_note($1, $2)', [kamolaLead.id, 'x']), 'NOT_FOUND'));
+  });
+});
