@@ -202,3 +202,14 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 - ~~Q5~~ Javob: +1 soat, +3 soat, ertaga 10:00; 5 urinishdan keyin yopish taklifi — tasdiqlandi.
 - ~~Q3~~ Javob: 5 ta mahsulot (4.6). Narx hozircha qo'lda.
 - Keyinga qoldirildi: avtomatik narx va aralash chegirma (Q7), oylik qaysi summadan — tasdiqlangan yoki to'langan (Q8). Hozircha: tasdiqlangan summadan.
+
+## 11. v2.1 — kelishilgan o'zgarishlar (2026-11-30, hali qurilmagan)
+
+1. **Dashboard — reja so'mda.** ROP (ish boshqaruvchi) har operatorga oylik reja qo'yadi (masalan 30 mln). Kunlik kerakli summa = qolgan reja ÷ qolgan ish kunlari; ROP sozlamasida ish kunlari va hisob usuli. Bloklar: "Mening rejam" (bajarilish, bugun kerak, qolgan kun, konversiya), Mijozlar, Lidlar (bu oy +N), Yangi lidlar (bugun), Bugungi eslatmalar ro'yxati.
+2. **Etaplar:** Yangi lead · Ko'tarmadi · Maslahatlashadi · Qayta aloqa · Most zakaz (deyarli zakaz, sanasi keyinroq — masalan pensiyadan keyin) · Zakaz · Atkaz · Spam. "Gaplashdik" olib tashlanadi.
+3. **Xonalar va ROP:** 6–7 xona, 100+ operator. Har xona faqat o'z ma'lumotini ko'radi; ROP — xona boshlig'i. Hozir 1 operator, lekin baza xonalarga tayyor qilinadi.
+4. **Telefon** hamma joyda to'liq ko'rinadi, bir bosishda nusxalanadi (nusxalash tarixga yoziladi).
+5. **Dizayn:** to'q ko'k (tungi) asosiy, bitta tugma bilan och rangga o'tadi.
+6. **Buyurtma summasi** qo'lda yoziladi (mahsulotlar + soni + jami).
+7. **Mijoz anketasi (BAD):** kim uchun, yoshi/jinsi, asosiy muammo, qachondan beri, oldin nima ichgan, surunkali kasallik, homiladorlik/emizish, allergiya — maxfiy jadvalda.
+8. **Lidlar sahifasi** SalesGO uslubida (rangli ustunlar, avatar, filtr, sabablar, tanlash, Ctrl+K qidiruv); **mijoz kartasi** alohida to'liq sahifa — variant tanlanadi (`docs/design/kartochka/`).
