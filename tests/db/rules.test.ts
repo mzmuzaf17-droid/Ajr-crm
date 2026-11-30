@@ -1191,3 +1191,106 @@ describe('S21 plan, rating, attendance (AC-130, AC-131, AC-132, AC-133)', () => 
     ]);
   });
 });
+
+describe('S22 script, undo, lost pool (AC-140, AC-141, AC-142)', () => {
+  /** Committed step as a user (undo works across transactions, like the real app). */
+  const step = <T>(uid: string, fn: (tx: Tx) => Promise<T>) =>
+    db.tx(async (tx) => {
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
+      await tx.q('set local role authenticated');
+      return fn(tx);
+    });
+  const err = (p: Promise<unknown>) => p.then(() => '').catch((e: Error) => e.message);
+  const state = (id: string) =>
+    asOwner(db, async (tx) => ({
+      lead: await one<{ stage: string; lost_kind: string | null; closed_at: Date | null; stage_changed_at: Date }>(
+        tx,
+        'select stage::text, lost_kind::text, closed_at, stage_changed_at from public.leads where id = $1',
+        [id],
+      ),
+      open: await tx.q<{ kind: string; id: string }>(`select kind::text, id from public.tasks where lead_id = $1 and status = 'open' order by kind`, [id]),
+    }));
+
+  it('admin keeps the call script; everyone reads it (AC-140)', async () => {
+    await as(U.dilnoza, (tx) => fails(tx.q('select public.admin_save_script_step(null, $1, $2, 1, true)', ['Salom', 'x']), 'FORBIDDEN'));
+    const r = await asOwner(db, async (tx) => {
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.admin })]);
+      await tx.q('set local role authenticated');
+      await tx.q('select public.admin_save_script_step(null, $1, $2, 1, true)', ['Salomlashish', 'Assalomu alaykum, AJR Sedana']);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.dilnoza })]);
+      return tx.q<{ title: string }>('select title from public.call_script_steps where is_active order by sort');
+    });
+    expect(r.map((x) => x.title)).toContain('Salomlashish');
+  });
+
+  it('the author undoes a stage change within 30 s: stage, fields and tasks come back (AC-141)', async () => {
+    const id = await step(U.dilnoza, async (tx) =>
+      (await one<{ id: string }>(tx, `select public.create_manual_lead($1, $2, 'manual', null, null, null) as id`, ['+998935559901', 'Qaytarish Sinov'])).id,
+    );
+    const start = await state(id);
+    await step(U.dilnoza, async (tx) => {
+      await tx.q('select public.log_call_attempt($1)', [id]);
+      await tx.q(`select public.change_stage($1, 'no_answer', '{}', null)`, [id]);
+    });
+    expect((await state(id)).open.map((t) => t.kind)).toEqual(['retry']);
+    await step(U.dilnoza, (tx) => tx.q('select public.undo_stage_change($1)', [id]));
+    const back = await state(id);
+    expect(back.lead.stage).toBe('new');
+    expect(back.open).toEqual([]);
+    expect(back.lead.stage_changed_at.getTime()).toBe(start.lead.stage_changed_at.getTime());
+
+    await step(U.dilnoza, (tx) => tx.q(`select public.change_stage($1, 'callback', $2, null)`, [id, { due_at: new Date(Date.now() + 86400_000).toISOString() }]));
+    const cb = await state(id);
+    const reason = await asOwner(db, (tx) => one<{ id: string }>(tx, 'select id from public.refuse_reasons where not requires_note order by sort limit 1'));
+    await step(U.dilnoza, (tx) => tx.q(`select public.change_stage($1, 'lost', $2, null)`, [id, { lost_kind: 'refused', refuse_reason_id: reason.id }]));
+    expect((await state(id)).open).toEqual([]);
+
+    expect(await err(step(U.kamola, (tx) => tx.q('select public.undo_stage_change($1)', [id])))).toMatch(/^NOT_FOUND:/);
+    expect(await err(step(U.manager2, (tx) => tx.q('select public.undo_stage_change($1)', [id])))).toMatch(/^UNDO_NOT_ALLOWED:/);
+    await step(U.dilnoza, (tx) => tx.q('select public.undo_stage_change($1)', [id]));
+    const undone = await state(id);
+    expect(undone.lead).toMatchObject({ stage: 'callback', lost_kind: null, closed_at: null });
+    expect(undone.open).toEqual(cb.open);
+    const ev = await asOwner(db, (tx) => one<{ n: number }>(tx, `select count(*)::int as n from public.lead_events where lead_id = $1 and kind = 'stage_undone'`, [id]));
+    expect(ev.n).toBe(2);
+
+    // A second undo has nothing to undo: the last change is already an undo.
+    expect(await err(step(U.dilnoza, (tx) => tx.q('select public.undo_stage_change($1)', [id])))).toMatch(/^UNDO_NOTHING:/);
+    // After 30 seconds it is too late.
+    await step(U.dilnoza, (tx) => tx.q(`select public.change_stage($1, 'lost', $2, null)`, [id, { lost_kind: 'refused', refuse_reason_id: reason.id }]));
+    await db.tx(async (tx) => {
+      await tx.q('alter table public.lead_events disable trigger lead_events_append_only');
+      await tx.q(`update public.lead_events set created_at = created_at - interval '1 minute' where lead_id = $1`, [id]);
+      await tx.q('alter table public.lead_events enable trigger lead_events_append_only');
+    });
+    expect(await err(step(U.dilnoza, (tx) => tx.q('select public.undo_stage_change($1)', [id])))).toMatch(/^UNDO_EXPIRED:/);
+  });
+
+  it('an order cannot be undone (AC-141)', async () => {
+    const ordered = await asOwner(db, (tx) =>
+      one<{ id: string; who: string }>(
+        tx,
+        `select l.id, e.actor_id as who from public.leads l
+         join lateral (select * from public.lead_events e where e.lead_id = l.id and e.kind = 'stage_changed' order by e.seq desc limit 1) e on true
+         where l.stage = 'ordered' and e.data ->> 'to' = 'ordered' limit 1`,
+      ),
+    );
+    expect(await err(step(ordered.who, (tx) => tx.q('select public.undo_stage_change($1)', [ordered.id])))).toMatch(/^UNDO_NOT_ALLOWED:/);
+  });
+
+  it('manager reopens lost leads from the pool to an operator (AC-142)', async () => {
+    const lost = await asOwner(db, (tx) =>
+      one<{ id: string }>(tx, `select id from public.leads where room_id = $1 and stage = 'lost' and lost_kind <> 'duplicate' order by closed_at limit 1`, [DEMO_ROOMS.room2]),
+    );
+    await as(U.dilnoza, (tx) => fails(tx.q('select public.reopen_to_operator($1::uuid[], $2, $3)', [[lost.id], U.kamola, 'Qayta urinish']), 'FORBIDDEN'));
+    await as(U.manager3, (tx) => fails(tx.q('select public.reopen_to_operator($1::uuid[], $2, $3)', [[lost.id], U.kamola, 'Qayta urinish']), 'FORBIDDEN'));
+    await as(U.manager2, (tx) => fails(tx.q('select public.reopen_to_operator($1::uuid[], $2, $3)', [[lost.id], U.kamola, 'x']), 'REASON_REQUIRED'));
+    const r = await as(U.manager2, async (tx) => {
+      const n = await one<{ n: number }>(tx, 'select public.reopen_to_operator($1::uuid[], $2, $3) as n', [[lost.id], U.kamola, 'Qayta urinib ko‘ramiz']);
+      const l = await one<{ stage: string; assigned_to: string }>(tx, 'select stage::text, assigned_to from public.leads where id = $1', [lost.id]);
+      const t = await tx.q<{ kind: string; assignee_id: string }>(`select kind::text, assignee_id from public.tasks where lead_id = $1 and status = 'open'`, [lost.id]);
+      return { n: n.n, l, t };
+    });
+    expect(r).toEqual({ n: 1, l: { stage: 'no_answer', assigned_to: U.kamola }, t: [{ kind: 'retry', assignee_id: U.kamola }] });
+  });
+});
