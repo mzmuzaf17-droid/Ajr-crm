@@ -1,4 +1,4 @@
-# Production image for the Airnet VPS (D-34, D-35). Build: docker build -t ajr-crm .
+# Production image (docs/deploy.md). Build: docker build -t ajr-crm .
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -16,7 +16,7 @@ WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /app/.next/standalone ./
-COPY --from=build --chown=app:app /app/scripts/db-migrate.mjs ./scripts/db-migrate.mjs
+COPY --from=build --chown=app:app /app/scripts/db-migrate.mjs /app/scripts/create-user.mjs ./scripts/
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1

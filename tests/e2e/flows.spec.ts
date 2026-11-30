@@ -1,103 +1,156 @@
 import { expect, test } from '@playwright/test';
-import { login, USERS } from './helpers';
+import { login, PASSWORD } from './helpers';
 
-test('login: wrong password is rejected, no account probing (AC-02)', async ({ page }) => {
-  await page.goto('/kirish');
-  await page.getByLabel('Telefon').fill(USERS.dilnoza);
-  await page.getByLabel('Parol').fill('wrong-password');
+test('login: wrong password is refused, then the dashboard opens', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/kirish/);
+  await page.getByLabel('Login').fill('operator');
+  await page.getByLabel('Parol').fill('notogri-parol');
   await page.getByRole('button', { name: 'Kirish' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Telefon yoki parol noto‘g‘ri' })).toBeVisible();
-});
-
-test('operator: queue, masked phones, kanban and list (AC-30, AC-31)', async ({ page }) => {
-  await login(page, USERS.dilnoza);
-  await expect(page).toHaveURL(/mijozlar/);
-  await expect(page.getByText('Keyingi lid')).toBeVisible();
-  await expect(page.locator('body')).not.toContainText(/\+998 9\d \d{3} \d{2} \d{2}/);
-  await page.screenshot({ path: 'test-results/ui/navbat.png' });
-  await page.getByRole('tab', { name: 'Kanban' }).click();
-  await expect(page.getByRole('region', { name: 'Buyurtma chiqarildi' })).toBeVisible();
-  await page.screenshot({ path: 'test-results/ui/kanban.png' });
-  await page.getByRole('tab', { name: 'Ro‘yxat' }).click();
-  await expect(page.getByText(/Jami:/)).toBeVisible();
-});
-
-test('operator: open lead card, call attempt, callback requires time (AC-32, AC-33)', async ({ page }) => {
-  await login(page, USERS.dilnoza);
-  await page.getByRole('link', { name: 'Ochish' }).click();
-  await expect(page.getByRole('group', { name: 'Etaplar' })).toBeVisible();
-  await page.screenshot({ path: 'test-results/ui/lid-kartochkasi.png', fullPage: true });
-  const attempts = page.getByTestId('attempts');
-  const before = Number((await attempts.textContent())?.match(/(\d+) ta/)?.[1] ?? 0);
-  await page.getByRole('link', { name: 'Qo‘ng‘iroq qilish' }).evaluate((a: HTMLAnchorElement) => {
-    a.addEventListener('click', (e) => e.preventDefault(), { once: true });
-    a.click();
-  });
-  await expect(attempts).toContainText(`${before + 1} ta`);
-  await page.getByRole('button', { name: /Qayta qo‘ng‘iroq/ }).first().click();
-  const submit = page.getByRole('button', { name: 'Qayta qo‘ng‘iroqqa o‘tkazish' });
-  await expect(submit).toBeDisabled();
-  await page.screenshot({ path: 'test-results/ui/etap-qayta.png' });
-});
-
-test('manager: room panel shows unassigned, pending orders and operators (AC-20 UI)', async ({ page }) => {
-  await login(page, USERS.manager);
-  await expect(page).toHaveURL(/xona/);
-  await expect(page.getByRole('heading', { name: 'Taqsimlanmagan lidlar' })).toBeVisible();
-  await expect(page.getByText('Eski mijoz').first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Tasdiq kutayotgan buyurtmalar' })).toBeVisible();
-  await page.screenshot({ path: 'test-results/ui/rahbar-paneli.png', fullPage: true });
-});
-
-test('director: read-only report and all leads', async ({ page }) => {
-  await login(page, USERS.director);
-  await expect(page).toHaveURL(/hisobot/);
-  await expect(page.getByText('M4 · Tasdiqlangan summa')).toBeVisible();
-  await page.goto('/lidlar');
-  await expect(page.getByTestId('total')).not.toHaveText('0');
-  await page.goto('/sozlamalar');
-  await expect(page).not.toHaveURL(/sozlamalar/);
-});
-
-test('admin: settings and roomless leads', async ({ page }) => {
-  await login(page, USERS.admin);
-  await page.goto('/sozlamalar?bolim=mahsulotlar');
-  await expect(page.getByText('Narxlar 1 dona uchun')).toBeVisible();
-  await page.goto('/xonasiz');
-  await expect(page.getByRole('button', { name: 'Xonaga yuborish' }).first()).toBeVisible();
-});
-
-test('operator cannot open another operator’s lead (AC-03)', async ({ page, request }) => {
-  await login(page, USERS.kamola);
-  await page.goto('/mijozlar?v=royxat');
-  const href = await page.locator('table a[href^="/lid/"]').first().getAttribute('href');
-  await login(page, USERS.dilnoza);
-  const res = await page.goto(href!);
-  expect(res?.status()).toBe(404);
-  await expect(page.getByRole('heading', { name: 'Topilmadi' })).toBeVisible();
-  void request;
-});
-
-test('webhook: wrong token 401, Tilda test 200, real lead created (AC-10, AC-12, AC-18)', async ({ request }) => {
-  const url = '/api/inbound/demo-room2-tilda-key-000000001';
-  expect((await request.post(url, { form: { Name: 'X', Phone: '901234567', token: 'bad' } })).status()).toBe(401);
-  expect((await request.post(url, { form: { test: 'test', token: 'demo-token' } })).status()).toBe(200);
-  const ok = await request.post(url, { form: { Name: 'Sinov Mijoz', Phone: '+998 97 765 43 21', tranid: `e2e-${Date.now()}`, token: 'demo-token' } });
-  expect(ok.status()).toBe(200);
-  expect((await ok.json()).status).toBe('created');
-});
-
-test('login is locked after 10 wrong passwords for a phone', async ({ page }) => {
-  await page.goto('/kirish');
-  for (let i = 0; i < 10; i++) {
-    await page.getByLabel('Telefon').fill('905555555');
-    await page.getByLabel('Parol').fill(`wrong-${i}`);
-    await page.getByRole('button', { name: 'Kirish' }).click();
-    await expect(page.getByRole('button', { name: 'Kirish' })).toBeEnabled();
-    await expect(page.getByRole('alert').filter({ hasText: /noto‘g‘ri/ })).toBeVisible();
+  await expect(page.getByText('Login yoki parol noto‘g‘ri')).toBeVisible();
+  await page.getByLabel('Parol').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Kirish' }).click();
+  await expect(page.getByRole('heading', { name: /Salom/ })).toBeVisible();
+  await expect(page.getByText('Tasdiqlangan buyurtmalar', { exact: true })).toBeVisible();
+  await expect(page.getByText('Mening oyligim')).toBeVisible();
+  await expect(page.getByText('Bugun qilinadigan ishlar')).toBeVisible();
+  for (const item of ['Dashboard', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']) {
+    await expect(
+      page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: item }),
+    ).toBeVisible();
   }
-  await page.getByLabel('Telefon').fill('905555555');
-  await page.getByLabel('Parol').fill('demo12345');
-  await page.getByRole('button', { name: 'Kirish' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Juda ko‘p noto‘g‘ri urinish' })).toBeVisible();
+});
+
+test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Sinov Mijoz');
+  await dialog.getByLabel('Telefon').fill('97 555 12 34');
+  await dialog.getByLabel('Mahsulot').selectOption({ label: 'AJR Sedana Kids' });
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByRole('heading', { name: 'E2E Sinov Mijoz' })).toBeVisible();
+  await expect(page.getByText('+998 97 555 12 34')).toBeVisible();
+  await expect(page.getByText('Mas’ul operator')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Raqamni nusxalash' }).click();
+  await expect(page.getByText(/Raqam nusxalandi/)).toBeVisible();
+
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(page.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
+
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /^Zakaz/ }).click();
+  await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  await page.getByLabel(/Jami summa \(4 dona\)/).fill('950000');
+  await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
+  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
+  await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
+  await expect(page.getByText('AJR Sedana Kids').first()).toBeVisible();
+});
+
+test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Most Zakaz');
+  await dialog.getByLabel('Telefon').fill('97 555 98 76');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Most Zakaz' })).toBeVisible();
+
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /Most zakaz/ }).click();
+  await page.getByLabel('Nima uchun keyinroq? (masalan: pensiyadan keyin)').fill('Pensiyadan keyin oladi');
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Most zakaz');
+
+  await page.getByLabel('Ichki izoh').fill('Muhim: faqat kechqurun qo‘ng‘iroq qiling');
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).last().click();
+  await expect(page.getByText('Muhim: faqat kechqurun qo‘ng‘iroq qiling')).toBeVisible();
+  await page.getByRole('button', { name: 'Pin', exact: true }).click();
+  await expect(page.getByLabel('Pinlangan')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Tahrirlash' }).click();
+  const d = page.getByRole('dialog', { name: 'Mijoz ma’lumoti' });
+  await d.getByLabel('Yoshi').fill('46');
+  await d.getByLabel('Asosiy muammo').fill('Bo‘g‘im og‘rig‘i');
+  await d.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(page.getByText('Bo‘g‘im og‘rig‘i')).toBeVisible();
+
+  await page.goto('/vazifalar');
+  await expect(page.getByRole('region', { name: 'Keyingi' }).getByText('E2E Most Zakaz')).toBeVisible();
+});
+
+test('leads: kanban and list views with a total over the whole filter', async ({ page }) => {
+  await login(page);
+  await page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: 'Lidlar' }).click();
+  await expect(page.getByRole('region', { name: 'Yangi lead' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Most zakaz' })).toBeVisible();
+  // Closed leads stay on the board with no time limit: both views count the same leads.
+  const kanbanTotal = await page.getByText(/Jami: \d+ ta/).innerText();
+  await page.getByRole('link', { name: 'Ro‘yxat' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Etap' })).toBeVisible();
+  await expect(page.getByText(/Jami: \d+ ta/)).toHaveText(kanbanTotal);
+  await page.getByLabel('Etap').selectOption({ label: 'Atkaz' });
+  await page.getByRole('button', { name: 'Qidirish' }).click();
+  await expect(page).toHaveURL(/etap=refused/);
+  await expect(page.locator('tbody tr').first()).toContainText('Atkaz');
+});
+
+test('tasks: three columns, add and complete a personal task', async ({ page }) => {
+  await login(page);
+  await page.goto('/vazifalar');
+  for (const c of ['Muddati o‘tgan', 'Bugun', 'Keyingi'])
+    await expect(page.getByRole('region', { name: c })).toBeVisible();
+  await page.getByRole('button', { name: 'Vazifa qo‘shish' }).click();
+  const d = page.getByRole('dialog', { name: 'Yangi vazifa' });
+  await d.getByLabel('Nima qilish kerak?').fill('E2E shaxsiy vazifa');
+  await d.getByRole('button', { name: 'Ertaga 10:00' }).click();
+  await d.getByRole('button', { name: 'Qo‘shish' }).click();
+  const later = page.getByRole('region', { name: 'Keyingi' });
+  await expect(later.getByText('E2E shaxsiy vazifa')).toBeVisible();
+  await later.getByRole('button', { name: /Bajarildi: E2E shaxsiy vazifa/ }).click();
+  await expect(later.getByText('E2E shaxsiy vazifa')).toHaveCount(0);
+});
+
+test('analytics: funnel from lead to order', async ({ page }) => {
+  await login(page);
+  await page.goto('/analitika?davr=30');
+  await expect(page.getByText('Voronka: mijozdan buyurtmagacha')).toBeVisible();
+  for (const s of ['1. Lid keldi', '2. Qo‘ng‘iroq qilindi', '3. Bog‘lanildi (gaplashdik)', '4. Buyurtma tasdiqlandi'])
+    await expect(page.getByText(s)).toBeVisible();
+  await expect(page.getByText('Manba bo‘yicha')).toBeVisible();
+});
+
+test('webhook: token required; a valid form creates a lead', async ({ request }) => {
+  const bad = await request.post('/api/inbound/demo-telegram', {
+    data: { name: 'X', phone: '901234567' },
+    headers: { 'x-ajr-token': 'wrong' },
+  });
+  expect(bad.status()).toBe(401);
+  const ok = await request.post('/api/inbound/demo-telegram?token=demo-token', {
+    data: { message: { contact: { phone_number: '+998933219876', first_name: 'Telegram', last_name: 'Mijoz' } } },
+  });
+  expect(ok.status()).toBe(200);
+  expect(await ok.json()).toMatchObject({ ok: true, status: 'created' });
+  const again = await request.post('/api/inbound/demo-telegram?token=demo-token', {
+    form: { name: 'Telegram Mijoz', phone: '93 321 98 76' },
+  });
+  expect(await again.json()).toMatchObject({ status: 'duplicate' });
+});
+
+test('settings: admin only', async ({ page }) => {
+  await login(page);
+  await page.goto('/sozlamalar');
+  await expect(page).toHaveURL(/\/$/);
+  await login(page, 'admin');
+  await page.goto('/sozlamalar');
+  await expect(page.getByRole('heading', { name: 'Foydalanuvchilar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Oylik qoidasi' })).toBeVisible();
 });

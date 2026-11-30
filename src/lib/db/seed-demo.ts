@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import type { Driver, Tx } from './driver';
+import type { Driver } from './driver';
 
 /** Demo password for every seeded account (demo and tests only, never production). */
 export const DEMO_PASSWORD = 'demo12345';
@@ -8,242 +8,298 @@ export const DEMO_TOKEN = 'demo-token';
 
 export const DEMO_USERS = {
   admin: '00000000-0000-4000-8000-000000000001',
-  director: '00000000-0000-4000-8000-000000000002',
-  manager2: '00000000-0000-4000-8000-000000000003',
-  manager3: '00000000-0000-4000-8000-000000000004',
-  dilnoza: '00000000-0000-4000-8000-000000000011',
-  kamola: '00000000-0000-4000-8000-000000000012',
-  jasur: '00000000-0000-4000-8000-000000000013',
-  aziz: '00000000-0000-4000-8000-000000000021',
-  malika: '00000000-0000-4000-8000-000000000022',
+  operator: '00000000-0000-4000-8000-000000000011',
 } as const;
 
-export const DEMO_ROOMS = {
-  room2: '00000000-0000-4000-8000-000000000201',
-  room3: '00000000-0000-4000-8000-000000000301',
-};
+export const DEMO_SOURCES = {
+  manual: '00000000-0000-4000-8000-000000000500',
+  website: '00000000-0000-4000-8000-000000000501',
+  facebook: '00000000-0000-4000-8000-000000000502',
+  instagram: '00000000-0000-4000-8000-000000000503',
+  telegram: '00000000-0000-4000-8000-000000000504',
+} as const;
 
-const NAMES = [
-  'Gulnora Rahimova',
-  'Bekzod Halimov',
-  'Zarina Qosimova',
-  'Madina Yusupova',
-  'Nilufar Saidova',
-  'Akmal Rasulov',
-  'Dildora Ismoilova',
-  'Rustam Qodirov',
-  'Shahzod Tursunov',
-  'Lola Karimova',
-  'Sherzod Aminov',
-  'Oybek Nurmatov',
-  'Feruza Xolmatova',
-  'Sanjar Abdullayev',
-  'Munisa Ergasheva',
-  'Javlon Sobirov',
-  'Shahnoza Mirzayeva',
-  'Ulug‘bek Qayumov',
-  'Kamila Tojiyeva',
-  'Doniyor Hamidov',
-  'Nodira Saidova',
-  'Otabek Yuldashev',
-  'Zuhra Pulatova',
-  'Behruz Karimov',
-  'Mohira Azimova',
-  'Sardor Qurbonov',
-  'Iroda Valiyeva',
-  'Anvar Toshpulatov',
-  'Sevara Nematova',
-  'Ilhom Xasanov',
+const FIRST = [
+  'Gulnora',
+  'Bekzod',
+  'Zarina',
+  'Madina',
+  'Nilufar',
+  'Akmal',
+  'Dildora',
+  'Rustam',
+  'Shahzod',
+  'Lola',
+  'Sherzod',
+  'Oybek',
+  'Feruza',
+  'Sanjar',
+  'Munisa',
+  'Javlon',
+  'Shahnoza',
+  'Kamila',
+  'Doniyor',
+  'Nodira',
+  'Otabek',
+  'Zuhra',
+  'Behruz',
+  'Mohira',
+  'Sardor',
+  'Iroda',
+  'Anvar',
+  'Sevara',
+  'Ilhom',
+  'Malika',
 ];
-const PRODUCTS = ['AJR Qora Sedana', 'AJR MEN', 'AJR Women', 'AJR Kids', 'Estet', 'Omega'];
+const LAST = [
+  'Rahimova',
+  'Halimov',
+  'Qosimova',
+  'Yusupova',
+  'Saidova',
+  'Rasulov',
+  'Ismoilova',
+  'Qodirov',
+  'Tursunov',
+  'Karimova',
+  'Aminov',
+  'Nurmatov',
+];
+const REGIONS = [
+  'Toshkent shahri',
+  'Toshkent viloyati',
+  'Samarqand',
+  'Farg‘ona',
+  'Andijon',
+  'Namangan',
+  'Buxoro',
+  'Qashqadaryo',
+];
+const NOTES = [
+  'Qo‘shma og‘riq haqida so‘radi',
+  'Narxini bilmoqchi',
+  'Immunitet uchun',
+  'Bolasi uchun so‘radi',
+  'Oldin ham olgan',
+];
+const PROBLEMS = ['Bo‘g‘im og‘rig‘i', 'Immunitet', 'Charchoq', 'Qon bosimi', 'Bolaning ishtahasi', 'Uyqusizlik'];
+const NOTES2 = [
+  'Ishda ekan, tushdan keyin qo‘ng‘iroq qilishni so‘radi.',
+  'Narxini aytdim, oilasi bilan maslahatlashadi.',
+  'Oldin olgan, natijasi yoqqan.',
+  'Kechqurun 19:00 dan keyin qulay.',
+];
+const PRICE: Record<number, number> = { 1: 400000, 2: 750000, 3: 850000, 4: 950000, 5: 1150000 };
 
-function fakePhone(i: number): string {
-  // +998 9X 7YY ZZ ZZ — clearly synthetic block.
-  const n = String(7000000 + i * 1379).padStart(7, '0');
-  return `+99899${n}`;
+/** Deterministic pseudo-random (same demo data on every build). */
+function rng(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
 }
 
-async function as<T>(tx: Tx, uid: string, fn: () => Promise<T>): Promise<T> {
-  await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
-  await tx.q('set local role authenticated');
-  try {
-    return await fn();
-  } finally {
-    await tx.q('reset role');
-  }
+/** +998 99 7YY ZZ ZZ — clearly synthetic block. */
+export function fakePhone(i: number): string {
+  return `+99899${String(7000000 + i * 1379).padStart(7, '0')}`;
 }
 
-export async function seedDemo(driver: Driver) {
+export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const tokenHash = createHash('sha256').update(DEMO_TOKEN).digest('hex');
+  const r = rng(42);
+  const N = opts.leads ?? 220;
 
   await driver.tx(async (tx) => {
     await tx.q(
-      `insert into app_private.credentials (profile_id, password_hash) select id, $1 from public.profiles on conflict do nothing`,
-      [hash],
+      `insert into public.users (id, login, full_name, role) values
+         ($1, 'admin', 'Muzaffar (admin)', 'admin'), ($2, 'operator', 'Dilnoza Karimova', 'operator')`,
+      [DEMO_USERS.admin, DEMO_USERS.operator],
     );
-    await tx.q(`update public.sources set secret_hash = $1 where public_key like 'demo-%'`, [tokenHash]);
-
-    const ids: string[] = [];
-    const ingest = async (key: string, i: number, extra: Record<string, unknown> = {}) => {
-      const [r] = await tx.q<{ res: { lead_id?: string } }>(`select public.ingest_application($1, $2, $3) as res`, [
-        key,
-        `demo-${key}-${i}`,
-        {
-          name: NAMES[i % NAMES.length],
-          phone: fakePhone(i),
-          product: PRODUCTS[i % PRODUCTS.length],
-          utm: { utm_source: i % 2 ? 'instagram' : 'facebook', utm_campaign: 'kuz-aksiya' },
-          answers: { yosh: String(25 + (i % 30)), 'Qanday muammo bezovta qiladi?': 'Immunitet', homiladorlik: 'yo‘q' },
-          ...extra,
-        },
-      ]);
-      ids.push(r!.res.lead_id!);
-      return r!.res.lead_id!;
-    };
-
-    const room2: string[] = [];
-    for (let i = 0; i < 22; i++) room2.push(await ingest('demo-room2-tilda-key-000000001', i));
-    const room3: string[] = [];
-    for (let i = 22; i < 28; i++) room3.push(await ingest('demo-room3-tilda-key-000000003', i));
-    for (let i = 28; i < 30; i++) await ingest('demo-noroom-tilda-key-00000004', i);
-    // A returning customer: same phone as lead #5 comes again through the FB form.
-    const returning = await ingest('demo-room2-fbform-key-00000002', 5, { name: NAMES[5] });
-
-    // Spread creation times over the last two weeks for the report.
+    await tx.q(`insert into app_private.credentials (user_id, password_hash) select id, $1 from public.users`, [hash]);
     await tx.q(
-      `update public.leads set created_at = now() - make_interval(days => (abs(hashtext(id::text)) % 12) + 1, hours => abs(hashtext(id::text)) % 7)
-       where id = any($1::uuid[])`,
-      [room2.slice(0, 14)],
+      `insert into public.sources (id, name, kind, public_key, secret_hash) values
+         ($1, 'Sayt formasi', 'website', 'demo-website', $5),
+         ($2, 'Facebook forma', 'facebook', 'demo-facebook', $5),
+         ($3, 'Instagram forma', 'instagram', 'demo-instagram', $5),
+         ($4, 'Telegram bot', 'telegram', 'demo-telegram', $5)`,
+      [DEMO_SOURCES.website, DEMO_SOURCES.facebook, DEMO_SOURCES.instagram, DEMO_SOURCES.telegram, tokenHash],
     );
-    await tx.q(`update public.leads set created_at = now() - interval '47 minutes' where id = $1`, [room2[20]]);
-    await tx.q(
-      `update public.lead_applications a set received_at = l.created_at from public.leads l where l.id = a.lead_id`,
-    );
+    const products = (await tx.q<{ id: string }>('select id from public.products order by sort')).map((p) => p.id);
+    const sources = [
+      DEMO_SOURCES.website,
+      DEMO_SOURCES.facebook,
+      DEMO_SOURCES.facebook,
+      DEMO_SOURCES.instagram,
+      DEMO_SOURCES.instagram,
+      DEMO_SOURCES.telegram,
+      DEMO_SOURCES.manual,
+    ];
+    const op = DEMO_USERS.operator;
+    const now = Date.now();
+    const H = 3600_000;
 
-    const sam = await tx.q<{ region: string; district: string }>(
-      `select r.id as region, d.id as district from public.regions r join public.districts d on d.region_id = r.id
-       where r.name = 'Samarqand' and d.name = 'Urgut'`,
-    );
-    const products = await tx.q<{ id: string; name: string }>(`select id, name from public.products order by sort`);
-    const pid = (name: string) => products.find((p) => p.name === name)!.id;
-    const version = async (lead: string) =>
-      (await tx.q<{ version: number }>('select version from public.leads where id = $1', [lead]))[0]!.version;
-    const stage = (lead: string, to: string, payload: Record<string, unknown> = {}) =>
-      tx.q('select public.change_stage($1, $2, $3, null)', [lead, to, payload]);
-    const call = (lead: string) => tx.q('select public.log_call_attempt($1)', [lead]);
-    const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
-    const makeOrder = async (lead: string, ord: string, items: [string, number, string][]) => {
-      await tx.q('select public.update_lead_fields($1, $2, null)', [
-        lead,
-        {
-          region_id: sam[0]!.region,
-          district_id: sam[0]!.district,
-          street_address: 'Navoiy ko‘chasi 12',
-          landmark: 'Bozor yonida',
-        },
-      ]);
-      for (const [name, qty, kind] of items) {
-        await tx.q('select public.set_cart_item($1, $2, $3, $4, null, $5)', [
-          lead,
-          pid(name),
+    for (let i = 0; i < N; i++) {
+      // More leads recently; spread over ~45 days.
+      const ageH = i < 8 ? r() * 3 : Math.pow(r(), 1.6) * 45 * 24;
+      const created = new Date(now - ageH * H);
+      const roll = r();
+      type St = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'refused' | 'invalid';
+      let stage: St;
+      if (i < 8) stage = 'new';
+      else if (ageH < 48)
+        stage = (['no_answer', 'consulting', 'callback', 'confirmed', 'no_answer', 'almost'] as St[])[
+          Math.floor(r() * 6)
+        ]!;
+      else
+        stage =
+          roll < 0.3
+            ? 'confirmed'
+            : roll < 0.5
+              ? 'refused'
+              : roll < 0.56
+                ? 'invalid'
+                : roll < 0.7
+                  ? 'callback'
+                  : roll < 0.8
+                    ? 'consulting'
+                    : roll < 0.9
+                      ? 'no_answer'
+                      : 'confirmed';
+      const product = products[Math.floor(r() * products.length)]!;
+      const source = sources[Math.floor(r() * sources.length)]!;
+      const name = `${FIRST[i % FIRST.length]} ${LAST[(i * 7) % LAST.length]}`;
+      const firstCall = stage === 'new' ? null : new Date(created.getTime() + (3 + r() * 90) * 60_000);
+      const contacted = ['consulting', 'callback', 'almost', 'confirmed', 'refused'].includes(stage) ? firstCall : null;
+      const confirmedAt =
+        stage === 'confirmed' ? new Date(Math.min(now - 60_000, created.getTime() + r() * 3 * 24 * H)) : null;
+      const closed = ['confirmed', 'refused', 'invalid'].includes(stage) ? (confirmedAt ?? firstCall) : null;
+      const attempts = stage === 'no_answer' ? 1 + Math.floor(r() * 5) : stage === 'new' ? 0 : Math.floor(r() * 2);
+      const reason =
+        stage === 'refused'
+          ? (['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'expensive', 'other'] as const)[
+              Math.floor(r() * 6)
+            ]!
+          : stage === 'invalid'
+            ? r() < 0.7
+              ? 'wrong_number'
+              : 'duplicate'
+            : null;
+
+      const [c] = await tx.q<{ id: string }>(
+        `insert into public.customers (full_name, phone_e164, region, created_at) values ($1, $2, $3, $4) returning id`,
+        [name, fakePhone(i), REGIONS[i % REGIONS.length], created],
+      );
+      const [l] = await tx.q<{ id: string }>(
+        `insert into public.leads (customer_id, product_id, source_id, owner_id, stage, attempts, lost_reason, lost_note, note,
+           created_at, stage_changed_at, first_call_at, contacted_at, confirmed_at, closed_at, updated_at, is_repeat)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $11, $16) returning id`,
+        [
+          c!.id,
+          product,
+          source,
+          stage === 'new' ? null : op,
+          stage,
+          attempts,
+          reason,
+          reason === 'other' ? 'Eri ruxsat bermadi' : null,
+          i % 4 === 0 ? NOTES[i % NOTES.length] : null,
+          created,
+          closed ?? firstCall ?? created,
+          firstCall,
+          contacted,
+          confirmedAt,
+          closed,
+          i % 17 === 0,
+        ],
+      );
+      const lead = l!.id;
+      await tx.q(
+        `insert into public.lead_events (lead_id, actor_id, kind, to_stage, created_at) values ($1, null, 'created', 'new', $2)`,
+        [lead, created],
+      );
+      if (stage !== 'new') {
+        await tx.q(
+          `insert into public.lead_events (lead_id, actor_id, kind, from_stage, to_stage, note, created_at) values ($1, $2, $3, 'new', $4, $5, $6)`,
+          [
+            lead,
+            op,
+            stage === 'confirmed' ? 'order' : 'stage',
+            stage,
+            contacted && stage !== 'confirmed' ? 'Mahsulot haqida gaplashdik' : null,
+            closed ?? firstCall,
+          ],
+        );
+      }
+
+      if (i % 3 === 0) {
+        await tx.q(
+          `insert into public.customer_profile (customer_id, for_whom, age, gender, problem, since, previous_product)
+           values ($1, $2, $3, $4, $5, $6, $7)`,
+          [
+            c!.id,
+            i % 2 ? 'O‘zi uchun' : 'Onasi uchun',
+            30 + (i % 35),
+            i % 2 ? 'ayol' : 'erkak',
+            PROBLEMS[i % PROBLEMS.length],
+            `${1 + (i % 5)} yil`,
+            i % 4 ? null : 'Boshqa firma Omega',
+          ],
+        );
+      }
+      if (stage !== 'new' && i % 4 === 1) {
+        await tx.q(
+          `insert into public.lead_events (lead_id, actor_id, kind, note, created_at) values ($1, $2, 'note', $3, $4)`,
+          [lead, op, NOTES2[i % NOTES2.length], new Date((firstCall ?? created).getTime() + 60_000)],
+        );
+      }
+      if (stage !== 'new' && i % 11 === 1) {
+        await tx.q(
+          `insert into public.lead_events (lead_id, actor_id, kind, note, created_at, pinned_at, pinned_by) values ($1, $2, 'note', $3, $4, $4, $2)`,
+          [
+            lead,
+            DEMO_USERS.admin,
+            'Omega’ni ham qo‘shib taklif qiling, oldin olgan mijoz.',
+            new Date((firstCall ?? created).getTime() + 120_000),
+          ],
+        );
+      }
+
+      // The next step of an open lead.
+      let due: Date | null = null;
+      let kind: 'call' | 'retry' | 'callback' | null = null;
+      if (stage === 'new') [due, kind] = [created, 'call'];
+      if (stage === 'no_answer') [due, kind] = [new Date(now + (r() * 30 - 6) * H), 'retry'];
+      if (stage === 'consulting' || stage === 'callback' || stage === 'almost')
+        [due, kind] = [new Date(now + (r() * 120 - 20) * H), 'callback'];
+      if (due && kind) {
+        await tx.q(
+          `insert into public.tasks (lead_id, kind, due_at, assignee_id, created_by, created_at) values ($1, $2, $3, $4, $4, $5)`,
+          [lead, kind, due, stage === 'new' ? null : op, firstCall ?? created],
+        );
+      }
+      if (stage === 'confirmed') {
+        const qty = 1 + Math.floor(r() * 5);
+        const [o] = await tx.q<{ id: string }>(
+          `insert into public.orders (lead_id, total, address, delivery_date, created_by, confirmed_at) values ($1, $2, $3, ($4::timestamptz at time zone 'Asia/Tashkent')::date + 2, $5, $4) returning id`,
+          [lead, PRICE[qty], `${REGIONS[i % REGIONS.length]}, demo ko‘chasi ${i}`, confirmedAt, op],
+        );
+        await tx.q(`insert into public.order_items (order_id, product_id, qty) values ($1, $2, $3)`, [
+          o!.id,
+          product,
           qty,
-          kind,
-          await version(lead),
         ]);
       }
-      await call(lead);
-      await stage(lead, 'ordered', { ord_number: ord });
-    };
-
-    // Manager of room 2 distributes three batches.
-    await as(tx, DEMO_USERS.manager2, async () => {
-      await tx.q('select public.assign_leads($1::uuid[], $2)', [room2.slice(0, 9), DEMO_USERS.dilnoza]);
-      await tx.q('select public.assign_leads($1::uuid[], $2)', [room2.slice(9, 15), DEMO_USERS.kamola]);
-    });
-    await as(tx, DEMO_USERS.manager3, () =>
-      tx.q('select public.assign_leads($1::uuid[], $2)', [room3.slice(0, 4), DEMO_USERS.aziz]),
-    );
-
-    const [d0, d1, d2, d3, d4, d5, d6, d7] = room2 as [string, string, string, string, string, string, string, string];
-    await as(tx, DEMO_USERS.dilnoza, async () => {
-      await call(d0);
-      await stage(d0, 'no_answer');
-      await call(d1);
-      await stage(d1, 'callback', { due_at: inHours(0.05), note: 'Pul tushsa olaman degan' });
-      await call(d2);
-      await stage(d2, 'callback', { due_at: inHours(20), note: 'Omega’ni ham taklif qilish' });
-      await makeOrder(d3, 'ORD-48213', [
-        ['AJR Qora Sedana', 2, 'lead'],
-        ['Omega', 1, 'base'],
-      ]);
-      await makeOrder(d4, 'ORD-48214', [['AJR Women', 2, 'standard']]);
-      await call(d5);
-      const reason = await tx.q<{ id: string }>(`select id from public.refuse_reasons where name = 'Qimmat'`);
-      await stage(d5, 'lost', { lost_kind: 'refused', refuse_reason_id: reason[0]!.id });
-      await call(d6);
-      await stage(d6, 'no_answer');
-      const [t] = await tx.q<{ id: string }>(`select id from public.tasks where lead_id = $1 and status = 'open'`, [
-        d6,
-      ]);
-      await tx.q('select public.complete_task($1)', [t!.id]); // -> "Keyingi qadam yo'q" (red)
-      await tx.q('select public.post_message($1, $2, $3)', [
-        d1,
-        'Mijoz ertalab band, tushdan keyin qo‘ng‘iroq qilaman.',
-        [],
-      ]);
-    });
-    void d7;
-
-    const [k0, k1, k2] = room2.slice(9) as [string, string, string];
-    await as(tx, DEMO_USERS.kamola, async () => {
-      await makeOrder(k0, 'ORD-48190', [['AJR MEN', 3, 'lead']]);
-      await call(k1);
-      await stage(k1, 'callback', { due_at: inHours(3) });
-      await call(k2);
-      await stage(k2, 'no_answer');
-    });
-
-    await as(tx, DEMO_USERS.manager2, async () => {
-      await tx.q('select public.review_order($1, $2, $3, null)', [d4, 'confirm', {}]);
-      await tx.q('select public.review_order($1, $2, $3, null)', [k0, 'confirm', {}]);
-      await tx.q('select public.post_message($1, $2, $3)', [
-        d1,
-        '@Dilnoza mijoz kiruvchi liniyaga qo‘ng‘iroq qildi, iltimos qayta qo‘ng‘iroq qiling.',
-        [DEMO_USERS.dilnoza],
-      ]);
-    });
-
-    const [a0, a1] = room3 as [string, string];
-    await as(tx, DEMO_USERS.aziz, async () => {
-      await makeOrder(a0, 'ORD-48100', [['Estet', 2, 'lead']]);
-      await call(a1);
-      await stage(a1, 'callback', { due_at: inHours(1) });
-    });
-    await as(tx, DEMO_USERS.manager3, () => tx.q('select public.review_order($1, $2, $3, null)', [a0, 'confirm', {}]));
-
-    // History for control screens: one callback 4 days overdue (manager "Diqqat"), confirmed orders spread over days.
-    await tx.q(`update public.tasks set due_at = now() - interval '4 days' where lead_id = $1 and status = 'open'`, [
-      d1,
-    ]);
+    }
+    // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
+    await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
+    // A few personal tasks.
     await tx.q(
-      `update public.tasks set due_at = now() - interval '10 minutes', due_notified_at = null where lead_id = $1 and status = 'open'`,
-      [k1],
+      `insert into public.tasks (kind, title, due_at, assignee_id, created_by) values
+         ('other', 'Yangi narxlar ro‘yxatini o‘qib chiqish', now() + interval '3 hours', $1, $1),
+         ('other', 'Haftalik hisobotni yuborish', now() + interval '2 days', $1, $1)`,
+      [op],
     );
-    await tx.q(`select public.run_jobs()`);
-
-    // Keep the history consistent with the back-dated leads (demo only; the journal is append-only in normal use).
-    await tx.q('alter table public.lead_events disable trigger lead_events_append_only');
-    await tx.q(
-      `update public.lead_events e set created_at = l.created_at + (e.created_at - first.t)
-       from public.leads l, lateral (select min(created_at) as t from public.lead_events where lead_id = l.id) first
-       where e.lead_id = l.id and l.created_at < first.t - interval '1 hour'`,
-    );
-    await tx.q('alter table public.lead_events enable trigger lead_events_append_only');
-    await tx.q(
-      `update public.messages m set created_at = l.created_at + (m.created_at - now()) + interval '2 hours'
-       from public.leads l where l.id = m.lead_id and l.created_at < now() - interval '1 day'`,
-    );
-    void returning;
   });
 }

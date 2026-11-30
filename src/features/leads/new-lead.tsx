@@ -1,0 +1,115 @@
+'use client';
+import { Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import type { ProductOption } from '@/components/app-shell';
+import { Overlay } from '@/components/overlay';
+import { Button, Field, Input, Select, Textarea } from '@/components/ui';
+import { createLead } from './actions';
+
+export function NewLeadButton({ products, compact = false }: { products: ProductOption[]; compact?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size={compact ? 'sm' : 'md'} onClick={() => setOpen(true)} aria-label="Yangi lid qo‘shish">
+        <Plus className="size-4" aria-hidden />
+        Yangi lid
+      </Button>
+      {open && <NewLeadDialog products={products} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function NewLeadDialog({ products, onClose }: { products: ProductOption[]; onClose: () => void }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [fieldErr, setFieldErr] = useState<{ name?: string; phone?: string }>({});
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const errs = {
+      name: v.full_name?.trim() ? undefined : 'Mijoz ismini yozing',
+      phone: (v.phone ?? '').replace(/\D/g, '').length >= 9 ? undefined : 'Telefon raqamini to‘liq yozing',
+    };
+    setFieldErr(errs);
+    if (errs.name || errs.phone) return;
+    setError(null);
+    start(async () => {
+      const r = await createLead({
+        full_name: v.full_name!,
+        phone: v.phone!,
+        product_id: v.product_id,
+        region: v.region,
+        address: v.address,
+        note: v.note,
+      });
+      if (!r.ok) return setError(r.error);
+      onClose();
+      router.push(`/lid/${r.data!.id}`);
+    });
+  }
+
+  return (
+    <Overlay title="Yangi lid" onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Mijoz ismi" htmlFor="nl-name" error={fieldErr.name}>
+            <Input
+              id="nl-name"
+              name="full_name"
+              autoComplete="off"
+              autoFocus
+              onChange={() => setFieldErr((e) => ({ ...e, name: undefined }))}
+            />
+          </Field>
+          <Field label="Telefon" htmlFor="nl-phone" hint="Masalan: 90 123 45 67" error={fieldErr.phone}>
+            <Input
+              id="nl-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="off"
+              onChange={() => setFieldErr((e) => ({ ...e, phone: undefined }))}
+            />
+          </Field>
+        </div>
+        <Field label="Mahsulot" htmlFor="nl-product">
+          <Select id="nl-product" name="product_id" defaultValue="">
+            <option value="">Hali tanlanmagan</option>
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Viloyat (ixtiyoriy)" htmlFor="nl-region">
+            <Input id="nl-region" name="region" />
+          </Field>
+          <Field label="Manzil (ixtiyoriy)" htmlFor="nl-address">
+            <Input id="nl-address" name="address" />
+          </Field>
+        </div>
+        <Field label="Izoh (ixtiyoriy)" htmlFor="nl-note">
+          <Textarea id="nl-note" name="note" rows={2} />
+        </Field>
+        {error && (
+          <p role="alert" className="text-sm font-semibold text-danger">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Bekor qilish
+          </Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Saqlanmoqda…' : 'Lidni qo‘shish'}
+          </Button>
+        </div>
+      </form>
+    </Overlay>
+  );
+}

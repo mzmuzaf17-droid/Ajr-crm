@@ -1,5 +1,5 @@
-# Airnet VPS example (4 CPU / 6 GB RAM / 100 GB SSD — D-35). Copy to docker-compose.yml and fill the secrets.
-# Plain Postgres + the app: the whole stack fits comfortably in 6 GB (no Supabase services needed, D-36).
+# Production on the Uzbekistan VPS (docs/deploy.md). Copy to docker-compose.yml and fill the secrets.
+# Plain Postgres + the app + a daily backup. Fits in 2 CPU / 4 GB RAM for one operator.
 services:
   db:
     image: postgres:17-alpine
@@ -9,8 +9,8 @@ services:
       POSTGRES_USER: ajr_owner
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     command: >
-      postgres -c shared_buffers=1536MB -c effective_cache_size=3GB -c work_mem=16MB
-               -c maintenance_work_mem=256MB -c max_connections=60 -c timezone=Asia/Tashkent
+      postgres -c shared_buffers=512MB -c effective_cache_size=1536MB -c work_mem=16MB
+               -c max_connections=40 -c timezone=Asia/Tashkent
     volumes:
       - pgdata:/var/lib/postgresql/data
     secrets: [db_password]
@@ -25,9 +25,35 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    env_file: ./app.secrets   # DATABASE_URL, SESSION_SECRET, CRON_SECRET, NEXT_PUBLIC_SENTRY_DSN
+    env_file: ./app.secrets # DATABASE_URL, SESSION_SECRET, (optional) NEXT_PUBLIC_SENTRY_DSN
     ports:
-      - '127.0.0.1:3000:3000'   # behind nginx/caddy with HTTPS
+      - '127.0.0.1:3000:3000' # behind Caddy/nginx with HTTPS
+
+  # Daily dump at ~03:00 Tashkent, keeps 14 days. Copy ./backups off the server too (docs/deploy.md).
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ajr_owner
+      PGDATABASE: ajr
+      PGPASSFILE: /tmp/.pgpass
+      TZ: Asia/Tashkent
+    secrets: [db_password]
+    volumes:
+      - ./backups:/backups
+    entrypoint: >
+      sh -c 'echo "db:5432:ajr:ajr_owner:$$(cat /run/secrets/db_password)" > /tmp/.pgpass && chmod 600 /tmp/.pgpass &&
+             while true; do
+               if [ "$$(date +%H)" = "03" ]; then
+                 pg_dump -Fc > /backups/ajr-$$(date +%F).dump && find /backups -name "ajr-*.dump" -mtime +14 -delete;
+                 sleep 3600;
+               fi;
+               sleep 600;
+             done'
 
 volumes:
   pgdata:

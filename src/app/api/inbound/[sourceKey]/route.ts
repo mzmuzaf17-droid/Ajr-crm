@@ -13,10 +13,13 @@ function safeEqualHex(a: string, b: string) {
   return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
 }
 
-/** Inbound webhook (spec 8.1): Tilda (form-urlencoded) and Zapier/Make (JSON). */
+/**
+ * Lead intake (docs/loyiha.md 6, C8): website forms (form-urlencoded), Facebook/Instagram lead forms
+ * via Zapier/Make (JSON, Meta field_data) and a Telegram bot (JSON). Token: X-Ajr-Token header or ?token=.
+ */
 export async function POST(req: Request, { params }: { params: Promise<{ sourceKey: string }> }) {
   const { sourceKey } = await params;
-  if (!/^[A-Za-z0-9_-]{24,64}$/.test(sourceKey)) return NextResponse.json({ error: 'not found' }, { status: 404 });
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(sourceKey)) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
   const text = await req.text();
   if (text.length > MAX_BYTES) return NextResponse.json({ error: 'too large' }, { status: 413 });
@@ -24,7 +27,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ sourceK
   let raw: Record<string, string>;
   const type = req.headers.get('content-type') ?? '';
   try {
-    raw = type.includes('application/json') ? flatten(JSON.parse(text || '{}')) : Object.fromEntries(new URLSearchParams(text));
+    raw = type.includes('application/json')
+      ? flatten(JSON.parse(text || '{}'))
+      : Object.fromEntries(new URLSearchParams(text));
   } catch {
     return NextResponse.json({ error: 'bad request' }, { status: 400 });
   }
@@ -33,27 +38,38 @@ export async function POST(req: Request, { params }: { params: Promise<{ sourceK
 
   try {
     const [src] = await asService((tx) =>
-      tx.q<{ secret_hash: string | null }>('select secret_hash from public.sources where public_key = $1 and is_active', [sourceKey]),
+      tx.q<{ secret_hash: string | null }>(
+        `select secret_hash from public.sources where public_key = $1 and is_active and kind <> 'manual'`,
+        [sourceKey],
+      ),
     );
-    const given = createHash('sha256').update(token ?? '').digest('hex');
+    const given = createHash('sha256')
+      .update(token ?? '')
+      .digest('hex');
     if (!src?.secret_hash || !token || !safeEqualHex(given, src.secret_hash)) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     }
+    // A connection test (no phone) is accepted without creating a lead.
     if (app.isTest) return NextResponse.json({ ok: true, status: 'test' });
 
     const [r] = await asService((tx) =>
-      tx.q<{ res: { status: string; lead_id?: string } }>('select public.ingest_application($1, $2, $3) as res', [
+      tx.q<{ r: { id: string; duplicate: boolean } }>('select public.ingest_lead($1, $2) as r', [
         sourceKey,
-        app.externalId,
-        { name: app.name, phone: app.phone, product: app.product, utm: app.utm, answers: app.answers },
+        {
+          full_name: app.name,
+          phone: app.phone,
+          product: app.product,
+          region: app.region,
+          address: app.address,
+          note: app.note,
+        },
       ]),
     );
-    return NextResponse.json({ ok: true, status: r?.res.status });
+    return NextResponse.json({ ok: true, status: r?.r.duplicate ? 'duplicate' : 'created' });
   } catch (e) {
     const err = toAppError(e);
-    if (err.code === 'RATE_LIMIT') return NextResponse.json({ error: 'rate limited' }, { status: 429 });
-    if (err.code === 'SOURCE_NOT_FOUND') return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    // 5xx: the source retries; idempotency stops double writes.
+    if (err.code === 'BAD_PHONE') return NextResponse.json({ error: 'bad phone' }, { status: 422 });
+    if (err.code === 'BAD_SOURCE') return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     return NextResponse.json({ error: 'temporary error' }, { status: 503 });
   }
 }

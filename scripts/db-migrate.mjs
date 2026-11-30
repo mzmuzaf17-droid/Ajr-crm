@@ -5,7 +5,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import postgres from 'postgres';
 
-const url = process.env.DATABASE_URL;
+// Neon on Vercel also provides a direct (unpooled) URL: migrations prefer it.
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!url) {
   console.error('DATABASE_URL is not set');
   process.exit(1);
@@ -28,15 +29,6 @@ try {
   if (process.argv.includes('--seed')) {
     await sql.unsafe(await readFile(path.join(process.cwd(), 'supabase', 'seed.sql'), 'utf8')).simple();
     console.log('seed loaded (demo data)');
-  }
-  // Scheduled jobs inside the database when pg_cron is available.
-  const [cron] = await sql`select count(*)::int as n from pg_available_extensions where name = 'pg_cron'`;
-  if (cron.n > 0) {
-    await sql.unsafe(`create extension if not exists pg_cron`);
-    await sql.unsafe(`select cron.schedule('ajr-run-jobs', '* * * * *', 'select public.run_jobs()')`);
-    console.log('pg_cron: run_jobs every minute');
-  } else {
-    console.log('pg_cron not available: call POST /api/cron every minute (system cron) with CRON_SECRET');
   }
 } finally {
   await sql.end();

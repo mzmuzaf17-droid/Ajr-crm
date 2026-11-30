@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Mijoz kartasi — A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8fb0ff}a:hover{color:#c3d3ff}
+.pn{background:#13244a;border:1px solid #22365f;border-radius:16px}
+.lb{font-size:12px;color:#9fb0cf}
+.vl{font-size:14px;color:#e6ecf8;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;font:600 14px Inter,sans-serif;border:1px solid #2c4475;background:#1a2f5c;color:#e6ecf8;cursor:pointer}
+.stg{flex:1;min-width:0;padding:10px 12px;border-radius:10px;background:#16294f;border:1px solid #22365f;color:#9fb0cf;font:600 13px Inter,sans-serif;text-align:left;cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #1d3159}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;background:#0d1b34;color:#e6ecf8;font-family:Inter,sans-serif;display:flex;flex-direction:column;gap:14px;padding:16px 20px">
+  <!-- top bar -->
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="#" style="display:inline-flex;align-items:center;gap:6px;font-size:14px;text-decoration:none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lidlar
+    </a>
+    <div style="display:flex;align-items:center;gap:4px;margin-left:8px">
+      <button class="btn" aria-label="Oldingi lid" style="min-height:36px;padding:0 10px">‹</button>
+      <span style="font-size:13px;color:#9fb0cf">3 / 46</span>
+      <button class="btn" aria-label="Keyingi lid" style="min-height:36px;padding:0 10px">›</button>
+    </div>
+    <span style="font-size:13px;color:#9fb0cf">Keyingi: <b style="color:#e6ecf8">Aziz Karimov</b> · qayta aloqa 15:00</span>
+    <div style="flex:1"></div>
+    <label style="display:flex;align-items:center;gap:8px;background:#13244a;border:1px solid #22365f;border-radius:12px;padding:0 12px;height:40px;width:320px">
+      <span class="lb">Qidirish</span><input aria-label="Qidirish" placeholder="Ism yoki telefon" style="flex:1;background:transparent;border:0;color:#e6ecf8;font:14px Inter,sans-serif;outline:none">
+      <span style="font-size:11px;color:#9fb0cf;border:1px solid #2c4475;border-radius:6px;padding:1px 6px">Ctrl K</span>
+    </label>
+  </div>
+
+  <!-- stage chain -->
+  <div class="pn" style="padding:12px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;gap:8px">
+      <button class="stg" style="background:#123a2e;border-color:#1f6b51;color:#7ee2b8">✓ Yangi lead<br><span style="font-weight:400;font-size:11px">10 daq</span></button>
+      <button class="stg" style="background:#3a1f2c;border-color:#8a3552;color:#ffb3c7">Ko‘tarmadi<br><span style="font-weight:400;font-size:11px">2 urinish · 3 soat</span></button>
+      <button class="stg">Maslahatlashadi</button>
+      <button class="stg">Qayta aloqa</button>
+      <button class="stg">Most zakaz</button>
+      <button class="stg">Zakaz</button>
+      <button class="stg">Atkaz</button>
+      <button class="stg">Spam</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;font-size:13px">
+      <span>Keyingi qadam: <b>Qayta urinish — bugun 15:30</b></span>
+      <span style="color:#9fb0cf">Mas’ul: <b style="color:#e6ecf8">Dilnoza Karimova</b></span>
+    </div>
+  </div>
+
+  <div style="flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr) 360px;gap:14px">
+    <!-- left: client + anketa -->
+    <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+      <div class="pn" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span style="width:48px;height:48px;border-radius:50%;background:#ff6b8a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">GR</span>
+          <div><div style="font-size:18px;font-weight:700">Gulnora Rahimova</div><div class="lb">Instagram forma · eski mijoz</div></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <a href="#" style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;background:#4c7dff;color:#fff;font-weight:700;text-decoration:none;font-size:15px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
+            +998 90 123 45 67
+          </a>
+          <button class="btn" aria-label="Raqamni nusxalash" style="width:44px;padding:0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="btn" aria-label="Telegramda yozish" style="width:44px;padding:0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>
+          </button>
+        </div>
+        <div>
+          <div class="row"><span class="lb">Viloyat, tuman</span><span class="vl">Samarqand, Urgut</span></div>
+          <div class="row"><span class="lb">Manzil</span><span class="vl" style="color:#f2c14e">Kiritilmagan</span></div>
+          <div class="row"><span class="lb">Lid keldi</span><span class="vl">29-noyabr, 17:20</span></div>
+          <div class="row" style="border:0"><span class="lb">Oldingi buyurtmalar</span><span class="vl">1 ta · 550 000 so‘m</span></div>
+        </div>
+      </div>
+      <div class="pn" style="padding:16px;flex:1;min-height:0;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Mijoz anketasi</b><span class="chip" style="background:#3a3216;color:#f2c14e">5 / 8</span></div>
+        <div class="row"><span class="lb">Kim uchun</span><span class="vl">O‘zi uchun</span></div>
+        <div class="row"><span class="lb">Yoshi · jinsi</span><span class="vl">46 · Ayol</span></div>
+        <div class="row"><span class="lb">Asosiy muammo</span><span class="vl">Bo‘g‘im og‘rig‘i</span></div>
+        <div class="row"><span class="lb">Qachondan beri</span><span class="vl">2 yil</span></div>
+        <div class="row"><span class="lb">Oldin nima ichgan</span><span class="vl">Omega (boshqa firma)</span></div>
+        <div class="row"><span class="lb">Surunkali kasallik</span><span class="vl" style="color:#f2c14e">To‘ldirilmagan</span></div>
+        <div class="row"><span class="lb">Homiladorlik / emizish</span><span class="vl" style="color:#f2c14e">To‘ldirilmagan</span></div>
+        <div class="row" style="border:0"><span class="lb">Allergiya</span><span class="vl" style="color:#f2c14e">To‘ldirilmagan</span></div>
+      </div>
+    </div>
+
+    <!-- center: timeline -->
+    <div class="pn" style="display:flex;flex-direction:column;min-height:0">
+      <div style="display:flex;gap:6px;padding:12px 14px;border-bottom:1px solid #22365f">
+        <button class="btn" style="min-height:34px;background:#4c7dff;border-color:#4c7dff;color:#fff">Tarix</button>
+        <button class="btn" style="min-height:34px;background:transparent">Izohlar</button>
+        <button class="btn" style="min-height:34px;background:transparent">Vazifalar · 1</button>
+      </div>
+      <div style="flex:1;min-height:0;padding:16px 20px;display:flex;flex-direction:column;gap:14px;font-size:13px">
+        <div style="text-align:center;color:#9fb0cf;font-size:12px">29-noyabr</div>
+        <div style="display:flex;gap:10px"><span style="color:#9fb0cf;width:44px">17:20</span><div><b>Lid keldi</b> · Instagram forma<div style="color:#9fb0cf">“Bo‘g‘imlarim og‘riydi, narxini bilmoqchiman”</div></div></div>
+        <div style="display:flex;gap:10px"><span style="color:#9fb0cf;width:44px">17:40</span><div><b>Ko‘tarmadi</b> · 1-urinish · Dilnoza</div></div>
+        <div style="text-align:center;color:#9fb0cf;font-size:12px">Bugun</div>
+        <div style="display:flex;gap:10px"><span style="color:#9fb0cf;width:44px">10:04</span><div><b>Ko‘tarmadi</b> · 2-urinish · keyingi: 15:30</div></div>
+        <div style="align-self:flex-end;max-width:70%;background:#2a3f8f;border-radius:14px 14px 4px 14px;padding:10px 12px">
+          <div style="font-size:11px;color:#c3d3ff">Dilnoza · 10:05 · ichki izoh</div>Ishda ekan, tushdan keyin qo‘ng‘iroq qilishni so‘radi. Bo‘g‘im uchun.
+        </div>
+        <div style="max-width:70%;background:#1a2f5c;border-radius:14px 14px 14px 4px;padding:10px 12px">
+          <div style="font-size:11px;color:#9fb0cf">Bobur Aliyev (ROP) · 11:42</div>Omega’ni ham qo‘shib taklif qiling, oldin olgan mijoz.
+        </div>
+      </div>
+      <div style="margin:12px;border:1px solid #2c4475;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+        <textarea aria-label="Izoh" placeholder="Ichki izoh… (faqat xodimlar ko‘radi)" style="background:transparent;border:0;color:#e6ecf8;font:14px Inter,sans-serif;resize:none;height:40px;outline:none"></textarea>
+        <div style="display:flex;gap:8px;align-items:center"><button class="btn" style="min-height:34px">Izoh</button><button class="btn" style="min-height:34px;background:transparent">Vazifa</button><div style="flex:1"></div><button class="btn" style="min-height:36px;background:#4c7dff;border-color:#4c7dff;color:#fff">Saqlash</button></div>
+      </div>
+    </div>
+
+    <!-- right: actions + order -->
+    <div style="display:flex;flex-direction:column;gap:14px;min-height:0">
+      <div class="pn" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+        <b style="font-size:15px">Qo‘ng‘iroq natijasi</b>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <button class="btn">Ko‘tarmadi</button>
+          <button class="btn">Maslahatlashadi</button>
+          <button class="btn">Qayta aloqa</button>
+          <button class="btn">Most zakaz</button>
+          <button class="btn" style="background:#1f7a55;border-color:#1f7a55;color:#fff;grid-column:span 2">Zakaz</button>
+          <button class="btn" style="background:transparent">Atkaz</button>
+          <button class="btn" style="background:transparent">Spam</button>
+        </div>
+      </div>
+      <div class="pn" style="padding:16px;flex:1;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">Buyurtma</b><button class="btn" style="min-height:32px;padding:0 10px;font-size:13px">+ Mahsulot</button></div>
+        <div class="row"><span class="vl">AJR Sedana Men</span><span style="display:flex;align-items:center;gap:8px"><button class="btn" aria-label="Kamaytirish" style="min-height:28px;width:28px;padding:0">−</button>2<button class="btn" aria-label="Ko‘paytirish" style="min-height:28px;width:28px;padding:0">+</button></span></div>
+        <div class="row"><span class="vl">AJR Sedana Omega</span><span style="display:flex;align-items:center;gap:8px"><button class="btn" aria-label="Kamaytirish" style="min-height:28px;width:28px;padding:0">−</button>2<button class="btn" aria-label="Ko‘paytirish" style="min-height:28px;width:28px;padding:0">+</button></span></div>
+        <label class="lb" for="sumA">Jami summa (4 dona) — qo‘lda</label>
+        <input id="sumA" value="950 000" style="height:44px;border-radius:12px;border:1px solid #2c4475;background:#0d1b34;color:#f2c14e;font:700 20px Inter,sans-serif;padding:0 12px">
+        <div class="lb">Narx jadvali: 1 — 400 000 · 4 — 950 000 · 5 — 1 150 000</div>
+        <label class="lb" for="dlA">Yetkazish sanasi</label>
+        <input id="dlA" value="2-dekabr" style="height:40px;border-radius:10px;border:1px solid #2c4475;background:#0d1b34;color:#e6ecf8;font:14px Inter,sans-serif;padding:0 12px">
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

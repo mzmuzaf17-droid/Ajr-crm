@@ -9,7 +9,6 @@ export type { Tx } from './driver';
 
 declare global {
   var __ajrDb: Promise<Driver> | undefined;
-  var __ajrJobsAt: number | undefined;
 }
 
 export const isDemo = !process.env.DATABASE_URL;
@@ -47,7 +46,6 @@ export function getDb(): Promise<Driver> {
 /** Runs as the signed-in user: role `authenticated` + JWT claims, so RLS and auth.uid() apply. */
 export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const db = await getDb();
-  void runJobsLazily(db);
   return db.tx(async (tx) => {
     await tx.q(`select set_config('request.jwt.claims', $1, true)`, [
       JSON.stringify({ sub: userId, role: 'authenticated' }),
@@ -61,18 +59,6 @@ export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Pro
 export async function asService<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
   const db = await getDb();
   return db.tx(fn);
-}
-
-/** Scheduled jobs fallback: pg_cron runs them on real hosts; here at most once a minute per instance. */
-async function runJobsLazily(db: Driver) {
-  const now = Date.now();
-  if (globalThis.__ajrJobsAt && now - globalThis.__ajrJobsAt < 60_000) return;
-  globalThis.__ajrJobsAt = now;
-  try {
-    await db.tx((tx) => tx.q('select public.run_jobs()'));
-  } catch (e) {
-    console.error('run_jobs failed', e);
-  }
 }
 
 export class AppError extends Error {
