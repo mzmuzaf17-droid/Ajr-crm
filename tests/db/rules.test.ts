@@ -725,3 +725,63 @@ describe('sessions end when the password changes (spec 9.8)', () => {
     expect(ok).toBe(true);
   });
 });
+
+describe('returning customer and assignment rules (AC-16, AC-22)', () => {
+  const returningLead = (tx: Tx) =>
+    one<{ id: string; customer_id: string; version: number }>(
+      tx,
+      `select l.id, l.customer_id, l.version from public.leads l
+       where l.is_returning and l.room_id = $1 and l.assigned_to is null order by l.created_at desc limit 1`,
+      [DEMO_ROOMS.room2],
+    );
+
+  it('operator sees earlier requests of the customer, even another operator’s (AC-16)', async () => {
+    const lead = await asOwner(db, returningLead);
+    const prev = await asOwner(db, (tx) =>
+      one<{ assigned_to: string }>(tx, 'select assigned_to from public.leads where customer_id = $1 and id <> $2 limit 1', [lead.customer_id, lead.id]),
+    );
+    const other = prev.assigned_to === U.dilnoza ? U.kamola : U.dilnoza;
+    const seen = await asOwner(db, async (tx) => {
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.manager2 })]);
+      await tx.q('set local role authenticated');
+      await tx.q('select public.assign_leads($1::uuid[], $2)', [[lead.id], other]);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: other })]);
+      return tx.q<{ id: string; stage: string }>('select * from public.previous_requests($1)', [lead.id]);
+    });
+    expect(seen.length).toBeGreaterThan(0);
+  });
+
+  it('nobody gets previous requests of a lead they cannot see (AC-16)', async () => {
+    const lead = await asOwner(db, returningLead);
+    const rows = await asUser(db, U.aziz, (tx) => tx.q('select * from public.previous_requests($1)', [lead.id]));
+    expect(rows).toHaveLength(0);
+  });
+
+  it('manager closes it as a duplicate linked to the earlier lead (AC-16)', async () => {
+    const lead = await asOwner(db, returningLead);
+    const r = await asOwner(db, async (tx) => {
+      const prev = await one<{ id: string }>(tx, 'select id from public.leads where customer_id = $1 and id <> $2 limit 1', [lead.customer_id, lead.id]);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.manager2 })]);
+      await tx.q('set local role authenticated');
+      await tx.q('select public.change_stage($1, $2, $3, null)', [lead.id, 'lost', { lost_kind: 'duplicate', duplicate_of: prev.id }]);
+      const row = await one<{ duplicate_of: string; stage: string }>(tx, 'select duplicate_of, stage from public.v_leads where id = $1', [lead.id]);
+      return { ...row, prev: prev.id };
+    });
+    expect(r.stage).toBe('lost');
+    expect(r.duplicate_of).toBe(r.prev);
+  });
+
+  it('assigned leads never move to another operator by themselves (AC-22)', async () => {
+    const moved = await asOwner(db, async (tx) => {
+      await tx.q('create temp table before_jobs as select id, assigned_to from public.leads where assigned_to is not null');
+      await tx.q(`update public.profiles set work_status = 'day_closed' where role = 'operator'`);
+      await tx.q(`select app_private.demo_shift_time('-3 days'::interval)`);
+      await tx.q('select public.run_jobs()');
+      return one<{ n: number }>(
+        tx,
+        `select count(*)::int as n from before_jobs b join public.leads l on l.id = b.id where l.assigned_to is distinct from b.assigned_to`,
+      );
+    });
+    expect(moved.n).toBe(0);
+  });
+});

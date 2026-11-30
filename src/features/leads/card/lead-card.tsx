@@ -61,7 +61,16 @@ export interface CardData {
     assignee_id: string;
     assignee_name: string | null;
   }[];
-  previous: LeadRow[];
+  previous: {
+    id: string;
+    created_at: Date;
+    stage: string;
+    lost_kind: string | null;
+    order_total: number | null;
+    assignee_name: string | null;
+    room_name: string | null;
+    can_open: boolean;
+  }[];
   staff: { id: string; full_name: string; role: string; shift: string | null }[];
   apps: { received_at: Date; source_name: string | null; dedup_result: string }[];
   shifts: Record<string, { start: string; end: string }>;
@@ -448,9 +457,13 @@ function InfoCard() {
               <ul className="flex flex-col gap-1">
                 {data.previous.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/lid/${p.id}`} className="font-semibold text-primary-strong hover:underline">
-                      {when(p.created_at)}
-                    </Link>{' '}
+                    {p.can_open ? (
+                      <Link href={`/lid/${p.id}`} className="font-semibold text-primary-strong hover:underline">
+                        {when(p.created_at)}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">{when(p.created_at)}</span>
+                    )}{' '}
                     · {p.assignee_name ?? 'biriktirilmagan'} · <StageChip stage={p.stage as Stage} />
                     {p.order_total ? ` · ${money(p.order_total)}` : ''}
                   </li>

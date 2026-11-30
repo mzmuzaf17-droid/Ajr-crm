@@ -55,10 +55,8 @@ export default async function LeadPage({
        from public.tasks t left join public.profiles p on p.id = t.assignee_id where t.lead_id = $1 and t.status = 'open' order by t.due_at`,
       [id],
     );
-    const previous = await tx.q<LeadRow>(
-      'select * from public.v_leads where customer_id = $1 and id <> $2 order by created_at desc limit 10',
-      [lead.customer_id, id],
-    );
+    // AC-16: a short summary, also of leads another operator handled (RLS would hide them).
+    const previous = await tx.q<CardData['previous'][number]>('select * from public.previous_requests($1)', [id]);
     const staff = await tx.q<{ id: string; full_name: string; role: string; shift: string | null }>(
       `select id, full_name, role::text, shift::text from public.profiles
        where is_active and (room_id = $1 or role in ('admin')) order by full_name`,
