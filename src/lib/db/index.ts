@@ -47,10 +47,10 @@ export function getDb(): Promise<Driver> {
 export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const db = await getDb();
   return db.tx(async (tx) => {
-    await tx.q(`select set_config('request.jwt.claims', $1, true)`, [
+    // One round trip: JWT claims + role for this transaction only (same as SET LOCAL ROLE).
+    await tx.q(`select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`, [
       JSON.stringify({ sub: userId, role: 'authenticated' }),
     ]);
-    await tx.q('set local role authenticated');
     return fn(tx);
   });
 }

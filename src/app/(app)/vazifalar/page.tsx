@@ -8,16 +8,16 @@ export const metadata = { title: 'Vazifalar' };
 export default async function TasksPage() {
   const me = await requireMe();
   const { rows, counts } = await db(me, async (tx) => {
-    const rows = await tx.q<Omit<TaskCard, 'due_at'> & { due_at: Date }>(
+    const [rows, counts] = await Promise.all([
+      tx.q<Omit<TaskCard, 'due_at'> & { due_at: Date }>(
       `select * from (
          select id, lead_id, kind, title, due_at, bucket, stage, attempts, full_name, product_name,
            row_number() over (partition by bucket order by due_at) as rn
          from public.v_tasks
        ) x where rn <= 150 order by due_at`,
-    );
-    const counts = await tx.q<{ bucket: Bucket; n: number }>(
-      'select bucket, count(*)::int as n from public.v_tasks group by bucket',
-    );
+      ),
+      tx.q<{ bucket: Bucket; n: number }>('select bucket, count(*)::int as n from public.v_tasks group by bucket'),
+    ]);
     return { rows, counts };
   });
   const c = { overdue: 0, today: 0, later: 0 } as Record<Bucket, number>;

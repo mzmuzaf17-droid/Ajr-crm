@@ -80,11 +80,13 @@ export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, phone_e1
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
   const params: unknown[] = [];
   const w = where(f, params);
-  const [total] = await tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads ${w}`, params);
-  const rows = await tx.q<LeadRow>(
-    `select ${LEAD_COLS} from public.v_leads ${w} order by created_at desc limit ${size} offset ${(page - 1) * size}`,
-    params,
-  );
+  const [[total], rows] = await Promise.all([
+    tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads ${w}`, params),
+    tx.q<LeadRow>(
+      `select ${LEAD_COLS} from public.v_leads ${w} order by created_at desc limit ${size} offset ${(page - 1) * size}`,
+      params,
+    ),
+  ]);
   return { total: total?.n ?? 0, rows };
 }
 
@@ -93,18 +95,17 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const params: unknown[] = [];
   const w = where(f, params);
   const scope = w;
-  const counts = await tx.q<{ stage: Stage; n: number }>(
-    `select stage, count(*)::int as n from public.v_leads ${scope} group by stage`,
-    params,
-  );
-  const rows = await tx.q<LeadRow>(
+  const [counts, rows] = await Promise.all([
+    tx.q<{ stage: Stage; n: number }>(`select stage, count(*)::int as n from public.v_leads ${scope} group by stage`, params),
+    tx.q<LeadRow>(
     `select * from (
        select ${LEAD_COLS}, row_number() over (partition by stage order by
          case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
        from public.v_leads ${scope}
      ) x where rn <= ${perColumn}`,
-    params,
-  );
+      params,
+    ),
+  ]);
   const byStage = Object.fromEntries(STAGES.map((s) => [s, { count: 0, rows: [] as LeadRow[] }])) as Record<
     Stage,
     { count: number; rows: LeadRow[] }
@@ -155,35 +156,35 @@ export async function leadCard(tx: Tx, id: string) {
     [id],
   );
   if (!lead) return null;
-  const events = await tx.q<EventRow>(
-    `select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
-     from public.v_lead_events where lead_id = $1 order by created_at, id limit 300`,
-    [id],
-  );
-  const [profile] = await tx.q<Profile>(
-    `select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy from public.customer_profile where customer_id = $1`,
-    [lead.customer_id],
-  );
-  const items = lead.order_id
-    ? await tx.q<{ name: string; qty: number }>(
-        `select p.name, i.qty from public.order_items i join public.products p on p.id = i.product_id where i.order_id = $1 order by p.sort`,
-        [lead.order_id],
-      )
-    : [];
-  const [order] = lead.order_id
-    ? await tx.q<{ total: number; address: string | null; delivery_date: string | null; note: string | null }>(
-        `select total, address, delivery_date::text, note from public.orders where id = $1`,
-        [lead.order_id],
-      )
-    : [];
-  const [prev] = await tx.q<{ n: number; sum: number }>(
-    `select count(*)::int as n, coalesce(sum(order_total), 0)::bigint as sum from public.v_leads where customer_id = $1 and id <> $2 and order_id is not null`,
-    [lead.customer_id, id],
-  );
-  const [task] = await tx.q<{ id: string; kind: string; title: string | null; due_at: Date }>(
-    `select id, kind, title, due_at from public.tasks where lead_id = $1 and done_at is null and canceled_at is null order by due_at limit 1`,
-    [id],
-  );
+  type Order = { total: number; address: string | null; delivery_date: string | null; note: string | null };
+  const [events, [profile], items, [order], [prev], [task]] = await Promise.all([
+    tx.q<EventRow>(
+      `select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
+       from public.v_lead_events where lead_id = $1 order by created_at, id limit 300`,
+      [id],
+    ),
+    tx.q<Profile>(
+      `select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy from public.customer_profile where customer_id = $1`,
+      [lead.customer_id],
+    ),
+    lead.order_id
+      ? tx.q<{ name: string; qty: number }>(
+          `select p.name, i.qty from public.order_items i join public.products p on p.id = i.product_id where i.order_id = $1 order by p.sort`,
+          [lead.order_id],
+        )
+      : Promise.resolve([] as { name: string; qty: number }[]),
+    lead.order_id
+      ? tx.q<Order>(`select total, address, delivery_date::text, note from public.orders where id = $1`, [lead.order_id])
+      : Promise.resolve([] as Order[]),
+    tx.q<{ n: number; sum: number }>(
+      `select count(*)::int as n, coalesce(sum(order_total), 0)::bigint as sum from public.v_leads where customer_id = $1 and id <> $2 and order_id is not null`,
+      [lead.customer_id, id],
+    ),
+    tx.q<{ id: string; kind: string; title: string | null; due_at: Date }>(
+      `select id, kind, title, due_at from public.tasks where lead_id = $1 and done_at is null and canceled_at is null order by due_at limit 1`,
+      [id],
+    ),
+  ]);
   return { lead, events, profile: profile ?? null, items, order: order ?? null, previous: prev!, task: task ?? null };
 }
 
@@ -197,9 +198,9 @@ export async function neighbours(tx: Tx, f: LeadFilter, id: string) {
 }
 
 export async function filterOptions(tx: Tx) {
-  const sources = await tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at');
-  const products = await tx.q<{ id: string; name: string; price: number }>(
-    'select id, name, price from public.products where is_active order by sort, name',
-  );
+  const [sources, products] = await Promise.all([
+    tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
+    tx.q<{ id: string; name: string; price: number }>('select id, name, price from public.products where is_active order by sort, name'),
+  ]);
   return { sources, products };
 }
