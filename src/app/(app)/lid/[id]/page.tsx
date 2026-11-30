@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { LeadCard, type CardData } from '@/features/leads/card/lead-card';
-import type { LeadRow } from '@/features/leads/types';
+import { operatorList } from '@/features/leads/filters';
+import type { LeadRow, LeadTag } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
 
 export const metadata = { title: 'Lid kartochkasi' };
@@ -17,6 +18,8 @@ export default async function LeadPage({
   const { id } = await params;
   const sp = await searchParams;
   if (!z.uuid().safeParse(id).success) notFound();
+  // Opened from the operator's Kanban / Ro'yxat: ‹ › follow that filter and order (AC-102).
+  const from = me.role === 'operator' && sp.from ? operatorList(Object.fromEntries(new URLSearchParams(sp.from.slice(0, 600)))) : null;
 
   const data = await db(me, async (tx) => {
     const [lead] = await tx.q<LeadRow>('select * from public.v_leads where id = $1', [id]);
@@ -67,8 +70,13 @@ export default async function LeadPage({
        left join public.sources s on s.id = a.source_id where a.lead_id = $1 order by a.received_at`,
       [id],
     );
-    const nav =
-      me.role === 'operator'
+    const allTags = await tx.q<LeadTag>('select id, name, color from public.tags where is_active order by sort, name');
+    const nav = from
+      ? await tx.q<{ id: string; full_name: string | null; next_task_at: Date | null }>(
+          `select v.id, v.full_name, v.next_task_at from public.v_leads v ${from.where} order by ${from.order} limit 500`,
+          from.params,
+        )
+      : me.role === 'operator'
         ? await tx.q<{ id: string; full_name: string | null; next_task_at: Date | null }>(
             'select id, full_name, next_task_at from public.v_queue where assigned_to = auth.uid() order by queue_group, queue_sort limit 500',
           )
@@ -99,6 +107,7 @@ export default async function LeadPage({
       staff,
       apps,
       nav,
+      allTags,
       shifts: settings?.shifts ?? {},
       ordPattern: settings?.ord_pattern ?? '^ORD-\\d{3,}$',
       customerName: customer[0]?.full_name ?? null,
@@ -112,6 +121,7 @@ export default async function LeadPage({
     me: { id: me.id, role: me.role, name: me.full_name },
     navIndex: idx,
     navTotal: data.nav.length,
+    navFrom: from?.query ?? null,
     prevId: idx > 0 ? data.nav[idx - 1]!.id : null,
     nextLead: idx >= 0 && idx < data.nav.length - 1 ? data.nav[idx + 1]! : idx < 0 ? (data.nav[0] ?? null) : null,
     openPanel: (['callback', 'ordered', 'lost', 'reopen'] as const).find((p) => p === sp.etap) ?? null,

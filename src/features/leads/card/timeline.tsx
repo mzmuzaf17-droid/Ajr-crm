@@ -80,6 +80,10 @@ function eventText(e: Item, names: Map<string, string>): string {
       return 'Kartochka “Baribir ochish” bilan ochildi';
     case 'room_changed':
       return 'Xonaga yuborildi';
+    case 'tags_changed': {
+      const to = Array.isArray(d.to) ? (d.to as string[]) : [];
+      return to.length ? `Teglar: ${to.join(', ')}` : 'Teglar olib tashlandi';
+    }
     default:
       return e.kind;
   }

@@ -1,5 +1,11 @@
 import type { LostKind, Stage, TaskKind } from '@/lib/labels';
 
+export interface LeadTag {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface LeadRow {
   id: string;
   customer_id: string;
@@ -52,5 +58,10 @@ export interface LeadRow {
   items_label: string;
   cart_total: number;
   cart_lines: number;
+  /** When the lead entered its current stage (S18, AC-104). */
+  stage_changed_at: Date;
+  /** Kanban column money (AC-103): cart total while open, order total when ordered, 0 when lost. */
+  deal_value: number;
+  tags: LeadTag[];
   queue_group?: number;
 }

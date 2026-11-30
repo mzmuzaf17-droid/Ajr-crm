@@ -340,3 +340,25 @@ export async function setLeadCost(roomId: string, cost: number) {
     ['/xona'],
   );
 }
+
+/** Tags on a lead (S18, AC-105): whoever may change the lead sets them; logged as tags_changed. */
+export async function setLeadTags(leadId: string, tagIds: string[]) {
+  const me = await requireMe();
+  const v = z.object({ leadId: uuid, tagIds: z.array(uuid).max(20) }).parse({ leadId, tagIds });
+  return run(() => db(me, (tx) => tx.q('select public.set_lead_tags($1, $2::uuid[])', [v.leadId, v.tagIds])), leadPaths(v.leadId));
+}
+
+/** Operator's saved filters (S18, AC-101): private, at most 10. `query` is the list's own query string. */
+export async function saveFilter(name: string, query: string) {
+  const me = await requireMe(['operator']);
+  const v = z.object({ name: z.string().trim().min(1, 'Filtrga nom bering').max(40), query: z.string().max(500) }).safeParse({ name, query });
+  if (!v.success) return { ok: false as const, error: v.error.issues[0]?.message ?? 'Ma’lumot noto‘g‘ri' };
+  const clean = new URLSearchParams(v.data.query);
+  return run(() => db(me, (tx) => tx.q('select public.save_filter($1, $2)', [v.data.name, clean.toString()])), ['/mijozlar']);
+}
+
+export async function deleteFilter(id: string) {
+  const me = await requireMe(['operator']);
+  const v = uuid.parse(id);
+  return run(() => db(me, (tx) => tx.q('select public.delete_filter($1)', [v])), ['/mijozlar']);
+}

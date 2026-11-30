@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Badge, Button, Card, Field, Input, Notice, Select, cx } from '@/components/ui';
-import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, updateSource } from '@/features/admin/actions';
+import { createSource, resetPassword, saveProduct, saveProfile, saveReason, saveRoom, saveSetting, saveTag, updateSource } from '@/features/admin/actions';
 import type { ActionResult } from '@/lib/action';
 import { formatPhone } from '@/lib/phone';
 import { money, when } from '@/lib/format';
@@ -15,6 +15,7 @@ export interface SettingsData {
   sources: { id: string; name: string; kind: string; public_key: string; room_id: string | null; is_active: boolean }[];
   products: { id: string; name: string; color: string; list_price: number; price_lead: number; price_standard: number; price_base: number; min_price: number; sort: number; is_active: boolean }[];
   reasons: { id: string; name: string; requires_note: boolean; sort: number; is_active: boolean }[];
+  tags: { id: string; name: string; color: string; is_active: boolean }[];
   settings: Record<string, unknown>;
   audit: { created_at: Date; action: string; entity: string | null; meta: Record<string, unknown>; actor: string | null }[];
 }
@@ -25,6 +26,7 @@ const TABS = [
   ['manbalar', 'Manbalar'],
   ['mahsulotlar', 'Mahsulotlar va narxlar'],
   ['sabablar', 'Rad sabablari'],
+  ['teglar', 'Teglar'],
   ['jadval', 'Jadval'],
   ['audit', 'Audit jurnali'],
 ] as const;
@@ -63,6 +65,7 @@ export function Settings({ data, tab }: { data: SettingsData; tab: string }) {
       {tab === 'manbalar' && <Sources data={data} />}
       {tab === 'mahsulotlar' && <Products data={data} />}
       {tab === 'sabablar' && <Reasons data={data} />}
+      {tab === 'teglar' && <Tags data={data} />}
       {tab === 'jadval' && <Schedule data={data} />}
       {tab === 'audit' && <Audit data={data} />}
     </>
@@ -454,6 +457,41 @@ function Reasons({ data }: { data: SettingsData }) {
           </label>
           <Button type="submit" size="sm" disabled={pending}>
             {r ? 'Saqlash' : 'Qo‘shish'}
+          </Button>
+        </form>
+      ))}
+    </div>
+  );
+}
+
+/** Lead tags (S18, AC-105): operators pick from this list in the lead card. */
+function Tags({ data }: { data: SettingsData }) {
+  const { act, msg, pending } = useAct();
+  return (
+    <div className="flex flex-col gap-2">
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      <p className="text-sm text-subtle">Operator lid kartochkasida shu ro‘yxatdan teg tanlaydi. Nofaol teg yangi lidlarga qo‘yilmaydi, eski lidlarda qoladi.</p>
+      {[...data.tags, null].map((t) => (
+        <form
+          key={t?.id ?? 'new'}
+          className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card px-4 py-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            act(
+              () => saveTag({ id: t?.id ?? null, name: String(f.get('name')), color: String(f.get('color')), is_active: f.get('active') === 'on' }),
+              () => 'Saqlandi',
+            );
+            if (!t) e.currentTarget.reset();
+          }}
+        >
+          <input type="color" name="color" defaultValue={t?.color ?? '#7C3AED'} className="h-9 w-10 cursor-pointer rounded-lg border border-line bg-card" aria-label="Rang" />
+          <Input name="name" defaultValue={t?.name} placeholder="Yangi teg, masalan: VIP" className="min-w-64 flex-1" maxLength={40} required aria-label="Teg nomi" />
+          <label className="flex items-center gap-1 text-sm">
+            <input type="checkbox" name="active" defaultChecked={t?.is_active ?? true} className="size-4" /> Faol
+          </label>
+          <Button type="submit" size="sm" disabled={pending}>
+            {t ? 'Saqlash' : 'Qo‘shish'}
           </Button>
         </form>
       ))}

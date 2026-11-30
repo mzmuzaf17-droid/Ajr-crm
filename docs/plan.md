@@ -232,7 +232,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S15 | ◐ | #2 | 2026-11-29 | Prototip: /hisobot M1–M7 |
 | S16 | ◐ | #3 | 2026-11-30 | Yuklama sinovi (PGlite, docs/load-test.md), runbook, operator qo‘llanmasi, Sentry, admin MFA. Airnet’da qayta sinov va o‘rnatish — Muzaffar |
 | S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
-| S18 | ◐ | — | 2026-11-30 | Operator oynasi (amoCRM uslubida, D-37): qidiruv, saqlangan filtr, kanban summasi/vaqti, teglar |
+| S18 | ◐ | — | 2026-11-30 | Qurildi: qidiruv + filtr (etap, manba, teg, sana), saqlangan filtrlar (10 ta), ‹ › filtr bo‘yicha, kanban summasi va etap vaqti, teglar (sozlamalar + kartochka). 52 baza, 46 unit, 18 e2e test. Muzaffar demoda ko‘radi |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).
 

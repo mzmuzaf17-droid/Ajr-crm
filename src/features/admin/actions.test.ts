@@ -77,6 +77,7 @@ describe('admin settings actions require the second login step (AC-63)', () => {
           is_active: true,
         }),
     ],
+    ['saveTag', () => actions.saveTag({ id: null, name: 'VIP', color: '#7C3AED', is_active: true })],
     ['saveReason', () => actions.saveReason({ id: null, name: 'X', requires_note: false, sort: 1, is_active: true })],
     ['saveSetting', () => actions.saveSetting('k', 1)],
   ];

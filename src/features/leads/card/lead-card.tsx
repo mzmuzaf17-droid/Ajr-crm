@@ -10,8 +10,9 @@ import { money, when } from '@/lib/format';
 import { LOST_LABEL, ROLE_LABEL, type PriceKind, type Stage, type TaskKind } from '@/lib/labels';
 import { lockLead, logCallAttempt, unlockLead, updateLeadFields } from '../actions';
 import { StageChip } from '../lead-chip';
-import type { LeadRow } from '../types';
+import type { LeadRow, LeadTag } from '../types';
 import { Cart } from './cart';
+import { TagEditor } from './tag-editor';
 import { StageBar } from './stage-bar';
 import { Timeline } from './timeline';
 
@@ -78,6 +79,9 @@ export interface CardData {
   me: { id: string; role: 'operator' | 'manager' | 'director' | 'admin'; name: string };
   navIndex: number;
   navTotal: number;
+  /** Operator list query the card was opened from (AC-102); kept on ‹ › and the back link. */
+  navFrom: string | null;
+  allTags: LeadTag[];
   prevId: string | null;
   nextLead: { id: string; full_name: string | null; next_task_at: Date | null } | null;
   openPanel: 'callback' | 'ordered' | 'lost' | 'reopen' | null;
@@ -199,7 +203,9 @@ export function LeadCard({ data }: { data: CardData }) {
 
 function TopBar() {
   const { data } = useCard();
-  const back = data.me.role === 'operator' ? '/mijozlar' : data.me.role === 'manager' ? '/xona' : '/lidlar';
+  const from = data.navFrom ? `?from=${encodeURIComponent(data.navFrom)}` : '';
+  const back =
+    data.me.role === 'operator' ? (data.navFrom ? `/mijozlar?${data.navFrom}` : '/mijozlar') : data.me.role === 'manager' ? '/xona' : '/lidlar';
   return (
     <div className="flex flex-wrap items-center gap-3">
       <Link href={back} className="inline-flex items-center gap-1 text-sm font-semibold text-primary-strong">
@@ -209,7 +215,7 @@ function TopBar() {
         <div className="flex items-center gap-1 rounded-xl border border-line bg-card px-1">
           {data.prevId ? (
             <Link
-              href={`/lid/${data.prevId}`}
+              href={`/lid/${data.prevId}${from}`}
               className="flex size-9 items-center justify-center rounded-lg hover:bg-muted"
               aria-label="Oldingi lid"
             >
@@ -225,7 +231,7 @@ function TopBar() {
           </span>
           {data.nextLead ? (
             <Link
-              href={`/lid/${data.nextLead.id}`}
+              href={`/lid/${data.nextLead.id}${from}`}
               className="flex size-9 items-center justify-center rounded-lg hover:bg-muted"
               aria-label="Keyingi lid"
             >
@@ -267,6 +273,7 @@ function CustomerCard() {
           <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 font-semibold text-[#92400E]">Eski mijoz</span>
         )}
       </div>
+      <TagEditor />
       <p className="text-sm text-sidebar-fg">Mas’ul: {l.assignee_name ?? 'biriktirilmagan'}</p>
       {data.fullPhone && !readonly && l.assigned_to ? (
         <a

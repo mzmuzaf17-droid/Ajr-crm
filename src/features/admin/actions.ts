@@ -159,3 +159,12 @@ export async function saveSetting(key: string, value: unknown) {
   }
   return run(() => db(me, (tx) => tx.q('select public.admin_set_setting($1, $2)', [k, JSON.stringify(value)])), paths);
 }
+
+/** Lead tags (S18, AC-105): the admin keeps the list. */
+export async function saveTag(input: { id: string | null; name: string; color: string; is_active: boolean }) {
+  const me = await requireAdminAal2();
+  const v = z
+    .object({ id: uuid.nullable(), name: z.string().trim().min(1).max(40), color: z.string().regex(/^#[0-9a-fA-F]{6}$/), is_active: z.boolean() })
+    .parse(input);
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_tag($1, $2, $3, $4)', [v.id, v.name, v.color, v.is_active])), paths);
+}

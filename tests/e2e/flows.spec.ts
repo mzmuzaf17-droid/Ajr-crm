@@ -124,14 +124,14 @@ test('kanban: dropping on "Qayta qo‘ng‘iroq" opens the time dialog; cancel k
   const from = page.getByRole('region', { name: 'Yangi' }).getByRole('link').first();
   const href = await from.getAttribute('href');
   await from.dragTo(page.getByRole('region', { name: 'Qayta qo‘ng‘iroq' }));
-  await expect(page).toHaveURL(new RegExp(`${href}\\?etap=callback`));
+  await expect(page).toHaveURL(new RegExp(`${href!.split('?')[0]}\\?etap=callback`));
   await expect(page.getByRole('button', { name: 'Qayta qo‘ng‘iroqqa o‘tkazish' })).toBeVisible();
   await page.getByRole('button', { name: 'Bekor qilish' }).click();
   await expect(page.getByRole('button', { name: 'Qayta qo‘ng‘iroqqa o‘tkazish' })).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Etaplar' }).locator('[aria-current="step"]')).toContainText('Yangi');
   await page.goto('/mijozlar');
   await page.getByRole('tab', { name: 'Kanban' }).click();
-  await expect(page.getByRole('region', { name: 'Yangi' }).locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Yangi' }).locator(`a[href^="${href!.split('?')[0]}?"]`)).toBeVisible();
 });
 
 test('clicking a notification opens its lead and marks it read (AC-52)', async ({ page }) => {

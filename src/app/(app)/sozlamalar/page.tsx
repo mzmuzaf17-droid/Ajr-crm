@@ -17,6 +17,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     sources: await tx.q<SettingsData['sources'][number]>('select id, name, kind::text, public_key, room_id, is_active from public.sources order by created_at'),
     products: await tx.q<SettingsData['products'][number]>('select * from public.products order by sort'),
     reasons: await tx.q<SettingsData['reasons'][number]>('select id, name, requires_note, sort, is_active from public.refuse_reasons order by sort'),
+    tags: await tx.q<SettingsData['tags'][number]>('select id, name, color, is_active from public.tags order by sort, name'),
     settings: Object.fromEntries((await tx.q<{ key: string; value: unknown }>('select key, value from public.app_settings')).map((r) => [r.key, r.value])),
     audit: await tx.q<SettingsData['audit'][number]>(
       `select a.created_at, a.action, a.entity, a.meta, p.full_name as actor from public.audit_log a

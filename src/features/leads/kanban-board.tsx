@@ -3,17 +3,22 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Avatar, cx } from '@/components/ui';
-import { when } from '@/lib/format';
+import { duration, minutesSince, money, when } from '@/lib/format';
 import { LOST_LABEL, STAGE_LABEL, STAGES, stageStyle, type Stage } from '@/lib/labels';
 import { changeStage } from './actions';
+import { TagChips } from './tag-chips';
 import type { LeadRow } from './types';
+
+/** Count and money per column over the whole filter (AC-103). */
+export type ColumnTotals = Partial<Record<Stage, { n: number; sum: number }>>;
 
 /**
  * Kanban (spec 7.3, D-29): dragging a card to a column opens that stage's dialog in the lead card.
  * Nothing changes until the dialog is confirmed; "Ko'tarmadi" needs no dialog and is applied directly.
  * Cards in "Buyurtma chiqarildi" cannot be dragged.
  */
-export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
+export function KanbanBoard({ rows, totals, from }: { rows: LeadRow[]; totals: ColumnTotals; from: string }) {
+  const back = `from=${encodeURIComponent(from)}`;
   const router = useRouter();
   const [drag, setDrag] = useState<LeadRow | null>(null);
   const [over, setOver] = useState<Stage | null>(null);
@@ -27,7 +32,7 @@ export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
     if (!l || l.stage === target) return;
     if (l.stage === 'ordered' || target === 'new') return;
     if (l.stage === 'lost') {
-      router.push(`/lid/${l.id}?etap=reopen`);
+      router.push(`/lid/${l.id}?etap=reopen&${back}`);
       return;
     }
     if (target === 'no_answer') {
@@ -38,7 +43,7 @@ export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
       });
       return;
     }
-    router.push(`/lid/${l.id}?etap=${target}`);
+    router.push(`/lid/${l.id}?etap=${target}&${back}`);
   }
 
   return (
@@ -56,6 +61,7 @@ export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
           {STAGES.map((st) => {
             const items = rows.filter((r) => r.stage === st);
             const s = stageStyle(st);
+            const t = totals[st] ?? { n: items.length, sum: 0 };
             return (
               <section
                 key={st}
@@ -75,15 +81,24 @@ export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
                   over === st && 'bg-primary-soft ring-2 ring-primary',
                 )}
               >
-                <h3 className="flex items-center gap-2 rounded-xl bg-primary-soft px-3 py-2 text-[13px] font-bold">
-                  <span className="size-3 rounded-full border-2" style={{ borderColor: s.dot }} aria-hidden="true" />
-                  {STAGE_LABEL[st]}
-                  <span className="ml-auto text-xs font-semibold text-subtle">{items.length}</span>
-                </h3>
+                <header className="rounded-xl bg-primary-soft px-3 py-2">
+                  <h3 className="flex items-center gap-2 text-[13px] font-bold">
+                    <span className="size-3 rounded-full border-2" style={{ borderColor: s.dot }} aria-hidden="true" />
+                    {STAGE_LABEL[st]}
+                    <span className="ml-auto text-xs font-semibold text-subtle" data-testid="column-count">
+                      {t.n}
+                    </span>
+                  </h3>
+                  {st !== 'lost' && (
+                    <p className="mt-0.5 pl-5 text-xs text-subtle tabular-nums" data-testid="column-sum">
+                      {money(t.sum)}
+                    </p>
+                  )}
+                </header>
                 {items.map((l) => (
                   <Link
                     key={l.id}
-                    href={`/lid/${l.id}`}
+                    href={`/lid/${l.id}?${back}`}
                     draggable={l.stage !== 'ordered'}
                     onDragStart={() => setDrag(l)}
                     onDragEnd={() => setDrag(null)}
@@ -102,6 +117,7 @@ export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
                         {l.items_label || l.product_interest}
                       </span>
                     )}
+                    <TagChips tags={l.tags} />
                     <span className={cx('text-xs', l.is_red ? 'font-semibold text-danger' : 'text-subtle')}>
                       {l.stage === 'ordered'
                         ? l.order_review === 'confirmed'
@@ -117,6 +133,11 @@ export function KanbanBoard({ rows }: { rows: LeadRow[] }) {
                                 ? `${l.waiting_minutes ?? 0} daq kutyapti`
                                 : ''}
                     </span>
+                    {l.stage !== 'new' && (
+                      <span className="text-[11.5px] text-subtle" title="Shu etapda turgan vaqt">
+                        Etapda: {duration(minutesSince(l.stage_changed_at))}
+                      </span>
+                    )}
                   </Link>
                 ))}
               </section>
