@@ -79,7 +79,7 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 - Mahsulot va manba.
 - Tez tugmalar: `Ko'tarmadi` · `Gaplashdik` · `Qayta qo'ng'iroq` · `Buyurtma` · `Rad etdi`.
 - Izoh yozish; tarix (kim, qachon, nima qildi).
-- Buyurtma formasi: mahsulot(lar), soni, jami narx (4.6 narx qoidasi bo'yicha avtomatik, operator o'zgartira oladi, lekin bir dona 225 000 dan pastga emas), manzil, yetkazish sanasi.
+- Buyurtma formasi: mahsulot(lar), soni, jami summa (qo'lda yoziladi), manzil, yetkazish sanasi.
 
 ### 4.3 Vazifalar — 3 ustunli Kanban
 
@@ -113,19 +113,17 @@ Hisob SQL funksiyasida (foiz va bonus qadami sozlamada, keyin o'zgartirsa bo'lad
 
 ### 4.6 Mahsulotlar va narx qoidasi
 
-Mahsulotlar: **AJR Sedana Men, Women, Kids, Omega, Ocean Estet for Men** (Q3 da tasdiqlanadi).
+Mahsulotlar (5 ta): **AJR Sedana Men**, **AJR Sedana Women**, **AJR Sedana Kids**, **AJR Sedana Omega** va alohida brend **Ocean Estet for Men**.
+
+**Hozircha narx qo'lda yoziladi** (amoCRM kabi): operator buyurtmaning jami summasini o'zi kiritadi. Quyidagi jadval — faqat operator uchun ma'lumot; avtomatik narx va chegara keyin qo'shiladi.
 
 | Soni | Jami narx | Bir donasi |
 |---|---|---|
 | 1 | 400 000 | 400 000 |
-| 2 | ? (Q7) | |
-| 3 | ? (Q7) | |
 | 4 | 950 000 | 237 500 |
 | 5 | 1 150 000 | 230 000 |
 | 6+ | soni × 225 000 | 225 000 (eng past chegara) |
 
-- Narx buyurtmadagi umumiy dona soniga qarab avtomatik qo'yiladi.
-- Operator narxni qo'lda o'zgartira oladi, lekin bir dona 225 000 so'mdan arzon bo'lmaydi (bazada tekshiriladi).
 
 ### 4.7 AI agent (keyingi bosqich, hozir faqat joyi)
 
@@ -164,7 +162,6 @@ Qoidalar:
 | `users` | login, parol xeshi, ism, rol (operator/admin), faol |
 | `customers` | ism, telefon (E.164, yashirin), viloyat, manzil, birinchi kelgan sana |
 | `products` | nom, bir dona narxi (so'm), faol |
-| `price_tiers` | soni → jami narx (4.6 jadvali), bir dona minimal narx |
 | `sources` | nom, webhook kaliti |
 | `leads` | customer, product, source, etap, urinishlar soni, rad sababi, kelgan vaqt, birinchi qo'ng'iroq vaqti |
 | `tasks` | lead, tur, muddat (vaqt), bajarildi vaqti, kim |
@@ -203,6 +200,5 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 - ~~Q6~~ Javob: summaning 10 % + har 40 mln uchun 1 mln bonus (4.5).
 - ~~Q4~~ Javob: qimmat, ishonmadi, kerak emas, boshqa joydan oldi, Boshqa + izoh maydoni.
 - ~~Q5~~ Javob: +1 soat, +3 soat, ertaga 10:00; 5 urinishdan keyin yopish taklifi — tasdiqlandi.
-- Q3. Mahsulot nomlari to'g'rimi (4.6)?
-- Q7. 2 va 3 dona narxi; turli mahsulotlar aralash olinsa ham chegirma umumiy soniga qarab hisoblanadimi?
-- Q8. Oylik qaysi summadan: tasdiqlangan buyurtmadanmi yoki keyin (ERP) yetkazilib to'langanidanmi?
+- ~~Q3~~ Javob: 5 ta mahsulot (4.6). Narx hozircha qo'lda.
+- Keyinga qoldirildi: avtomatik narx va aralash chegirma (Q7), oylik qaysi summadan — tasdiqlangan yoki to'langan (Q8). Hozircha: tasdiqlangan summadan.
