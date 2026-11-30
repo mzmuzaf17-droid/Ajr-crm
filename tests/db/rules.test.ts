@@ -910,6 +910,25 @@ describe('S19 analytics and pinned note (AC-110, AC-111, AC-115)', () => {
     expect(rows.some((r) => r.attempted) && rows.some((r) => !r.attempted)).toBe(true);
   });
 
+  it('speed is stored once, when the first call attempt is logged (AC-110)', async () => {
+    const r = await as(U.dilnoza, async (tx) => {
+      const l = await one<{ id: string }>(
+        tx,
+        `select id from public.leads where assigned_to = auth.uid() and first_attempt_at is null and stage = 'new' limit 1`,
+      );
+      const before = await one<{ m: number | null }>(tx, 'select speed_work_minutes::float as m from public.leads where id = $1', [l.id]);
+      await tx.q('select public.log_call_attempt($1)', [l.id]);
+      const after = await one<{ m: number; expect: number }>(
+        tx,
+        `select speed_work_minutes::float as m, public.work_minutes(created_at, first_attempt_at)::float as expect from public.leads where id = $1`,
+        [l.id],
+      );
+      return { before: before.m, after };
+    });
+    expect(r.before).toBeNull();
+    expect(r.after.m).toBe(r.after.expect);
+  });
+
   it('stage spans are contiguous and end in the current stage (AC-111)', async () => {
     const r = await asOwner(db, (tx) =>
       one<{ leads: number; bad_chain: number; bad_last: number; first_not_new: number }>(
@@ -943,5 +962,43 @@ describe('S19 analytics and pinned note (AC-110, AC-111, AC-115)', () => {
     expect(r.tooLong).toMatch(/^NOTE_TOO_LONG:/);
     const kamolaLead = await asOwner(db, (tx) => openLeadOf(tx, U.kamola));
     await as(U.dilnoza, (tx) => fails(tx.q('select public.set_pinned_note($1, $2)', [kamolaLead.id, 'x']), 'NOT_FOUND'));
+  });
+});
+
+describe('S19 analytics queries used by the report (AC-110, AC-111, AC-112)', () => {
+  it('speed: totals add up and equal a direct count', async () => {
+    const { speedToLead } = await import('@/features/reports/analytics');
+    const r = await asOwner(db, async (tx) => {
+      const s = await speedToLead(tx, { from: '2000-01-01', room: null });
+      const direct = await one<{ n: number; open: number }>(
+        tx,
+        `select count(*)::int as n, count(*) filter (where first_attempt_at is null)::int as open from public.leads`,
+      );
+      return { s, direct };
+    });
+    expect(r.s.total.leads).toBe(r.direct.n);
+    expect(r.s.total.notContacted).toBe(r.direct.open);
+    expect(r.s.total.contacted + r.s.total.notContacted).toBe(r.s.total.leads);
+    expect(r.s.total.within15).toBeLessThanOrEqual(r.s.total.contacted);
+    expect(r.s.byOperator.reduce((a, o) => a + o.leads, 0)).toBeLessThanOrEqual(r.s.total.leads);
+  });
+
+  it('funnel: every stay in a stage either continues, is lost, or is still there', async () => {
+    const { funnel } = await import('@/features/reports/analytics');
+    const f = await asOwner(db, (tx) => funnel(tx, { from: '2000-01-01', room: null }));
+    expect(f.stages.length).toBeGreaterThan(2);
+    for (const s of f.stages) expect(s.entered).toBe(s.still + s.moved + s.lost);
+    expect(f.stages.find((s) => s.stage === 'new')!.entered).toBeGreaterThan(20);
+  });
+
+  it('lost reasons: shares add up to 100% and match the lost lead count', async () => {
+    const { lostReasons } = await import('@/features/reports/analytics');
+    const r = await asOwner(db, async (tx) => ({
+      l: await lostReasons(tx, { from: '2000-01-01', room: null }),
+      n: (await one<{ n: number }>(tx, `select count(*)::int as n from public.leads where stage = 'lost'`)).n,
+    }));
+    expect(r.l.total).toBe(r.n);
+    expect(r.l.rows.reduce((a, x) => a + x.n, 0)).toBe(r.n);
+    expect(r.l.rows.reduce((a, x) => a + x.pct, 0)).toBe(100);
   });
 });

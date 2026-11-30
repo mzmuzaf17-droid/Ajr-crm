@@ -132,11 +132,19 @@ describe('AC-95 load', () => {
         tx.q(`select * from public.v_daily_metrics where day > (now() at time zone 'Asia/Tashkent')::date - 14`),
       ),
     );
+    // S19 analytics over 30 days (AC-110, AC-111, AC-112).
+    const { speedToLead, funnel, lostReasons } = await import('@/features/reports/analytics');
+    const from = new Date(Date.now() - 29 * 86400_000).toISOString().slice(0, 10);
+    const speedMs = await measure('analytics_speed_30_days', 3, () => asUserTx(U.director, (tx) => speedToLead(tx, { from, room: null })));
+    const funnelMs = await measure('analytics_funnel_30_days', 3, () => asUserTx(U.director, (tx) => funnel(tx, { from, room: null })));
+    const lostMs = await measure('analytics_lost_30_days', 3, () => asUserTx(U.director, (tx) => lostReasons(tx, { from, room: null })));
+    const analytics = speedMs + funnelMs + lostMs;
     mkdirSync('test-results', { recursive: true });
     writeFileSync('test-results/load.json', JSON.stringify(results, null, 2));
     console.log(JSON.stringify(results, null, 2));
     // Budget from spec 10: page p95 < 1.5 s; the query is only part of it.
     expect(queue).toBeLessThan(1500);
+    expect(analytics).toBeLessThan(3000);
     expect(list).toBeLessThan(1500);
     expect(room).toBeLessThan(1500);
     expect(report).toBeLessThan(5000);
