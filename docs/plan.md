@@ -252,7 +252,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S15 | ◐ | #2 | 2026-11-29 | Prototip: /hisobot M1–M7 |
 | S16 | ◐ | #3 | 2026-11-30 | Yuklama sinovi (PGlite, docs/load-test.md), runbook, operator qo‘llanmasi, Sentry, admin MFA. Airnet’da qayta sinov va o‘rnatish — Muzaffar |
 | S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
-| S19 | ☐ | — | — | Tezkor analitika va qulayliklar (D-38) |
+| S19 | ◐ | — | 2026-11-30 | Qurildi: /hisobot/analitika (bog‘lanish tezligi ish vaqtida, voronka, yo‘qotish sabablari), tayyor filtrlar, tarix filtri va qidiruv, doimiy izoh, guruhlangan bildirishnomalar. 100k lidda analitika < 0,25 s |
 | S20 | ☐ | — | — | Fayldan import (D-38) |
 | S21 | ☐ | — | — | Reja, reyting, davomat (D-38) |
 | S22 | ☐ | — | — | Skript, qaytarish, yo'qotilganlar hovuzi (D-38) |

@@ -9,7 +9,12 @@ export interface LeadFilter {
   to: string | null;
   q: string | null;
   tag: string | null;
+  /** One-click presets (S19, AC-113). */
+  state: 'vazifasiz' | 'kechikkan' | null;
+  period: (typeof PERIODS)[number] | null;
 }
+
+export const PERIODS = ['bugun', 'kecha', '7', '30'] as const;
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,6 +29,8 @@ export function parseFilter(sp: Record<string, string | undefined>): LeadFilter 
     to: sp.gacha && DATE.test(sp.gacha) ? sp.gacha : null,
     q: sp.q?.trim() ? sp.q.trim().slice(0, 60) : null,
     tag: sp.teg && UUID.test(sp.teg) ? sp.teg : null,
+    state: sp.holat === 'vazifasiz' || sp.holat === 'kechikkan' ? sp.holat : null,
+    period: (PERIODS as readonly string[]).includes(sp.davr ?? '') ? (sp.davr as LeadFilter['period']) : null,
   };
 }
 
@@ -48,6 +55,18 @@ export function filterSql(f: LeadFilter, start = 1, base: string[] = []): { wher
     else add(`(v.full_name ilike '%' || ? || '%')`, f.q);
   }
   if (f.tag) add('v.id in (select lt.lead_id from public.lead_tags lt where lt.tag_id = ?::uuid)', f.tag);
+  // Presets use only table columns, so the same WHERE also counts "Jami" on public.leads.
+  if (f.state === 'vazifasiz')
+    w.push(
+      "(v.stage in ('no_answer', 'callback') and v.assigned_to is not null and not exists (select 1 from public.tasks t where t.lead_id = v.id and t.status = 'open'))",
+    );
+  if (f.state === 'kechikkan') w.push("exists (select 1 from public.tasks t where t.lead_id = v.id and t.status = 'open' and t.due_at < now())");
+  const day = "(v.created_at at time zone 'Asia/Tashkent')::date";
+  const today = "(now() at time zone 'Asia/Tashkent')::date";
+  if (f.period === 'bugun') w.push(`${day} = ${today}`);
+  if (f.period === 'kecha') w.push(`${day} = ${today} - 1`);
+  if (f.period === '7') w.push(`${day} >= ${today} - 6`);
+  if (f.period === '30') w.push(`${day} >= ${today} - 29`);
   return { where: w.length ? `where ${w.join(' and ')}` : '', params };
 }
 
@@ -61,6 +80,8 @@ export function filterQuery(f: LeadFilter, extra: Record<string, string> = {}): 
   if (f.to) p.set('gacha', f.to);
   if (f.q) p.set('q', f.q);
   if (f.tag) p.set('teg', f.tag);
+  if (f.state) p.set('holat', f.state);
+  if (f.period) p.set('davr', f.period);
   for (const [k, v] of Object.entries(extra)) p.set(k, v);
   return p.toString();
 }

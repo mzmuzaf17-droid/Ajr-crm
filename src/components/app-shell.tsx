@@ -2,6 +2,7 @@
 import {
   BarChart3,
   Bell,
+  ChevronDown,
   ClipboardList,
   Inbox,
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   Plus,
   Settings,
   Sun,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -35,6 +37,7 @@ const NAV: NavItem[] = [
   { href: '/xonasiz', label: 'Xonasiz lidlar', icon: Inbox, roles: ['admin'] },
   { href: '/lid/yangi', label: 'Yangi lid', icon: Plus, roles: ['operator', 'manager', 'admin'] },
   { href: '/hisobot', label: 'Hisobot', icon: BarChart3, roles: ['manager', 'director', 'admin'] },
+  { href: '/hisobot/analitika', label: 'Analitika', icon: TrendingUp, roles: ['manager', 'director', 'admin'] },
   { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings, roles: ['admin'] },
 ];
 
@@ -55,8 +58,10 @@ export function AppShell({ me, demo, children }: { me: Me; demo: boolean; childr
           AJR
         </Link>
         {items.map((n) => {
-          const active =
-            pathname === n.href || (n.href !== '/' && pathname.startsWith(n.href + '/') && n.href !== '/lid/yangi');
+          const under = (h: string) =>
+            pathname === h || (h !== '/' && pathname.startsWith(h + '/') && h !== '/lid/yangi');
+          // The most specific item wins (/hisobot/analitika is not also "Hisobot").
+          const active = under(n.href) && !items.some((o) => o.href.length > n.href.length && under(o.href));
           const Icon = n.icon;
           return (
             <Link
@@ -197,6 +202,42 @@ function notifText(n: Notif): string {
   }
 }
 
+/** AC-116: notifications of one kind collapse into a single row ("N ta …"); one of a kind stays as is. */
+function groupByKind(items: Notif[]) {
+  const groups: { kind: string; items: Notif[]; unread: number }[] = [];
+  for (const n of items) {
+    const g = groups.find((x) => x.kind === n.kind);
+    if (g) {
+      g.items.push(n);
+      if (!n.read_at) g.unread++;
+    } else groups.push({ kind: n.kind, items: [n], unread: n.read_at ? 0 : 1 });
+  }
+  return groups;
+}
+
+function groupLabel(n: Notif): string {
+  switch (n.kind) {
+    case 'task_due':
+      return 'vazifa vaqti keldi';
+    case 'mention':
+      return 'sizni belgilashdi';
+    case 'lead_message':
+      return 'mijozingiz chatiga yozildi';
+    case 'leads_assigned':
+      return 'lidlar biriktirildi';
+    case 'callback_overdue':
+      return 'qayta qo‘ng‘iroq kechikdi';
+    case 'lead_reassigned':
+      return 'lid o‘tkazildi';
+    case 'order_pending':
+      return 'buyurtma tasdiq kutmoqda';
+    case 'order_rejected':
+      return 'buyurtma qaytarildi';
+    default:
+      return notifText(n);
+  }
+}
+
 const TABS = [
   { id: 'all', label: 'Hammasi', match: () => true },
   { id: 'mention', label: 'Meni belgilashgan', match: (n: Notif) => n.kind === 'mention' },
@@ -207,6 +248,7 @@ function NotificationBell() {
   const [data, setData] = useState<{ unread: number; items: Notif[] }>({ unread: 0, items: [] });
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('all');
+  const [expanded, setExpanded] = useState<string | null>(null);
   const prevUnread = useRef<number | null>(null);
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
@@ -249,6 +291,29 @@ function NotificationBell() {
 
   const current = TABS.find((t) => t.id === tab)!;
   const shown = data.items.filter(current.match);
+  const item = (n: Notif) => (
+    <button
+      type="button"
+      className={cx('flex w-full gap-3 rounded-xl p-3 text-left hover:bg-muted', !n.read_at && 'bg-muted/60')}
+      onClick={async () => {
+        await markNotificationsRead([n.id]);
+        setOpen(false);
+        void load();
+        if (n.lead_id) router.push(`/lid/${n.lead_id}`);
+        else if (n.kind === 'leads_assigned') router.push('/mijozlar');
+      }}
+    >
+      <span className="flex-1">
+        <span className="block text-sm font-semibold">{notifText(n)}</span>
+        <span className="block text-xs text-subtle">
+          {n.lead_name ? `${n.lead_name} · ` : ''}
+          {when(n.created_at)}
+        </span>
+        {typeof n.payload.excerpt === 'string' && <span className="mt-1 block text-[13px]">{n.payload.excerpt}</span>}
+      </span>
+      {!n.read_at && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="O‘qilmagan" />}
+    </button>
+  );
 
   return (
     <div className="relative" ref={box}>
@@ -302,38 +367,49 @@ function NotificationBell() {
           </div>
           <ul className="flex-1 overflow-auto px-2 pb-2">
             {shown.length === 0 && <li className="p-6 text-center text-sm text-subtle">Hozircha bildirishnoma yo‘q</li>}
-            {shown.map((n) => (
-              <li key={n.id}>
-                <button
-                  type="button"
-                  className={cx(
-                    'flex w-full gap-3 rounded-xl p-3 text-left hover:bg-muted',
-                    !n.read_at && 'bg-muted/60',
-                  )}
-                  onClick={async () => {
-                    await markNotificationsRead([n.id]);
-                    setOpen(false);
-                    void load();
-                    if (n.lead_id) router.push(`/lid/${n.lead_id}`);
-                    else if (n.kind === 'leads_assigned') router.push('/mijozlar');
-                  }}
-                >
-                  <span className="flex-1">
-                    <span className="block text-sm font-semibold">{notifText(n)}</span>
-                    <span className="block text-xs text-subtle">
-                      {n.lead_name ? `${n.lead_name} · ` : ''}
-                      {when(n.created_at)}
-                    </span>
-                    {typeof n.payload.excerpt === 'string' && (
-                      <span className="mt-1 block text-[13px]">{n.payload.excerpt}</span>
+            {groupByKind(shown).map((g) =>
+              g.items.length === 1 ? (
+                <li key={g.items[0]!.id}>{item(g.items[0]!)}</li>
+              ) : (
+                <li key={`g-${g.kind}`}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded === g.kind}
+                    onClick={() => setExpanded((k) => (k === g.kind ? null : g.kind))}
+                    className={cx(
+                      'flex w-full items-start gap-3 rounded-xl p-3 text-left hover:bg-muted',
+                      g.unread > 0 && 'bg-muted/60',
                     )}
-                  </span>
-                  {!n.read_at && (
-                    <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="O‘qilmagan" />
+                  >
+                    <span className="flex-1">
+                      <span className="block text-sm font-semibold">
+                        {g.items.length} ta: {groupLabel(g.items[0]!)}
+                        {g.unread > 0 ? ` · ${g.unread} o‘qilmagan` : ''}
+                      </span>
+                      <span className="block text-xs text-subtle">
+                        {[...new Set(g.items.map((n) => n.lead_name).filter(Boolean))].slice(0, 2).join(', ')}
+                        {g.items.length > 2 ? ` va yana ${g.items.length - 2} ta` : ''} · {when(g.items[0]!.created_at)}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className={cx(
+                        'mt-1 shrink-0 text-subtle transition-transform',
+                        expanded === g.kind && 'rotate-180',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {expanded === g.kind && (
+                    <ul className="ml-4 border-l border-line pl-1">
+                      {g.items.map((n) => (
+                        <li key={n.id}>{item(n)}</li>
+                      ))}
+                    </ul>
                   )}
-                </button>
-              </li>
-            ))}
+                </li>
+              ),
+            )}
           </ul>
           <p className="border-t border-line bg-muted px-4 py-3 text-xs text-subtle">
             Yangi xabar kelganda ovoz beradi (sahifa ochiq bo‘lsa).

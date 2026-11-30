@@ -63,5 +63,7 @@ export interface LeadRow {
   /** Kanban column money (AC-103): cart total while open, order total when ordered, 0 when lost. */
   deal_value: number;
   tags: LeadTag[];
+  /** Pinned note at the top of the card (S19, AC-115). */
+  pinned_note: string | null;
   queue_group?: number;
 }

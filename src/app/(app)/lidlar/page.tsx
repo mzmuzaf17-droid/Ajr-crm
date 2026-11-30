@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Card, Input, LinkButton, PageHeader, Select, buttonClass, cx } from '@/components/ui';
 import { filterQuery, filterSql, parseFilter } from '@/features/leads/filters';
 import { StageChip } from '@/features/leads/lead-chip';
+import { PresetChips } from '@/features/leads/preset-chips';
 import type { LeadRow } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
 import { money, when } from '@/lib/format';
@@ -45,8 +46,11 @@ export default async function AllLeadsPage({ searchParams }: { searchParams: Pro
           ) : undefined
         }
       />
-      <Card className="p-4">
+      <Card className="flex flex-col gap-3 p-4">
+        <PresetChips path="/lidlar" filter={f} />
         <form className="grid gap-3 md:grid-cols-4 xl:grid-cols-8" action="/lidlar">
+          {f.state && <input type="hidden" name="holat" value={f.state} />}
+          {f.period && <input type="hidden" name="davr" value={f.period} />}
           <Input name="q" defaultValue={f.q ?? ''} placeholder="Ism yoki telefon" aria-label="Qidiruv" className="xl:col-span-2" />
           <Select name="etap" defaultValue={f.stage ?? ''} aria-label="Etap">
             <option value="">Barcha etaplar</option>

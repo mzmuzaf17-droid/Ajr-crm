@@ -140,6 +140,8 @@ test('clicking a notification opens its lead and marks it read (AC-52)', async (
   await expect(bell).not.toHaveAccessibleName('Bildirishnomalar, o‘qilmagan: 0');
   const before = Number((await bell.getAttribute('aria-label'))!.match(/(\d+)$/)![1]);
   await bell.click();
+  // Same-kind notifications are grouped (AC-116): open the groups first.
+  for (const g of await page.getByRole('button', { name: /^\d+ ta: / }).all()) await g.click();
   // "N ta yangi lid sizga biriktirildi" opens the queue, not one lead: pick a lead notification.
   const item = page
     .locator('li button')

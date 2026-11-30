@@ -362,3 +362,11 @@ export async function deleteFilter(id: string) {
   const v = uuid.parse(id);
   return run(() => db(me, (tx) => tx.q('select public.delete_filter($1)', [v])), ['/mijozlar']);
 }
+
+/** Pinned note at the top of the lead card (S19, AC-115); every change is logged. */
+export async function setPinnedNote(leadId: string, note: string) {
+  const me = await requireMe();
+  const v = z.object({ leadId: uuid, note: z.string().max(500, 'Izoh 500 belgidan oshmasin') }).safeParse({ leadId, note });
+  if (!v.success) return { ok: false as const, error: v.error.issues[0]?.message ?? 'Ma’lumot noto‘g‘ri' };
+  return run(() => db(me, (tx) => tx.q('select public.set_pinned_note($1, $2)', [v.data.leadId, v.data.note])), leadPaths(v.data.leadId));
+}

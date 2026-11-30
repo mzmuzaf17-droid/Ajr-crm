@@ -45,3 +45,22 @@ describe('lead filters (S18; AC-100, AC-102, AC-105)', () => {
     expect(b).toEqual(a);
   });
 });
+
+describe('one-click presets (S19, AC-113)', () => {
+  it('parses and keeps state and period presets', () => {
+    const f = parseFilter({ holat: 'vazifasiz', davr: '7' });
+    expect(f.state).toBe('vazifasiz');
+    expect(f.period).toBe('7');
+    const q = new URLSearchParams(filterQuery(f));
+    expect(q.get('holat')).toBe('vazifasiz');
+    expect(q.get('davr')).toBe('7');
+    expect(parseFilter({ holat: 'x', davr: '99' })).toMatchObject({ state: null, period: null });
+  });
+  it('builds table-safe SQL for each preset', () => {
+    expect(filterSql(parseFilter({ holat: 'vazifasiz' })).where).toContain("not exists (select 1 from public.tasks t where t.lead_id = v.id and t.status = 'open')");
+    expect(filterSql(parseFilter({ holat: 'kechikkan' })).where).toContain('t.due_at < now()');
+    expect(filterSql(parseFilter({ davr: 'bugun' })).where).toContain("= (now() at time zone 'Asia/Tashkent')::date");
+    expect(filterSql(parseFilter({ davr: '30' })).where).toContain("- 29");
+    expect(filterSql(parseFilter({ davr: '30' })).params).toEqual([]);
+  });
+});

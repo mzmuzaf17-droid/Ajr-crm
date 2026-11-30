@@ -1002,3 +1002,22 @@ describe('S19 analytics queries used by the report (AC-110, AC-111, AC-112)', ()
     expect(r.l.rows.reduce((a, x) => a + x.pct, 0)).toBe(100);
   });
 });
+
+describe('presets match the read model (AC-113)', () => {
+  it('"Vazifasiz" equals the red rule and "kechikkan" equals overdue open tasks', async () => {
+    const { filterSql, parseFilter } = await import('@/features/leads/filters');
+    const r = await as(U.dilnoza, async (tx) => {
+      const red = filterSql(parseFilter({ holat: 'vazifasiz' }));
+      const late = filterSql(parseFilter({ holat: 'kechikkan' }));
+      return {
+        red: (await one<{ n: number }>(tx, `select count(*)::int as n from public.leads v ${red.where}`)).n,
+        isRed: (await one<{ n: number }>(tx, `select count(*)::int as n from public.v_leads where is_red`)).n,
+        late: (await one<{ n: number }>(tx, `select count(*)::int as n from public.leads v ${late.where}`)).n,
+        overdue: (await one<{ n: number }>(tx, `select count(distinct lead_id)::int as n from public.tasks where status = 'open' and due_at < now() and lead_id in (select id from public.leads)`)).n,
+      };
+    });
+    expect(r.red).toBe(r.isRed);
+    expect(r.late).toBe(r.overdue);
+    expect(r.isRed + r.overdue).toBeGreaterThan(0);
+  });
+});

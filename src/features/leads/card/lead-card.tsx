@@ -12,6 +12,7 @@ import { lockLead, logCallAttempt, unlockLead, updateLeadFields } from '../actio
 import { StageChip } from '../lead-chip';
 import type { LeadRow, LeadTag } from '../types';
 import { Cart } from './cart';
+import { PinnedNote } from './pinned-note';
 import { TagEditor } from './tag-editor';
 import { StageBar } from './stage-bar';
 import { Timeline } from './timeline';
@@ -193,6 +194,7 @@ export function LeadCard({ data }: { data: CardData }) {
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <StageBar />
+            <PinnedNote />
             <Timeline />
           </div>
         </div>

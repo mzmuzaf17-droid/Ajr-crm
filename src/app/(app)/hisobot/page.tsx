@@ -54,7 +54,10 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
         title="Kunlik hisobot"
         subtitle={`Oxirgi ${days} kun · ${data.room ? roomName(data.room) : 'hamma xonalar'} · har bir raqam bitta ko‘rinishdan (v_daily_metrics)`}
         actions={
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <Link href="/hisobot/analitika" className="mr-2 text-sm font-semibold text-primary-strong hover:underline">
+              Analitika →
+            </Link>
             {[7, 14, 30].map((d) => (
               <Link key={d} href={`/hisobot?kun=${d}${data.room && me.role !== 'manager' ? `&xona=${data.room}` : ''}`} className={`rounded-full px-3 py-1 text-sm font-semibold ${d === days ? 'bg-primary text-white' : 'bg-muted text-subtle'}`}>
                 {d} kun

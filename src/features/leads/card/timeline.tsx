@@ -1,5 +1,5 @@
 'use client';
-import { AtSign, Clock, PhoneCall } from 'lucide-react';
+import { AtSign, Clock, PhoneCall, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Button, Card, Input, Select, Textarea, cx } from '@/components/ui';
 import { date as fmtDate, fromLocal, localDateISO, money, time, when } from '@/lib/format';
@@ -80,6 +80,8 @@ function eventText(e: Item, names: Map<string, string>): string {
       return 'Kartochka “Baribir ochish” bilan ochildi';
     case 'room_changed':
       return 'Xonaga yuborildi';
+    case 'pinned_note_changed':
+      return d.note ? `Doimiy izoh: ${String(d.note)}` : 'Doimiy izoh olib tashlandi';
     case 'tags_changed': {
       const to = Array.isArray(d.to) ? (d.to as string[]) : [];
       return to.length ? `Teglar: ${to.join(', ')}` : 'Teglar olib tashlandi';
@@ -90,14 +92,17 @@ function eventText(e: Item, names: Map<string, string>): string {
 }
 
 const TABS = [
+  { id: 'all', label: 'Hammasi' },
   { id: 'chat', label: 'Chat' },
   { id: 'calls', label: 'Qo‘ng‘iroqlar' },
   { id: 'tasks', label: 'Vazifalar' },
+  { id: 'system', label: 'Tizim' },
 ] as const;
 
 export function Timeline() {
   const { data } = useCard();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('chat');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('all');
+  const [query, setQuery] = useState('');
   const names = useMemo(() => new Map(data.staff.map((s) => [s.id, s.full_name])), [data.staff]);
   const calls = data.timeline.filter(
     (t) =>
@@ -105,7 +110,26 @@ export function Timeline() {
       (t.kind === 'stage_changed' && ['no_answer', 'callback'].includes(String(t.data.to))),
   );
   const taskEvents = data.timeline.filter((t) => t.kind.startsWith('task_'));
-  const shown = tab === 'chat' ? data.timeline : tab === 'calls' ? calls : taskEvents;
+  // AC-114: filter by kind and search the visible text.
+  const byTab =
+    tab === 'all'
+      ? data.timeline
+      : tab === 'chat'
+        ? data.timeline.filter((t) => t.type === 'message')
+        : tab === 'calls'
+          ? calls
+          : tab === 'tasks'
+            ? taskEvents
+            : data.timeline.filter((t) => t.type === 'event');
+  const q = query.trim().toLocaleLowerCase('uz');
+  const shown = q
+    ? byTab.filter((t) =>
+        (t.type === 'message' ? (t.body ?? '') : eventText(t, names))
+          .concat(' ', t.actor_name ?? '')
+          .toLocaleLowerCase('uz')
+          .includes(q),
+      )
+    : byTab;
   const feed = useRef<HTMLDivElement>(null);
   useEffect(() => {
     feed.current?.scrollTo({ top: feed.current.scrollHeight });
@@ -113,23 +137,36 @@ export function Timeline() {
 
   return (
     <Card className="flex flex-col overflow-hidden">
-      <div role="tablist" aria-label="Bo‘limlar" className="flex gap-1 border-b border-line px-4 py-2.5">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            role="tab"
-            type="button"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={cx(
-              'rounded-[10px] px-3.5 py-2 text-[13px] font-semibold',
-              tab === t.id ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
-            )}
-          >
-            {t.label}
-            {t.id === 'calls' ? ` · ${data.lead.attempts_count}` : t.id === 'tasks' ? ` · ${data.tasks.length}` : ''}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-1 border-b border-line px-4 py-2.5">
+        <div role="tablist" aria-label="Bo‘limlar" className="flex flex-wrap gap-1">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              type="button"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={cx(
+                'rounded-[10px] px-3.5 py-2 text-[13px] font-semibold',
+                tab === t.id ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+              )}
+            >
+              {t.label}
+              {t.id === 'calls' ? ` · ${data.lead.attempts_count}` : t.id === 'tasks' ? ` · ${data.tasks.length}` : ''}
+            </button>
+          ))}
+        </div>
+        <label className="ml-auto flex items-center gap-2 rounded-[10px] border border-line px-2.5">
+          <Search size={15} className="text-subtle" aria-hidden="true" />
+          <span className="sr-only">Tarixdan qidirish</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tarixdan qidirish"
+            className="h-9 w-40 bg-transparent text-sm outline-none placeholder:text-subtle/70"
+          />
+        </label>
       </div>
       <div className="mx-4 mt-3 flex items-center gap-3 rounded-2xl bg-muted px-4 py-3 text-sm text-subtle">
         <PhoneCall size={18} aria-hidden="true" />
@@ -170,7 +207,11 @@ export function Timeline() {
             </div>
           );
         })}
-        {shown.length === 0 && <p className="self-center text-sm text-subtle">Hozircha yozuv yo‘q</p>}
+        {shown.length === 0 && (
+          <p className="self-center text-sm text-subtle">
+            {q ? `“${query.trim()}” bo‘yicha hech narsa topilmadi` : 'Hozircha yozuv yo‘q'}
+          </p>
+        )}
       </div>
       <TaskBar />
       <Composer />

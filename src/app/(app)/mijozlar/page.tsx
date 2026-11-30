@@ -5,6 +5,7 @@ import { filterQuery, operatorList, type OperatorList } from '@/features/leads/f
 import { KanbanBoard, type ColumnTotals } from '@/features/leads/kanban-board';
 import { StageChip } from '@/features/leads/lead-chip';
 import { SavedFilters, type SavedFilter } from '@/features/leads/saved-filters';
+import { PresetChips } from '@/features/leads/preset-chips';
 import { TagChips } from '@/features/leads/tag-chips';
 import type { LeadRow, LeadTag } from '@/features/leads/types';
 import { db, requireMe } from '@/lib/auth';
@@ -205,10 +206,15 @@ function FilterBar({ list, options }: { list: OperatorList; options: Options }) 
   const active = list.query !== `v=${list.view}`;
   return (
     <Card className="flex flex-wrap items-end gap-3 p-4">
+      <div className="w-full">
+        <PresetChips path="/mijozlar" filter={f} extra={{ v: list.view }} />
+      </div>
       {/* SavedFilters has its own form, so it sits next to this one, not inside it. */}
       {/* key: a saved-filter link is a soft navigation; remount so the fields show the new filter. */}
       <form key={list.query} action="/mijozlar" className="flex flex-1 flex-wrap items-end gap-3">
         <input type="hidden" name="v" value={list.view} />
+        {f.state && <input type="hidden" name="holat" value={f.state} />}
+        {f.period && <input type="hidden" name="davr" value={f.period} />}
         <div className="flex min-w-56 flex-[2] flex-col gap-1">
           <label htmlFor="f-q" className="text-xs font-semibold text-subtle">
             Qidiruv
