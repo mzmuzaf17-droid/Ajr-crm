@@ -34,10 +34,6 @@ if (/^\.env(\..+)?$/.test(base) && base !== '.env.example') {
   block(`${rel} — maxfiy kalitlar fayli. Claude unga yozmaydi; Muzaffar qo'lda to'ldiradi (.env.example'ga qarang).`);
 }
 
-if (rel === 'docs/intent.md') {
-  block("docs/intent.md direktor tasdiqlagan hujjat. O'zgartirish kerak bo'lsa, Muzaffarga ayting.");
-}
-
 if (rel === '.claude/settings.json' || rel.startsWith('.claude/hooks/')) {
   block(`${rel} — himoya sozlamalari. Ularni faqat Muzaffar o'zgartiradi; kerak bo'lsa nima va nega o'zgarishini taklif qiling.`);
 }

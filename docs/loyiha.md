@@ -1,7 +1,7 @@
 # AJR CRM → ERP — Loyiha (v2)
 
 > Holat: **QORALAMA, tasdiq kutilmoqda** · Sana: 2026-11-30
-> Bu yagona asosiy hujjat. Eski hujjatlar (v1) `docs/archive/v1/` da — faqat tarix uchun, ular endi amal qilmaydi.
+> Bu yagona asosiy hujjat. Eski hujjatlar (v1) `docs/archive/v1/` da — faqat tarix uchun. Eski kodning asosi (login, baza ulanishi, testlar) qoladi; ekran va jadvallar shu hujjat bo'yicha qayta yoziladi.
 
 ## 1. Nima quramiz
 
@@ -60,6 +60,7 @@ Yon panelga keyin bo'limlar qo'shiladi (ERP: Buyurtmalar, Ombor, Yetkazish, Moli
 ┌ Oy davomida: kunlik tasdiqlangan buyurtmalar (ustunli grafik) ─┐
 └────────────────────────────────────────────────────────────────┘
 ```
+- Bulardan tashqari kartochka: **Mening oyligim (shu oy)** — hisoblangan maosh/bonus (formula Q6 da aniqlanadi).
 - "Tasdiqlangan" = shu oy `Buyurtma tasdiqlandi`ga o'tgan lidlar (soni + summa).
 - "Jarayonda" = yopilmagan barcha lidlar (Yangi, Ko'tarmadi, Bog'lanildi, O'ylab ko'radi).
 - Ro'yxatda muddati o'tganlar tepada, qizil. Bosilsa — lid kartochkasi ochiladi.
@@ -172,8 +173,9 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 
 ## 10. Ochiq savollar
 
-- Q1. Dashboard'dagi "oylik" — oy bo'yicha raqamlarmi yoki operator maoshi (bonus) ham kerakmi?
-- Q2. Lid manbalari qaysilar (sayt, FB/IG formasi, Telegram, boshqa)?
+- ~~Q1~~ Javob (2026-11-30): oy raqamlari **va** operator oyligi Dashboard'da ko'rinadi.
+- ~~Q2~~ Javob: qo'lda, sayt formasi, Facebook/Instagram, Telegram bot — hammasi.
+- Q6. Operator oyligi qanday hisoblanadi? (masalan: belgilangan maosh + har tasdiqlangan buyurtmadan X so'm yoki summaning Y %)
 - Q3. Mahsulotlar ro'yxati va narxlari (taxminan nechta)?
 - Q4. Rad etish sabablari ro'yxati (masalan: qimmat, ishonmadi, kerak emas, boshqa joydan oldi).
 - Q5. Ko'tarmadi jadvali (+1s, +3s, ertaga) va 5 urinish chegarasi to'g'rimi?

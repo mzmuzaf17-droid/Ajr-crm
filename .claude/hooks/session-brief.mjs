@@ -35,7 +35,7 @@ if (existsSync(planPath)) {
   lines.push(`- Tugagan bo'laklar: ${done.length ? done.join(', ') : "hali yo'q"}`);
 }
 
-lines.push("- Eslatma: qoidalar CLAUDE.md'da. Bo'lak boshlash — /slice Sxx, yakunlash — /kun-yakuni. Foydalanuvchiga o'zbek tilida, oddiy so'zlar bilan javob bering.");
+lines.push("- Eslatma: qoidalar CLAUDE.md'da. Reja: docs/loyiha.md (C1–C9). Foydalanuvchiga o'zbek tilida, oddiy so'zlar bilan javob bering.");
 
 process.stdout.write(lines.join('\n') + '\n');
 process.exit(0);
