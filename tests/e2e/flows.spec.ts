@@ -44,7 +44,7 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   await expect(page.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
 
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^✓ Zakaz/ }).click();
+  await page.getByRole('option', { name: /^Zakaz/ }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();

@@ -8,7 +8,7 @@ import { ClientInfo } from '@/features/leads/card/client-info';
 import { filterOptions, leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, local, minutesSince, money, time, when } from '@/lib/format';
-import { REASON_LABEL, ROLE_LABEL, STAGE_LABEL, TASK_LABEL, type LostReason, type TaskKind } from '@/lib/labels';
+import { REASON_LABEL, ROLE_LABEL, STAGE_LABEL, TASK_LABEL, type LostReason, type Stage, type TaskKind } from '@/lib/labels';
 
 export const metadata = { title: 'Mijoz kartasi' };
 
@@ -79,6 +79,17 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
           : 'boshqa';
     return { ...base, type: 'event' as const, tab: tab as FeedItem['tab'], text: eventText(e, sourceName, now) };
   });
+}
+
+/** How long the lead stayed in each stage it already left (stage picker: "✓ 3 kun"). */
+function stageSpent(events: EventRow[], created: Date, current: Stage): Partial<Record<Stage, string>> {
+  const marks: { stage: Stage; at: number }[] = [{ stage: 'new', at: new Date(created).getTime() }];
+  for (const e of events) if ((e.kind === 'stage' || e.kind === 'order') && e.to_stage) marks.push({ stage: e.to_stage, at: new Date(e.created_at).getTime() });
+  const total: Partial<Record<Stage, number>> = {};
+  for (let i = 0; i < marks.length - 1; i++) total[marks[i]!.stage] = (total[marks[i]!.stage] ?? 0) + (marks[i + 1]!.at - marks[i]!.at) / 60000;
+  const out: Partial<Record<Stage, string>> = {};
+  for (const [st, min] of Object.entries(total) as [Stage, number][]) if (st !== current) out[st] = duration(min);
+  return out;
 }
 
 export default async function LeadCardPage({
@@ -186,6 +197,7 @@ export default async function LeadCardPage({
                 product_id: lead.product_id,
                 address: lead.address,
                 stageFor,
+                spent: stageSpent(events, lead.created_at, lead.stage),
               }}
               products={products}
               isAdmin={me.role === 'admin'}

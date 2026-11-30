@@ -63,6 +63,8 @@ export interface PickerLead {
   product_id: string | null;
   address: string | null;
   stageFor: string;
+  /** Time spent in stages already passed: { no_answer: '3 kun' } */
+  spent?: Partial<Record<Stage, string>>;
 }
 
 /** Stage under the phone: one button, a grouped list, then the details the stage needs. */
@@ -127,32 +129,37 @@ export function StagePicker({
 
   const option = (st: Stage) => {
     const o = stageStyle(st);
+    const current = st === lead.stage;
     const enabled = st !== 'new' && (allowed as Stage[]).includes(st);
+    const done = !current ? lead.spent?.[st] : undefined;
+    const fi = FUNNEL.indexOf(st);
+    const skipped = !current && !done && fi >= 0 && fi < idx;
     return (
       <button
         key={st}
         type="button"
         role="option"
-        aria-selected={st === lead.stage}
+        aria-selected={current}
         disabled={!enabled}
+        title={STAGE_HINT[st]}
         onClick={() => pick(st as Action)}
         className={cx(
-          'flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-left',
-          st === lead.stage ? 'bg-primary-soft' : 'hover:bg-primary-soft/60',
-          !enabled && 'cursor-not-allowed opacity-40',
+          'flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-left text-[13px] font-semibold tracking-wide uppercase transition-colors',
+          current ? 'bg-primary-soft' : enabled && 'hover:bg-muted',
+          (skipped || (!enabled && !done && !current)) && 'opacity-45',
+          !enabled && 'cursor-default',
         )}
       >
-        <span
-          className="flex size-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
-          style={{ background: o.bg, color: o.dot }}
-        >
-          {STAGE_MARK[st]}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-semibold">{STAGE_LABEL[st]}</span>
-          <span className="text-[11px] text-subtle">{STAGE_HINT[st]}</span>
-        </span>
-        {st === lead.stage && <Check className="size-4" style={{ color: o.dot }} aria-hidden />}
+        <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: o.dot }} />
+        <span className="min-w-0 flex-1 truncate">{STAGE_LABEL[st]}</span>
+        {current ? (
+          <span className="text-xs font-semibold tracking-normal text-primary-strong normal-case">hozir</span>
+        ) : done ? (
+          <span className="flex items-center gap-1 text-xs font-semibold tracking-normal text-success normal-case">
+            <Check className="size-3.5" aria-hidden />
+            {done}
+          </span>
+        ) : null}
       </button>
     );
   };
@@ -203,14 +210,12 @@ export function StagePicker({
           <div
             role="listbox"
             aria-label="Etapni tanlash"
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex flex-col gap-0.5 rounded-2xl border border-line bg-card p-2 shadow-2xl"
+            className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex flex-col gap-0.5 rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
           >
-            <span className="px-2 py-1 text-[11px] tracking-wider text-subtle uppercase">Jarayon</span>
             {FUNNEL.map((st) => (
               option(st)
             ))}
             <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
-            <span className="px-2 py-1 text-[11px] tracking-wider text-subtle uppercase">Yopish</span>
             {option('refused')}
             {option('invalid')}
           </div>
