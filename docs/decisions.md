@@ -191,6 +191,15 @@ Taxminlar (tasdiqlansin):
 - Yo'qotilganlar hovuzini faqat ish boshqaruvchi va admin ko'radi (telefon maxfiyligi, spec 9.6), operator — yo'q.
 Ta'sir: spec AC-110 – AC-142; plan S19–S22.
 
+### D-39 · 2026-11-30 · Ishlashga tayyor MVP: avval operator oynasi, SalesGo kabi qorong'i dizayn
+Kontekst: Muzaffar hozirgi ekranlar "chala" ko'rinishini aytdi va amoCRM bilan SalesGo'ni aralashtirib, ishlashga tayyor MVP so'radi. Ko'rik: menyu faqat ikonkalar, bosh sahifa va global qidiruv yo'q, vazifalar ro'yxatida amal yo'q, sana maydonlari inglizcha, ayrim yozuvlar kesilgan.
+Qaror:
+- Avval faqat operator oynasi to'liq tayyorlanadi (S23), keyin boshqa rollar bosqichma-bosqich.
+- Dizayn — SalesGo kabi qorong'i ("Tungi") standart: siyoh-ko'k fon (#0B1020) va yumshoq nurli gradient, kartalar #131A31, chegara #263055, matn #E9ECF8 / #98A1C4, asosiy rang "sedana guli" binafsha #7B6CFF, pul summalari faqat oltin #F2B84B. Shrift — Onest. "Yorug'" mavzu saqlanadi. SalesGo'ning brendi (logotipi, nomi, aynan ranglari) ko'chirilmaydi — faqat yo'nalish.
+- Telefoniya va messenjerlar (Telegram/WhatsApp) — keyingi bosqich (spec 13, Q-02).
+Muqobillar: hozirgi och dizaynni sayqallash — Muzaffar rad etdi; hamma rollarni birdaniga qayta qilish — rad etildi (avval operator).
+Ta'sir: ui.md 3–6, spec AC-150 – AC-155, plan S23; operator kirgandan keyin `/` (bosh sahifa)ga tushadi.
+
 ## 5. Yangi qaror yozish formati
 
 ```

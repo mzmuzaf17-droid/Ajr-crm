@@ -193,6 +193,18 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 - **Vazifalar:** `call_script_steps` + `admin_save_script_step()`; kartochkada "Skript" paneli; `undo_stage_change(lead_id, event_id)` (30 s, bekor qilingan vazifalarni tiklash); etap o'zgargach "↩ Qaytarish" xabari; `/yoqotilganlar` (manager/admin) va ommaviy qayta ochish (`reopen_to_operator()`).
 - **Isbot:** baza testlari (qaytarish shartlari, vazifalar tiklanishi, hovuz huquqlari), Playwright.
 
+### S23 — Operator oynasi v2: ishlashga tayyor (D-39) · S22 dan keyin
+- **AC:** AC-150 – AC-155.
+- **Vazifalar:**
+  1. Dizayn tokenlari: Onest shrifti, "Tungi" palitra (siyoh-ko'k fon, binafsha asosiy rang, pul uchun oltin), standart mavzu — Tungi.
+  2. Qobiq: yozuvli guruhlangan yig'iladigan menyu, foydalanuvchi menyusi, Ctrl+K qidiruv (`search_leads` — RLS bilan, ism / telefon / oxirgi 4 raqam).
+  3. Operator bosh sahifasi `/`: "Keyingi lid" + qo'ng'iroq, davomat, reja, reyting, bugungi vazifalar, ko'rsatkichlar.
+  4. "Vazifalarim": bo'limlar, Bajarildi / Ko'chirish, hafta ko'rinishi.
+  5. `DateField` — o'zbekcha kalendar; operator ekranlaridagi brauzer sana maydonlari almashtiriladi.
+  6. Operator ekranlarini yangi dizaynda sayqallash; e2e testlar va 1440/1280 skrinshotlar.
+- **Isbot:** unit (qidiruv so'rovi, sana), baza testi (qidiruv RLS), Playwright (bosh sahifa, qidiruv, vazifa bajarish/ko'chirish), skrinshotlar.
+- **Keyin:** ish boshqaruvchi, direktor va admin ekranlari shu dizaynga bosqichma-bosqich o'tkaziladi.
+
 ### S11 — Vazifalar va "keyingi qadam yo'q"
 - **AC:** AC-36, AC-39.
 - **Vazifalar:** yozish oynasidagi "Vazifa" tab; faol vazifa chizig'i (Bajarildi, Ko'chirish); qizil ogohlantirish; "Vazifalarim" sahifasi (bugun / kechikkan / keyingi).
@@ -256,6 +268,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S20 | ◐ | — | 2026-11-30 | Qurildi: /import (CSV, XLSX, Facebook forma CSV; ko‘rib chiqish → import; takror qator yaratilmaydi), webhook bilan bitta yozish yo‘li (`app_private.ingest_into`). Bog‘liqliksiz XLSX o‘quvchi |
 | S21 | ◐ | — | 2026-11-30 | Qurildi: sozlamalarda oylik reja, operator sahifasida “Mening rejam” va reyting, “Keldim”, rahbar panelida kelish/kechikish va reja, hisobotda oylik kechikishlar |
 | S22 | ◐ | — | 2026-11-30 | Qurildi: sozlamalarda qo‘ng‘iroq skripti va kartochkada panel, etapni 30 soniyada qaytarish (kartochka va kanban), /yoqotilganlar hovuzi (sabab va davr filtri, operatorga qayta berish) |
+| S23 | ◐ | — | 2026-11-30 | Operator oynasi v2 (D-39): qorong'i dizayn, qobiq, bosh sahifa, vazifalar, o'zbekcha sana |
 | S18 | ◐ | — | 2026-11-30 | Qurildi: qidiruv + filtr (etap, manba, teg, sana), saqlangan filtrlar (10 ta), ‹ › filtr bo‘yicha, kanban summasi va etap vaqti, teglar (sozlamalar + kartochka). 52 baza, 46 unit, 18 e2e test. Muzaffar demoda ko‘radi |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).

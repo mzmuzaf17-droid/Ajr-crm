@@ -21,6 +21,8 @@
 
 ## 3. Ranglar (tokenlar)
 
+> **D-39 (2026-11-30):** standart mavzu — "Tungi" (qorong'i): `--background` #0B1020 (+ radial nur: chap-tepa #1D2557, o'ng-past #0E2E3C), `--card` #131A31, `--muted` #1A2240, `--border` #263055, `--foreground` #E9ECF8, `--muted-foreground` #98A1C4, `--primary` #7B6CFF (hover #8E81FF, strong #B9B0FF, soft 16% shaffof), `--money` #F2B84B (faqat pul summalari). Shrift — Onest. Pastdagi jadvaldagi "Yorug'" ustuni o'zgarmaydi; "Qorong'i" ustuni o'rniga yuqoridagi qiymatlar.
+
 | Token | Yorug' | Qorong'i | Qayerda |
 |---|---|---|---|
 | `--background` | #F5F3FF | #120E1F | Sahifa foni |
@@ -54,6 +56,8 @@ Kontrast: matn va fon kamida 4.5:1. Qorong'i mavzuda etap fonlari 20% shaffoflik
 
 ## 5. Ilova qobig'i
 
+> **D-39:** chap panel endi yozuvli (232px, yig'ilganda 72px), sahifa ustida suzuvchi yumaloq panel. Guruhlar: "Ish" (Bosh sahifa, Mijozlarim, Vazifalarim), keyin "+ Yangi lid" tugmasi; boshqa rollarda "Boshqaruv" (Xona, Barcha lidlar, Yo'qotilganlar, Import), "O'sish" (Hisobot, Analitika), "Sozlamalar". Pastda foydalanuvchi bloki (avatar, ism, rol · xona) — bosilsa menyu: Parolni o'zgartirish, Tungi/Yorug' mavzu, Chiqish. Tepa panel: chapda qidiruv "Lid yoki telefon qidirish" + `Ctrl K`, o'ngda "Ishdaman" va qo'ng'iroqcha.
+
 - **Chap panel** 64px, to'q (`--sidebar`): logotip "AJR", ikonali havolalar — Mijozlarim, Vazifalarim; ish boshqaruvchi uchun Xona; Barcha lidlar; Hisobot; admin uchun Sozlamalar. Har ikonada `aria-label` va tooltip.
 - **Tepa panel** (lid kartochkasida): "← Mijozlarim", `‹ 3 / 46 ›`, "Keyingi: Aziz Karimov · qayta qo'ng'iroq 15:00", qidiruv (ism yoki telefon), qo'ng'iroqcha (o'qilmaganlar soni qizil doirada), o'z avatari va holati ("Ishdaman" yashil).
 - < 768px: chap panel pastga gorizontal menyuga aylanadi; jadvallar gorizontal aylantiriladi.
@@ -62,6 +66,12 @@ Kontrast: matn va fon kamida 4.5:1. Qorong'i mavzuda etap fonlari 20% shaffoflik
 
 ### 6.1 Kirish (`/kirish`)
 Telefon (maska `+998 __ ___ __ __`) va parol. Xatoda: "Telefon yoki parol noto'g'ri". Standart parol, "ro'yxatdan o'tish" yo'q.
+
+### 6.1a Bosh sahifa (`/`, operator — D-39, AC-150)
+- Davomat qatori (bugun kelish belgilanmagan bo'lsa): "Bugun kelish belgilanmagan · smena 09:00 da" + "Keldim".
+- Chapda (2/3) **"Keyingi lid"** — ekrandagi eng katta blok: sabab (rangli kichik yozuv), ism 28px, yashirin telefon · mahsulot, "Qo'ng'iroq qilish" (asosiy, 48px) va "Kartochkani ochish"; pastida "Navbatda yana N ta · Navbatni ochish". Navbat bo'sh bo'lsa: "Hozircha navbat bo'sh. Ish boshqaruvchi lid biriktirganda shu yerda paydo bo'ladi."
+- O'ngda (1/3): "Mening rejam" va "Reyting · shu oy".
+- Pastda: "Bugungi vazifalar" ro'yxati (kechikkan qizil yozuv bilan, keyin bugungilar), har qatorda vaqt, turi, mijoz, "Bajarildi", "Ko'chirish". Eng pastda ko'rsatkichlar qatori: bugungi urinishlar, faol lidlar, tasdiq kutayotgan, bugun tasdiqlangan summa (oltin).
 
 ### 6.2 Mijozlarim (`/mijozlar`)
 - Tepada: sarlavha "Mijozlarim", almashtirgich **Navbat | Kanban | Ro'yxat**, "Ishdaman / Kun yopildi" tugmasi, bugungi 3 raqam (qo'ng'iroq urinishlari, buyurtmalar soni, buyurtma summasi).

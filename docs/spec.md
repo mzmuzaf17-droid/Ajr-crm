@@ -574,6 +574,14 @@ Format: **Berilgan / Qachon / Unda.** Har AC kamida bitta avtomatik test bilan y
 - **AC-141** Etapni o'zgartirgan xodim 30 soniya ichida "Qaytarish"ni bossa, lid oldingi etapga qaytadi, shu o'zgarish bilan bekor qilingan vazifalar tiklanadi, tarixga "Qaytarildi" yoziladi. 30 soniyadan keyin, lidda keyin boshqa o'zgarish bo'lsa yoki "Buyurtma chiqarildi"ga o'tish bo'lsa — rad etiladi.
 - **AC-142** Yo'qotilganlar hovuzi: ish boshqaruvchi (admin — hamma xonalar) yo'qotilgan lidlarni sana va sabab bo'yicha ko'radi, filtrlaydi, tanlanganlarini operatorga qayta ishlash uchun biriktiradi: lid AC-38 qoidasi bilan "Ko'tarmadi"ga qayta ochiladi. Operator hovuzni ko'rmaydi.
 
+### Operator oynasi v2 — ishlashga tayyor (S23, D-39)
+- **AC-150** Operator kirgach "Bosh sahifa"ga tushadi. Eng katta blok — "Keyingi lid": ism, yashirin telefon, mahsulot, sabab ("Qayta qo'ng'iroq vaqti keldi · 15:00" yoki "Yangi · 12 daqiqa kutyapti"), "Qo'ng'iroq qilish" (urinish yoziladi, AC-32) va "Kartochkani ochish". Yonida davomat ("Keldim"), "Mening rejam", reyting; pastda bugungi vazifalar (kechikkan + bugun) va bugungi ko'rsatkichlar. Har raqam view'dan.
+- **AC-151** Chap menyu yozuvli va guruhlangan ("Ish": Bosh sahifa, Mijozlarim, Vazifalar; "Yangi lid" tugmasi); yig'ib faqat ikonka holatiga o'tkaziladi va tanlov eslab qolinadi. Pastda foydalanuvchi bloki: ism, rol, xona; menyusida "Parolni o'zgartirish", "Tungi / Yorug' mavzu", "Chiqish".
+- **AC-152** Tepada qidiruv (Ctrl+K): ism, to'liq telefon yoki raqamning oxirgi 4 xonasi bo'yicha; operator faqat o'z lidlarini topadi (RLS); natijalar klaviatura bilan tanlanadi, Enter lidni ochadi.
+- **AC-153** "Vazifalarim": Kechikkan / Bugun / Ertaga / Shu hafta / Keyinroq bo'limlari; har vazifada "Bajarildi" va "Ko'chirish" (kun va soat, smena ichida); "Hafta" ko'rinishi — kunlar ustunlarida vazifalar.
+- **AC-154** Operator ekranlarida sana tanlash o'zbekcha: kk.oo.yyyy ko'rinishi, oy va hafta kunlari nomlari o'zbekcha; brauzerning inglizcha sana maydoni ishlatilmaydi.
+- **AC-155** "Tungi" (qorong'i) mavzu standart, "Yorug'" mavzu tanlanadi. Matn va fon kontrasti ≥ 4.5:1; etap ranglari ikkala mavzuda o'qiladi; pul summalari bitta (oltin) rangda.
+
 ## 13. MVP'ga kirmaydi
 
 Logistika va logistika roli, kuryer va BTS integratsiyasi, vykup hisobi, oylik va bonus, mijozga SMS/Telegram, qo'ng'iroq yozuvi va AI tahlil/xulosa (faqat bo'sh joy), AI yordamchi (Gemini), ombor, reklama analitikasi, qayta sotuv voronkasi, Meta API bilan to'g'ridan-to'g'ri integratsiya, mobil ilova, Ehson va Umra.
