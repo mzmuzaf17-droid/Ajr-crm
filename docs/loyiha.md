@@ -1,0 +1,179 @@
+# AJR CRM → ERP — Loyiha (v2)
+
+> Holat: **QORALAMA, tasdiq kutilmoqda** · Sana: 2026-11-30
+> Bu yagona asosiy hujjat. Eski hujjatlar (v1) `docs/archive/v1/` da — faqat tarix uchun, ular endi amal qilmaydi.
+
+## 1. Nima quramiz
+
+BAD (biologik faol qo'shimchalar) sotuv markazi uchun tizim. Ikki qavat:
+
+1. **CRM (hozir)** — lid kelgandan "Buyurtma tasdiqlandi"gacha. Boshlanishi: **1 ta operator**.
+2. **ERP (keyin, CRM ustiga)** — buyurtma, ombor, yetkazish/kuryer, pul, oylik, ko'p operator va rahbar.
+
+CRM'ning bitta vazifasi: **operator har kuni kimga, qachon qo'ng'iroq qilishini aniq bilsin, hech bir lid yo'qolmasin, rahbar natijani raqamda ko'rsin.**
+
+## 2. Rollar va kirish
+
+| Rol | Kim | Nima qiladi |
+|---|---|---|
+| Operator | 1 kishi (hozir) | Lidlar, vazifalar, buyurtma tasdiqlash |
+| Admin | Muzaffar | Foydalanuvchi, mahsulot, manba sozlash; hamma narsani ko'radi |
+
+- Kirish: **login + parol** → to'g'ridan-to'g'ri **Dashboard**.
+- Parol bazada xeshlangan (bcrypt), sessiya imzolangan cookie'da. 5 marta xato → 15 daqiqa blok.
+
+## 3. Ekran tuzilishi
+
+```
+┌──────────────┬──────────────────────────────────────────────┐
+│  AJR CRM     │  Sahifa sarlavhasi            [+ Yangi lid]  │
+│              ├──────────────────────────────────────────────┤
+│ ▣ Dashboard  │                                              │
+│ ☰ Lidlar     │                                              │
+│ ✓ Vazifalar  │              asosiy maydon                   │
+│ ◔ Analitika  │                                              │
+│ ✦ AI agent   │                                              │
+│              │                                              │
+│ ──────────   │                                              │
+│ 👤 Operator  │                                              │
+│ ⎋ Chiqish    │                                              │
+└──────────────┴──────────────────────────────────────────────┘
+```
+Yon panelga keyin bo'limlar qo'shiladi (ERP: Buyurtmalar, Ombor, Yetkazish, Moliya, Sozlamalar).
+
+## 4. Ekranlar
+
+### 4.1 Dashboard — "bugun nima qilaman va oy qanday ketyapti"
+
+```
+┌ Bu oy ────────────────────────────────────────────────────────┐
+│ Tasdiqlangan      Jarayonda       Bugungi vazifa   Konversiya │
+│ 127 ta            43 ta           18 (3 kechikkan)   21%      │
+│ 38 400 000 so'm   lid ochiq       ↗                lid→buyurtma│
+└───────────────────────────────────────────────────────────────┘
+┌ Bugun qilinadigan ishlar ───────────────┐ ┌ Yangi lidlar ─────┐
+│ 🔴 09:30 Qayta qo'ng'iroq · Dilnoza · Q1 │ │ hali qo'ng'iroq   │
+│ 🔴 10:00 Ko'tarmadi (2-urinish) · Aziz   │ │ qilinmagan: 6 ta  │
+│ ⚪ 14:00 Qayta qo'ng'iroq · Malika       │ │ eng eskisi 12 daq │
+│ ...                  [Hammasi →]         │ │ [Boshlash →]      │
+└──────────────────────────────────────────┘ └───────────────────┘
+┌ Oy davomida: kunlik tasdiqlangan buyurtmalar (ustunli grafik) ─┐
+└────────────────────────────────────────────────────────────────┘
+```
+- "Tasdiqlangan" = shu oy `Buyurtma tasdiqlandi`ga o'tgan lidlar (soni + summa).
+- "Jarayonda" = yopilmagan barcha lidlar (Yangi, Ko'tarmadi, Bog'lanildi, O'ylab ko'radi).
+- Ro'yxatda muddati o'tganlar tepada, qizil. Bosilsa — lid kartochkasi ochiladi.
+- Har raqam bitta bazaviy ko'rinishdan (view) olinadi — Analitika bilan bir xil chiqadi.
+
+### 4.2 Lidlar — Kanban / Ro'yxat
+
+Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4 raqami) · filtr: etap, manba, mahsulot, sana · "Jami: N ta" (butun filtr bo'yicha).
+
+**Kanban** — ustunlar = etaplar (5-bo'lim). Kartochka: ism, mahsulot, manba, keyingi vazifa vaqti, urinishlar soni. Kartochkani sudrab boshqa ustunga qo'yish = etapni o'zgartirish; kerakli ma'lumot so'raladi (masalan "O'ylab ko'radi" → qayta qo'ng'iroq vaqti; "Tasdiqlandi" → buyurtma formasi; "Rad etdi" → sabab). Yopilgan ustunlar (Rad etdi, Noto'g'ri raqam) yig'ilgan, faqat oxirgi 7 kun.
+
+**Ro'yxat** — jadval: Ism · Telefon (yashirin: +998 90 ***-**-67) · Mahsulot · Manba · Etap · Keyingi vazifa · Kelgan vaqti. Saralash, sahifalash (50 tadan).
+
+**Lid kartochkasi** (o'ng tomondan ochiladigan panel):
+- Mijoz: ism, telefon (ko'rsatish tugmasi — har ochilish logga yoziladi), viloyat/manzil, eski mijozmi.
+- Mahsulot va manba.
+- Tez tugmalar: `Ko'tarmadi` · `Gaplashdik` · `Qayta qo'ng'iroq` · `Buyurtma` · `Rad etdi`.
+- Izoh yozish; tarix (kim, qachon, nima qildi).
+- Buyurtma formasi: mahsulot(lar), soni, narx, chegirma, jami, manzil, yetkazish sanasi.
+
+### 4.3 Vazifalar — 3 ustunli Kanban
+
+```
+┌ Muddati o'tgan (3) ┐ ┌ Bugun (12) ────────┐ ┌ Keyingi (27) ──────┐
+│ qizil kartochkalar │ │ vaqt bo'yicha      │ │ sana bo'yicha       │
+└────────────────────┘ └────────────────────┘ └─────────────────────┘
+```
+- Ustun **avtomatik** hisoblanadi: muddat < hozir → Muddati o'tgan; bugun → Bugun; ertadan → Keyingi.
+- Kartochka: vazifa turi, lid ismi, vaqt, mahsulot. `✓ Bajarildi` tugmasi.
+- Sudrash: Keyingi → Bugun (muddat bugunga ko'chadi), Bugun → Keyingi (vaqt so'raladi). Muddati o'tganga sudrab bo'lmaydi.
+- Vazifa turlari: `Qo'ng'iroq qilish` (yangi lid), `Qayta qo'ng'iroq`, `Ko'tarmadi — qayta urinish`, `Boshqa` (qo'lda).
+- Lidning etapi o'zgarsa, uning eski ochiq vazifasi avtomatik yopiladi.
+
+### 4.4 Analitika — mijozdan buyurtmagacha
+
+- Davr: Bugun · Hafta · Oy · O'zim tanlayman. Filtr: manba, mahsulot.
+- **Voronka**: Lid keldi → Bog'lanildi → Qiziqdi (Gaplashdik/O'ylab ko'radi) → Buyurtma tasdiqlandi. Har qadamda soni va oldingi qadamdan %.
+- Kesimlar: manba bo'yicha, mahsulot bo'yicha konversiya; rad etish sabablari; ko'tarmadi ulushi.
+- Tezlik: lid kelgandan birinchi qo'ng'iroqqacha o'rtacha vaqt; buyurtmagacha o'rtacha kun.
+- Kunlik trend: kelgan lid va tasdiqlangan buyurtma.
+- ERP'dan keyin voronka davom etadi: Yuborildi → Yetkazildi (vykup) / Qaytdi.
+
+### 4.5 AI agent (keyingi bosqich, hozir faqat joyi)
+
+Rejadagi imkoniyatlar (tartib bilan):
+1. Ma'lumotga savol: "Bu hafta qaysi mahsulot yaxshi sotildi?" — faqat raqamlar, mijoz shaxsiy ma'lumoti AI'ga yuborilmaydi.
+2. Lid uchun keyingi qadam va qo'ng'iroq skripti (mahsulot va e'tirozga qarab).
+3. Kunlik xulosa: nima qilindi, nima kechikdi.
+
+## 5. Lid etaplari
+
+| # | Etap | Ma'nosi | Kirishda majburiy | Avtomatik vazifa |
+|---|---|---|---|---|
+| 1 | Yangi | Lid keldi, hali qo'ng'iroq yo'q | — | `Qo'ng'iroq qilish`, hozir |
+| 2 | Ko'tarmadi | Telefon olinmadi | — | qayta urinish: +1 soat, +3 soat, ertaga 10:00. 5 urinishdan keyin taklif: "Yopish" |
+| 3 | Gaplashdik | Bog'lanildi, maslahat berildi | izoh | — (keyingi qadam tanlanadi) |
+| 4 | O'ylab ko'radi | Keyinroq qaror qiladi | qayta qo'ng'iroq vaqti | `Qayta qo'ng'iroq`, ko'rsatilgan vaqtda |
+| 5 | ✅ Buyurtma tasdiqlandi | CRM yakuni | buyurtma formasi | — |
+| ✕ | Rad etdi | | sabab (ro'yxatdan) | — |
+| ✕ | Noto'g'ri raqam / Dubl | | — | — |
+
+Qoidalar:
+- Ochiq lid (1–4) **har doim bitta ochiq vazifaga ega**. Vazifasiz ochiq lid — xato, ekranda qizil.
+- Bir telefon raqam = bitta mijoz. Yangi lid eski mijoz raqamidan kelsa — o'sha mijozga bog'lanadi, "eski mijoz" belgisi bilan.
+- Tasdiqlangan buyurtmani qaytarish faqat Admin.
+
+## 6. Lid qayerdan keladi
+
+1. Qo'lda qo'shish (`+ Yangi lid`).
+2. Webhook: sayt formasi, Facebook/Instagram lid formalari, Telegram bot — bitta umumiy kirish nuqtasi (`/api/inbound/<manba>`), har manbaga alohida kalit.
+3. Excel'dan import (keyin).
+
+## 7. Ma'lumotlar modeli (soddalashtirilgan)
+
+| Jadval | Asosiy ustunlar |
+|---|---|
+| `users` | login, parol xeshi, ism, rol (operator/admin), faol |
+| `customers` | ism, telefon (E.164, yashirin), viloyat, manzil, birinchi kelgan sana |
+| `products` | nom, narx (so'm), faol |
+| `sources` | nom, webhook kaliti |
+| `leads` | customer, product, source, etap, urinishlar soni, rad sababi, kelgan vaqt, birinchi qo'ng'iroq vaqti |
+| `tasks` | lead, tur, muddat (vaqt), bajarildi vaqti, kim |
+| `orders` | lead, jami summa, chegirma, manzil, yetkazish sanasi, holat (ERP'da kengayadi) |
+| `order_items` | order, product, soni, narx |
+| `lead_events` | lead, kim, nima (etap o'zgardi, izoh, telefon ochildi), vaqt |
+
+Biznes qoidalari (etap o'tishi, avtomatik vazifa, dubl) — Postgres funksiyalarida, bitta tranzaksiyada. Raqamlar — view'lardan.
+
+## 8. Texnik asos
+
+Next.js (App Router, TypeScript) · Postgres · Tailwind · Vitest + Playwright. Prod — O'zbekistondagi server (Docker). Sinov — Vercel + bulutli Postgres, faqat soxta ma'lumot. Vaqt `Asia/Tashkent`, pul so'mda.
+
+## 9. Bosqichlar
+
+### CRM (1 operator)
+| # | Bo'lak | Natija |
+|---|---|---|
+| C1 | Asos: login, yon panel, bo'sh sahifalar | Kirib, bo'limlar orasida yurish |
+| C2 | Baza: jadvallar, etap funksiyalari, soxta ma'lumot | Testlar bilan qoidalar ishlaydi |
+| C3 | Lidlar: Ro'yxat + lid kartochkasi + yangi lid | Lidni ochib, etapini o'zgartirish |
+| C4 | Lidlar: Kanban (sudrash) | Kanban ↔ Ro'yxat |
+| C5 | Vazifalar: 3 ustunli Kanban | Bugungi ishlar boshqariladi |
+| C6 | Dashboard | Oy raqamlari + bugungi ishlar |
+| C7 | Analitika: voronka va kesimlar | Mijozdan buyurtmagacha ko'rinadi |
+| C8 | Webhook orqali lid qabul qilish | Lidlar avtomatik keladi |
+| C9 | Prod'ga chiqarish (server, zaxira nusxa) | Operator haqiqiy ishda |
+
+### ERP (CRM ustiga)
+E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (holatlar: yuborildi, yetkazildi, qaytdi) · E3 Ombor va mahsulot qoldig'i · E4 Yetkazish/kuryer · E5 Moliya va operator oyligi/bonus · E6 AI agent · E7 Telefoniya integratsiyasi.
+
+## 10. Ochiq savollar
+
+- Q1. Dashboard'dagi "oylik" — oy bo'yicha raqamlarmi yoki operator maoshi (bonus) ham kerakmi?
+- Q2. Lid manbalari qaysilar (sayt, FB/IG formasi, Telegram, boshqa)?
+- Q3. Mahsulotlar ro'yxati va narxlari (taxminan nechta)?
+- Q4. Rad etish sabablari ro'yxati (masalan: qimmat, ishonmadi, kerak emas, boshqa joydan oldi).
+- Q5. Ko'tarmadi jadvali (+1s, +3s, ertaga) va 5 urinish chegarasi to'g'rimi?
