@@ -49,8 +49,9 @@ interface Dash {
 export default async function DashboardPage() {
   const me = await requireMe();
   const { d, tasks } = await db(me, async (tx) => {
-    const [r] = await tx.q<{ d: Dash }>('select public.dashboard() as d');
-    const tasks = await tx.q<{
+    const [[r], tasks] = await Promise.all([
+      tx.q<{ d: Dash }>('select public.dashboard() as d'),
+      tx.q<{
       id: string;
       lead_id: string | null;
       kind: TaskKind;
@@ -60,8 +61,9 @@ export default async function DashboardPage() {
       full_name: string | null;
       product_name: string | null;
     }>(
-      `select id, lead_id, kind, title, due_at, bucket, full_name, product_name from public.v_tasks where bucket in ('overdue', 'today') order by due_at limit 12`,
-    );
+        `select id, lead_id, kind, title, due_at, bucket, full_name, product_name from public.v_tasks where bucket in ('overdue', 'today') order by due_at limit 12`,
+      ),
+    ]);
     return { d: r!.d, tasks };
   });
   const now = new Date();

@@ -62,9 +62,11 @@ export default async function AnalyticsPage({
   const source = sp.manba && /^[0-9a-f-]{36}$/i.test(sp.manba) ? sp.manba : null;
   const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
   const { a, sources, products } = await db(me, async (tx) => {
-    const [x] = await tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]);
-    const sources = await tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at');
-    const products = await tx.q<{ id: string; name: string }>('select id, name from public.products order by sort');
+    const [[x], sources, products] = await Promise.all([
+      tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
+      tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
+      tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
+    ]);
     return { a: x!.a, sources, products };
   });
   const f = a.funnel;

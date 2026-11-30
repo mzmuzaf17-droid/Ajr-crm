@@ -20,7 +20,14 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const view = sp.view === 'list' ? 'list' : 'kanban';
   const f = parseFilter(sp);
   const page = Math.max(1, Number(sp.sahifa) || 1);
-  const { sources, products } = await db(me, filterOptions);
+  const { sources, products, by, list } = await db(me, async (tx) => {
+    const [opts, by, list] = await Promise.all([
+      filterOptions(tx),
+      view === 'kanban' ? kanbanLeads(tx, f) : null,
+      view === 'list' ? listLeads(tx, f, page) : null,
+    ]);
+    return { ...opts, by, list };
+  });
   const now = new Date();
 
   const qs = (extra: Record<string, string | number>) => {
@@ -40,12 +47,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   let body: React.ReactNode;
   let total = 0;
   if (view === 'kanban') {
-    const by = await db(me, (tx) => kanbanLeads(tx, f));
-    total = Object.values(by).reduce((s, c) => s + c.count, 0);
+    const byStage = by!;
+    total = Object.values(byStage).reduce((s, c) => s + c.count, 0);
     const columns = STAGES.filter((s) => !f.stage || s === f.stage).map((s) => ({
       stage: s,
-      count: by[s].count,
-      cards: by[s].rows.map((r) => ({
+      count: byStage[s].count,
+      cards: byStage[s].rows.map((r) => ({
         id: r.id,
         stage: r.stage,
         full_name: r.full_name,
@@ -62,7 +69,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     }));
     body = <Kanban columns={columns} isAdmin={me.role === 'admin'} />;
   } else {
-    const { total: n, rows } = await db(me, (tx) => listLeads(tx, f, page));
+    const { total: n, rows } = list!;
     total = n;
     const pages = Math.max(1, Math.ceil(n / 50));
     body =

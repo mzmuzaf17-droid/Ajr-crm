@@ -104,11 +104,8 @@ export default async function LeadCardPage({
   const sp = await searchParams;
   const f = parseFilter(sp);
   const data = await db(me, async (tx) => {
-    const card = await leadCard(tx, id);
-    if (!card) return null;
-    const nav = await neighbours(tx, f, id);
-    const { products } = await filterOptions(tx);
-    return { card, nav, products };
+    const [card, nav, { products }] = await Promise.all([leadCard(tx, id), neighbours(tx, f, id), filterOptions(tx)]);
+    return card ? { card, nav, products } : null;
   });
   if (!data) notFound();
   const { card, nav, products } = data;

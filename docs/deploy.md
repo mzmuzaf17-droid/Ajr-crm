@@ -77,4 +77,4 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 3. **Deployments → Redeploy**. Build paytida jadvallar yaratiladi va bo'sh bazaga demo ma'lumot yuklanadi (`scripts/prebuild.mjs`).
 4. Tekshirish: `/api/health` → `"demo": false`.
 
-Server mintaqasi `vercel.json`da: `fra1` (Frankfurt) — O'zbekistonga AQShdan ko'ra yaqinroq.
+Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `iad1` (Washington) va Neon US East. Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
