@@ -204,7 +204,7 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 
 | Bo'lak | Holat | PR | Sana | Izoh |
 |---|---|---|---|---|
-| S00 | ◐ | #2 | 2026-11-29 | Prototip: Next 16, Tailwind, Vitest, Playwright, CI, Dockerfile. Sentry ulanmagan |
+| S00 | ◐ | #2, #3 | 2026-11-30 | Prototip: Next 16, Tailwind, Vitest, Playwright, CI, Dockerfile, Sentry |
 | S01 | ◐ | #2 | 2026-11-29 | Prototip: jadvallar, RLS, view, demo seed, 40 ta baza testi |
 | S02 | ◐ | #2 | 2026-11-29 | Prototip: telefon+parol, /parol, xodim yaratish (D-36). MFA yo‘q |
 | S03 | ◐ | #2 | 2026-11-29 | Prototip: webhook, token, idempotentlik, eski mijoz |
@@ -218,9 +218,9 @@ Tavsiya: G1 darvozasidan keyin (S04) Airnet'da bir marta sinov o'rnatish — sel
 | S11 | ◐ | #2 | 2026-11-29 | Prototip: vazifalar, qizil qoida, /vazifalar |
 | S12 | ◐ | #2 | 2026-11-29 | Prototip: chat, @belgilash, bildirishnomalar + ovoz |
 | S13 | ◐ | #2 | 2026-11-29 | Prototip: operator kartochkalari, Diqqat, o‘tkazish, Operator ketdi |
-| S14 | ◐ | #2 | 2026-11-29 | Prototip: /lidlar, sozlamalar, CSV eksport + audit. MFA yo‘q (Q-15) |
+| S14 | ◐ | #2, #3 | 2026-11-30 | Prototip: /lidlar, sozlamalar, CSV eksport + audit, admin 2 bosqichli kirish |
 | S15 | ◐ | #2 | 2026-11-29 | Prototip: /hisobot M1–M7 |
-| S16 | ☐ | #2 | 2026-11-29 | Yuklama sinovi, runbook, Airnet o‘rnatish — qilinmagan |
+| S16 | ◐ | #3 | 2026-11-30 | Yuklama sinovi (PGlite, docs/load-test.md), runbook, operator qo‘llanmasi, Sentry, admin MFA. Airnet’da qayta sinov va o‘rnatish — Muzaffar |
 | S17 | ◐ | #2 | 2026-11-29 | Prototip: buyurtmani tasdiqlash/qaytarish |
 
 Holat belgilari: ☐ boshlanmagan · ◐ jarayonda · ☑ tugadi (PR birlashtirildi).

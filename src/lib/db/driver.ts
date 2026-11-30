@@ -15,6 +15,8 @@ export interface Tx {
 
 export interface Driver {
   kind: 'pglite' | 'postgres';
+  /** PGlite only: gzipped data directory (demo snapshot built once, loaded by every instance). */
+  dump?: () => Promise<Blob>;
   tx<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
@@ -28,16 +30,17 @@ export async function migrationFiles(root = process.cwd()): Promise<{ name: stri
   return Promise.all(names.map(async (name) => ({ name, sql: await readFile(path.join(dir, name), 'utf8') })));
 }
 
-export async function createPgliteDriver(options: { root?: string; migrate?: boolean } = {}): Promise<Driver> {
+export async function createPgliteDriver(options: { root?: string; migrate?: boolean; loadDataDir?: Blob } = {}): Promise<Driver> {
   const { PGlite, types } = await import('@electric-sql/pglite');
   const db = new PGlite({
+    loadDataDir: options.loadDataDir,
     parsers: {
       [INT8]: (v: string) => Number(v),
       [NUMERIC]: (v: string) => Number(v),
       [types.TIMESTAMPTZ]: (v: string) => new Date(v),
     },
   });
-  if (options.migrate !== false) {
+  if (options.migrate !== false && !options.loadDataDir) {
     for (const m of await migrationFiles(options.root)) {
       try {
         await db.exec(m.sql);
@@ -58,6 +61,7 @@ export async function createPgliteDriver(options: { root?: string; migrate?: boo
         }),
       ),
     close: () => db.close(),
+    dump: () => db.dumpDataDir('gzip'),
   };
 }
 

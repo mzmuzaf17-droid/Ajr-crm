@@ -1,11 +1,12 @@
-import { PageHeader } from '@/components/ui';
-import { db, requireMe } from '@/lib/auth';
+import Link from 'next/link';
+import { Notice, PageHeader } from '@/components/ui';
+import { db, requireAdminAal2 } from '@/lib/auth';
 import { Settings, type SettingsData } from './settings-client';
 
 export const metadata = { title: 'Sozlamalar' };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const me = await requireMe(['admin']);
+  const me = await requireAdminAal2();
   const sp = await searchParams;
   const data = await db(me, async (tx) => ({
     profiles: await tx.q<SettingsData['profiles'][number]>(
@@ -25,6 +26,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Sozlamalar" subtitle="Faqat admin. Har bir o‘zgarish audit jurnaliga yoziladi." />
+      {!me.mfa_enabled && (
+        <Notice tone="warn">
+          2 bosqichli kirish yoqilmagan. Haqiqiy bazada sozlamalar va eksport usiz ochilmaydi.{' '}
+          <Link href="/mfa" className="font-semibold underline">
+            Hozir yoqish
+          </Link>
+        </Notice>
+      )}
       <Settings data={data as SettingsData} tab={sp.bolim ?? 'xodimlar'} />
     </div>
   );

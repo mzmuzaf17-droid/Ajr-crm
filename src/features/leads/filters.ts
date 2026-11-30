@@ -25,7 +25,7 @@ export function parseFilter(sp: Record<string, string | undefined>): LeadFilter 
   };
 }
 
-/** WHERE clause over v_leads (alias v) with positional params; "Jami" always counts the whole filter (AC-60). */
+/** WHERE clause over v_leads or leads (alias v; same column names) with positional params; "Jami" always counts the whole filter (AC-60). */
 export function filterSql(f: LeadFilter, start = 1): { where: string; params: unknown[] } {
   const w: string[] = [];
   const params: unknown[] = [];

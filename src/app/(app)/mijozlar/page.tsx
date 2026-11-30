@@ -39,14 +39,19 @@ export default async function MyLeadsPage({ searchParams }: { searchParams: Prom
       );
       return { stats, rows, total: rows.length };
     }
-    const rows = await tx.q<LeadRow & { total: number }>(
-      `select *, count(*) over ()::int as total from public.v_leads
+    const rows = await tx.q<LeadRow>(
+      `select * from public.v_leads
        where assigned_to = auth.uid() and ($1::text is null or stage::text = $1)
        order by is_open desc, next_task_at nulls last, last_activity_at desc
        limit $2 offset $3`,
       [stageFilter, PAGE, (page - 1) * PAGE],
     );
-    return { stats, rows, total: rows[0]?.total ?? 0 };
+    // "Jami" over the whole filter (AC-60), counted on the table (cheap), not the view.
+    const [count] = await tx.q<{ n: number }>(
+      'select count(*)::int as n from public.leads where assigned_to = auth.uid() and ($1::text is null or stage::text = $1)',
+      [stageFilter],
+    );
+    return { stats, rows, total: count?.n ?? 0 };
   });
 
   const s = data.stats;

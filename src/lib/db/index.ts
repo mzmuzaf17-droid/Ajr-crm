@@ -1,4 +1,5 @@
 import 'server-only';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createPgliteDriver, createPostgresDriver, type Driver, type Tx } from './driver';
@@ -17,6 +18,15 @@ async function init(): Promise<Driver> {
   if (process.env.DATABASE_URL) {
     return createPostgresDriver(process.env.DATABASE_URL);
   }
+  // Demo: load the snapshot built at build time (same ids on every instance, fast cold start)…
+  const snapshot = path.join(process.cwd(), '.demo', 'pglite.tar.gz');
+  if (existsSync(snapshot)) {
+    const driver = await createPgliteDriver({ loadDataDir: new Blob([await readFile(snapshot)]) });
+    const meta = JSON.parse(await readFile(path.join(process.cwd(), '.demo', 'meta.json'), 'utf8')) as { builtAt: string };
+    await driver.tx((tx) => tx.q('select app_private.demo_shift_time($1::interval)', [`${Date.now() - Date.parse(meta.builtAt)} milliseconds`]));
+    return driver;
+  }
+  // …or build it now (local dev, tests).
   const driver = await createPgliteDriver();
   const seed = await readFile(path.join(process.cwd(), 'supabase', 'seed.sql'), 'utf8');
   await driver.tx((tx) => tx.exec(seed));

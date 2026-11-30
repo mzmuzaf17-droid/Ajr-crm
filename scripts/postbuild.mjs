@@ -6,5 +6,6 @@ if (!process.env.VERCEL && existsSync('.next/standalone')) {
   cpSync('.next/static', '.next/standalone/.next/static', { recursive: true });
   if (existsSync('public')) cpSync('public', '.next/standalone/public', { recursive: true });
   cpSync('supabase', '.next/standalone/supabase', { recursive: true });
+  if (existsSync('.demo')) cpSync('.demo', '.next/standalone/.demo', { recursive: true });
   console.log('standalone: assets copied');
 }

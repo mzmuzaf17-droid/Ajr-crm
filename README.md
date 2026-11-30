@@ -35,7 +35,11 @@ Demo webhook: `POST /api/inbound/demo-room2-tilda-key-000000001` (token: `demo-t
 | `npm run test:unit` | Vitest (sof funksiyalar) |
 | `npm run test:db` | Migratsiyalar, biznes qoidalari, RLS (haqiqiy Postgres, WASM; Docker kerak emas) |
 | `npm run build` + `npm run test:e2e` | Production build va Playwright oqimlari |
+| `npm run test:load` | Yuklama sinovi: 5000 ariza va 100 000 lid (`docs/load-test.md`) |
 | `npm run db:migrate` | Migratsiyalarni `DATABASE_URL`ga qo'llash (Airnet/Supabase) |
+
+`npm run build` demo bazani bir marta yaratib, `.demo/` papkasiga saqlaydi (snapshot): har bir server nusxasi shuni yuklaydi.
+`E2E_BASE_URL=https://ajr-crm-beige.vercel.app npm run test:e2e` — o'sha testlar Vercel demoga qarshi.
 
 ## Arxitektura (qisqacha)
 
@@ -45,6 +49,8 @@ Demo webhook: `POST /api/inbound/demo-room2-tilda-key-000000001` (token: `demo-t
 - **Hisob-kitoblar** — `v_leads`, `v_queue`, `v_batch_stats`, `v_operator_stats`, `v_daily_metrics` view'larida: har raqam bitta joyda.
 - **Muhitlar (D-34, D-36):** demo — PGlite; sinov — Supabase Cloud (faqat Postgres sifatida); prod — Airnet VPS'da oddiy Postgres + Docker (`docker-compose.example.yml`).
 - **Rejalashtirilgan ishlar** — `public.run_jobs()`: `pg_cron` bo'lsa bazada, bo'lmasa `POST /api/cron` (har daqiqa).
+- **Xavfsizlik:** admin uchun 2 bosqichli kirish (TOTP, `/mfa`), sozlamalar va eksport faqat shu bilan; Sentry'ga faqat texnik xato (telefon, ism, cookie, so'rov tanasi yuborilmaydi).
+- **Ishga tushirish va favqulodda holatlar:** `docs/runbook.md` · operatorlar uchun: `docs/operator-qollanma.md`.
 
 ## Papkalar
 

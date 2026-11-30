@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { filterSql, parseFilter } from '@/features/leads/filters';
-import { db, getMe } from '@/lib/auth';
+import { db, getMe, needsSecondStep } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +13,7 @@ function csv(v: unknown): string {
 export async function GET(req: Request) {
   const me = await getMe();
   if (!me || me.role !== 'admin') return NextResponse.json({ error: 'Faqat admin' }, { status: 403 });
+  if (needsSecondStep(me)) return NextResponse.json({ error: '2 bosqichli kirish kerak' }, { status: 403 });
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const { where, params } = filterSql(parseFilter(sp));
   const rows = await db(me, async (tx) => {

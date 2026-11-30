@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   output: process.env.VERCEL ? undefined : 'standalone',
   serverExternalPackages: ['@electric-sql/pglite'],
   outputFileTracingIncludes: {
-    '/**/*': ['./supabase/migrations/**/*', './supabase/seed.sql', './node_modules/@electric-sql/pglite/dist/**/*'],
+    '/**/*': ['./supabase/migrations/**/*', './supabase/seed.sql', './.demo/**/*', './node_modules/@electric-sql/pglite/dist/**/*'],
   },
   poweredByHeader: false,
   async headers() {
