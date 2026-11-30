@@ -27,9 +27,13 @@ export const getMe = cache(async (): Promise<Me | null> => {
   const session = await verifySession(store.get(SESSION_COOKIE)?.value);
   if (!session) return null;
   const [row] = await asUser(session.uid, (tx) =>
-    tx.q<{ me: Omit<Me, 'aal' | 'mfa_enabled'> | null; mfa: boolean }>('select public.me() as me, public.mfa_enabled() as mfa'),
+    tx.q<{ me: Omit<Me, 'aal' | 'mfa_enabled'> | null; mfa: boolean; valid: boolean }>(
+      'select public.me() as me, public.mfa_enabled() as mfa, public.session_valid(to_timestamp($1)) as valid',
+      [session.iat],
+    ),
   );
-  if (!row?.me) return null;
+  // Inactive user, or the password changed after this session was issued (spec 9.8).
+  if (!row?.me || !row.valid) return null;
   return { ...row.me, aal: session.aal, mfa_enabled: row.mfa };
 });
 

@@ -16,6 +16,8 @@ export interface Session {
   uid: string;
   /** 2 = password + TOTP code (spec 9.8). */
   aal: 1 | 2;
+  /** Issue time, seconds since epoch: sessions older than the last password change are rejected. */
+  iat: number;
 }
 
 export async function signSession(userId: string, aal: 1 | 2 = 1): Promise<string> {
@@ -45,7 +47,7 @@ async function verify(token: string | undefined, typ: string) {
 
 export async function verifySession(token: string | undefined): Promise<Session | null> {
   const p = await verify(token, 'session');
-  return p ? { uid: p.sub!, aal: p.aal === 2 ? 2 : 1 } : null;
+  return p && typeof p.iat === 'number' ? { uid: p.sub!, aal: p.aal === 2 ? 2 : 1, iat: p.iat } : null;
 }
 
 export async function verifyMfaPending(token: string | undefined): Promise<string | null> {

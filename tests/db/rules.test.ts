@@ -698,3 +698,30 @@ describe('read models (spec 4.2, 11; AC-24, AC-39, AC-60, AC-70)', () => {
     });
   });
 });
+
+describe('sessions end when the password changes (spec 9.8)', () => {
+  it('a session issued before the password change is no longer valid', async () => {
+    const r = await asOwner(db, async (tx) => {
+      const before = await one<{ ok: boolean }>(tx, `select public.session_valid(now() - interval '1 hour') as ok from (select set_config('request.jwt.claims', $1, true)) s`, [JSON.stringify({ sub: U.dilnoza })]);
+      await tx.q('select app_private.set_password($1, $2)', [U.dilnoza, '$2b$10$abcdefghijklmnopqrstuuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZa']);
+      const old = await one<{ ok: boolean }>(tx, `select public.session_valid(now() - interval '1 hour') as ok`);
+      const fresh = await one<{ ok: boolean }>(tx, `select public.session_valid(now()) as ok`);
+      return { before: before.ok, old: old.ok, fresh: fresh.ok };
+    });
+    expect(r).toEqual({ before: true, old: false, fresh: true });
+  });
+
+  it('an admin password reset ends the user’s sessions too', async () => {
+    const ok = await asOwner(db, async (tx) => {
+      await tx.q(`update app_private.credentials set password_hash = 'x' where profile_id = $1`, [U.kamola]);
+      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: U.kamola })]);
+      return (await one<{ ok: boolean }>(tx, `select public.session_valid(now() - interval '1 second') as ok`)).ok;
+    });
+    expect(ok).toBe(false);
+  });
+
+  it('only checks the caller’s own sessions', async () => {
+    const ok = await asUser(db, U.dilnoza, async (tx) => (await one<{ ok: boolean }>(tx, `select public.session_valid(now()) as ok`)).ok);
+    expect(ok).toBe(true);
+  });
+});

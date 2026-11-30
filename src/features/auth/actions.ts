@@ -81,6 +81,15 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   if (!row || !(await bcrypt.compare(parsed.data.current, row.password_hash))) return { error: 'Hozirgi parol noto‘g‘ri' };
   const hash = await bcrypt.hash(parsed.data.next, 10);
   await asService((tx) => tx.q('select app_private.set_password($1, $2)', [me.id, hash]));
+  // The new password ends every other session; this device gets a fresh one (same login level).
+  const store = await cookies();
+  store.set(SESSION_COOKIE, await signSession(me.id, me.aal), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: SESSION_HOURS * 3600,
+  });
   redirect(homeFor(me.role));
 }
 

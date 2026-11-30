@@ -1,13 +1,9 @@
 import { NextResponse } from 'next/server';
 import { filterSql, parseFilter } from '@/features/leads/filters';
 import { db, getMe, needsSecondStep } from '@/lib/auth';
+import { csvCell } from '@/lib/csv';
 
 export const dynamic = 'force-dynamic';
-
-function csv(v: unknown): string {
-  const s = v === null || v === undefined ? '' : v instanceof Date ? v.toISOString() : String(v);
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
 
 /** Admin-only CSV (spec 9.7, AC-63). Full phone only here; health answers never exported (A17). */
 export async function GET(req: Request) {
@@ -28,7 +24,7 @@ export async function GET(req: Request) {
     return r;
   });
   const header = ['created_at', 'full_name', 'phone', 'stage', 'lost_kind', 'refuse_reason', 'room', 'operator', 'source', 'region', 'district', 'street', 'items', 'ord', 'order_total', 'order_review', 'attempts'];
-  const body = [header.join(','), ...rows.map((r) => Object.values(r).map(csv).join(','))].join('\n');
+  const body = [header.join(','), ...rows.map((r) => Object.values(r).map(csvCell).join(','))].join('\n');
   return new NextResponse('﻿' + body, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',

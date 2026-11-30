@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import { getMe, homeFor, requireMe, type Role } from '@/lib/auth';
-import { MFA_PENDING_COOKIE, SESSION_COOKIE, SESSION_HOURS, signSession, verifyMfaPending, verifySession } from '@/lib/auth/token';
+import { MFA_PENDING_COOKIE, SESSION_COOKIE, SESSION_HOURS, signSession, verifyMfaPending } from '@/lib/auth/token';
 import { checkCode, newSecret, otpauthUri } from '@/lib/auth/totp';
 import { asService } from '@/lib/db';
 import { formatPhone } from '@/lib/phone';
@@ -82,8 +82,9 @@ export async function confirmEnrollment(_: CodeState, form: FormData): Promise<C
 export async function verifyLoginCode(_: CodeState, form: FormData): Promise<CodeState> {
   const store = await cookies();
   const pending = await verifyMfaPending(store.get(MFA_PENDING_COOKIE)?.value);
-  const current = await verifySession(store.get(SESSION_COOKIE)?.value);
-  const uid = pending ?? current?.uid;
+  // Step-up for a signed-in admin: getMe() also rejects sessions ended by a password change.
+  const current = pending ? null : await getMe();
+  const uid = pending ?? current?.id;
   if (!uid) redirect('/kirish');
   const parsed = codeSchema.safeParse({ code: form.get('code') });
   if (!parsed.success) return { error: '6 xonali kodni kiriting' };
