@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import type { Driver } from './driver';
+import type { Driver, Tx } from './driver';
 
 /** Demo password for every seeded account (demo and tests only, never production). */
 export const DEMO_PASSWORD = 'demo12345';
@@ -321,4 +321,49 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       [DEMO_USERS.operator],
     );
   });
+}
+
+/**
+ * Older demo databases (seeded before rooms / ROP) get the ROP, the second operator, this month's plans
+ * and a third of the operator's open leads for the second operator. Nothing is deleted. Fake data only.
+ * Returns false when the demo already has a ROP.
+ */
+export async function topUpDemo(tx: Tx): Promise<boolean> {
+  const [has] = await tx.q<{ n: number }>(`select count(*)::int as n from public.users where login = 'rop'`);
+  if (has!.n > 0) return false;
+  const [op] = await tx.q<{ n: number }>('select count(*)::int as n from public.users where id = $1', [
+    DEMO_USERS.operator,
+  ]);
+  if (!op!.n) return false; // not our demo database
+  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  await tx.q(
+    `insert into public.users (id, login, full_name, role, room_id) values
+       ($1, 'operator2', 'Kamola Nazarova', 'operator', $3),
+       ($2, 'rop', 'Bobur Aliyev', 'rop', $3)
+     on conflict do nothing`,
+    [DEMO_USERS.operator2, DEMO_USERS.rop, DEMO_ROOM],
+  );
+  await tx.q(`update public.users set room_id = $2 where id = $1 and room_id is null`, [
+    DEMO_USERS.operator,
+    DEMO_ROOM,
+  ]);
+  await tx.q(
+    `insert into app_private.credentials (user_id, password_hash) values ($1, $3), ($2, $3) on conflict (user_id) do nothing`,
+    [DEMO_USERS.operator2, DEMO_USERS.rop, hash],
+  );
+  await tx.q(
+    `insert into public.plans (user_id, month, amount, set_by)
+     select u, date_trunc('month', now() at time zone 'Asia/Tashkent')::date, a, $3
+     from (values ($1::uuid, 30000000::bigint), ($2::uuid, 25000000::bigint)) v(u, a)
+     on conflict do nothing`,
+    [DEMO_USERS.operator, DEMO_USERS.operator2, DEMO_USERS.rop],
+  );
+  await tx.q(
+    `with pick as (
+       select id from (select id, row_number() over (order by created_at) as rn from public.leads where owner_id = $1) x where rn % 3 = 0
+     ), l as (update public.leads set owner_id = $2 where id in (select id from pick) returning id)
+     update public.tasks set assignee_id = $2 where lead_id in (select id from l) and done_at is null and canceled_at is null`,
+    [DEMO_USERS.operator, DEMO_USERS.operator2],
+  );
+  return true;
 }

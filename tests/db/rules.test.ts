@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Driver, Tx } from '@/lib/db/driver';
-import { DEMO_ROOM, DEMO_SOURCES, DEMO_USERS as U } from '@/lib/db/seed-demo';
+import { DEMO_ROOM, DEMO_SOURCES, DEMO_USERS as U, topUpDemo } from '@/lib/db/seed-demo';
 import { asOwner, asUser, freshDb } from './helpers';
 
 let db: Driver;
@@ -33,16 +33,9 @@ describe('migrations and demo seed', () => {
     const rows = await asOwner(db, (tx) =>
       tx.q<{ stage: string; n: number }>('select stage::text, count(*)::int as n from public.leads group by 1'),
     );
-    expect(rows.map((r) => r.stage).sort()).toEqual([
-      'confirmed',
-      'invalid',
-      'new',
-      'no_answer',
-      'refused',
-      'consulting',
-      'callback',
-      'almost',
-    ].sort());
+    expect(rows.map((r) => r.stage).sort()).toEqual(
+      ['confirmed', 'invalid', 'new', 'no_answer', 'refused', 'consulting', 'callback', 'almost'].sort(),
+    );
     const bad = await asOwner(db, (tx) =>
       tx.q(`select l.id from public.leads l where l.stage in ('new','no_answer','consulting','callback','almost')
             and (select count(*) from public.tasks t where t.lead_id = l.id and t.done_at is null and t.canceled_at is null) <> 1`),
@@ -156,7 +149,10 @@ describe('stage machine', () => {
     });
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx);
-      await stage(tx, id, 'almost', { note: 'Pensiyadan keyin oladi', due_at: new Date(Date.now() + 5 * 86400_000).toISOString() });
+      await stage(tx, id, 'almost', {
+        note: 'Pensiyadan keyin oladi',
+        due_at: new Date(Date.now() + 5 * 86400_000).toISOString(),
+      });
       const t = await openTasks(tx, id);
       expect(t.map((x) => x.kind)).toEqual(['callback']);
       const [l] = await tx.q<J>(
@@ -248,10 +244,14 @@ describe('tasks', () => {
   it('own tasks can be completed and rescheduled (not into the past); buckets are computed', async () => {
     await asUser(db, U.operator, async (tx) => {
       const tid = await one<string>(tx, 'select public.create_task($1) as r', [{ title: 'Reja', due_at: inHour() }]);
-      await expect(tx.q('select public.reschedule_task($1, $2)', [tid, new Date(Date.now() - 7200_000)])).rejects.toThrow(/DUE_PAST/);
+      await expect(
+        tx.q('select public.reschedule_task($1, $2)', [tid, new Date(Date.now() - 7200_000)]),
+      ).rejects.toThrow(/DUE_PAST/);
     });
     await asUser(db, U.operator, async (tx) => {
-      const tid = await one<string>(tx, 'select public.create_task($1) as r', [{ title: 'Qo‘ng‘iroq rejasini tuzish', due_at: inHour() }]);
+      const tid = await one<string>(tx, 'select public.create_task($1) as r', [
+        { title: 'Qo‘ng‘iroq rejasini tuzish', due_at: inHour() },
+      ]);
       const [b] = await tx.q<{ bucket: string }>('select bucket from public.v_tasks where id = $1', [tid]);
       expect(['today', 'later']).toContain(b!.bucket);
       await tx.q('select public.reschedule_task($1, $2)', [tid, new Date(Date.now() + 3 * 86400_000)]);
@@ -267,10 +267,15 @@ describe('lead card v2.1', () => {
   it('shows the full phone and who owns the lead since when; copying is logged', async () => {
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx, '+998935550011');
-      const [l] = await tx.q<J>('select phone_e164, owner_name, assigned_at is not null as assigned from public.v_leads where id = $1', [id]);
+      const [l] = await tx.q<J>(
+        'select phone_e164, owner_name, assigned_at is not null as assigned from public.v_leads where id = $1',
+        [id],
+      );
       expect(l).toEqual({ phone_e164: '+998935550011', owner_name: 'Dilnoza Karimova', assigned: true });
       await tx.q('select public.log_phone_copy($1)', [id]);
-      const [e] = await tx.q<J>(`select data from public.lead_events where lead_id = $1 and kind = 'phone_viewed'`, [id]);
+      const [e] = await tx.q<J>(`select data from public.lead_events where lead_id = $1 and kind = 'phone_viewed'`, [
+        id,
+      ]);
       expect(e!.data).toEqual({ copy: true });
     });
   });
@@ -278,7 +283,10 @@ describe('lead card v2.1', () => {
   it('saves the BAD questionnaire', async () => {
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx);
-      await tx.q('select public.save_customer_profile($1, $2)', [id, { for_whom: 'O‘zi', age: '46', gender: 'ayol', problem: 'Bo‘g‘im og‘rig‘i' }]);
+      await tx.q('select public.save_customer_profile($1, $2)', [
+        id,
+        { for_whom: 'O‘zi', age: '46', gender: 'ayol', problem: 'Bo‘g‘im og‘rig‘i' },
+      ]);
       const [p] = await tx.q<J>(
         'select for_whom, age, gender, problem, allergy from public.customer_profile cp join public.leads l on l.customer_id = cp.customer_id where l.id = $1',
         [id],
@@ -292,13 +300,21 @@ describe('lead card v2.1', () => {
       const { id } = await newLead(tx);
       await tx.q('select public.add_note($1, $2)', [id, 'Birinchi']);
       await tx.q('select public.add_note($1, $2)', [id, 'Muhim izoh']);
-      const notes = await tx.q<{ id: number; note: string }>(`select id, note from public.lead_events where lead_id = $1 and kind = 'note' order by id`, [id]);
+      const notes = await tx.q<{ id: number; note: string }>(
+        `select id, note from public.lead_events where lead_id = $1 and kind = 'note' order by id`,
+        [id],
+      );
       await tx.q('select public.pin_note($1, true)', [notes[0]!.id]);
       await tx.q('select public.pin_note($1, true)', [notes[1]!.id]);
-      const pinned = await tx.q<J>('select note from public.v_lead_events where lead_id = $1 and pinned_at is not null', [id]);
+      const pinned = await tx.q<J>(
+        'select note from public.v_lead_events where lead_id = $1 and pinned_at is not null',
+        [id],
+      );
       expect(pinned).toEqual([{ note: 'Muhim izoh' }]);
       await tx.q('select public.pin_note($1, false)', [notes[1]!.id]);
-      expect(await tx.q('select 1 from public.lead_events where lead_id = $1 and pinned_at is not null', [id])).toHaveLength(0);
+      expect(
+        await tx.q('select 1 from public.lead_events where lead_id = $1 and pinned_at is not null', [id]),
+      ).toHaveLength(0);
     });
   });
 });
@@ -331,22 +347,33 @@ describe('rooms, ROP and plans (D2)', () => {
         [ids, U.operator2],
       );
       expect(t!.n).toBe(ids.length);
-      const [e] = await tx.q<{ n: number }>(`select count(*)::int as n from public.lead_events where kind = 'assigned' and lead_id = any($1::uuid[])`, [ids]);
+      const [e] = await tx.q<{ n: number }>(
+        `select count(*)::int as n from public.lead_events where kind = 'assigned' and lead_id = any($1::uuid[])`,
+        [ids],
+      );
       expect(e!.n).toBe(ids.length);
     });
     await asUser(db, U.operator, async (tx) => {
       const [l] = await tx.q<{ id: string }>('select id from public.leads limit 1');
-      await expect(tx.q('select public.assign_leads($1::uuid[], $2)', [[l!.id], U.operator])).rejects.toThrow(/FORBIDDEN/);
+      await expect(tx.q('select public.assign_leads($1::uuid[], $2)', [[l!.id], U.operator])).rejects.toThrow(
+        /FORBIDDEN/,
+      );
     });
   });
 
   it('webhook lead: room of the source; unassigned while the room has two operators, auto-assigned with one', async () => {
     await asOwner(db, async (tx) => {
-      const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', ['demo-website', { full_name: 'Ikki', phone: '933330001' }]);
+      const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', [
+        'demo-website',
+        { full_name: 'Ikki', phone: '933330001' },
+      ]);
       const [l] = await tx.q<J>('select owner_id, room_id from public.leads where id = $1', [r.id]);
       expect(l).toEqual({ owner_id: null, room_id: DEMO_ROOM });
       await tx.q(`update public.users set is_active = false where id = $1`, [U.operator2]);
-      const r2 = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', ['demo-website', { full_name: 'Bir', phone: '933330002' }]);
+      const r2 = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', [
+        'demo-website',
+        { full_name: 'Bir', phone: '933330002' },
+      ]);
       const [l2] = await tx.q<J>('select owner_id from public.leads where id = $1', [r2.id]);
       expect(l2!.owner_id).toBe(U.operator);
     });
@@ -363,14 +390,19 @@ describe('rooms, ROP and plans (D2)', () => {
     });
     await asUser(db, U.rop, async (tx) => {
       await tx.q(`select public.set_plan($1, (now() at time zone 'Asia/Tashkent')::date, 30000000)`, [U.operator]);
-      const p = await one<{ plan: number; sold: number; sold_today: number; days_left: number; today_needed: number; remaining: number }>(
-        tx,
-        'select public.plan_status($1) as r',
-        [U.operator],
-      );
+      const p = await one<{
+        plan: number;
+        sold: number;
+        sold_today: number;
+        days_left: number;
+        today_needed: number;
+        remaining: number;
+      }>(tx, 'select public.plan_status($1) as r', [U.operator]);
       expect(p.plan).toBe(30000000);
       expect(p.remaining).toBe(Math.max(30000000 - p.sold, 0));
-      expect(p.today_needed).toBe(p.days_left > 0 ? Math.ceil(Math.max(30000000 - (p.sold - p.sold_today), 0) / p.days_left) : p.remaining);
+      expect(p.today_needed).toBe(
+        p.days_left > 0 ? Math.ceil(Math.max(30000000 - (p.sold - p.sold_today), 0) / p.days_left) : p.remaining,
+      );
     });
     await asUser(db, U.operator, async (tx) => {
       await expect(tx.q(`select public.set_plan($1, current_date, 1)`, [U.operator])).rejects.toThrow(/FORBIDDEN/);
@@ -508,7 +540,10 @@ describe('next lead (D3)', () => {
       if (first) expect((await next(tx, first.id))?.id).not.toBe(first.id);
       // Move every own task to tomorrow+: the oldest own new lead comes next.
       await tx.q('reset role');
-      await tx.q(`update public.tasks set due_at = now() + interval '3 days' where assignee_id = $1 and done_at is null`, [U.operator]);
+      await tx.q(
+        `update public.tasks set due_at = now() + interval '3 days' where assignee_id = $1 and done_at is null`,
+        [U.operator],
+      );
       const [oldest] = await tx.q<{ id: string }>(
         `select id from public.leads where owner_id = $1 and stage = 'new' order by created_at limit 1`,
         [U.operator],
@@ -535,12 +570,20 @@ describe('bulk close (D4)', () => {
   it('closes several own leads as Atkaz with one reason; all or nothing', async () => {
     await asUser(db, U.operator, async (tx) => {
       const ids = (
-        await tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' order by created_at limit 2`, [U.operator])
+        await tx.q<{ id: string }>(
+          `select id from public.leads where owner_id = $1 and stage = 'no_answer' order by created_at limit 2`,
+          [U.operator],
+        )
       ).map((r) => r.id);
       expect(ids).toHaveLength(2);
-      const n = await one<number>(tx, `select public.close_leads($1::uuid[], 'refused', 'expensive', null) as r`, [ids]);
+      const n = await one<number>(tx, `select public.close_leads($1::uuid[], 'refused', 'expensive', null) as r`, [
+        ids,
+      ]);
       expect(n).toBe(2);
-      const rows = await tx.q<{ stage: string; lost_reason: string }>('select stage::text, lost_reason::text from public.leads where id = any($1::uuid[])', [ids]);
+      const rows = await tx.q<{ stage: string; lost_reason: string }>(
+        'select stage::text, lost_reason::text from public.leads where id = any($1::uuid[])',
+        [ids],
+      );
       expect(rows.every((r) => r.stage === 'refused' && r.lost_reason === 'expensive')).toBe(true);
       expect(await openTasks(tx, ids[0]!)).toHaveLength(0);
     });
@@ -548,14 +591,23 @@ describe('bulk close (D4)', () => {
 
   it('refuses open stages and someone else’s lead', async () => {
     await asUser(db, U.operator, async (tx) => {
-      const [own] = await tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' limit 1`, [U.operator]);
-      await expect(tx.q(`select public.close_leads($1::uuid[], 'consulting', null, null)`, [[own!.id]])).rejects.toThrow(/BAD_STAGE/);
+      const [own] = await tx.q<{ id: string }>(
+        `select id from public.leads where owner_id = $1 and stage = 'no_answer' limit 1`,
+        [U.operator],
+      );
+      await expect(
+        tx.q(`select public.close_leads($1::uuid[], 'consulting', null, null)`, [[own!.id]]),
+      ).rejects.toThrow(/BAD_STAGE/);
     });
     const [other] = await asOwner(db, (tx) =>
-      tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' limit 1`, [U.operator2]),
+      tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' limit 1`, [
+        U.operator2,
+      ]),
     );
     await asUser(db, U.operator, async (tx) => {
-      await expect(tx.q(`select public.close_leads($1::uuid[], 'invalid', 'wrong_number', null)`, [[other!.id]])).rejects.toThrow(/NOT_FOUND/);
+      await expect(
+        tx.q(`select public.close_leads($1::uuid[], 'invalid', 'wrong_number', null)`, [[other!.id]]),
+      ).rejects.toThrow(/NOT_FOUND/);
     });
   });
 });
@@ -590,9 +642,10 @@ describe('best call time (D5)', () => {
   it('operator gets only own leads’ calls', async () => {
     const total = async (uid: string) =>
       asUser(db, uid, (tx) =>
-        one<{ cells: { calls: number }[] }>(tx, `select public.call_times((now() - interval '90 days')::date, now()::date) as r`).then((r) =>
-          r.cells.reduce((s, c) => s + c.calls, 0),
-        ),
+        one<{ cells: { calls: number }[] }>(
+          tx,
+          `select public.call_times((now() - interval '90 days')::date, now()::date) as r`,
+        ).then((r) => r.cells.reduce((s, c) => s + c.calls, 0)),
       );
     expect(await total(U.operator)).toBeLessThan(await total(U.admin));
   });
@@ -600,9 +653,11 @@ describe('best call time (D5)', () => {
 
 describe('Excel import / export (D6)', () => {
   const imp = (tx: Tx, rows: J[]) =>
-    one<{ created: number; duplicates: number; errors: { row: number; error: string }[] }>(tx, 'select public.import_leads($1) as r', [
-      rows,
-    ]);
+    one<{ created: number; duplicates: number; errors: { row: number; error: string }[] }>(
+      tx,
+      'select public.import_leads($1) as r',
+      [rows],
+    );
 
   it('ROP imports rows: new leads in the room, open duplicates skipped, bad rows reported', async () => {
     await asUser(db, U.rop, async (tx) => {
@@ -610,7 +665,14 @@ describe('Excel import / export (D6)', () => {
         `select c.phone_e164 as phone from public.leads l join public.customers c on c.id = l.customer_id where l.stage = 'new' limit 1`,
       );
       const r = await imp(tx, [
-        { row: 2, full_name: 'Import Bir', phone: '90 111 22 33', product: 'Kids', region: 'Samarqand', date: '2026-11-20' },
+        {
+          row: 2,
+          full_name: 'Import Bir',
+          phone: '90 111 22 33',
+          product: 'Kids',
+          region: 'Samarqand',
+          date: '2026-11-20',
+        },
         { row: 3, full_name: 'Import Ikki', phone: '+998901112244', stage: 'refused' },
         { row: 4, full_name: 'Import Uch', phone: '+998901112255', stage: 'callback' },
         { row: 5, full_name: 'Dubl', phone: dup!.phone },
@@ -620,7 +682,15 @@ describe('Excel import / export (D6)', () => {
       expect(r.created).toBe(3);
       expect(r.duplicates).toBe(1);
       expect(r.errors.map((e) => e.row)).toEqual([6, 7]);
-      const rows = await tx.q<{ full_name: string; stage: string; region: string | null; product_name: string | null; created: string; room_id: string; tasks: number }>(
+      const rows = await tx.q<{
+        full_name: string;
+        stage: string;
+        region: string | null;
+        product_name: string | null;
+        created: string;
+        room_id: string;
+        tasks: number;
+      }>(
         `select full_name, stage::text, region, product_name, (created_at at time zone 'Asia/Tashkent')::date::text as created, room_id,
            (select count(*)::int from public.tasks t where t.lead_id = v.id and t.done_at is null and t.canceled_at is null) as tasks
          from public.v_leads v where full_name like 'Import %' order by full_name`,
@@ -630,7 +700,12 @@ describe('Excel import / export (D6)', () => {
         ['Import Ikki', 'refused', 0],
         ['Import Uch', 'callback', 1],
       ]);
-      expect(rows[0]).toMatchObject({ region: 'Samarqand', product_name: 'AJR Sedana Kids', created: '2026-11-20', room_id: DEMO_ROOM });
+      expect(rows[0]).toMatchObject({
+        region: 'Samarqand',
+        product_name: 'AJR Sedana Kids',
+        created: '2026-11-20',
+        room_id: DEMO_ROOM,
+      });
     });
   });
 
@@ -643,7 +718,9 @@ describe('Excel import / export (D6)', () => {
     });
     await asUser(db, U.rop, async (tx) => {
       await tx.q(`select public.log_export('{"etap":"new"}'::jsonb, 12)`);
-      const [r] = await tx.q<{ rows: number; user_id: string }>('select rows, user_id from public.export_log order by id desc limit 1');
+      const [r] = await tx.q<{ rows: number; user_id: string }>(
+        'select rows, user_id from public.export_log order by id desc limit 1',
+      );
       expect(r).toEqual({ rows: 12, user_id: U.rop });
     });
   });
@@ -672,27 +749,69 @@ describe('telephony (D7)', () => {
          where l.owner_id = $1 and l.stage = 'new' order by l.created_at limit 1`,
         [U.operator],
       );
-      const r1 = await logCall(tx, { call_id: 'pbx-1', ext: '101', phone: l!.phone, direction: 'out', status: 'no_answer', duration: 0 });
+      const r1 = await logCall(tx, {
+        call_id: 'pbx-1',
+        ext: '101',
+        phone: l!.phone,
+        direction: 'out',
+        status: 'no_answer',
+        duration: 0,
+      });
       expect(r1).toMatchObject({ ok: true, lead_id: l!.id, auto_no_answer: true });
-      const r2 = await logCall(tx, { call_id: 'pbx-1', ext: '101', phone: l!.phone, direction: 'out', status: 'no_answer' });
+      const r2 = await logCall(tx, {
+        call_id: 'pbx-1',
+        ext: '101',
+        phone: l!.phone,
+        direction: 'out',
+        status: 'no_answer',
+      });
       expect(r2).toMatchObject({ ok: true, duplicate: true });
-      const [after] = await tx.q<{ stage: string; attempts: number }>('select stage::text, attempts from public.leads where id = $1', [l!.id]);
+      const [after] = await tx.q<{ stage: string; attempts: number }>(
+        'select stage::text, attempts from public.leads where id = $1',
+        [l!.id],
+      );
       expect(after).toEqual({ stage: 'no_answer', attempts: 1 });
 
       const r3 = await logCall(tx, {
-        call_id: 'pbx-2', ext: '101', phone: l!.phone, direction: 'out', status: 'answered', duration: 185,
+        call_id: 'pbx-2',
+        ext: '101',
+        phone: l!.phone,
+        direction: 'out',
+        status: 'answered',
+        duration: 185,
         recording_url: 'https://pbx.example.uz/rec/pbx-2.mp3',
       });
       expect(r3).toMatchObject({ ok: true, auto_no_answer: false });
-      const [e] = await tx.q<{ data: J }>(`select data from public.lead_events where lead_id = $1 and kind = 'call' order by id desc limit 1`, [l!.id]);
-      expect(e!.data).toMatchObject({ status: 'answered', duration: 185, recording_url: 'https://pbx.example.uz/rec/pbx-2.mp3' });
+      const [e] = await tx.q<{ data: J }>(
+        `select data from public.lead_events where lead_id = $1 and kind = 'call' order by id desc limit 1`,
+        [l!.id],
+      );
+      expect(e!.data).toMatchObject({
+        status: 'answered',
+        duration: 185,
+        recording_url: 'https://pbx.example.uz/rec/pbx-2.mp3',
+      });
 
-      const r4 = await logCall(tx, { call_id: 'pbx-3', ext: '101', phone: l!.phone, status: 'answered', recording_url: 'javascript:alert(1)' });
+      const r4 = await logCall(tx, {
+        call_id: 'pbx-3',
+        ext: '101',
+        phone: l!.phone,
+        status: 'answered',
+        recording_url: 'javascript:alert(1)',
+      });
       expect(r4).toMatchObject({ ok: true });
-      const [c] = await tx.q<{ recording_url: string | null }>(`select recording_url from public.calls where call_id = 'pbx-3'`);
+      const [c] = await tx.q<{ recording_url: string | null }>(
+        `select recording_url from public.calls where call_id = 'pbx-3'`,
+      );
       expect(c!.recording_url).toBeNull();
 
-      const r5 = await logCall(tx, { call_id: 'pbx-4', ext: '999', phone: '+998935550000', direction: 'in', status: 'answered' });
+      const r5 = await logCall(tx, {
+        call_id: 'pbx-4',
+        ext: '999',
+        phone: '+998935550000',
+        direction: 'in',
+        status: 'answered',
+      });
       expect(r5).toMatchObject({ ok: true, lead_id: null });
     });
   });
@@ -708,13 +827,51 @@ describe('telephony (D7)', () => {
       );
       await logCall(tx, { call_id: 'pbx-vis', phone: l!.phone, status: 'answered' });
       const seen = async (uid: string) => {
-        await tx.q(`select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`, [JSON.stringify({ sub: uid })]);
+        await tx.q(`select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`, [
+          JSON.stringify({ sub: uid }),
+        ]);
         const [r] = await tx.q<{ n: number }>(`select count(*)::int as n from public.calls where call_id = 'pbx-vis'`);
         await tx.q('reset role');
         return r!.n;
       };
       expect(await seen(U.operator2)).toBe(0);
       expect(await seen(U.operator)).toBe(1);
+    });
+  });
+});
+
+describe('demo top-up (older demo databases)', () => {
+  it('adds the ROP and the second operator with plans and some leads; no-op when they exist', async () => {
+    await asOwner(db, async (tx) => {
+      expect(await topUpDemo(tx)).toBe(false);
+      // An older demo: only admin + operator.
+      await tx.q(`update public.leads set owner_id = $1 where owner_id = $2`, [U.operator, U.operator2]);
+      await tx.q(`update public.tasks set assignee_id = $1 where assignee_id = $2`, [U.operator, U.operator2]);
+      await tx.q(`delete from public.plans`);
+      // Every other reference to the two users goes to admin.
+      const refs = await tx.q<{ t: string; c: string }>(
+        `select format('%I.%I', n.nspname, r.relname) as t, a.attname as c
+         from pg_constraint k join pg_class r on r.oid = k.conrelid join pg_namespace n on n.oid = r.relnamespace
+         join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+         where k.contype = 'f' and k.confrelid = 'public.users'::regclass and r.relname not in ('credentials')`,
+      );
+      for (const { t, c } of refs)
+        await tx.q(`update ${t} set ${c} = $1 where ${c} = any($2::uuid[])`, [U.admin, [U.rop, U.operator2]]);
+      await tx.q(`delete from app_private.credentials where user_id = any($1::uuid[])`, [[U.rop, U.operator2]]);
+      await tx.q(`delete from public.users where id = any($1::uuid[])`, [[U.rop, U.operator2]]);
+
+      expect(await topUpDemo(tx)).toBe(true);
+      const [u] = await tx.q<{ n: number }>(
+        `select count(*)::int as n from public.users u join app_private.credentials c on c.user_id = u.id where u.login in ('rop', 'operator2')`,
+      );
+      expect(u!.n).toBe(2);
+      const [o] = await tx.q<{ n: number }>(`select count(*)::int as n from public.leads where owner_id = $1`, [
+        U.operator2,
+      ]);
+      expect(o!.n).toBeGreaterThan(0);
+      const [p] = await tx.q<{ n: number }>('select count(*)::int as n from public.plans');
+      expect(p!.n).toBe(2);
+      expect(await topUpDemo(tx)).toBe(false);
     });
   });
 });
