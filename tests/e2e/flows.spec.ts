@@ -128,6 +128,11 @@ test('analytics: funnel from lead to order', async ({ page }) => {
   for (const s of ['1. Lid keldi', '2. Qo‘ng‘iroq qilindi', '3. Bog‘lanildi (gaplashdik)', '4. Buyurtma tasdiqlandi'])
     await expect(page.getByText(s)).toBeVisible();
   await expect(page.getByText('Manba bo‘yicha')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Eng yaxshi qo‘ng‘iroq vaqti/ })).toBeVisible();
+  await expect(page.getByText('Eng yaxshi soatlar')).toBeVisible();
+  await page.getByRole('link', { name: 'Sotuv %' }).click();
+  await expect(page).toHaveURL(/vaqt=sotuv/);
+  await expect(page).toHaveURL(/davr=30/);
 });
 
 test('webhook: token required; a valid form creates a lead', async ({ request }) => {

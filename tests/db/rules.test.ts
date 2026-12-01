@@ -559,3 +559,41 @@ describe('bulk close (D4)', () => {
     });
   });
 });
+
+describe('best call time (D5)', () => {
+  it('counts calls, pick-ups and sales per weekday × hour from the stage history', async () => {
+    await asUser(db, U.admin, async (tx) => {
+      const r = await one<{ cells: { dow: number; hour: number; calls: number; picked: number; sold: number }[] }>(
+        tx,
+        `select public.call_times((now() - interval '90 days')::date, now()::date) as r`,
+      );
+      expect(r.cells.length).toBeGreaterThan(0);
+      for (const c of r.cells) {
+        expect(c.dow).toBeGreaterThanOrEqual(1);
+        expect(c.dow).toBeLessThanOrEqual(7);
+        expect(c.hour).toBeGreaterThanOrEqual(0);
+        expect(c.hour).toBeLessThanOrEqual(23);
+        expect(c.picked).toBeLessThanOrEqual(c.calls);
+        expect(c.sold).toBeLessThanOrEqual(c.picked);
+      }
+      const [e] = await tx.q<{ calls: number; sold: number }>(
+        `select count(*)::int as calls, count(*) filter (where to_stage = 'confirmed')::int as sold from public.lead_events
+         where kind in ('stage', 'order') and actor_id is not null and to_stage is distinct from 'new'
+           and coalesce(data->>'reason', '') <> 'duplicate' and created_at >= now() - interval '90 days'`,
+      );
+      const sum = (k: 'calls' | 'sold') => r.cells.reduce((s, c) => s + c[k], 0);
+      expect(sum('calls')).toBe(e!.calls);
+      expect(sum('sold')).toBe(e!.sold);
+    });
+  });
+
+  it('operator gets only own leads’ calls', async () => {
+    const total = async (uid: string) =>
+      asUser(db, uid, (tx) =>
+        one<{ cells: { calls: number }[] }>(tx, `select public.call_times((now() - interval '90 days')::date, now()::date) as r`).then((r) =>
+          r.cells.reduce((s, c) => s + c.calls, 0),
+        ),
+      );
+    expect(await total(U.operator)).toBeLessThan(await total(U.admin));
+  });
+});
