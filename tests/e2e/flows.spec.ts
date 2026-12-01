@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import ExcelJS from 'exceljs';
 import { login, PASSWORD } from './helpers';
 
 test('login: wrong password is refused, then the dashboard opens', async ({ page }) => {
@@ -248,4 +249,34 @@ test('ROP: Tanlash gives several leads to an operator', async ({ page }) => {
   await bar.getByLabel('Operatorga berish').selectOption({ label: 'Dilnoza Karimova' });
   await expect(page.getByRole('status').filter({ hasText: /ta lid Dilnoza Karimovaga berildi/ })).toBeVisible();
   await expect(page.getByText('Lid topilmadi')).toBeVisible();
+});
+
+test('Excel: ROP checks then imports a file; export only for ROP / admin', async ({ page }) => {
+  await login(page);
+  expect((await page.request.get('/api/eksport')).status()).toBe(403);
+
+  await login(page, 'rop');
+  const exp = await page.request.get('/api/eksport?etap=new');
+  expect(exp.status()).toBe(200);
+  expect(exp.headers()['content-type']).toContain('spreadsheetml');
+  expect((await page.request.get('/api/shablon')).status()).toBe(200);
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Lidlar');
+  ws.addRow(['Ism', 'Telefon', 'Mahsulot', 'Viloyat', 'Manzil', 'Sana', 'Etap']);
+  ws.addRow(['Excel Birinchi', '90 765 43 21', 'Kids', 'Buxoro', '', '15.11.2026', 'Yangi lead']);
+  ws.addRow(['Excel Ikkinchi', '90 765 43 22', '', '', '', '', 'Atkaz']);
+  ws.addRow(['Yomon', '12', '', '', '', '', '']);
+  const file = { name: 'lidlar.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(await wb.xlsx.writeBuffer()) };
+
+  await page.goto('/lidlar');
+  await page.getByRole('link', { name: 'Import' }).click();
+  await page.getByLabel(/Excel fayl/).setInputFiles(file);
+  await page.getByRole('button', { name: 'Tekshirish' }).click();
+  await expect(page.getByText('Tekshiruv natijasi (saqlanmadi)')).toBeVisible();
+  await expect(page.getByText('Telefon noto‘g‘ri')).toBeVisible();
+  await page.getByRole('button', { name: 'Import qilish' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '2 ta lid qo‘shildi' })).toBeVisible();
+  await page.goto('/lidlar?view=list&q=Excel');
+  await expect(page.getByText('Jami: 2 ta')).toBeVisible();
 });

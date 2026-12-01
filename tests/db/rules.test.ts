@@ -597,3 +597,54 @@ describe('best call time (D5)', () => {
     expect(await total(U.operator)).toBeLessThan(await total(U.admin));
   });
 });
+
+describe('Excel import / export (D6)', () => {
+  const imp = (tx: Tx, rows: J[]) =>
+    one<{ created: number; duplicates: number; errors: { row: number; error: string }[] }>(tx, 'select public.import_leads($1) as r', [
+      rows,
+    ]);
+
+  it('ROP imports rows: new leads in the room, open duplicates skipped, bad rows reported', async () => {
+    await asUser(db, U.rop, async (tx) => {
+      const [dup] = await tx.q<{ phone: string }>(
+        `select c.phone_e164 as phone from public.leads l join public.customers c on c.id = l.customer_id where l.stage = 'new' limit 1`,
+      );
+      const r = await imp(tx, [
+        { row: 2, full_name: 'Import Bir', phone: '90 111 22 33', product: 'Kids', region: 'Samarqand', date: '2026-11-20' },
+        { row: 3, full_name: 'Import Ikki', phone: '+998901112244', stage: 'refused' },
+        { row: 4, full_name: 'Import Uch', phone: '+998901112255', stage: 'callback' },
+        { row: 5, full_name: 'Dubl', phone: dup!.phone },
+        { row: 6, full_name: 'Yomon', phone: '123' },
+        { row: 7, full_name: 'Zakaz', phone: '+998901112266', stage: 'confirmed' },
+      ]);
+      expect(r.created).toBe(3);
+      expect(r.duplicates).toBe(1);
+      expect(r.errors.map((e) => e.row)).toEqual([6, 7]);
+      const rows = await tx.q<{ full_name: string; stage: string; region: string | null; product_name: string | null; created: string; room_id: string; tasks: number }>(
+        `select full_name, stage::text, region, product_name, (created_at at time zone 'Asia/Tashkent')::date::text as created, room_id,
+           (select count(*)::int from public.tasks t where t.lead_id = v.id and t.done_at is null and t.canceled_at is null) as tasks
+         from public.v_leads v where full_name like 'Import %' order by full_name`,
+      );
+      expect(rows.map((x) => [x.full_name, x.stage, x.tasks])).toEqual([
+        ['Import Bir', 'new', 1],
+        ['Import Ikki', 'refused', 0],
+        ['Import Uch', 'callback', 1],
+      ]);
+      expect(rows[0]).toMatchObject({ region: 'Samarqand', product_name: 'AJR Sedana Kids', created: '2026-11-20', room_id: DEMO_ROOM });
+    });
+  });
+
+  it('operators cannot import; export is written to the log', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await expect(imp(tx, [{ row: 2, full_name: 'X', phone: '+998901112277' }])).rejects.toThrow(/FORBIDDEN/);
+    });
+    await asUser(db, U.operator, async (tx) => {
+      await expect(tx.q(`select public.log_export('{}'::jsonb, 5)`)).rejects.toThrow(/FORBIDDEN/);
+    });
+    await asUser(db, U.rop, async (tx) => {
+      await tx.q(`select public.log_export('{"etap":"new"}'::jsonb, 12)`);
+      const [r] = await tx.q<{ rows: number; user_id: string }>('select rows, user_id from public.export_log order by id desc limit 1');
+      expect(r).toEqual({ rows: 12, user_id: U.rop });
+    });
+  });
+});

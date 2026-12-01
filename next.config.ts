@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     '/**/*': ['./supabase/migrations/**/*', './supabase/seed.sql', './.demo/**/*', './node_modules/@electric-sql/pglite/dist/**/*'],
   },
   poweredByHeader: false,
+  // Excel import (D6): files up to 5 MB.
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   async headers() {
     return [
       {

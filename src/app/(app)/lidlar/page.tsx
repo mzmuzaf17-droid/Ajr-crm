@@ -1,4 +1,4 @@
-import { KanbanSquare, List } from 'lucide-react';
+import { Download, KanbanSquare, List, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { Card, cx, EmptyState, PageHeader } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
@@ -32,6 +32,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     return { ...opts, by, list, reasons };
   });
   const canAssign = me.role !== 'operator';
+  const exportQs = new URLSearchParams(
+    Object.entries(sp).filter(
+      (e): e is [string, string] =>
+        typeof e[1] === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha'].includes(e[0]),
+    ),
+  ).toString();
   const now = new Date();
 
   const qs = (extra: Record<string, string | number>) => {
@@ -184,27 +190,45 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </>
         }
         actions={
-          <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Ko‘rinish">
-            <Link
-              href={qs({ view: 'kanban' })}
-              aria-current={view === 'kanban' ? 'page' : undefined}
-              className={cx(
-                'flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold',
-                view === 'kanban' ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
-              )}
-            >
-              <KanbanSquare className="size-4" aria-hidden /> Kanban
-            </Link>
-            <Link
-              href={qs({ view: 'list' })}
-              aria-current={view === 'list' ? 'page' : undefined}
-              className={cx(
-                'flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold',
-                view === 'list' ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
-              )}
-            >
-              <List className="size-4" aria-hidden /> Ro‘yxat
-            </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {canAssign && (
+              <>
+                <Link
+                  href="/lidlar/import"
+                  className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
+                >
+                  <Upload className="size-4" aria-hidden /> Import
+                </Link>
+                <a
+                  href={`/api/eksport?${exportQs}`}
+                  className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
+                >
+                  <Download className="size-4" aria-hidden /> Eksport
+                </a>
+              </>
+            )}
+            <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Ko‘rinish">
+              <Link
+                href={qs({ view: 'kanban' })}
+                aria-current={view === 'kanban' ? 'page' : undefined}
+                className={cx(
+                  'flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold',
+                  view === 'kanban' ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+                )}
+              >
+                <KanbanSquare className="size-4" aria-hidden /> Kanban
+              </Link>
+              <Link
+                href={qs({ view: 'list' })}
+                aria-current={view === 'list' ? 'page' : undefined}
+                className={cx(
+                  'flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold',
+                  view === 'list' ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+                )}
+              >
+                <List className="size-4" aria-hidden /> Ro‘yxat
+              </Link>
+            </div>
           </div>
         }
       />
