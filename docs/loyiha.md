@@ -225,7 +225,7 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 |---|---|---|---|
 | D2 | Xonalar, ROP, reja | Xona (6–7 ta), ROP roli; har xona faqat o'zinikini ko'radi; ROP lidlarni qo'lda bo'ladi (xonada 1 operator bo'lsa — avtomatik unga). Oylik reja so'mda, ROP qo'yadi; kunlik kerak = qolgan reja ÷ qolgan ish kunlari; dam olish kunlarini ROP belgilaydi (standart — yakshanba). Dashboard: "Mening rejam", Mijozlar, Lidlar (bu oy +N), Yangi lidlar (bugun), Bugungi eslatmalar | ✅ |
 | D3 | "Keyingi lid" | Bitta tugma: kechikkan vazifa → eng eski yangi lid → bugungi vazifa | ✅ |
-| D4 | Lidlar tepa paneli | Filtr oynasi, Sabablar, Tanlash (bir nechta lidni ROP operatorga beradi / yopadi), Ctrl+K qidiruv | ☐ |
+| D4 | Lidlar tepa paneli | Filtr oynasi, Sabablar, Tanlash (bir nechta lidni ROP operatorga beradi / yopadi), Ctrl+K qidiruv | ✅ |
 | D5 | Eng yaxshi qo'ng'iroq vaqti | Analitika: soat va hafta kuni bo'yicha ko'tarish va sotish foizi | ☐ |
 | D6 | Excel import/eksport | Oddiy shablon: Ism, Telefon, Mahsulot, Viloyat, Manzil, Sana, Etap; eksport — filtr bo'yicha (anketa javoblarisiz) | ☐ |
 | D7 | Telefoniya (MicroSIP + SIP server) | Kartadan bir bosishda qo'ng'iroq (`sip:`), operatorning ichki raqami; SIP serverdan qo'ng'iroq natijasi webhook'i: avtomatik "Ko'tarmadi", davomiylik, yozuv havolasi | ☐ |

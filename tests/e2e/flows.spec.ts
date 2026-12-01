@@ -98,8 +98,9 @@ test('leads: kanban and list views with a total over the whole filter', async ({
   await page.getByRole('link', { name: 'Ro‘yxat' }).click();
   await expect(page.getByRole('columnheader', { name: 'Etap' })).toBeVisible();
   await expect(page.getByText(/Jami: \d+ ta/)).toHaveText(kanbanTotal);
+  await page.getByRole('button', { name: 'Filtr' }).click();
   await page.getByLabel('Etap').selectOption({ label: 'Atkaz' });
-  await page.getByRole('button', { name: 'Qidirish' }).click();
+  await page.getByRole('button', { name: 'Qo‘llash' }).click();
   await expect(page).toHaveURL(/etap=refused/);
   await expect(page.locator('tbody tr').first()).toContainText('Atkaz');
 });
@@ -194,4 +195,52 @@ test('Keyingi lid: opens the next piece of work and skips the lead on screen', a
   await page.getByRole('main').getByRole('link', { name: 'Keyingi lid' }).click();
   await page.waitForURL((u) => u.pathname.startsWith('/lid/') && u.pathname !== first);
   await expect(page.getByText(/Navbatdagi ish:/)).toBeVisible();
+});
+
+test('Lidlar panel: Ctrl+K search, Sabablar, Tanlash closes several leads', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar?view=list');
+  // Ctrl+K: find by name, Enter opens the card.
+  const first = (await page.locator('tbody tr').first().getByRole('link').innerText()).trim();
+  await page.keyboard.press('Control+k');
+  const dlg = page.getByRole('dialog', { name: 'Lid qidirish' });
+  await dlg.getByRole('combobox').fill(first.slice(0, 6));
+  await expect(dlg.getByRole('option').first()).toBeVisible();
+  await dlg.getByRole('combobox').press('Enter');
+  await expect(page).toHaveURL(/\/lid\//);
+
+  // Sabablar: filter by a lost reason.
+  await page.goto('/lidlar?view=list');
+  await page.getByRole('button', { name: 'Sabablar' }).click();
+  const reason = page.getByRole('dialog', { name: 'Sabablar' }).getByRole('button').first();
+  const label = (await reason.locator('span').first().innerText()).trim();
+  await reason.click();
+  await expect(page).toHaveURL(/sabab=/);
+  await expect(page.getByRole('button', { name: `Olib tashlash: ${label}` })).toBeVisible();
+
+  // Tanlash: close two Ko‘tarmadi leads as Atkaz.
+  await page.goto('/lidlar?view=list&etap=no_answer');
+  const total = Number((await page.getByText(/Jami: \d+ ta/).innerText()).match(/\d+/)![0]);
+  await page.getByRole('button', { name: 'Tanlash' }).click();
+  await expect(page).toHaveURL(/tanlash=1/);
+  const boxes = page.getByRole('checkbox', { name: /^Tanlash:/ });
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  const bar = page.getByRole('region', { name: 'Tanlangan lidlar' });
+  await expect(bar).toContainText('2 ta tanlandi');
+  await bar.getByLabel('Yopish sababi').selectOption({ label: 'Atkaz — Qimmat' });
+  await bar.getByRole('button', { name: '2 ta lidni yopish' }).click();
+  await bar.getByRole('button', { name: 'Ha, 2 ta lidni yopish' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '2 ta lid yopildi' })).toBeVisible();
+  await expect(page.getByText(`Jami: ${total - 2} ta`)).toBeVisible();
+});
+
+test('ROP: Tanlash gives several leads to an operator', async ({ page }) => {
+  await login(page, 'rop');
+  await page.goto('/lidlar?view=list&masul=none&tanlash=1');
+  await page.getByRole('checkbox', { name: 'Sahifadagi hammasini tanlash' }).check();
+  const bar = page.getByRole('region', { name: 'Tanlangan lidlar' });
+  await bar.getByLabel('Operatorga berish').selectOption({ label: 'Dilnoza Karimova' });
+  await expect(page.getByRole('status').filter({ hasText: /ta lid Dilnoza Karimovaga berildi/ })).toBeVisible();
+  await expect(page.getByText('Lid topilmadi')).toBeVisible();
 });

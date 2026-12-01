@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Search,
   Settings,
   Sparkles,
   Sun,
@@ -20,6 +21,7 @@ import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { logout } from '@/features/auth/actions';
+import { CommandSearch } from '@/features/leads/command-search';
 import { NewLeadButton } from '@/features/leads/new-lead';
 import type { Me } from '@/lib/auth';
 import { ROLE_LABEL } from '@/lib/labels';
@@ -59,6 +61,18 @@ export function AppShell({
 
   const nav = (
     <nav aria-label="Asosiy menyu" className="flex flex-1 flex-col gap-1">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false);
+          window.dispatchEvent(new Event('ajr:search'));
+        }}
+        className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-fg hover:bg-white/5 hover:text-white"
+      >
+        <Search className="size-[18px]" aria-hidden />
+        <span className="flex-1 text-left">Qidirish</span>
+        <kbd className="rounded border border-white/15 px-1.5 text-[11px]">Ctrl K</kbd>
+      </button>
       {items.map((n) => {
         const Icon = n.icon;
         const active = isActive(n.href);
@@ -176,6 +190,7 @@ export function AppShell({
         )}
         {children}
       </main>
+      <CommandSearch />
     </div>
   );
 }

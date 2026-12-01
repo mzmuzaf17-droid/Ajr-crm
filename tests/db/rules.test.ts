@@ -530,3 +530,32 @@ describe('next lead (D3)', () => {
     });
   });
 });
+
+describe('bulk close (D4)', () => {
+  it('closes several own leads as Atkaz with one reason; all or nothing', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const ids = (
+        await tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' order by created_at limit 2`, [U.operator])
+      ).map((r) => r.id);
+      expect(ids).toHaveLength(2);
+      const n = await one<number>(tx, `select public.close_leads($1::uuid[], 'refused', 'expensive', null) as r`, [ids]);
+      expect(n).toBe(2);
+      const rows = await tx.q<{ stage: string; lost_reason: string }>('select stage::text, lost_reason::text from public.leads where id = any($1::uuid[])', [ids]);
+      expect(rows.every((r) => r.stage === 'refused' && r.lost_reason === 'expensive')).toBe(true);
+      expect(await openTasks(tx, ids[0]!)).toHaveLength(0);
+    });
+  });
+
+  it('refuses open stages and someone else’s lead', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const [own] = await tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' limit 1`, [U.operator]);
+      await expect(tx.q(`select public.close_leads($1::uuid[], 'consulting', null, null)`, [[own!.id]])).rejects.toThrow(/BAD_STAGE/);
+    });
+    const [other] = await asOwner(db, (tx) =>
+      tx.q<{ id: string }>(`select id from public.leads where owner_id = $1 and stage = 'no_answer' limit 1`, [U.operator2]),
+    );
+    await asUser(db, U.operator, async (tx) => {
+      await expect(tx.q(`select public.close_leads($1::uuid[], 'invalid', 'wrong_number', null)`, [[other!.id]])).rejects.toThrow(/NOT_FOUND/);
+    });
+  });
+});

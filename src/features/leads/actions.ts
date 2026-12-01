@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
 import { STAGES } from '@/lib/labels';
+import { quickSearch } from './queries';
 
 const PAGES = ['/', '/lidlar', '/vazifalar', '/analitika'];
 const uuid = z.uuid();
@@ -146,4 +147,33 @@ export async function saveClient(lead: string, base: z.input<typeof editSchema>,
       }),
     ['/lidlar'],
   );
+}
+
+const closeSchema = z.object({
+  ids: z.array(uuid).min(1, 'Lid tanlanmagan').max(500, 'Bir martada 500 tagacha lid'),
+  stage: z.enum(['refused', 'invalid']),
+  reason: z.enum(['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'other', 'wrong_number', 'duplicate']),
+  note: text(500),
+});
+
+/** "Tanlash": close several leads as Atkaz / Spam with one reason. */
+export async function closeLeads(input: z.input<typeof closeSchema>) {
+  const me = await requireMe();
+  const parsed = closeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  const { ids, stage, reason, note } = parsed.data;
+  return run(async () => {
+    const [r] = await db(me, (tx) =>
+      tx.q<{ n: number }>('select public.close_leads($1::uuid[], $2, $3, $4) as n', [ids, stage, reason, note ?? null]),
+    );
+    return r!.n;
+  }, PAGES);
+}
+
+/** Ctrl+K search (name, last 4 digits or full phone). */
+export async function searchLeads(q: string) {
+  const me = await requireMe();
+  const term = z.string().trim().min(2).max(60).safeParse(q);
+  if (!term.success) return [];
+  return db(me, (tx) => quickSearch(tx, term.data));
 }

@@ -38,7 +38,11 @@ export interface LeadFilter {
   to?: string;
   /** owner id, or 'none' for unassigned (ROP / admin) */
   owner?: string;
+  /** lost reason of closed leads ("Sabablar") */
+  reason?: LostReason;
 }
+
+export const REASONS: LostReason[] = ['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'other', 'wrong_number', 'duplicate'];
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,6 +57,7 @@ export function parseFilter(sp: Record<string, string | string[] | undefined>): 
   if (DAY.test(s('dan'))) f.from = s('dan');
   if (DAY.test(s('gacha'))) f.to = s('gacha');
   if (UUID.test(s('masul')) || s('masul') === 'none') f.owner = s('masul');
+  if ((REASONS as string[]).includes(s('sabab'))) f.reason = s('sabab') as LostReason;
   return f;
 }
 
@@ -74,6 +79,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   if (f.product) w.push(`product_id = ${p(f.product)}`);
   if (f.owner === 'none') w.push('owner_id is null');
   else if (f.owner) w.push(`owner_id = ${p(f.owner)}`);
+  if (f.reason) w.push(`lost_reason = ${p(f.reason)}`);
   if (f.from) w.push(`created_at >= (${p(f.from)}::date::timestamp at time zone 'Asia/Tashkent')`);
   if (f.to) w.push(`created_at < ((${p(f.to)}::date + 1)::timestamp at time zone 'Asia/Tashkent')`);
   return w.length ? `where ${w.join(' and ')}` : '';
@@ -209,4 +215,25 @@ export async function filterOptions(tx: Tx) {
     tx.q<{ id: string; name: string }>(`select id, full_name as name from public.users where role = 'operator' and is_active order by full_name`),
   ]);
   return { sources, products, operators };
+}
+
+/** "Sabablar": how many closed leads per lost reason, over the filter without the reason itself. */
+export async function reasonCounts(tx: Tx, f: LeadFilter) {
+  const params: unknown[] = [];
+  const w = where({ ...f, reason: undefined }, params);
+  const rows = await tx.q<{ reason: LostReason; n: number }>(
+    `select lost_reason as reason, count(*)::int as n from public.v_leads ${w ? `${w} and` : 'where'} lost_reason is not null group by 1 order by 2 desc`,
+    params,
+  );
+  return rows;
+}
+
+/** Ctrl+K: a few leads by name or phone. */
+export async function quickSearch(tx: Tx, q: string) {
+  const params: unknown[] = [];
+  const w = where({ q }, params);
+  return tx.q<{ id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null }>(
+    `select id, full_name, phone_e164, stage, product_name from public.v_leads ${w} order by created_at desc limit 8`,
+    params,
+  );
 }

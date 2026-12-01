@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { Card, cx, EmptyState, PageHeader } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
 import { Kanban } from '@/features/leads/kanban';
-import { filterOptions, kanbanLeads, listLeads, parseFilter } from '@/features/leads/queries';
+import { AllCheck, BulkProvider, RowCheck } from '@/features/leads/bulk';
+import { filterOptions, kanbanLeads, listLeads, parseFilter, reasonCounts } from '@/features/leads/queries';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, when } from '@/lib/format';
@@ -20,14 +21,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const view = sp.view === 'list' ? 'list' : 'kanban';
   const f = parseFilter(sp);
   const page = Math.max(1, Number(sp.sahifa) || 1);
-  const { sources, products, operators, by, list } = await db(me, async (tx) => {
-    const [opts, by, list] = await Promise.all([
+  const selecting = view === 'list' && sp.tanlash === '1';
+  const { sources, products, operators, by, list, reasons } = await db(me, async (tx) => {
+    const [opts, by, list, reasons] = await Promise.all([
       filterOptions(tx),
       view === 'kanban' ? kanbanLeads(tx, f) : null,
       view === 'list' ? listLeads(tx, f, page) : null,
+      reasonCounts(tx, f),
     ]);
-    return { ...opts, by, list };
+    return { ...opts, by, list, reasons };
   });
+  const canAssign = me.role !== 'operator';
   const now = new Date();
 
   const qs = (extra: Record<string, string | number>) => {
@@ -40,7 +44,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   const cardHref = (id: string) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'dan', 'gacha'].includes(k)) p.set(k, v);
+    for (const [k, v] of Object.entries(sp))
+      if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha'].includes(k))
+        p.set(k, v);
     return `/lid/${id}${p.size ? `?${p}` : ''}`;
   };
 
@@ -76,86 +82,95 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
       rows.length === 0 ? (
         <EmptyState title="Lid topilmadi">Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.</EmptyState>
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
-              <thead className="border-b border-line bg-muted text-left text-xs text-subtle">
-                <tr>
-                  <th className="px-4 py-2.5 font-semibold">Mijoz</th>
-                  <th className="px-4 py-2.5 font-semibold">Telefon</th>
-                  <th className="px-4 py-2.5 font-semibold">Mahsulot</th>
-                  <th className="px-4 py-2.5 font-semibold">Manba</th>
-                  <th className="px-4 py-2.5 font-semibold">Etap</th>
-                  <th className="px-4 py-2.5 font-semibold">Keyingi qadam</th>
-                  <th className="px-4 py-2.5 font-semibold">Kelgan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const overdue = r.next_due && new Date(r.next_due) < now;
-                  return (
-                    <tr key={r.id} className="border-b border-line last:border-0 hover:bg-muted">
-                      <td className="px-4 py-2.5">
-                        <Link
-                          href={cardHref(r.id)}
-                          className="font-semibold hover:text-primary"
-                        >
-                          {r.full_name}
-                        </Link>
-                        {r.is_repeat && (
-                          <span className="ml-2 rounded bg-primary-soft px-1.5 text-[11px] font-semibold text-primary-strong">
-                            eski
-                          </span>
+        <BulkProvider ids={rows.map((r) => r.id)} operators={canAssign ? operators : undefined}>
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] text-sm">
+                <thead className="border-b border-line bg-muted text-left text-xs text-subtle">
+                  <tr>
+                    {selecting && (
+                      <th className="w-10 pl-4">
+                        <AllCheck />
+                      </th>
+                    )}
+                    <th className="px-4 py-2.5 font-semibold">Mijoz</th>
+                    <th className="px-4 py-2.5 font-semibold">Telefon</th>
+                    <th className="px-4 py-2.5 font-semibold">Mahsulot</th>
+                    <th className="px-4 py-2.5 font-semibold">Manba</th>
+                    <th className="px-4 py-2.5 font-semibold">Etap</th>
+                    <th className="px-4 py-2.5 font-semibold">Keyingi qadam</th>
+                    <th className="px-4 py-2.5 font-semibold">Kelgan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const overdue = r.next_due && new Date(r.next_due) < now;
+                    return (
+                      <tr key={r.id} className="border-b border-line last:border-0 hover:bg-muted">
+                        {selecting && (
+                          <td className="w-10 pl-4">
+                            <RowCheck id={r.id} name={r.full_name} />
+                          </td>
                         )}
-                      </td>
-                      <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{formatPhone(r.phone_e164)}</td>
-                      <td className="px-4 py-2.5">{r.product_name ?? '—'}</td>
-                      <td className="px-4 py-2.5 text-subtle">{r.source_name}</td>
-                      <td className="px-4 py-2.5">
-                        <StageBadge stage={r.stage} />
-                        {r.order_total ? (
-                          <span className="ml-2 text-xs font-semibold text-success">{money(r.order_total)}</span>
-                        ) : null}
-                      </td>
-                      <td className={cx('px-4 py-2.5', overdue ? 'font-semibold text-danger' : 'text-subtle')}>
-                        {r.next_due ? when(r.next_due, now) : '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-subtle">{date(r.created_at)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {pages > 1 && (
-            <nav
-              aria-label="Sahifalar"
-              className="flex items-center justify-between border-t border-line px-4 py-2.5 text-sm"
-            >
-              <span className="text-subtle">
-                {page}-sahifa / {pages}
-              </span>
-              <span className="flex gap-2">
-                {page > 1 && (
-                  <Link
-                    className="rounded-lg border border-line px-3 py-1.5 hover:bg-muted"
-                    href={qs({ view: 'list', sahifa: page - 1 })}
-                  >
-                    Oldingi
-                  </Link>
-                )}
-                {page < pages && (
-                  <Link
-                    className="rounded-lg border border-line px-3 py-1.5 hover:bg-muted"
-                    href={qs({ view: 'list', sahifa: page + 1 })}
-                  >
-                    Keyingi
-                  </Link>
-                )}
-              </span>
-            </nav>
-          )}
-        </Card>
+                        <td className="px-4 py-2.5">
+                          <Link href={cardHref(r.id)} className="font-semibold hover:text-primary">
+                            {r.full_name}
+                          </Link>
+                          {r.is_repeat && (
+                            <span className="ml-2 rounded bg-primary-soft px-1.5 text-[11px] font-semibold text-primary-strong">
+                              eski
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{formatPhone(r.phone_e164)}</td>
+                        <td className="px-4 py-2.5">{r.product_name ?? '—'}</td>
+                        <td className="px-4 py-2.5 text-subtle">{r.source_name}</td>
+                        <td className="px-4 py-2.5">
+                          <StageBadge stage={r.stage} />
+                          {r.order_total ? (
+                            <span className="ml-2 text-xs font-semibold text-success">{money(r.order_total)}</span>
+                          ) : null}
+                        </td>
+                        <td className={cx('px-4 py-2.5', overdue ? 'font-semibold text-danger' : 'text-subtle')}>
+                          {r.next_due ? when(r.next_due, now) : '—'}
+                        </td>
+                        <td className="px-4 py-2.5 text-subtle">{date(r.created_at)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {pages > 1 && (
+              <nav
+                aria-label="Sahifalar"
+                className="flex items-center justify-between border-t border-line px-4 py-2.5 text-sm"
+              >
+                <span className="text-subtle">
+                  {page}-sahifa / {pages}
+                </span>
+                <span className="flex gap-2">
+                  {page > 1 && (
+                    <Link
+                      className="rounded-lg border border-line px-3 py-1.5 hover:bg-muted"
+                      href={qs({ view: 'list', sahifa: page - 1 })}
+                    >
+                      Oldingi
+                    </Link>
+                  )}
+                  {page < pages && (
+                    <Link
+                      className="rounded-lg border border-line px-3 py-1.5 hover:bg-muted"
+                      href={qs({ view: 'list', sahifa: page + 1 })}
+                    >
+                      Keyingi
+                    </Link>
+                  )}
+                </span>
+              </nav>
+            )}
+          </Card>
+        </BulkProvider>
       );
   }
 
@@ -193,7 +208,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         }
       />
-      <LeadFilters sources={sources} products={products} showStage={view === 'list'} operators={me.role === 'operator' ? undefined : operators} />
+      <LeadFilters
+        sources={sources}
+        products={products}
+        operators={canAssign ? operators : undefined}
+        reasons={reasons}
+        selecting={selecting}
+      />
       {body}
     </>
   );
