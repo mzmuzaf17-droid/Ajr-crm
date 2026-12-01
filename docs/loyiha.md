@@ -242,3 +242,7 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 5. **Reyting:** Dashboard'da "Umumiy | Reyting" tablari; reytingda "Bugun | Shu oy". Faqat xona ichida (MVP — 1 xona; xonalar o'rtasidagi reyting keyin). O'rin — tasdiqlangan zakazlar soni bo'yicha (bugun yoki shu oy), teng bo'lsa summa katta oldinda. Ustunlar: o'rin, ism, zakazlar soni, summa, (oyda) reja %. **Oylik reytingda ko'rsatilmaydi.** Hisob Postgres funksiyasida; operator faqat o'z xonasini ko'radi.
 
 Kirmaydi: davomat, kengaytirilgan BAD ma'lumotnomasi, xonalar o'rtasidagi reyting.
+
+## 14. UI/UX yaxshilash (2026-12-01) — ✅
+
+U1 telefon (375 px): hech bir sahifa yonga surilmaydi · U2 har sahifada yuklanish skeleti · U3 tozalash: ro'yxat qidiruvi "Ro'yxatdan qidirish", "Demo" — tepa qatorda belgi, bo'sh anketa — "—" va bitta eslatma, kechikkan ustun — faqat qizil chiziq · U4 Analitika jadvallari · U5 Sozlamalar: bitta "Saqlash" (bitta tranzaksiya), summalar `40 000 000`; kirishda parolni ko'rsatish.
