@@ -78,3 +78,18 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 4. Tekshirish: `/api/health` → `"demo": false`.
 
 Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `iad1` (Washington) va Neon US East. Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
+
+## 8. Telefoniya (MicroSIP + SIP server) — D7
+
+1. **Sozlamalar → Telefoniya**: havola turi (`sip:` — MicroSIP uchun) va raqam ko‘rinishini (SIP server qaysi formatni kutsa) tanlang, “Token yaratish”ni bosing. URL va tokenni nusxalang (token bir marta ko‘rinadi).
+2. **Sozlamalar → Foydalanuvchilar → Tahrirlash**: har operatorga SIP serverdagi ichki raqamini yozing (masalan `101`).
+3. **Operator kompyuterida MicroSIP**: Settings → “Handle sip:/tel:/callto: links” yoqilsin. Kartadagi yashil trubka MicroSIP’da raqamni teradi.
+4. **SIP server** har qo‘ng‘iroqdan keyin POST yuboradi: `https://<crm>/api/telephony`, sarlavha `X-Ajr-Token: <token>`.
+   Maydonlar: `call_id`, `ext`, `phone`, `direction` (in/out), `status` (answered/no_answer/busy/failed), `duration` (soniya), `recording_url`.
+   Asterisk/FreePBX CDR nomlari ham qabul qilinadi: `uniqueid`, `src`, `dst`, `disposition`, `billsec`, `recordingfile` (to‘liq URL bo‘lsa).
+
+   Asterisk misoli (`extensions_custom.conf`, qo‘ng‘iroq tugagach):
+   ```
+   exten => h,1,System(curl -s -m 5 -H "X-Ajr-Token: TOKEN" --data-urlencode "uniqueid=${UNIQUEID}" --data-urlencode "src=${CDR(src)}" --data-urlencode "dst=${CDR(dst)}" --data-urlencode "disposition=${CDR(disposition)}" --data-urlencode "billsec=${CDR(billsec)}" https://crm.example.uz/api/telephony &)
+   ```
+5. Natija: qo‘ng‘iroq mijoz kartasi tarixida (“Qo‘ng‘iroqlar” bo‘limi, yozuv bo‘lsa — tinglash). Operatorning o‘z lidiga chiquvchi qo‘ng‘iroqqa javob bo‘lmasa (yoki band) — lid avtomatik “Ko‘tarmadi” bo‘ladi (operator 3 daqiqa ichida o‘zi belgilagan bo‘lsa — ikki marta yozilmaydi). Bir xil `call_id` qayta kelsa — e’tiborsiz qoldiriladi.

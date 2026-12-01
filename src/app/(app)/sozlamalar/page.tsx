@@ -9,25 +9,46 @@ export default async function SettingsPage() {
   const me = await requireMe(['admin']);
   const data = await db(me, async (tx): Promise<Omit<SettingsData, 'baseUrl' | 'meId'>> => {
     const users = await tx.q<SettingsData['users'][number]>(
-      'select id, login, full_name, role, is_active from public.users order by role desc, full_name',
+      `select u.id, u.login, u.full_name, u.role, u.is_active, u.room_id, r.name as room_name, u.sip_ext
+       from public.users u left join public.rooms r on r.id = u.room_id order by r.name nulls first, u.role desc, u.full_name`,
+    );
+    const rooms = await tx.q<SettingsData['rooms'][number]>(
+      'select id, name, is_active from public.rooms order by name',
     );
     const products = await tx.q<SettingsData['products'][number]>(
       'select id, name, price, is_active, sort from public.products order by sort, name',
     );
     const sources = await tx.q<SettingsData['sources'][number]>(
-      `select id, name, kind, public_key, is_active from public.sources where kind <> 'manual' order by created_at`,
+      `select id, name, kind, public_key, is_active from public.sources where kind <> 'manual' and public_key not like 'internal-%' order by created_at`,
     );
     const settings = await tx.q<{ key: string; value: number }>(
       `select key, (value #>> '{}')::numeric as value from public.settings where jsonb_typeof(value) = 'number'`,
     );
-    return { users, products, sources, settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])) };
+    const [tel] = await tx.q<{
+      dial: SettingsData['telephony']['dial'];
+      status: Omit<SettingsData['telephony'], 'dial'>;
+    }>(
+      `select coalesce((select value from public.settings where key = 'telephony'), '{"scheme":"sip","format":"plus"}') as dial,
+         public.telephony_status() as status`,
+    );
+    return {
+      users,
+      rooms,
+      products,
+      sources,
+      settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
+      telephony: { dial: tel!.dial, ...tel!.status },
+    };
   });
   const h = await headers();
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
   return (
     <>
-      <PageHeader title="Sozlamalar" subtitle="Foydalanuvchilar, mahsulotlar, lid manbalari va oylik qoidasi" />
+      <PageHeader
+        title="Sozlamalar"
+        subtitle="Xonalar, foydalanuvchilar, mahsulotlar, lid manbalari, telefoniya va oylik qoidasi"
+      />
       <SettingsClient data={{ ...data, baseUrl: `${proto}://${host}`, meId: me.id }} />
     </>
   );

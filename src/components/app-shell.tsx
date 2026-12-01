@@ -1,5 +1,7 @@
 'use client';
 import {
+  ArrowRight,
+  DoorOpen,
   BarChart3,
   KeyRound,
   LayoutDashboard,
@@ -7,6 +9,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Search,
   Settings,
   Sparkles,
   Sun,
@@ -18,6 +21,7 @@ import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { logout } from '@/features/auth/actions';
+import { CommandSearch } from '@/features/leads/command-search';
 import { NewLeadButton } from '@/features/leads/new-lead';
 import type { Me } from '@/lib/auth';
 import { ROLE_LABEL } from '@/lib/labels';
@@ -47,12 +51,28 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = me.role === 'admin' ? [...NAV, { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings }] : NAV;
+  const items = [
+    ...NAV,
+    ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
+    ...(me.role === 'admin' ? [{ href: '/sozlamalar', label: 'Sozlamalar', icon: Settings }] : []),
+  ];
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 
   const nav = (
     <nav aria-label="Asosiy menyu" className="flex flex-1 flex-col gap-1">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false);
+          window.dispatchEvent(new Event('ajr:search'));
+        }}
+        className="flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium text-sidebar-fg hover:bg-white/5 hover:text-white"
+      >
+        <Search className="size-[18px]" aria-hidden />
+        <span className="flex-1 text-left">Qidirish</span>
+        <kbd className="rounded border border-white/15 px-1.5 text-[11px]">Ctrl K</kbd>
+      </button>
       {items.map((n) => {
         const Icon = n.icon;
         const active = isActive(n.href);
@@ -107,7 +127,16 @@ export function AppShell({
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-4 bg-sidebar p-4 lg:flex">
         <Brand />
-        <NewLeadButton products={products} />
+        <div className="flex flex-col gap-2">
+          <NewLeadButton products={products} />
+          <Link
+            href="/keyingi"
+            prefetch={false}
+            className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-semibold text-white hover:bg-white/10"
+          >
+            Keyingi lid <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
         {nav}
         {footer}
       </aside>
@@ -161,6 +190,7 @@ export function AppShell({
         )}
         {children}
       </main>
+      <CommandSearch />
     </div>
   );
 }

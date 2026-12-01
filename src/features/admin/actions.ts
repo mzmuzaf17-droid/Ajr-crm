@@ -15,7 +15,8 @@ const userSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9._-]{3,32}$/, 'Login: 3–32 ta lotin harf, raqam, . _ -'),
   full_name: z.string().trim().min(2, 'Ismni yozing').max(100),
-  role: z.enum(['operator', 'admin']),
+  role: z.enum(['operator', 'rop', 'admin']),
+  room_id: z.uuid().or(z.literal('')).optional(),
   is_active: z.boolean(),
   password: z.string().max(200).optional(),
 });
@@ -88,4 +89,42 @@ export async function saveSetting(key: (typeof SETTINGS)[number], value: number)
     () => db(me, (tx) => tx.q('select public.admin_set_setting($1, $2::jsonb)', [k, JSON.stringify(v)])),
     [...PAGES, '/'],
   );
+}
+
+const roomSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(1, 'Xona nomini yozing').max(60),
+  is_active: z.boolean().optional(),
+});
+
+export async function saveRoom(input: z.input<typeof roomSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = roomSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_room($1)', [parsed.data])), [...PAGES, '/xona']);
+}
+
+export async function setExtension(userId: string, ext: string) {
+  const me = await requireMe(['admin']);
+  const u = z.uuid().parse(userId);
+  const e = z.string().trim().max(8).parse(ext);
+  return run(() => db(me, (tx) => tx.q('select public.admin_set_extension($1, $2)', [u, e])), PAGES);
+}
+
+const telephonySchema = z.object({
+  scheme: z.enum(['sip', 'tel', 'callto']),
+  format: z.enum(['plus', '998', 'local9', 'local0']),
+});
+
+/** Dial-link format; with newToken a fresh webhook token is shown once (only its hash is kept). */
+export async function saveTelephony(input: z.input<typeof telephonySchema>, newToken: boolean) {
+  const me = await requireMe(['admin']);
+  const parsed = telephonySchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: 'Telefoniya sozlamasi noto‘g‘ri' };
+  const token = newToken ? randomBytes(24).toString('base64url') : null;
+  const hash = token ? createHash('sha256').update(token).digest('hex') : null;
+  return run(async () => {
+    await db(me, (tx) => tx.q('select public.admin_set_telephony($1, $2)', [parsed.data, hash]));
+    return { token };
+  }, [...PAGES, '/lidlar']);
 }

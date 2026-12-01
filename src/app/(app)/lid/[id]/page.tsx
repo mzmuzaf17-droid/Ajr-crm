@@ -6,13 +6,28 @@ import { Activity, NoteBox, TaskLine, type FeedItem } from '@/features/leads/car
 import { OwnerLine, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
 import { filterOptions, leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
+import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, local, minutesSince, money, time, when } from '@/lib/format';
-import { REASON_LABEL, ROLE_LABEL, STAGE_LABEL, TASK_LABEL, type LostReason, type Stage, type TaskKind } from '@/lib/labels';
+import {
+  REASON_LABEL,
+  ROLE_LABEL,
+  STAGE_LABEL,
+  TASK_LABEL,
+  type LostReason,
+  type Stage,
+  type TaskKind,
+} from '@/lib/labels';
 
 export const metadata = { title: 'Mijoz kartasi' };
 
 type SP = Record<string, string | string[] | undefined>;
+
+const NEXT_REASON: Record<string, string> = {
+  overdue: 'muddati o‘tgan vazifa',
+  new: 'eng uzoq kutgan yangi lid',
+  today: 'bugungi vazifa',
+};
 
 function dayLabel(d: Date, now: Date): string {
   const a = local(d);
@@ -49,6 +64,17 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
       return `Vazifa: ${e.note ?? ''}${d.due_at ? ` · ${when(String(d.due_at), now)}` : ''} · ${who}`;
     case 'task_done':
       return `Vazifa bajarildi: ${e.note ?? ''} · ${who}`;
+    case 'assigned':
+      return `Mas’ul: ${e.note ?? '—'} · ${who}`;
+    case 'call': {
+      const dir = d.direction === 'in' ? 'Kiruvchi' : 'Chiquvchi';
+      const st =
+        { answered: 'gaplashildi', no_answer: 'javob bermadi', busy: 'band', failed: 'ulanmadi' }[String(d.status)] ??
+        '';
+      const sec = Number(d.duration ?? 0);
+      const len = sec ? ` · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '';
+      return `📞 ${dir} qo‘ng‘iroq · ${st}${len} · ${who}`;
+    }
     case 'edited':
       return `${e.note ?? 'Ma’lumot o‘zgardi'} · ${who}`;
     default:
@@ -71,6 +97,16 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
         pinned: !!e.pinned_at,
       };
     }
+    if (e.kind === 'call') {
+      const rec = typeof e.data?.recording_url === 'string' ? e.data.recording_url : undefined;
+      return {
+        ...base,
+        type: 'event' as const,
+        tab: 'qongiroq' as const,
+        text: eventText(e, sourceName, now),
+        ...(rec ? { audio: rec } : {}),
+      };
+    }
     const tab =
       e.kind === 'order'
         ? 'buyurtma'
@@ -84,9 +120,12 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
 /** How long the lead stayed in each stage it already left (stage picker: "✓ 3 kun"). */
 function stageSpent(events: EventRow[], created: Date, current: Stage): Partial<Record<Stage, string>> {
   const marks: { stage: Stage; at: number }[] = [{ stage: 'new', at: new Date(created).getTime() }];
-  for (const e of events) if ((e.kind === 'stage' || e.kind === 'order') && e.to_stage) marks.push({ stage: e.to_stage, at: new Date(e.created_at).getTime() });
+  for (const e of events)
+    if ((e.kind === 'stage' || e.kind === 'order') && e.to_stage)
+      marks.push({ stage: e.to_stage, at: new Date(e.created_at).getTime() });
   const total: Partial<Record<Stage, number>> = {};
-  for (let i = 0; i < marks.length - 1; i++) total[marks[i]!.stage] = (total[marks[i]!.stage] ?? 0) + (marks[i + 1]!.at - marks[i]!.at) / 60000;
+  for (let i = 0; i < marks.length - 1; i++)
+    total[marks[i]!.stage] = (total[marks[i]!.stage] ?? 0) + (marks[i + 1]!.at - marks[i]!.at) / 60000;
   const out: Partial<Record<Stage, string>> = {};
   for (const [st, min] of Object.entries(total) as [Stage, number][]) if (st !== current) out[st] = duration(min);
   return out;
@@ -104,19 +143,26 @@ export default async function LeadCardPage({
   const sp = await searchParams;
   const f = parseFilter(sp);
   const data = await db(me, async (tx) => {
-    const [card, nav, { products }] = await Promise.all([leadCard(tx, id), neighbours(tx, f, id), filterOptions(tx)]);
-    return card ? { card, nav, products } : null;
+    const [card, nav, { products, operators }, [tel]] = await Promise.all([
+      leadCard(tx, id),
+      neighbours(tx, f, id),
+      filterOptions(tx),
+      tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
+    ]);
+    return card ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL } : null;
   });
   if (!data) notFound();
-  const { card, nav, products } = data;
+  const { card, nav, products, operators, dial } = data;
   const { lead, events, profile, items, order, previous, task } = card;
   const now = new Date();
 
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && !['do'].includes(k)) qs.set(k, v);
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && !['do', 'keyingi'].includes(k)) qs.set(k, v);
   const backHref = `/lidlar${qs.size ? `?${qs}` : ''}`;
   const navHref = (to: string) => `/lid/${to}${qs.size ? `?${qs}` : ''}`;
-  const calls = events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
+  const calls =
+    events.filter((e) => e.kind === 'call').length ||
+    events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
 
   return (
@@ -133,7 +179,7 @@ export default async function LeadCardPage({
             {nav.prev ? (
               <Link
                 href={navHref(nav.prev)}
-                aria-label="Oldingi lid"
+                aria-label="Ro‘yxatda oldingi"
                 className="flex h-8 w-9 items-center justify-center hover:bg-muted"
               >
                 <ChevronLeft className="size-4" aria-hidden />
@@ -149,7 +195,7 @@ export default async function LeadCardPage({
             {nav.next ? (
               <Link
                 href={navHref(nav.next)}
-                aria-label="Keyingi lid"
+                aria-label="Ro‘yxatda keyingi"
                 className="flex h-8 w-9 items-center justify-center hover:bg-muted"
               >
                 <ChevronRight className="size-4" aria-hidden />
@@ -161,7 +207,19 @@ export default async function LeadCardPage({
             )}
           </span>
         )}
+        <Link
+          href={`/keyingi?skip=${lead.id}`}
+          prefetch={false}
+          className="flex h-8 items-center gap-1.5 rounded-[10px] bg-primary px-3 font-semibold text-white hover:bg-primary-hover"
+        >
+          Keyingi lid <ChevronRight className="size-4" aria-hidden />
+        </Link>
       </nav>
+      {typeof sp.keyingi === 'string' && NEXT_REASON[sp.keyingi] && (
+        <p role="status" className="px-1 text-xs font-semibold text-primary-strong">
+          Navbatdagi ish: {NEXT_REASON[sp.keyingi]}
+        </p>
+      )}
 
       <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)]">
         {/* left: client */}
@@ -177,8 +235,10 @@ export default async function LeadCardPage({
               </div>
               {lead.is_repeat && <Badge className="bg-primary-soft text-primary-strong">eski</Badge>}
             </div>
-            <PhoneCopy lead={lead.id} phone={lead.phone_e164} />
+            <PhoneCopy lead={lead.id} phone={lead.phone_e164} dial={dialHref(lead.phone_e164, dial)} />
             <OwnerLine
+              lead={lead.id}
+              operators={me.role === 'operator' ? undefined : operators}
               name={lead.owner_name}
               since={
                 lead.assigned_at

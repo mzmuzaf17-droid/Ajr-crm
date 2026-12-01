@@ -3,7 +3,7 @@ export type Stage = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' |
 export type LostReason = 'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
 export type SourceKind = 'manual' | 'website' | 'facebook' | 'instagram' | 'telegram' | 'other';
-export type Role = 'operator' | 'admin';
+export type Role = 'operator' | 'rop' | 'admin';
 
 export const STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'];
 export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
@@ -79,13 +79,14 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
   other: 'Boshqa',
 };
 
-export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', admin: 'Admin' };
+export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin' };
 
 export const EVENT_LABEL: Record<string, string> = {
   created: 'Lid keldi',
   repeat: 'Qayta ariza qoldirdi',
   stage: 'Etap o‘zgardi',
   order_canceled: 'Buyurtma bekor qilindi',
+  assigned: 'Mas’ul o‘zgardi',
   note: 'Izoh',
   edited: 'Ma’lumot o‘zgardi',
   phone_viewed: 'Telefon raqami ochildi',

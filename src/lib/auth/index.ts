@@ -14,6 +14,8 @@ export interface Me {
   full_name: string;
   role: Role;
   must_change_password: boolean;
+  room_id: string | null;
+  room_name: string | null;
 }
 
 export const getMe = cache(async (): Promise<Me | null> => {

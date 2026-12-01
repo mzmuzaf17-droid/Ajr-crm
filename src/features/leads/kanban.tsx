@@ -102,7 +102,10 @@ export function Kanban({
                   <span aria-hidden className="size-2 rounded-full" style={{ background: st.dot }} />
                   {STAGE_LABEL[col.stage]}
                 </span>
-                <span className="min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-bold" style={{ background: st.bg, color: st.fg }}>
+                <span
+                  className="min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-bold"
+                  style={{ background: st.bg, color: st.fg }}
+                >
                   {col.count}
                 </span>
               </header>
@@ -132,7 +135,9 @@ export function Kanban({
                             <span className="flex items-center gap-1.5">
                               <span className="truncate font-semibold">{c.full_name}</span>
                               {c.is_repeat && (
-                                <span className="shrink-0 rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary-strong">eski</span>
+                                <span className="shrink-0 rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary-strong">
+                                  eski
+                                </span>
                               )}
                             </span>
                             <span className="font-mono text-xs text-subtle">{formatPhone(c.phone)}</span>
@@ -140,29 +145,51 @@ export function Kanban({
                         </span>
                         <span className="flex items-center gap-1.5 text-xs text-subtle">
                           <Clock className="size-3.5 shrink-0" aria-hidden />
-                          {date(c.created_at)}, {time(c.created_at)} · {age < 60 * 24 ? `${duration(age)} oldin` : `${Math.floor(age / 1440)} kun oldin`}
+                          {date(c.created_at)}, {time(c.created_at)} ·{' '}
+                          {age < 60 * 24 ? `${duration(age)} oldin` : `${Math.floor(age / 1440)} kun oldin`}
                         </span>
-                        {(c.product_name || c.next_due || c.order_total || (c.stage === 'no_answer' && c.attempts > 0)) && (
+                        {(c.product_name ||
+                          c.next_due ||
+                          c.order_total ||
+                          (c.stage === 'no_answer' && c.attempts > 0)) && (
                           <span className="flex flex-wrap gap-1.5">
-                            {c.product_name && <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-subtle">{c.product_name}</span>}
+                            {c.product_name && (
+                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-subtle">
+                                {c.product_name}
+                              </span>
+                            )}
                             {c.stage === 'no_answer' && c.attempts > 0 && (
                               <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-subtle">
                                 <RotateCcw className="size-3" aria-hidden /> {c.attempts}/5
                               </span>
                             )}
                             {c.next_due && (
-                              <span className={cx('rounded-md px-1.5 py-0.5 text-[11px] font-semibold', overdue ? 'bg-danger/15 text-danger' : 'bg-muted text-subtle')}>
+                              <span
+                                className={cx(
+                                  'rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+                                  overdue ? 'bg-danger/15 text-danger' : 'bg-muted text-subtle',
+                                )}
+                              >
                                 {when(c.next_due, new Date(now))}
                               </span>
                             )}
-                            {c.order_total ? <span className="rounded-md bg-success/15 px-1.5 py-0.5 text-[11px] font-semibold text-success">{money(c.order_total)}</span> : null}
+                            {c.order_total ? (
+                              <span className="rounded-md bg-success/15 px-1.5 py-0.5 text-[11px] font-semibold text-success">
+                                {money(c.order_total)}
+                              </span>
+                            ) : null}
                           </span>
                         )}
                         <span className="flex items-center gap-2 border-t border-line pt-2">
                           <Avatar name={c.owner_name ?? '?'} size={20} />
-                          <span className="min-w-0 flex-1 truncate text-xs font-medium">{c.owner_name ?? 'Biriktirilmagan'}</span>
+                          <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                            {c.owner_name ?? 'Biriktirilmagan'}
+                          </span>
                           <span className="text-[11px] text-subtle">{c.source_name}</span>
-                          <ChevronRight className="size-4 text-subtle transition-transform group-hover:translate-x-0.5" aria-hidden />
+                          <ChevronRight
+                            className="size-4 text-subtle transition-transform group-hover:translate-x-0.5"
+                            aria-hidden
+                          />
                         </span>
                       </button>
                     </li>
@@ -173,15 +200,15 @@ export function Kanban({
                     yana {col.count - col.cards.length} ta — ro‘yxat ko‘rinishida
                   </li>
                 )}
-                {col.count === 0 && <li className="px-2 py-6 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>}
+                {col.count === 0 && (
+                  <li className="px-2 py-6 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
+                )}
               </ul>
             </section>
           );
         })}
       </div>
-      <p className="text-xs text-subtle">
-        Kartochkani boshqa ustunga sudrang yoki bosib oching.
-      </p>
+      <p className="text-xs text-subtle">Kartochkani boshqa ustunga sudrang yoki bosib oching.</p>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Card, CardTitle, cx, Kpi, PageHeader } from '@/components/ui';
+import { CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, localDateISO, money, number, pct } from '@/lib/format';
 import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
@@ -61,13 +62,17 @@ export default async function AnalyticsPage({
   const r = range(sp);
   const source = sp.manba && /^[0-9a-f-]{36}$/i.test(sp.manba) ? sp.manba : null;
   const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
-  const { a, sources, products } = await db(me, async (tx) => {
-    const [[x], sources, products] = await Promise.all([
+  const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
+  const { a, sources, products, cells } = await db(me, async (tx) => {
+    const [[x], sources, products, [ct]] = await Promise.all([
       tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
       tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
       tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
+      tx.q<{ r: { cells: CallCell[] } }>(
+        `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
+      ),
     ]);
-    return { a: x!.a, sources, products };
+    return { a: x!.a, sources, products, cells: ct!.r.cells };
   });
   const f = a.funnel;
   const steps = [
@@ -279,6 +284,18 @@ export default async function AnalyticsPage({
             </p>
           </div>
         </Card>
+
+        <CallTimes
+          cells={cells}
+          metric={metric}
+          hrefFor={(m) => {
+            const p = new URLSearchParams(
+              Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string'),
+            );
+            p.set('vaqt', m);
+            return `/analitika?${p}`;
+          }}
+        />
       </div>
     </>
   );
