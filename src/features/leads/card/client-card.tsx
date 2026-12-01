@@ -13,7 +13,15 @@ import { allowedActions, StageForm, type Action } from '../stage-forms';
 const FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
 
 /** Full number with one-click copy (copy is written to the lead history). */
-export function PhoneCopy({ lead, phone }: { lead: string; phone: string }) {
+export function PhoneCopy({
+  lead,
+  phone,
+  dial,
+}: {
+  lead: string;
+  phone: string;
+  /** MicroSIP link (sip:/tel:/callto:) */ dial: string;
+}) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   return (
@@ -43,7 +51,7 @@ export function PhoneCopy({ lead, phone }: { lead: string; phone: string }) {
         {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
       </button>
       <a
-        href={`tel:${phone}`}
+        href={dial}
         aria-label="Qo‘ng‘iroq qilish"
         title="Qo‘ng‘iroq qilish"
         className="flex size-11 items-center justify-center rounded-xl bg-primary text-white hover:bg-primary-hover"
@@ -213,9 +221,7 @@ export function StagePicker({
             aria-label="Etapni tanlash"
             className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex flex-col gap-0.5 rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
           >
-            {FUNNEL.map((st) => (
-              option(st)
-            ))}
+            {FUNNEL.map((st) => option(st))}
             <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
             {option('refused')}
             {option('invalid')}
@@ -292,11 +298,17 @@ export function OwnerLine({
         <Avatar name={name ?? '?'} size={30} />
         <div className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="text-[11px] text-subtle">Mas’ul operator</span>
-          <span className={cx('truncate text-[13px] font-semibold', !name && 'text-warning')}>{name ?? 'Biriktirilmagan'}</span>
+          <span className={cx('truncate text-[13px] font-semibold', !name && 'text-warning')}>
+            {name ?? 'Biriktirilmagan'}
+          </span>
           {since && <span className="text-[11px] text-subtle">{since}</span>}
         </div>
         {operators && (
-          <button type="button" onClick={() => setEditing((e) => !e)} className="rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary-strong">
+          <button
+            type="button"
+            onClick={() => setEditing((e) => !e)}
+            className="rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary-strong"
+          >
             {name ? 'Almashtirish' : 'Biriktirish'}
           </button>
         )}

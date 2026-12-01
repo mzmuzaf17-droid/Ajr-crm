@@ -280,3 +280,40 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   await page.goto('/lidlar?view=list&q=Excel');
   await expect(page.getByText('Jami: 2 ta')).toBeVisible();
 });
+
+test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({ page }) => {
+  await login(page, 'admin');
+  await page.goto('/sozlamalar');
+  const tel = page.locator('section').filter({ hasText: 'Telefoniya (MicroSIP' });
+  await tel.getByRole('button', { name: /Token yaratish|Yangi token/ }).click();
+  const tokenCode = tel.getByText('Token (X-Ajr-Token yoki ?token=):').locator('..').locator('code');
+  await expect(tokenCode).toBeVisible();
+  const token = (await tokenCode.innerText()).trim();
+
+  const users = page.locator('section').filter({ hasText: 'Foydalanuvchilar' });
+  await users.locator('li', { hasText: 'Dilnoza Karimova' }).getByRole('button', { name: 'Tahrirlash' }).click();
+  await page.getByLabel('Ichki raqam (MicroSIP)').fill('101');
+  await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
+  await expect(users.getByText('☎ 101')).toBeVisible();
+
+  expect((await page.request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status()).toBe(401);
+
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Telefon Mijoz');
+  await dialog.getByLabel('Telefon').fill('97 444 55 66');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Telefon Mijoz' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Qo‘ng‘iroq qilish' })).toHaveAttribute('href', 'sip:+998974445566');
+
+  const r = await page.request.post('/api/telephony', {
+    headers: { 'x-ajr-token': token },
+    form: { uniqueid: 'e2e-call-1', src: '101', dst: '974445566', disposition: 'NO ANSWER', billsec: '0' },
+  });
+  expect(r.status()).toBe(200);
+  expect(await r.json()).toMatchObject({ ok: true, auto_no_answer: true });
+  await page.reload();
+  await expect(page.getByText(/Chiquvchi qo‘ng‘iroq · javob bermadi/)).toBeVisible();
+  await expect(page.getByText(/Ko‘tarmadi · 1\/5 urinish/)).toBeVisible();
+});

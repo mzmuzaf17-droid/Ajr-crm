@@ -228,4 +228,4 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 | D4 | Lidlar tepa paneli | Filtr oynasi, Sabablar, Tanlash (bir nechta lidni ROP operatorga beradi / yopadi), Ctrl+K qidiruv | ✅ |
 | D5 | Eng yaxshi qo'ng'iroq vaqti | Analitika: soat va hafta kuni bo'yicha ko'tarish va sotish foizi | ✅ |
 | D6 | Excel import/eksport | Oddiy shablon: Ism, Telefon, Mahsulot, Viloyat, Manzil, Sana, Etap; eksport — filtr bo'yicha (anketa javoblarisiz) | ✅ |
-| D7 | Telefoniya (MicroSIP + SIP server) | Kartadan bir bosishda qo'ng'iroq (`sip:`), operatorning ichki raqami; SIP serverdan qo'ng'iroq natijasi webhook'i: avtomatik "Ko'tarmadi", davomiylik, yozuv havolasi | ☐ |
+| D7 | Telefoniya (MicroSIP + SIP server) | Kartadan bir bosishda qo'ng'iroq (`sip:`), operatorning ichki raqami; SIP serverdan qo'ng'iroq natijasi webhook'i: avtomatik "Ko'tarmadi", davomiylik, yozuv havolasi | ✅ |

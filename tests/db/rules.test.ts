@@ -648,3 +648,73 @@ describe('Excel import / export (D6)', () => {
     });
   });
 });
+
+describe('telephony (D7)', () => {
+  const logCall = (tx: Tx, p: J) => one<J>(tx, 'select public.log_call($1) as r', [p]);
+
+  it('admin sets an operator’s extension; operators cannot', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await expect(tx.q(`select public.admin_set_extension($1, '101')`, [U.operator])).rejects.toThrow(/FORBIDDEN/);
+    });
+    await asUser(db, U.admin, async (tx) => {
+      await tx.q(`select public.admin_set_extension($1, '101')`, [U.operator]);
+      const [u] = await tx.q<{ sip_ext: string }>('select sip_ext from public.users where id = $1', [U.operator]);
+      expect(u!.sip_ext).toBe('101');
+      await expect(tx.q(`select public.admin_set_extension($1, 'abc')`, [U.operator2])).rejects.toThrow(/BAD_EXT/);
+    });
+  });
+
+  it('unanswered outgoing call marks the own new lead Ko‘tarmadi once; answered call keeps the recording', async () => {
+    await asOwner(db, async (tx) => {
+      await tx.q(`update public.users set sip_ext = '101' where id = $1`, [U.operator]);
+      const [l] = await tx.q<{ id: string; phone: string }>(
+        `select l.id, c.phone_e164 as phone from public.leads l join public.customers c on c.id = l.customer_id
+         where l.owner_id = $1 and l.stage = 'new' order by l.created_at limit 1`,
+        [U.operator],
+      );
+      const r1 = await logCall(tx, { call_id: 'pbx-1', ext: '101', phone: l!.phone, direction: 'out', status: 'no_answer', duration: 0 });
+      expect(r1).toMatchObject({ ok: true, lead_id: l!.id, auto_no_answer: true });
+      const r2 = await logCall(tx, { call_id: 'pbx-1', ext: '101', phone: l!.phone, direction: 'out', status: 'no_answer' });
+      expect(r2).toMatchObject({ ok: true, duplicate: true });
+      const [after] = await tx.q<{ stage: string; attempts: number }>('select stage::text, attempts from public.leads where id = $1', [l!.id]);
+      expect(after).toEqual({ stage: 'no_answer', attempts: 1 });
+
+      const r3 = await logCall(tx, {
+        call_id: 'pbx-2', ext: '101', phone: l!.phone, direction: 'out', status: 'answered', duration: 185,
+        recording_url: 'https://pbx.example.uz/rec/pbx-2.mp3',
+      });
+      expect(r3).toMatchObject({ ok: true, auto_no_answer: false });
+      const [e] = await tx.q<{ data: J }>(`select data from public.lead_events where lead_id = $1 and kind = 'call' order by id desc limit 1`, [l!.id]);
+      expect(e!.data).toMatchObject({ status: 'answered', duration: 185, recording_url: 'https://pbx.example.uz/rec/pbx-2.mp3' });
+
+      const r4 = await logCall(tx, { call_id: 'pbx-3', ext: '101', phone: l!.phone, status: 'answered', recording_url: 'javascript:alert(1)' });
+      expect(r4).toMatchObject({ ok: true });
+      const [c] = await tx.q<{ recording_url: string | null }>(`select recording_url from public.calls where call_id = 'pbx-3'`);
+      expect(c!.recording_url).toBeNull();
+
+      const r5 = await logCall(tx, { call_id: 'pbx-4', ext: '999', phone: '+998935550000', direction: 'in', status: 'answered' });
+      expect(r5).toMatchObject({ ok: true, lead_id: null });
+    });
+  });
+
+  it('screens cannot log calls; operators see only calls of leads they may see', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await expect(tx.q(`select public.log_call('{}'::jsonb)`)).rejects.toThrow(/permission denied/);
+    });
+    await asOwner(db, async (tx) => {
+      const [l] = await tx.q<{ phone: string }>(
+        `select c.phone_e164 as phone from public.leads l join public.customers c on c.id = l.customer_id where l.owner_id = $1 and app_private.is_open(l.stage) limit 1`,
+        [U.operator],
+      );
+      await logCall(tx, { call_id: 'pbx-vis', phone: l!.phone, status: 'answered' });
+      const seen = async (uid: string) => {
+        await tx.q(`select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`, [JSON.stringify({ sub: uid })]);
+        const [r] = await tx.q<{ n: number }>(`select count(*)::int as n from public.calls where call_id = 'pbx-vis'`);
+        await tx.q('reset role');
+        return r!.n;
+      };
+      expect(await seen(U.operator2)).toBe(0);
+      expect(await seen(U.operator)).toBe(1);
+    });
+  });
+});

@@ -11,7 +11,7 @@ import { DuePicker, quickDue } from '../due-picker';
 export interface FeedItem {
   id: number;
   type: 'event' | 'note';
-  tab: 'etap' | 'izoh' | 'buyurtma' | 'boshqa';
+  tab: 'etap' | 'izoh' | 'buyurtma' | 'qongiroq' | 'boshqa';
   day: string;
   time: string;
   text: string;
@@ -19,6 +19,8 @@ export interface FeedItem {
   role?: string;
   mine?: boolean;
   pinned?: boolean;
+  /** call recording (telephony) */
+  audio?: string;
 }
 
 const TABS = [
@@ -26,6 +28,7 @@ const TABS = [
   ['izoh', 'Izohlar'],
   ['etap', 'Etaplar'],
   ['buyurtma', 'Buyurtmalar'],
+  ['qongiroq', 'Qo‘ng‘iroqlar'],
 ] as const;
 
 /** One chronological stream (design B2): lead changes small and grey on the left, conversation as tidy messages. */
@@ -98,6 +101,15 @@ export function Activity({ items }: { items: FeedItem[] }) {
                   <span className="truncate" title={i.text}>
                     {i.text}
                   </span>
+                  {i.audio && (
+                    <audio
+                      controls
+                      preload="none"
+                      src={i.audio}
+                      className="col-start-3 h-8 w-full max-w-[360px]"
+                      aria-label="Qo‘ng‘iroq yozuvi"
+                    />
+                  )}
                 </div>
               ) : (
                 <div className="mt-1 flex gap-2.5">
