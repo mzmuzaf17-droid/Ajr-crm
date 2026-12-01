@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Driver, Tx } from '@/lib/db/driver';
-import { DEMO_SOURCES, DEMO_USERS as U } from '@/lib/db/seed-demo';
+import { DEMO_ROOM, DEMO_SOURCES, DEMO_USERS as U } from '@/lib/db/seed-demo';
 import { asOwner, asUser, freshDb } from './helpers';
 
 let db: Driver;
@@ -303,6 +303,85 @@ describe('lead card v2.1', () => {
   });
 });
 
+describe('rooms, ROP and plans (D2)', () => {
+  const count = (tx: Tx, where: string, p: unknown[] = []) =>
+    tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads ${where}`, p).then((r) => r[0]!.n);
+
+  it('operator sees only own leads, ROP the whole room including unassigned, admin everything', async () => {
+    const all = await asOwner(db, (tx) => count(tx, ''));
+    const unassigned = await asOwner(db, (tx) => count(tx, 'where owner_id is null'));
+    expect(unassigned).toBeGreaterThan(0);
+    await asUser(db, U.operator, async (tx) => {
+      expect(await count(tx, 'where owner_id is distinct from $1', [U.operator])).toBe(0);
+    });
+    await asUser(db, U.rop, async (tx) => {
+      expect(await count(tx, '')).toBe(all);
+      expect(await count(tx, 'where owner_id is null')).toBe(unassigned);
+    });
+    await asUser(db, U.admin, async (tx) => expect(await count(tx, '')).toBe(all));
+  });
+
+  it('ROP assigns leads to an operator; open tasks follow; operators cannot assign', async () => {
+    await asUser(db, U.rop, async (tx) => {
+      const ids = (await tx.q<{ id: string }>('select id from public.leads where owner_id is null')).map((r) => r.id);
+      const [r] = await tx.q<{ n: number }>('select public.assign_leads($1::uuid[], $2) as n', [ids, U.operator2]);
+      expect(r!.n).toBe(ids.length);
+      const [t] = await tx.q<{ n: number }>(
+        `select count(*)::int as n from public.tasks where lead_id = any($1::uuid[]) and done_at is null and assignee_id = $2`,
+        [ids, U.operator2],
+      );
+      expect(t!.n).toBe(ids.length);
+      const [e] = await tx.q<{ n: number }>(`select count(*)::int as n from public.lead_events where kind = 'assigned' and lead_id = any($1::uuid[])`, [ids]);
+      expect(e!.n).toBe(ids.length);
+    });
+    await asUser(db, U.operator, async (tx) => {
+      const [l] = await tx.q<{ id: string }>('select id from public.leads limit 1');
+      await expect(tx.q('select public.assign_leads($1::uuid[], $2)', [[l!.id], U.operator])).rejects.toThrow(/FORBIDDEN/);
+    });
+  });
+
+  it('webhook lead: room of the source; unassigned while the room has two operators, auto-assigned with one', async () => {
+    await asOwner(db, async (tx) => {
+      const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', ['demo-website', { full_name: 'Ikki', phone: '933330001' }]);
+      const [l] = await tx.q<J>('select owner_id, room_id from public.leads where id = $1', [r.id]);
+      expect(l).toEqual({ owner_id: null, room_id: DEMO_ROOM });
+      await tx.q(`update public.users set is_active = false where id = $1`, [U.operator2]);
+      const r2 = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', ['demo-website', { full_name: 'Bir', phone: '933330002' }]);
+      const [l2] = await tx.q<J>('select owner_id from public.leads where id = $1', [r2.id]);
+      expect(l2!.owner_id).toBe(U.operator);
+    });
+  });
+
+  it('plan: today needed = what is left this morning ÷ working days left (Sunday off by default)', async () => {
+    await asOwner(db, async (tx) => {
+      // Monday 2026-12-14: Mon–Sat from 14 to 31 December = 16 working days.
+      const [w] = await tx.q<{ n: number }>(`select public.workdays_left($1, '2026-12-14') as n`, [DEMO_ROOM]);
+      expect(w!.n).toBe(16);
+      await tx.q(`update public.rooms set workdays = '{1,2,3,4,5,6,7}' where id = $1`, [DEMO_ROOM]);
+      const [w7] = await tx.q<{ n: number }>(`select public.workdays_left($1, '2026-12-14') as n`, [DEMO_ROOM]);
+      expect(w7!.n).toBe(18);
+    });
+    await asUser(db, U.rop, async (tx) => {
+      await tx.q(`select public.set_plan($1, (now() at time zone 'Asia/Tashkent')::date, 30000000)`, [U.operator]);
+      const p = await one<{ plan: number; sold: number; sold_today: number; days_left: number; today_needed: number; remaining: number }>(
+        tx,
+        'select public.plan_status($1) as r',
+        [U.operator],
+      );
+      expect(p.plan).toBe(30000000);
+      expect(p.remaining).toBe(Math.max(30000000 - p.sold, 0));
+      expect(p.today_needed).toBe(p.days_left > 0 ? Math.ceil(Math.max(30000000 - (p.sold - p.sold_today), 0) / p.days_left) : p.remaining);
+    });
+    await asUser(db, U.operator, async (tx) => {
+      await expect(tx.q(`select public.set_plan($1, current_date, 1)`, [U.operator])).rejects.toThrow(/FORBIDDEN/);
+    });
+    await asUser(db, U.operator, async (tx) => {
+      const p = await one<{ plan: number }>(tx, 'select public.plan_status() as r');
+      expect(p.plan).toBe(30000000); // seeded plan, visible to the operator
+    });
+  });
+});
+
 describe('privacy and access', () => {
   it('customers of other operators stay hidden; get_full_phone writes history', async () => {
     await asUser(db, U.operator, async (tx) => {
@@ -343,8 +422,9 @@ describe('privacy and access', () => {
         U.operator,
       ]);
       expect(n!.n).toBe(0);
-      const [m] = await tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads where stage = 'new'`);
-      expect(m!.n).toBeGreaterThan(0); // unassigned new leads are visible
+      // v2.2: unassigned leads wait for the ROP (manual distribution) — an operator does not see them.
+      const [m] = await tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads where owner_id is null`);
+      expect(m!.n).toBe(0);
       await tx.q('reset role');
       await tx.q(`update public.users set is_active = false where id = $1`, [other]);
       await tx.q(`set local role authenticated`);

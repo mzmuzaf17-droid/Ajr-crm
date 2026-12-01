@@ -8,10 +8,13 @@ export function LeadFilters({
   sources,
   products,
   showStage,
+  operators,
 }: {
   sources: { id: string; name: string }[];
   products: { id: string; name: string }[];
   showStage: boolean;
+  /** ROP / admin: filter by the responsible operator */
+  operators?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -21,14 +24,14 @@ export function LeadFilters({
   function apply(form: FormData) {
     const p = new URLSearchParams();
     if (sp.get('view')) p.set('view', sp.get('view')!);
-    for (const k of ['q', 'etap', 'manba', 'mahsulot', 'dan', 'gacha']) {
+    for (const k of ['q', 'etap', 'manba', 'mahsulot', 'masul', 'dan', 'gacha']) {
       const val = String(form.get(k) ?? '').trim();
       if (val) p.set(k, val);
     }
     router.push(p.size ? `${pathname}?${p}` : pathname);
   }
 
-  const any = ['q', 'etap', 'manba', 'mahsulot', 'dan', 'gacha'].some((k) => sp.get(k));
+  const any = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'dan', 'gacha'].some((k) => sp.get(k));
   return (
     <form action={apply} key={sp.toString()} className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-[minmax(240px,2fr)_repeat(5,minmax(0,1fr))_auto_auto]" role="search">
       <label className="relative col-span-2 md:col-span-4 xl:col-span-1">
@@ -70,6 +73,17 @@ export function LeadFilters({
           </option>
         ))}
       </Select>
+      {operators && (
+        <Select name="masul" defaultValue={v('masul')} aria-label="Mas’ul">
+          <option value="">Barcha operatorlar</option>
+          <option value="none">Biriktirilmagan</option>
+          {operators.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </Select>
+      )}
       <input type="date" name="dan" defaultValue={v('dan')} aria-label="Sanadan" className={inputClass} />
       <input
         type="date"

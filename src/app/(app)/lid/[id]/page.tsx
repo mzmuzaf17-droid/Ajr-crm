@@ -49,6 +49,8 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
       return `Vazifa: ${e.note ?? ''}${d.due_at ? ` · ${when(String(d.due_at), now)}` : ''} · ${who}`;
     case 'task_done':
       return `Vazifa bajarildi: ${e.note ?? ''} · ${who}`;
+    case 'assigned':
+      return `Mas’ul: ${e.note ?? '—'} · ${who}`;
     case 'edited':
       return `${e.note ?? 'Ma’lumot o‘zgardi'} · ${who}`;
     default:
@@ -104,11 +106,11 @@ export default async function LeadCardPage({
   const sp = await searchParams;
   const f = parseFilter(sp);
   const data = await db(me, async (tx) => {
-    const [card, nav, { products }] = await Promise.all([leadCard(tx, id), neighbours(tx, f, id), filterOptions(tx)]);
-    return card ? { card, nav, products } : null;
+    const [card, nav, { products, operators }] = await Promise.all([leadCard(tx, id), neighbours(tx, f, id), filterOptions(tx)]);
+    return card ? { card, nav, products, operators } : null;
   });
   if (!data) notFound();
-  const { card, nav, products } = data;
+  const { card, nav, products, operators } = data;
   const { lead, events, profile, items, order, previous, task } = card;
   const now = new Date();
 
@@ -179,6 +181,8 @@ export default async function LeadCardPage({
             </div>
             <PhoneCopy lead={lead.id} phone={lead.phone_e164} />
             <OwnerLine
+              lead={lead.id}
+              operators={me.role === 'operator' ? undefined : operators}
               name={lead.owner_name}
               since={
                 lead.assigned_at

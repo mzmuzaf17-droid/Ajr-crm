@@ -15,7 +15,8 @@ const userSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9._-]{3,32}$/, 'Login: 3–32 ta lotin harf, raqam, . _ -'),
   full_name: z.string().trim().min(2, 'Ismni yozing').max(100),
-  role: z.enum(['operator', 'admin']),
+  role: z.enum(['operator', 'rop', 'admin']),
+  room_id: z.uuid().or(z.literal('')).optional(),
   is_active: z.boolean(),
   password: z.string().max(200).optional(),
 });
@@ -88,4 +89,13 @@ export async function saveSetting(key: (typeof SETTINGS)[number], value: number)
     () => db(me, (tx) => tx.q('select public.admin_set_setting($1, $2::jsonb)', [k, JSON.stringify(v)])),
     [...PAGES, '/'],
   );
+}
+
+const roomSchema = z.object({ id: z.uuid().optional(), name: z.string().trim().min(1, 'Xona nomini yozing').max(60), is_active: z.boolean().optional() });
+
+export async function saveRoom(input: z.input<typeof roomSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = roomSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_room($1)', [parsed.data])), [...PAGES, '/xona']);
 }

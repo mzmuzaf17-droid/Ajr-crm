@@ -6,6 +6,7 @@ import type { ProductOption } from '@/components/app-shell';
 import { Avatar, cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_HINT, STAGE_LABEL, STAGE_MARK, stageStyle, type Stage } from '@/lib/labels';
+import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
 
@@ -269,15 +270,68 @@ export function StagePicker({
   );
 }
 
-export function OwnerLine({ name, since }: { name: string | null; since: string | null }) {
+export function OwnerLine({
+  lead,
+  name,
+  since,
+  operators,
+}: {
+  lead: string;
+  name: string | null;
+  since: string | null;
+  /** ROP / admin: operators this lead can be given to */
+  operators?: { id: string; name: string }[];
+}) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-line bg-muted px-2.5 py-2">
-      <Avatar name={name ?? '?'} size={30} />
-      <div className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="text-[11px] text-subtle">Mas’ul operator</span>
-        <span className="truncate text-[13px] font-semibold">{name ?? 'Biriktirilmagan'}</span>
-        {since && <span className="text-[11px] text-subtle">{since}</span>}
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-muted px-2.5 py-2">
+        <Avatar name={name ?? '?'} size={30} />
+        <div className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="text-[11px] text-subtle">Mas’ul operator</span>
+          <span className={cx('truncate text-[13px] font-semibold', !name && 'text-warning')}>{name ?? 'Biriktirilmagan'}</span>
+          {since && <span className="text-[11px] text-subtle">{since}</span>}
+        </div>
+        {operators && (
+          <button type="button" onClick={() => setEditing((e) => !e)} className="rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary-strong">
+            {name ? 'Almashtirish' : 'Biriktirish'}
+          </button>
+        )}
       </div>
+      {editing && operators && (
+        <select
+          aria-label="Operatorni tanlang"
+          defaultValue=""
+          disabled={pending}
+          className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+          onChange={(e) => {
+            const op = e.target.value;
+            if (!op) return;
+            setError(null);
+            start(async () => {
+              const r = await assignLeads([lead], op);
+              if (!r.ok) return setError(r.error);
+              setEditing(false);
+              router.refresh();
+            });
+          }}
+        >
+          <option value="">Operatorni tanlang…</option>
+          {operators.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {error && (
+        <p role="alert" className="text-xs font-semibold text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

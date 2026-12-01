@@ -1,5 +1,6 @@
 'use client';
 import {
+  DoorOpen,
   BarChart3,
   KeyRound,
   LayoutDashboard,
@@ -47,7 +48,11 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = me.role === 'admin' ? [...NAV, { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings }] : NAV;
+  const items = [
+    ...NAV,
+    ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
+    ...(me.role === 'admin' ? [{ href: '/sozlamalar', label: 'Sozlamalar', icon: Settings }] : []),
+  ];
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 

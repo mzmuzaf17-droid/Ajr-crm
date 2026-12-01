@@ -4,14 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
-import { saveProduct, saveSetting, saveUser, createSource, updateSource } from '@/features/admin/actions';
+import { saveProduct, saveRoom, saveSetting, saveUser, createSource, updateSource } from '@/features/admin/actions';
 import { money } from '@/lib/format';
 import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
 
 export interface SettingsData {
   meId: string;
   baseUrl: string;
-  users: { id: string; login: string; full_name: string; role: Role; is_active: boolean }[];
+  users: { id: string; login: string; full_name: string; role: Role; is_active: boolean; room_id: string | null; room_name: string | null }[];
+  rooms: { id: string; name: string; is_active: boolean }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   settings: Record<string, number>;
@@ -38,6 +39,7 @@ function useSave() {
 export function SettingsClient({ data }: { data: SettingsData }) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
+      <Rooms data={data} />
       <Users data={data} />
       <Products data={data} />
       <Sources data={data} />
@@ -75,6 +77,7 @@ function Users({ data }: { data: SettingsData }) {
               <span className="font-mono text-xs text-subtle">{u.login}</span>
             </span>
             <span className="flex items-center gap-2">
+              {u.room_name && <span className="text-xs text-subtle">{u.room_name}</span>}
               <Badge className="bg-muted text-subtle">{ROLE_LABEL[u.role]}</Badge>
               {!u.is_active && <Badge className="bg-[#FEF2F2] text-danger">O‘chirilgan</Badge>}
               <Button size="sm" variant="ghost" onClick={() => setEdit(u)}>
@@ -86,6 +89,7 @@ function Users({ data }: { data: SettingsData }) {
       </ul>
       {edit && (
         <UserDialog
+          rooms={data.rooms}
           user={edit === 'new' ? null : edit}
           self={edit !== 'new' && edit.id === data.meId}
           onClose={() => setEdit(null)}
@@ -98,10 +102,12 @@ function Users({ data }: { data: SettingsData }) {
 function UserDialog({
   user,
   self,
+  rooms,
   onClose,
 }: {
   user: SettingsData['users'][number] | null;
   self: boolean;
+  rooms: SettingsData['rooms'];
   onClose: () => void;
 }) {
   const { pending, error, save } = useSave();
@@ -118,6 +124,7 @@ function UserDialog({
                 login: v.login ?? '',
                 full_name: v.full_name ?? '',
                 role: (v.role as Role) ?? 'operator',
+                room_id: v.room_id ?? '',
                 is_active: self ? true : v.is_active === 'on',
                 password: v.password || undefined,
               }),
@@ -134,7 +141,18 @@ function UserDialog({
         <Field label="Rol" htmlFor="u-role">
           <Select id="u-role" name="role" defaultValue={user?.role ?? 'operator'} disabled={self}>
             <option value="operator">Operator</option>
+            <option value="rop">ROP (xona boshlig‘i)</option>
             <option value="admin">Admin</option>
+          </Select>
+        </Field>
+        <Field label="Xona" htmlFor="u-room" hint="Operator va ROP uchun majburiy">
+          <Select id="u-room" name="room_id" defaultValue={user?.room_id ?? rooms[0]?.id ?? ''}>
+            <option value="">— (admin)</option>
+            {rooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
           </Select>
         </Field>
         {self && <input type="hidden" name="role" value="admin" />}
@@ -368,6 +386,42 @@ function Pay({ data }: { data: SettingsData }) {
           </form>
         ))}
         <Err error={error} />
+      </div>
+    </Card>
+  );
+}
+
+function Rooms({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  return (
+    <Card>
+      <CardTitle>Xonalar</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        {[...data.rooms, null].map((r) => (
+          <form
+            key={r?.id ?? 'new'}
+            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+              save(() => saveRoom({ id: r?.id, name: v.name ?? '', is_active: r ? v.is_active === 'on' : true }));
+            }}
+          >
+            <Input name="name" defaultValue={r?.name} placeholder={r ? undefined : 'Yangi xona nomi'} aria-label="Xona nomi" required />
+            {r ? (
+              <label className="flex items-center gap-1 text-xs">
+                <input type="checkbox" name="is_active" defaultChecked={r.is_active} className="size-4" /> faol
+              </label>
+            ) : (
+              <span />
+            )}
+            <Button size="sm" type="submit" variant={r ? 'outline' : 'primary'} disabled={pending}>
+              {r ? 'Saqlash' : 'Qo‘shish'}
+            </Button>
+          </form>
+        ))}
+        <Err error={error} />
+        <p className="text-xs text-subtle">Rejalar va dam olish kunlari — “Xona” sahifasida (ROP).</p>
       </div>
     </Card>
   );

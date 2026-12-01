@@ -11,9 +11,10 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   await page.getByLabel('Parol').fill(PASSWORD);
   await page.getByRole('button', { name: 'Kirish' }).click();
   await expect(page.getByRole('heading', { name: /Salom/ })).toBeVisible();
-  await expect(page.getByText('Tasdiqlangan buyurtmalar', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mening rejam' })).toBeVisible();
+  await expect(page.getByText('sotish kerak')).toBeVisible();
   await expect(page.getByText('Mening oyligim')).toBeVisible();
-  await expect(page.getByText('Bugun qilinadigan ishlar')).toBeVisible();
+  await expect(page.getByText('Bugungi eslatmalar').first()).toBeVisible();
   for (const item of ['Dashboard', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']) {
     await expect(
       page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: item }),
@@ -153,4 +154,33 @@ test('settings: admin only', async ({ page }) => {
   await page.goto('/sozlamalar');
   await expect(page.getByRole('heading', { name: 'Foydalanuvchilar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Oylik qoidasi' })).toBeVisible();
+});
+
+test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page }) => {
+  await login(page, 'rop');
+  await expect(page.getByRole('heading', { name: /Xona rejasi/ })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: 'Xona' }).click();
+  const plan = page.getByLabel('Kamola Nazarova: shu oy rejasi');
+  await plan.fill('27 000 000');
+  await plan.locator('..').getByRole('button', { name: 'Saqlash' }).click();
+  await expect(page.getByRole('status')).toHaveText('Reja saqlandi');
+  await expect(plan).toHaveValue('27 000 000');
+
+  await page.goto('/lidlar?view=list&masul=none');
+  const first = page.locator('tbody tr').first().getByRole('link');
+  const name = await first.innerText();
+  await first.click();
+  await expect(page.getByText('Biriktirilmagan')).toBeVisible();
+  await page.getByRole('button', { name: 'Biriktirish' }).click();
+  await page.getByLabel('Operatorni tanlang').selectOption({ label: 'Kamola Nazarova' });
+  await expect(page.getByText('Kamola Nazarova').first()).toBeVisible();
+  await expect(page.getByText(/Mas’ul: Kamola Nazarova/)).toBeVisible();
+
+  // The operator now sees the lead; the other operator does not.
+  await login(page, 'operator2');
+  await page.goto(`/lidlar?view=list&q=${encodeURIComponent(name)}`);
+  await expect(page.locator('tbody tr').first()).toContainText(name);
+  await login(page, 'operator');
+  await page.goto(`/lidlar?view=list&q=${encodeURIComponent(name)}`);
+  await expect(page.getByText('Lid topilmadi')).toBeVisible();
 });

@@ -8,8 +8,13 @@ export const DEMO_TOKEN = 'demo-token';
 
 export const DEMO_USERS = {
   admin: '00000000-0000-4000-8000-000000000001',
+  rop: '00000000-0000-4000-8000-000000000003',
   operator: '00000000-0000-4000-8000-000000000011',
+  operator2: '00000000-0000-4000-8000-000000000012',
 } as const;
+
+/** The default room created by the migrations. */
+export const DEMO_ROOM = '00000000-0000-4000-8000-000000000201';
 
 export const DEMO_SOURCES = {
   manual: '00000000-0000-4000-8000-000000000500',
@@ -113,9 +118,19 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
 
   await driver.tx(async (tx) => {
     await tx.q(
-      `insert into public.users (id, login, full_name, role) values
-         ($1, 'admin', 'Muzaffar (admin)', 'admin'), ($2, 'operator', 'Dilnoza Karimova', 'operator')`,
-      [DEMO_USERS.admin, DEMO_USERS.operator],
+      `insert into public.users (id, login, full_name, role, room_id) values
+         ($1, 'admin', 'Muzaffar (admin)', 'admin', null),
+         ($2, 'operator', 'Dilnoza Karimova', 'operator', $5),
+         ($3, 'operator2', 'Kamola Nazarova', 'operator', $5),
+         ($4, 'rop', 'Bobur Aliyev', 'rop', $5)`,
+      [DEMO_USERS.admin, DEMO_USERS.operator, DEMO_USERS.operator2, DEMO_USERS.rop, DEMO_ROOM],
+    );
+    // Plans for this month (so'm).
+    await tx.q(
+      `insert into public.plans (user_id, month, amount, set_by) values
+         ($1, date_trunc('month', now() at time zone 'Asia/Tashkent')::date, 30000000, $3),
+         ($2, date_trunc('month', now() at time zone 'Asia/Tashkent')::date, 25000000, $3)`,
+      [DEMO_USERS.operator, DEMO_USERS.operator2, DEMO_USERS.rop],
     );
     await tx.q(`insert into app_private.credentials (user_id, password_hash) select id, $1 from public.users`, [hash]);
     await tx.q(
@@ -136,7 +151,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       DEMO_SOURCES.telegram,
       DEMO_SOURCES.manual,
     ];
-    const op = DEMO_USERS.operator;
+    const ops = [DEMO_USERS.operator, DEMO_USERS.operator, DEMO_USERS.operator2];
     const now = Date.now();
     const H = 3600_000;
 
@@ -187,19 +202,23 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
               : 'duplicate'
             : null;
 
+      // New leads 0–3 wait for the ROP to assign them; the rest are already worked by an operator.
+      const op = ops[i % ops.length]!;
+      const owner = stage === 'new' && i < 4 ? null : op;
       const [c] = await tx.q<{ id: string }>(
         `insert into public.customers (full_name, phone_e164, region, created_at) values ($1, $2, $3, $4) returning id`,
         [name, fakePhone(i), REGIONS[i % REGIONS.length], created],
       );
       const [l] = await tx.q<{ id: string }>(
-        `insert into public.leads (customer_id, product_id, source_id, owner_id, stage, attempts, lost_reason, lost_note, note,
+        `insert into public.leads (customer_id, product_id, source_id, room_id, owner_id, stage, attempts, lost_reason, lost_note, note,
            created_at, stage_changed_at, first_call_at, contacted_at, confirmed_at, closed_at, updated_at, is_repeat)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $11, $16) returning id`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $12, $17) returning id`,
         [
           c!.id,
           product,
           source,
-          stage === 'new' ? null : op,
+          DEMO_ROOM,
+          owner,
           stage,
           attempts,
           reason,
@@ -259,7 +278,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
           `insert into public.lead_events (lead_id, actor_id, kind, note, created_at, pinned_at, pinned_by) values ($1, $2, 'note', $3, $4, $4, $2)`,
           [
             lead,
-            DEMO_USERS.admin,
+            DEMO_USERS.rop,
             'Omega’ni ham qo‘shib taklif qiling, oldin olgan mijoz.',
             new Date((firstCall ?? created).getTime() + 120_000),
           ],
@@ -276,7 +295,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       if (due && kind) {
         await tx.q(
           `insert into public.tasks (lead_id, kind, due_at, assignee_id, created_by, created_at) values ($1, $2, $3, $4, $4, $5)`,
-          [lead, kind, due, stage === 'new' ? null : op, firstCall ?? created],
+          [lead, kind, due, owner, firstCall ?? created],
         );
       }
       if (stage === 'confirmed') {
@@ -299,7 +318,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       `insert into public.tasks (kind, title, due_at, assignee_id, created_by) values
          ('other', 'Yangi narxlar ro‘yxatini o‘qib chiqish', now() + interval '3 hours', $1, $1),
          ('other', 'Haftalik hisobotni yuborish', now() + interval '2 days', $1, $1)`,
-      [op],
+      [DEMO_USERS.operator],
     );
   });
 }

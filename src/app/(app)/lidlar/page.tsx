@@ -20,7 +20,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const view = sp.view === 'list' ? 'list' : 'kanban';
   const f = parseFilter(sp);
   const page = Math.max(1, Number(sp.sahifa) || 1);
-  const { sources, products, by, list } = await db(me, async (tx) => {
+  const { sources, products, operators, by, list } = await db(me, async (tx) => {
     const [opts, by, list] = await Promise.all([
       filterOptions(tx),
       view === 'kanban' ? kanbanLeads(tx, f) : null,
@@ -40,7 +40,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
 
   const cardHref = (id: string) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'dan', 'gacha'].includes(k)) p.set(k, v);
+    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'dan', 'gacha'].includes(k)) p.set(k, v);
     return `/lid/${id}${p.size ? `?${p}` : ''}`;
   };
 
@@ -193,7 +193,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </div>
         }
       />
-      <LeadFilters sources={sources} products={products} showStage={view === 'list'} />
+      <LeadFilters sources={sources} products={products} showStage={view === 'list'} operators={me.role === 'operator' ? undefined : operators} />
       {body}
     </>
   );

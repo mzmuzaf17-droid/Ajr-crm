@@ -36,6 +36,8 @@ export interface LeadFilter {
   product?: string;
   from?: string;
   to?: string;
+  /** owner id, or 'none' for unassigned (ROP / admin) */
+  owner?: string;
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -50,6 +52,7 @@ export function parseFilter(sp: Record<string, string | string[] | undefined>): 
   if (UUID.test(s('mahsulot'))) f.product = s('mahsulot');
   if (DAY.test(s('dan'))) f.from = s('dan');
   if (DAY.test(s('gacha'))) f.to = s('gacha');
+  if (UUID.test(s('masul')) || s('masul') === 'none') f.owner = s('masul');
   return f;
 }
 
@@ -69,6 +72,8 @@ export function where(f: LeadFilter, params: unknown[]): string {
   if (f.stage) w.push(`stage = ${p(f.stage)}`);
   if (f.source) w.push(`source_id = ${p(f.source)}`);
   if (f.product) w.push(`product_id = ${p(f.product)}`);
+  if (f.owner === 'none') w.push('owner_id is null');
+  else if (f.owner) w.push(`owner_id = ${p(f.owner)}`);
   if (f.from) w.push(`created_at >= (${p(f.from)}::date::timestamp at time zone 'Asia/Tashkent')`);
   if (f.to) w.push(`created_at < ((${p(f.to)}::date + 1)::timestamp at time zone 'Asia/Tashkent')`);
   return w.length ? `where ${w.join(' and ')}` : '';
@@ -198,9 +203,10 @@ export async function neighbours(tx: Tx, f: LeadFilter, id: string) {
 }
 
 export async function filterOptions(tx: Tx) {
-  const [sources, products] = await Promise.all([
+  const [sources, products, operators] = await Promise.all([
     tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
     tx.q<{ id: string; name: string; price: number }>('select id, name, price from public.products where is_active order by sort, name'),
+    tx.q<{ id: string; name: string }>(`select id, full_name as name from public.users where role = 'operator' and is_active order by full_name`),
   ]);
-  return { sources, products };
+  return { sources, products, operators };
 }
