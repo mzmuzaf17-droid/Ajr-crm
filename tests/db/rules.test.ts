@@ -489,3 +489,44 @@ describe('numbers', () => {
     });
   });
 });
+
+describe('next lead (D3)', () => {
+  const next = (tx: Tx, exclude: string | null = null) =>
+    one<{ id: string; reason: string } | null>(tx, 'select public.next_lead($1) as r', [exclude]);
+
+  it('overdue task first, then the oldest new lead, then a task due today; only own work', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const first = await next(tx);
+      const [overdue] = await tx.q<{ lead_id: string }>(
+        `select t.lead_id from public.tasks t join public.leads l on l.id = t.lead_id
+         where t.assignee_id = $1 and t.done_at is null and t.canceled_at is null and t.due_at < now()
+         order by t.due_at limit 1`,
+        [U.operator],
+      );
+      if (overdue) expect(first).toEqual({ id: overdue.lead_id, reason: 'overdue' });
+      // Skipping the lead on screen gives a different one.
+      if (first) expect((await next(tx, first.id))?.id).not.toBe(first.id);
+      // Move every own task to tomorrow+: the oldest own new lead comes next.
+      await tx.q('reset role');
+      await tx.q(`update public.tasks set due_at = now() + interval '3 days' where assignee_id = $1 and done_at is null`, [U.operator]);
+      const [oldest] = await tx.q<{ id: string }>(
+        `select id from public.leads where owner_id = $1 and stage = 'new' order by created_at limit 1`,
+        [U.operator],
+      );
+      await tx.q(`set local role authenticated`);
+      const n = await next(tx);
+      if (oldest) expect(n).toEqual({ id: oldest.id, reason: 'new' });
+      else expect(n?.reason).not.toBe('overdue');
+    });
+  });
+
+  it('never returns someone else’s lead', async () => {
+    await asUser(db, U.operator2, async (tx) => {
+      const n = await next(tx);
+      if (n) {
+        const [r] = await tx.q<{ owner_id: string }>('select owner_id from public.leads where id = $1', [n.id]);
+        expect(r!.owner_id).toBe(U.operator2);
+      }
+    });
+  });
+});

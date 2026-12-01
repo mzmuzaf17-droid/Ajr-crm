@@ -184,3 +184,14 @@ test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page 
   await page.goto(`/lidlar?view=list&q=${encodeURIComponent(name)}`);
   await expect(page.getByText('Lid topilmadi')).toBeVisible();
 });
+
+test('Keyingi lid: opens the next piece of work and skips the lead on screen', async ({ page }) => {
+  await login(page);
+  await page.getByRole('link', { name: 'Keyingi lid' }).first().click();
+  await expect(page).toHaveURL(/\/lid\/.+keyingi=/);
+  await expect(page.getByText(/Navbatdagi ish:/)).toBeVisible();
+  const first = new URL(page.url()).pathname;
+  await page.getByRole('main').getByRole('link', { name: 'Keyingi lid' }).click();
+  await page.waitForURL((u) => u.pathname.startsWith('/lid/') && u.pathname !== first);
+  await expect(page.getByText(/Navbatdagi ish:/)).toBeVisible();
+});

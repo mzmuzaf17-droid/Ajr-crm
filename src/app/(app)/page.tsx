@@ -267,7 +267,8 @@ export default async function DashboardPage() {
               </div>
             )}
             <Link
-              href="/lidlar?view=list&etap=new"
+              href="/keyingi"
+              prefetch={false}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
             >
               Qo‘ng‘iroqni boshlash <ArrowRight className="size-4" aria-hidden />

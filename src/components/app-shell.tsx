@@ -1,5 +1,6 @@
 'use client';
 import {
+  ArrowRight,
   DoorOpen,
   BarChart3,
   KeyRound,
@@ -112,7 +113,16 @@ export function AppShell({
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-4 bg-sidebar p-4 lg:flex">
         <Brand />
-        <NewLeadButton products={products} />
+        <div className="flex flex-col gap-2">
+          <NewLeadButton products={products} />
+          <Link
+            href="/keyingi"
+            prefetch={false}
+            className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-semibold text-white hover:bg-white/10"
+          >
+            Keyingi lid <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
         {nav}
         {footer}
       </aside>
