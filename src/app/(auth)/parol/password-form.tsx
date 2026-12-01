@@ -3,11 +3,13 @@ import { useActionState } from 'react';
 import { Button, Field, Input } from '@/components/ui';
 import { changePassword } from '@/features/auth/actions';
 
-export function PasswordForm() {
+/** `inProfile`: changing a known password from the profile page (returns there). */
+export function PasswordForm({ inProfile = false }: { inProfile?: boolean }) {
   const [state, action, pending] = useActionState(changePassword, undefined);
   return (
     <form action={action} className="flex flex-col gap-4">
-      <Field label="Hozirgi (vaqtinchalik) parol" htmlFor="current">
+      {inProfile && <input type="hidden" name="from" value="profil" />}
+      <Field label={inProfile ? 'Hozirgi parol' : 'Hozirgi (vaqtinchalik) parol'} htmlFor="current">
         <Input id="current" name="current" type="password" autoComplete="current-password" required />
       </Field>
       <Field label="Yangi parol" htmlFor="next" hint="Kamida 8 belgi">

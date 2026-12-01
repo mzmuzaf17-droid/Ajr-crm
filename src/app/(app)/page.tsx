@@ -1,7 +1,9 @@
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardTitle, cx, EmptyState, Kpi, PageHeader } from '@/components/ui';
-import { db, requireMe } from '@/lib/auth';
+import { loadRating, type RatingPeriod } from '@/features/rating/queries';
+import { RatingTable } from '@/features/rating/rating-table';
+import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, minutesSince, money, number, pct, when } from '@/lib/format';
 import { TASK_LABEL, type TaskKind } from '@/lib/labels';
 
@@ -63,8 +65,80 @@ interface Counts {
   new_today: number;
 }
 
-export default async function DashboardPage() {
+const firstName = (me: Me) => me.full_name.split(' ')[0];
+
+function Tabs({ active }: { active: 'umumiy' | 'reyting' }) {
+  const tab = (key: 'umumiy' | 'reyting', label: string, href: string) => (
+    <Link
+      href={href}
+      aria-current={active === key ? 'page' : undefined}
+      className={cx(
+        'flex min-h-9 items-center rounded-lg px-4 text-sm font-semibold',
+        active === key ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+      )}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <nav aria-label="Dashboard bo‘limlari" className="flex rounded-xl border border-line bg-card p-1">
+      {tab('umumiy', 'Umumiy', '/')}
+      {tab('reyting', 'Reyting', '/?tab=reyting')}
+    </nav>
+  );
+}
+
+async function RatingView({ me, period }: { me: Me; period: RatingPeriod }) {
+  const rows = await db(me, (tx) => loadRating(tx, period));
+  const mine = rows.find((r) => r.is_me);
+  const periodLink = (key: RatingPeriod, label: string) => (
+    <Link
+      href={`/?tab=reyting&davr=${key === 'day' ? 'bugun' : 'oy'}`}
+      aria-current={period === key ? 'page' : undefined}
+      className={cx(
+        'flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold',
+        period === key ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted',
+      )}
+    >
+      {label}
+    </Link>
+  );
+  return (
+    <>
+      <PageHeader
+        title={`Salom, ${firstName(me)}!`}
+        subtitle="Xona reytingi: kim ko‘p zakaz qildi"
+        actions={<Tabs active="reyting" />}
+      />
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+          <div>
+            <h2 className="text-[15px] font-bold">{period === 'day' ? 'Bugungi reyting' : 'Shu oy reytingi'}</h2>
+            <p className="text-xs text-subtle">
+              Tasdiqlangan zakazlar soni bo‘yicha; teng bo‘lsa — summasi katta oldinda.
+              {mine && (
+                <>
+                  {' '}
+                  Siz: <b className="text-fg">{mine.place}-o‘rin</b>
+                </>
+              )}
+            </p>
+          </div>
+          <nav aria-label="Reyting davri" className="flex rounded-xl border border-line p-1">
+            {periodLink('day', 'Bugun')}
+            {periodLink('month', 'Shu oy')}
+          </nav>
+        </div>
+        <RatingTable rows={rows} period={period} />
+      </Card>
+    </>
+  );
+}
+
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireMe();
+  const sp = await searchParams;
+  if (sp.tab === 'reyting') return <RatingView me={me} period={sp.davr === 'oy' ? 'month' : 'day'} />;
   const { d, tasks, plan, counts } = await db(me, async (tx) => {
     const [[r], tasks, [p], [c]] = await Promise.all([
       tx.q<{ d: Dash }>('select public.dashboard() as d'),
@@ -121,7 +195,11 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Salom, ${me.full_name.split(' ')[0]}!`} subtitle={`${monthName} oyi natijalari va bugungi ishlar`} />
+      <PageHeader
+        title={`Salom, ${firstName(me)}!`}
+        subtitle={`${monthName} oyi natijalari va bugungi ishlar`}
+        actions={<Tabs active="umumiy" />}
+      />
 
       <section className="rounded-2xl border border-line bg-card p-5" aria-labelledby="plan-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -267,8 +345,7 @@ export default async function DashboardPage() {
               </div>
             )}
             <Link
-              href="/keyingi"
-              prefetch={false}
+              href="/lidlar?view=list&etap=new"
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
             >
               Qo‘ng‘iroqni boshlash <ArrowRight className="size-4" aria-hidden />

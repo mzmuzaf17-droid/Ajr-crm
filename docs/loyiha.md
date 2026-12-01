@@ -41,6 +41,8 @@ CRM'ning bitta vazifasi: **operator har kuni kimga, qachon qo'ng'iroq qilishini 
 ```
 Yon panelga keyin bo'limlar qo'shiladi (ERP: Buyurtmalar, Ombor, Yetkazish, Moliya, Sozlamalar).
 
+> D8 (13-bo'lim): yon panel tepasida operator (bosilsa Profil), menyu guruhlari "Ish" va "O'sish", panel yig'iladi; har sahifa tepasida qidiruv, "+ Yangi lid", eksport, bildirishnoma, rejim.
+
 ## 4. Ekranlar
 
 ### 4.1 Dashboard — "bugun nima qilaman va oy qanday ketyapti"
@@ -224,8 +226,19 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 | # | Bo'lak | Qisqacha | Holat |
 |---|---|---|---|
 | D2 | Xonalar, ROP, reja | Xona (6–7 ta), ROP roli; har xona faqat o'zinikini ko'radi; ROP lidlarni qo'lda bo'ladi (xonada 1 operator bo'lsa — avtomatik unga). Oylik reja so'mda, ROP qo'yadi; kunlik kerak = qolgan reja ÷ qolgan ish kunlari; dam olish kunlarini ROP belgilaydi (standart — yakshanba). Dashboard: "Mening rejam", Mijozlar, Lidlar (bu oy +N), Yangi lidlar (bugun), Bugungi eslatmalar | ✅ |
-| D3 | "Keyingi lid" | Bitta tugma: kechikkan vazifa → eng eski yangi lid → bugungi vazifa | ✅ |
+| D3 | "Keyingi lid" | Bitta tugma: kechikkan vazifa → eng eski yangi lid → bugungi vazifa | ❌ bekor (D8) |
 | D4 | Lidlar tepa paneli | Filtr oynasi, Sabablar, Tanlash (bir nechta lidni ROP operatorga beradi / yopadi), Ctrl+K qidiruv | ✅ |
 | D5 | Eng yaxshi qo'ng'iroq vaqti | Analitika: soat va hafta kuni bo'yicha ko'tarish va sotish foizi | ✅ |
 | D6 | Excel import/eksport | Oddiy shablon: Ism, Telefon, Mahsulot, Viloyat, Manzil, Sana, Etap; eksport — filtr bo'yicha (anketa javoblarisiz) | ✅ |
 | D7 | Telefoniya (MicroSIP + SIP server) | Kartadan bir bosishda qo'ng'iroq (`sip:`), operatorning ichki raqami; SIP serverdan qo'ng'iroq natijasi webhook'i: avtomatik "Ko'tarmadi", davomiylik, yozuv havolasi | ✅ |
+| D8 | Yon panel, tepa qator, Profil, Reyting | Quyida (13-bo'lim) | ✅ |
+
+## 13. D8 — kelishilgan reja (2026-12-01)
+
+1. **"Keyingi lid" olib tashlanadi** (D3 bekor): yon paneldagi va kartadagi tugma, `/keyingi` sahifasi, `next_lead()` funksiyasi. Kartadagi `‹ 1 / 3 ›` (ro'yxat bo'yicha o'tish) qoladi. Dashboard'dagi "Qo'ng'iroqni boshlash" → Lidlar, "Yangi lead" filtri.
+2. **Yon panel (SalesGO uslubi):** tepada operator (avatar, ism-familiya, rol) — bosilsa Profil; menyu guruhlari "Ish" (Dashboard, Lidlar, Vazifalar) va "O'sish" (Analitika, AI agent); ROP/admin uchun Xona, Sozlamalar; panelni yig'ish tugmasi (faqat ikonkalar). Pastki bo'lim (rejim, parol, chiqish) olib tashlanadi — Profilga ko'chadi.
+3. **Tepa qator** (har sahifada): qidiruv maydoni (Ctrl K), "+ Yangi lid", Excel eksport (ROP/admin), bildirishnoma (kechikkan vazifalar + javob kutayotgan yangi lidlar), kunduzgi/tungi rejim, ichki raqam belgisi.
+4. **Profil `/profil`:** asosiy ma'lumot (ism, login, rol, xona va ROP, ichki raqam, qachondan beri), shu oy natijam (reja, zakazlar, summa, konversiya) va oyligim, reytingdagi o'rnim, mahsulotlar va narx jadvali, parolni almashtirish, rejim, chiqish.
+5. **Reyting:** Dashboard'da "Umumiy | Reyting" tablari; reytingda "Bugun | Shu oy". Faqat xona ichida (MVP — 1 xona; xonalar o'rtasidagi reyting keyin). O'rin — tasdiqlangan zakazlar soni bo'yicha (bugun yoki shu oy), teng bo'lsa summa katta oldinda. Ustunlar: o'rin, ism, zakazlar soni, summa, (oyda) reja %. **Oylik reytingda ko'rsatilmaydi.** Hisob Postgres funksiyasida; operator faqat o'z xonasini ko'radi.
+
+Kirmaydi: davomat, kengaytirilgan BAD ma'lumotnomasi, xonalar o'rtasidagi reyting.

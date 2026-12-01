@@ -1,0 +1,62 @@
+'use client';
+import { KeyRound, LogOut, Moon, Sun } from 'lucide-react';
+import { useTheme } from 'next-themes';
+import { useState } from 'react';
+import { PasswordForm } from '@/app/(auth)/parol/password-form';
+import { Overlay } from '@/components/overlay';
+import { Card, CardTitle, cx } from '@/components/ui';
+import { logout } from '@/features/auth/actions';
+import { useMounted } from '@/lib/use-now';
+
+const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold hover:bg-muted';
+
+export function ProfileSettings() {
+  const [pwd, setPwd] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useMounted();
+  const dark = mounted && resolvedTheme === 'dark';
+  return (
+    <Card>
+      <CardTitle>Sozlamalar</CardTitle>
+      <div className="flex flex-col gap-1 px-3 pb-4">
+        <button type="button" className={row} onClick={() => setPwd(true)}>
+          <KeyRound className="size-4 text-subtle" aria-hidden /> Parolni almashtirish
+        </button>
+        <div className="flex items-center gap-3 px-3 py-1.5 text-sm font-semibold">
+          <span className="flex-1">Ko‘rinish</span>
+          <span className="flex rounded-xl border border-line p-1" role="group" aria-label="Ko‘rinish">
+            {(
+              [
+                ['dark', 'Tungi', Moon],
+                ['light', 'Kunduzgi', Sun],
+              ] as const
+            ).map(([t, label, Icon]) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={mounted ? (t === 'dark') === dark : undefined}
+                onClick={() => setTheme(t)}
+                className={cx(
+                  'flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold',
+                  mounted && (t === 'dark') === dark ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+                )}
+              >
+                <Icon className="size-3.5" aria-hidden /> {label}
+              </button>
+            ))}
+          </span>
+        </div>
+        <form action={logout}>
+          <button type="submit" className={cx(row, 'text-danger')}>
+            <LogOut className="size-4" aria-hidden /> Chiqish
+          </button>
+        </form>
+      </div>
+      {pwd && (
+        <Overlay title="Parolni almashtirish" onClose={() => setPwd(false)}>
+          <PasswordForm inProfile />
+        </Overlay>
+      )}
+    </Card>
+  );
+}
