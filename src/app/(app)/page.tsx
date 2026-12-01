@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { Card, CardTitle, cx, EmptyState, Kpi, PageHeader } from '@/components/ui';
+import { Card, CardTitle, cx, EmptyState, Kpi, PageHeader, Stat } from '@/components/ui';
 import { loadRating, type RatingPeriod } from '@/features/rating/queries';
 import { RatingTable } from '@/features/rating/rating-table';
 import { db, requireMe, type Me } from '@/lib/auth';
@@ -385,14 +385,5 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       </Card>
 
     </>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-muted px-3 py-2.5">
-      <div className="text-xs text-subtle">{label}</div>
-      <div className="text-lg font-bold">{value}</div>
-    </div>
   );
 }

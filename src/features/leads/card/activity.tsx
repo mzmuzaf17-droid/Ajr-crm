@@ -46,7 +46,11 @@ export function Activity({ items }: { items: FeedItem[] }) {
 
   return (
     <>
-      <div className="flex items-center gap-5 border-b border-line px-5" role="tablist" aria-label="Faoliyat filtri">
+      <div
+        className="flex items-center gap-4 overflow-x-auto border-b border-line px-5 [scrollbar-width:none] sm:gap-5"
+        role="tablist"
+        aria-label="Faoliyat filtri"
+      >
         {TABS.map(([k, l]) => (
           <button
             key={k}
@@ -55,7 +59,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cx(
-              'border-b-2 py-2.5 text-[13px]',
+              'shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
               tab === k ? 'border-fg font-semibold text-fg' : 'border-transparent text-subtle hover:text-fg',
             )}
           >
@@ -180,12 +184,12 @@ export function TaskLine({
     <>
       <div
         className={cx(
-          'mx-3 mt-3 flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px]',
+          'mx-3 mt-3 flex flex-wrap items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px]',
           task?.overdue ? 'border-danger/50 bg-danger/10' : 'border-line bg-muted',
         )}
       >
         <Clock className={cx('size-4 shrink-0', task?.overdue ? 'text-danger' : 'text-subtle')} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">
+        <span className="min-w-[12rem] flex-1">
           {task ? (
             <>
               <b>Vazifa:</b> {task.label} — <b className={task.overdue ? 'text-danger' : ''}>{task.when}</b>
@@ -194,14 +198,16 @@ export function TaskLine({
             <span className="text-subtle">Ochiq vazifa yo‘q</span>
           )}
         </span>
-        {task && (
-          <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={() => setMode('move')}>
-            Vaqtini o‘zgartirish
+        <span className="ml-auto flex gap-2">
+          {task && (
+            <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={() => setMode('move')}>
+              Vaqtini o‘zgartirish
+            </Button>
+          )}
+          <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={() => setMode('new')}>
+            + Vazifa
           </Button>
-        )}
-        <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={() => setMode('new')}>
-          + Vazifa
-        </Button>
+        </span>
       </div>
       {mode && (
         <Overlay title={mode === 'move' ? 'Vazifa vaqti' : 'Yangi vazifa'} onClose={() => setMode(null)}>

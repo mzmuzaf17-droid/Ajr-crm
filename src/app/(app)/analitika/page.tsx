@@ -164,7 +164,7 @@ export default async function AnalyticsPage({
         </form>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
         <Kpi label="Kelgan lidlar" value={number(f.leads)} />
         <Kpi
           label="Lid → buyurtma"
@@ -183,11 +183,11 @@ export default async function AnalyticsPage({
         <ol className="flex flex-col gap-3 px-5 pb-5">
           {steps.map((s, i) => (
             <li key={s.label} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                 <span className="font-semibold">
                   {i + 1}. {s.label}
                 </span>
-                <span>
+                <span className="text-right">
                   <b>{number(s.n)}</b>
                   <span className="ml-2 text-subtle">
                     {i === 0 ? '100%' : `${pct(s.n, f.leads)} · oldingi qadamdan ${pct(s.n, steps[i - 1]!.n)}`}
@@ -213,16 +213,20 @@ export default async function AnalyticsPage({
         </div>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <BreakdownTable title="Manba bo‘yicha" rows={a.by_source} />
         <BreakdownTable title="Mahsulot bo‘yicha" rows={a.by_product} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <Card>
           <CardTitle>Rad etish sabablari</CardTitle>
           <ul className="flex flex-col gap-2 px-5 pb-5 text-sm">
-            {a.reasons.length === 0 && <li className="text-subtle">Shu davrda yo‘q</li>}
+            {a.reasons.length === 0 && (
+              <li className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-subtle">
+                Shu davrda rad etilgan lid yo‘q
+              </li>
+            )}
             {a.reasons.map((x) => (
               <li key={x.reason} className="flex flex-col gap-1">
                 <div className="flex justify-between">
@@ -248,11 +252,11 @@ export default async function AnalyticsPage({
         <Card className="lg:col-span-2">
           <CardTitle>Kunlik: kelgan lid va tasdiqlangan buyurtma</CardTitle>
           <div className="px-5 pb-5">
-            <div className="flex h-40 items-end gap-1" role="img" aria-label="Kunlik lid va buyurtma grafigi">
+            <div className="flex h-40 items-end justify-around gap-1" role="img" aria-label="Kunlik lid va buyurtma grafigi">
               {a.daily.map((d) => (
                 <div
                   key={d.day}
-                  className="flex h-full flex-1 items-end gap-px"
+                  className="flex h-full max-w-14 flex-1 items-end gap-px"
                   title={`${date(d.day)}: ${d.leads} lid, ${d.orders} buyurtma`}
                 >
                   <div
@@ -327,12 +331,12 @@ function BreakdownTable({ title, rows }: { title: string; rows: Row[] }) {
             )}
             {rows.map((r) => (
               <tr key={r.name} className="border-b border-line last:border-0">
-                <td className="px-4 py-2 font-medium">{r.name}</td>
+                <td className="px-4 py-2 font-medium whitespace-nowrap">{r.name}</td>
                 <td className="px-4 py-2 text-right">{r.leads}</td>
                 <td className="px-4 py-2 text-right">{r.contacted}</td>
                 <td className="px-4 py-2 text-right">{r.confirmed}</td>
                 <td className="px-4 py-2 text-right font-semibold">{pct(r.confirmed, r.leads)}</td>
-                <td className="px-4 py-2 text-right">{money(r.sum)}</td>
+                <td className="px-4 py-2 text-right whitespace-nowrap">{money(r.sum)}</td>
               </tr>
             ))}
           </tbody>

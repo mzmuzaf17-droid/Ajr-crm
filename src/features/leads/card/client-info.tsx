@@ -62,6 +62,7 @@ export function ClientInfo({
     ['Oldin ichgan', p?.previous_product ?? null],
     ['Homiladorlik · allergiya', [p?.pregnancy, p?.allergy].filter(Boolean).join(' · ') || null],
   ];
+  const unasked = rows.slice(3).filter(([, v]) => !v).length;
   return (
     <section className="rounded-2xl border border-line bg-card px-4 py-3.5">
       <div className="mb-1 flex items-center justify-between">
@@ -80,12 +81,21 @@ export function ClientInfo({
             className={`flex justify-between gap-3 py-2 ${i < rows.length - 1 ? 'border-b border-line' : ''}`}
           >
             <dt className="text-xs text-subtle">{k}</dt>
-            <dd className={`text-right text-sm font-medium ${v ? '' : 'text-warning'}`}>
-              {v ?? (i < 3 ? 'Kiritilmagan' : 'So‘ralmagan')}
+            <dd className={`text-right text-sm font-medium ${v ? '' : 'text-subtle'}`}>
+              {v ?? <span aria-label={i < 3 ? 'Kiritilmagan' : 'So‘ralmagan'}>—</span>}
             </dd>
           </div>
         ))}
       </dl>
+      {unasked > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-2 w-full rounded-lg bg-warning/10 px-3 py-1.5 text-left text-xs font-semibold text-warning hover:bg-warning/15"
+        >
+          {unasked} ta savol hali so‘ralmagan — to‘ldirish
+        </button>
+      )}
       {open && (
         <EditDialog lead={lead} base={base} profile={profile} products={products} onClose={() => setOpen(false)} />
       )}

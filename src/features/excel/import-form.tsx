@@ -8,7 +8,7 @@ import { importExcel, type ImportReport } from './actions';
 export function ImportForm() {
   const [r, action, pending] = useActionState<ImportReport | null, FormData>(importExcel, null);
   return (
-    <div className="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)]">
+    <div className="grid gap-4 lg:grid-cols-[420px_minmax(0,1fr)] [&>*]:min-w-0">
       <Card className="flex flex-col gap-4 p-5">
         <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
           <li>
@@ -90,7 +90,7 @@ export function ImportForm() {
               <p className="text-sm text-subtle">To‘g‘ri bo‘lsa — shu faylni “Import qilish” bilan yuboring.</p>
             )}
             {r.errors && r.errors.length > 0 && (
-              <div className="overflow-hidden rounded-xl border border-line">
+              <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full text-sm">
                   <thead className="bg-muted text-left text-xs text-subtle">
                     <tr>

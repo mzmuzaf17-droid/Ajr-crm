@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { login, PASSWORD } from './helpers';
+import { expect, login, PASSWORD, test } from './helpers';
 
 test('login: wrong password is refused, then the dashboard opens', async ({ page }) => {
   await page.goto('/');
@@ -125,10 +124,10 @@ test('tasks: three columns, add and complete a personal task', async ({ page }) 
 test('analytics: funnel from lead to order', async ({ page }) => {
   await login(page);
   await page.goto('/analitika?davr=30');
-  await expect(page.getByText('Voronka: mijozdan buyurtmagacha')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Voronka: mijozdan buyurtmagacha' })).toBeVisible();
   for (const s of ['1. Lid keldi', '2. Qo‘ng‘iroq qilindi', '3. Bog‘lanildi (gaplashdik)', '4. Buyurtma tasdiqlandi'])
     await expect(page.getByText(s)).toBeVisible();
-  await expect(page.getByText('Manba bo‘yicha')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Manba bo‘yicha' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Eng yaxshi qo‘ng‘iroq vaqti/ })).toBeVisible();
   await expect(page.getByText('Eng yaxshi soatlar')).toBeVisible();
   await page.getByRole('link', { name: 'Sotuv %' }).click();
@@ -161,6 +160,36 @@ test('settings: admin only', async ({ page }) => {
   await page.goto('/sozlamalar');
   await expect(page.getByRole('heading', { name: 'Foydalanuvchilar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Oylik qoidasi' })).toBeVisible();
+
+  // One "Saqlash" for every edit; money inputs are grouped as typed.
+  const price = page.getByLabel('AJR Sedana Kids: bir dona narxi (so‘m)');
+  const bonus = page.getByLabel('Bonus miqdori (so‘m)');
+  await expect(bonus).toHaveValue('1 000 000');
+  await price.fill('410000');
+  await expect(price).toHaveValue('410 000');
+  await bonus.fill('1500000');
+  const bar = page.getByRole('region', { name: 'Saqlanmagan o‘zgarishlar' });
+  await expect(bar).toContainText('2 ta o‘zgarish saqlanmagan');
+  await bar.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(price).toHaveValue('410 000');
+  await expect(bonus).toHaveValue('1 500 000');
+  // Back to the demo values; "Bekor qilish" drops an unsaved edit.
+  await price.fill('400000');
+  await bonus.fill('1000000');
+  await page.getByLabel('Mahsulot nomi').first().fill('');
+  await bar.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(bar.getByRole('alert')).toContainText('Nomi bo‘sh bo‘lmasin');
+  await bar.getByRole('button', { name: 'Bekor qilish' }).click();
+  await expect(bar).toHaveCount(0);
+  await price.fill('400000');
+  await bonus.fill('1000000');
+  await bar.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(price).toHaveValue('400 000');
+  await expect(bonus).toHaveValue('1 000 000');
 });
 
 test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page }) => {

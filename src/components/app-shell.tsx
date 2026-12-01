@@ -117,14 +117,9 @@ export function AppShell({
         </div>
       )}
 
-      <TopBar me={me} products={products} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} />
+      <TopBar me={me} demo={demo} products={products} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} />
 
       <main className="mx-auto flex max-w-[1500px] flex-col gap-5 px-4 py-5 lg:px-8 lg:py-6">
-        {demo && (
-          <div className="rounded-xl border border-dashed border-line bg-card px-3 py-1.5 text-xs text-subtle">
-            Demo rejim: barcha ma’lumotlar soxta.
-          </div>
-        )}
         {children}
       </main>
       <CommandSearch />
@@ -224,12 +219,14 @@ const iconBtn =
 
 function TopBar({
   me,
+  demo,
   products,
   sipExt,
   notifications,
   onMenu,
 }: {
   me: Me;
+  demo: boolean;
   products: ProductOption[];
   sipExt: string | null;
   notifications: Notifications;
@@ -252,6 +249,14 @@ function TopBar({
           <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
         </button>
         <span className="hidden flex-1 sm:block" />
+        {demo && (
+          <span
+            className="hidden h-7 items-center rounded-full border border-dashed border-warning/60 px-2.5 text-xs font-semibold text-warning md:flex"
+            title="Demo rejim: barcha ma’lumotlar soxta"
+          >
+            Demo
+          </span>
+        )}
         {sipExt && (
           <span
             className="hidden h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold md:flex"

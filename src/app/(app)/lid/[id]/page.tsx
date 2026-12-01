@@ -203,7 +203,7 @@ export default async function LeadCardPage({
         )}
       </nav>
 
-      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)] [&>*]:min-w-0">
         {/* left: client */}
         <div className="flex min-w-0 flex-col gap-3">
           <section className="flex flex-col gap-2.5 rounded-2xl border border-primary/40 bg-primary-soft/40 p-3.5">

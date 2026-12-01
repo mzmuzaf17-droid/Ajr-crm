@@ -128,13 +128,38 @@ export function Kpi({
   return (
     <div
       className={cx(
-        'rounded-2xl border px-4 py-3',
+        'min-w-0 rounded-2xl border px-4 py-3',
         tone === 'dark' ? 'border-sidebar bg-sidebar text-white' : 'border-line bg-card',
       )}
     >
       <div className={cx('text-xs', tone === 'dark' ? 'text-sidebar-fg' : 'text-subtle')}>{label}</div>
-      <div className={cx('text-2xl font-bold', tone === 'danger' && 'text-danger')}>{value}</div>
+      <div className={cx('text-xl font-bold sm:text-2xl', tone === 'danger' && 'text-danger')}>
+        {typeof value === 'string' ? <SoftUnit value={value} /> : value}
+      </div>
       {hint && <div className="text-xs text-subtle">{hint}</div>}
+    </div>
+  );
+}
+
+/** "25 250 000 so‘m": the unit may move to the next line on narrow screens; digits never split. */
+function SoftUnit({ value }: { value: string }) {
+  const [num, unit] = value.split(/\u00a0(?=\D+$)/);
+  return (
+    <>
+      {num}
+      {unit && <> {unit}</>}
+    </>
+  );
+}
+
+/** Small number tile. */
+export function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-line bg-muted px-3 py-2.5">
+      <div className="text-xs text-subtle">{label}</div>
+      <div className="text-base font-bold sm:text-lg">
+        <SoftUnit value={value} />
+      </div>
     </div>
   );
 }

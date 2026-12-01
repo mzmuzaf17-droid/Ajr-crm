@@ -1,6 +1,6 @@
 import { Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { Avatar, Card, CardTitle, Notice } from '@/components/ui';
+import { Avatar, Card, CardTitle, Notice, Stat } from '@/components/ui';
 import { loadRating } from '@/features/rating/queries';
 import { PlaceBadge } from '@/features/rating/rating-table';
 import { db, requireMe } from '@/lib/auth';
@@ -229,14 +229,5 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <ProfileSettings />
       </div>
     </>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-line bg-muted px-3 py-2.5">
-      <div className="text-xs text-subtle">{label}</div>
-      <div className="text-lg font-bold">{value}</div>
-    </div>
   );
 }

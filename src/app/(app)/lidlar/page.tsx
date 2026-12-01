@@ -78,11 +78,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     const { total: n, rows } = list!;
     total = n;
     const pages = Math.max(1, Math.ceil(n / 50));
-    body =
-      rows.length === 0 ? (
-        <EmptyState title="Lid topilmadi">Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.</EmptyState>
-      ) : (
-        <BulkProvider ids={rows.map((r) => r.id)} operators={canAssign ? operators : undefined}>
+    // BulkProvider stays mounted when the list empties, so "N ta lid berildi" survives the refresh.
+    body = (
+      <BulkProvider ids={rows.map((r) => r.id)} operators={canAssign ? operators : undefined}>
+        {rows.length === 0 ? (
+          <EmptyState title="Lid topilmadi">Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.</EmptyState>
+        ) : (
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm">
@@ -170,8 +171,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               </nav>
             )}
           </Card>
-        </BulkProvider>
-      );
+        )}
+      </BulkProvider>
+    );
   }
 
   return (

@@ -691,7 +691,8 @@ describe('best call time (D5)', () => {
     await asUser(db, U.admin, async (tx) => {
       const r = await one<{ cells: { dow: number; hour: number; calls: number; picked: number; sold: number }[] }>(
         tx,
-        `select public.call_times((now() - interval '90 days')::date, now()::date) as r`,
+        // Local (Tashkent) days, as on the analytics screen.
+        `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
       );
       expect(r.cells.length).toBeGreaterThan(0);
       for (const c of r.cells) {
@@ -705,7 +706,8 @@ describe('best call time (D5)', () => {
       const [e] = await tx.q<{ calls: number; sold: number }>(
         `select count(*)::int as calls, count(*) filter (where to_stage = 'confirmed')::int as sold from public.lead_events
          where kind in ('stage', 'order') and actor_id is not null and to_stage is distinct from 'new'
-           and coalesce(data->>'reason', '') <> 'duplicate' and created_at >= now() - interval '90 days'`,
+           and coalesce(data->>'reason', '') <> 'duplicate'
+           and created_at >= (((now() at time zone 'Asia/Tashkent')::date - 90)::timestamp at time zone 'Asia/Tashkent')`,
       );
       const sum = (k: 'calls' | 'sold') => r.cells.reduce((s, c) => s + c[k], 0);
       expect(sum('calls')).toBe(e!.calls);
@@ -718,7 +720,8 @@ describe('best call time (D5)', () => {
       asUser(db, uid, (tx) =>
         one<{ cells: { calls: number }[] }>(
           tx,
-          `select public.call_times((now() - interval '90 days')::date, now()::date) as r`,
+          // Local (Tashkent) days, as on the analytics screen.
+        `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
         ).then((r) => r.cells.reduce((s, c) => s + c.calls, 0)),
       );
     expect(await total(U.operator)).toBeLessThan(await total(U.admin));

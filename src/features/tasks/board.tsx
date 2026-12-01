@@ -115,7 +115,7 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
               className={cx(
                 'flex flex-col rounded-2xl border',
                 col.bucket === 'overdue'
-                  ? 'border-[#FCA5A5] bg-[#FEF2F2] dark:border-[#7f1d1d] dark:bg-[#2a1111]'
+                  ? 'border-line border-t-4 border-t-danger bg-muted'
                   : 'border-line bg-muted',
                 over === col.bucket && 'ring-2 ring-primary/40',
               )}

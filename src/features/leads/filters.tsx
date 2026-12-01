@@ -120,7 +120,7 @@ export function LeadFilters({
           }}
         >
           <label>
-            <span className="sr-only">Qidiruv</span>
+            <span className="sr-only">Ro‘yxatdan qidirish</span>
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle"
               aria-hidden
@@ -130,13 +130,10 @@ export function LeadFilters({
               name="q"
               key={v('q')}
               defaultValue={v('q')}
-              placeholder="Ism, oxirgi 4 raqam yoki telefon"
-              className={`${inputClass} pr-14 pl-9`}
+              placeholder="Ro‘yxatdan qidirish: ism yoki telefon"
+              className={`${inputClass} pl-9`}
             />
           </label>
-          <kbd className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border border-line px-1.5 text-[11px] text-subtle md:block">
-            Ctrl K
-          </kbd>
         </form>
 
         <Pop label="Filtr" icon={<SlidersHorizontal className="size-4" aria-hidden />} count={active.length}>
