@@ -53,7 +53,7 @@ export function CallTimes({
   const pctOf = (r: number) => `${Math.round(r * 100)}%`;
 
   return (
-    <Card className="lg:col-span-2">
+    <Card className="lg:col-span-3">
       <CardTitle
         action={
           <span

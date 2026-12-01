@@ -1,4 +1,4 @@
-import { Download, KanbanSquare, List, Upload } from 'lucide-react';
+import { KanbanSquare, List, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { Card, cx, EmptyState, PageHeader } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
@@ -32,12 +32,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     return { ...opts, by, list, reasons };
   });
   const canAssign = me.role !== 'operator';
-  const exportQs = new URLSearchParams(
-    Object.entries(sp).filter(
-      (e): e is [string, string] =>
-        typeof e[1] === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha'].includes(e[0]),
-    ),
-  ).toString();
   const now = new Date();
 
   const qs = (extra: Record<string, string | number>) => {
@@ -84,11 +78,12 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     const { total: n, rows } = list!;
     total = n;
     const pages = Math.max(1, Math.ceil(n / 50));
-    body =
-      rows.length === 0 ? (
-        <EmptyState title="Lid topilmadi">Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.</EmptyState>
-      ) : (
-        <BulkProvider ids={rows.map((r) => r.id)} operators={canAssign ? operators : undefined}>
+    // BulkProvider stays mounted when the list empties, so "N ta lid berildi" survives the refresh.
+    body = (
+      <BulkProvider ids={rows.map((r) => r.id)} operators={canAssign ? operators : undefined}>
+        {rows.length === 0 ? (
+          <EmptyState title="Lid topilmadi">Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.</EmptyState>
+        ) : (
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-sm">
@@ -176,8 +171,9 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               </nav>
             )}
           </Card>
-        </BulkProvider>
-      );
+        )}
+      </BulkProvider>
+    );
   }
 
   return (
@@ -199,12 +195,6 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 >
                   <Upload className="size-4" aria-hidden /> Import
                 </Link>
-                <a
-                  href={`/api/eksport?${exportQs}`}
-                  className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
-                >
-                  <Download className="size-4" aria-hidden /> Eksport
-                </a>
               </>
             )}
             <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Ko‘rinish">

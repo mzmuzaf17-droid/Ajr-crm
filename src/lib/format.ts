@@ -10,6 +10,11 @@ export function money(n: number | null | undefined): string {
   return `${v < 0 ? '−' : ''}${s} so‘m`;
 }
 
+/** Typing helper for money inputs: keeps digits only and groups them, "40000000" → "40 000 000". */
+export function groupDigits(v: string): string {
+  return v.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
 export function number(n: number | null | undefined): string {
   return String(Math.round(Number(n ?? 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }

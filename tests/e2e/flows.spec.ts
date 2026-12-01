@@ -1,6 +1,5 @@
-import { expect, test } from '@playwright/test';
 import ExcelJS from 'exceljs';
-import { login, PASSWORD } from './helpers';
+import { expect, login, PASSWORD, test } from './helpers';
 
 test('login: wrong password is refused, then the dashboard opens', async ({ page }) => {
   await page.goto('/');
@@ -125,10 +124,10 @@ test('tasks: three columns, add and complete a personal task', async ({ page }) 
 test('analytics: funnel from lead to order', async ({ page }) => {
   await login(page);
   await page.goto('/analitika?davr=30');
-  await expect(page.getByText('Voronka: mijozdan buyurtmagacha')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Voronka: mijozdan buyurtmagacha' })).toBeVisible();
   for (const s of ['1. Lid keldi', '2. Qo‘ng‘iroq qilindi', '3. Bog‘lanildi (gaplashdik)', '4. Buyurtma tasdiqlandi'])
     await expect(page.getByText(s)).toBeVisible();
-  await expect(page.getByText('Manba bo‘yicha')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Manba bo‘yicha' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Eng yaxshi qo‘ng‘iroq vaqti/ })).toBeVisible();
   await expect(page.getByText('Eng yaxshi soatlar')).toBeVisible();
   await page.getByRole('link', { name: 'Sotuv %' }).click();
@@ -161,6 +160,36 @@ test('settings: admin only', async ({ page }) => {
   await page.goto('/sozlamalar');
   await expect(page.getByRole('heading', { name: 'Foydalanuvchilar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Oylik qoidasi' })).toBeVisible();
+
+  // One "Saqlash" for every edit; money inputs are grouped as typed.
+  const price = page.getByLabel('AJR Sedana Kids: bir dona narxi (so‘m)');
+  const bonus = page.getByLabel('Bonus miqdori (so‘m)');
+  await expect(bonus).toHaveValue('1 000 000');
+  await price.fill('410000');
+  await expect(price).toHaveValue('410 000');
+  await bonus.fill('1500000');
+  const bar = page.getByRole('region', { name: 'Saqlanmagan o‘zgarishlar' });
+  await expect(bar).toContainText('2 ta o‘zgarish saqlanmagan');
+  await bar.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(price).toHaveValue('410 000');
+  await expect(bonus).toHaveValue('1 500 000');
+  // Back to the demo values; "Bekor qilish" drops an unsaved edit.
+  await price.fill('400000');
+  await bonus.fill('1000000');
+  await page.getByLabel('Mahsulot nomi').first().fill('');
+  await bar.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(bar.getByRole('alert')).toContainText('Nomi bo‘sh bo‘lmasin');
+  await bar.getByRole('button', { name: 'Bekor qilish' }).click();
+  await expect(bar).toHaveCount(0);
+  await price.fill('400000');
+  await bonus.fill('1000000');
+  await bar.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(price).toHaveValue('400 000');
+  await expect(bonus).toHaveValue('1 000 000');
 });
 
 test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page }) => {
@@ -192,15 +221,68 @@ test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page 
   await expect(page.getByText('Lid topilmadi')).toBeVisible();
 });
 
-test('Keyingi lid: opens the next piece of work and skips the lead on screen', async ({ page }) => {
+test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', async ({ page }) => {
   await login(page);
-  await page.getByRole('link', { name: 'Keyingi lid' }).first().click();
-  await expect(page).toHaveURL(/\/lid\/.+keyingi=/);
-  await expect(page.getByText(/Navbatdagi ish:/)).toBeVisible();
-  const first = new URL(page.url()).pathname;
-  await page.getByRole('main').getByRole('link', { name: 'Keyingi lid' }).click();
-  await page.waitForURL((u) => u.pathname.startsWith('/lid/') && u.pathname !== first);
-  await expect(page.getByText(/Navbatdagi ish:/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Keyingi lid' })).toHaveCount(0);
+  expect((await page.request.get('/keyingi')).status()).toBe(404);
+
+  // Top bar: search opens the Ctrl+K dialog; the bell lists what waits.
+  await page.getByRole('button', { name: 'Qidirish (Ctrl K)' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lid qidirish' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Bildirishnomalar/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Bildirishnomalar' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Bildirishnomalar' })).toHaveCount(0);
+
+  // The name at the top of the sidebar opens the profile.
+  await page.getByRole('link', { name: /Dilnoza Karimova/ }).first().click();
+  await expect(page).toHaveURL(/\/profil$/);
+  await expect(page.getByRole('heading', { name: 'Dilnoza Karimova' })).toBeVisible();
+  for (const t of ['Asosiy ma’lumot', 'Shu oy natijam', 'Reytingdagi o‘rnim', 'Mahsulotlar va narxlar', 'Sozlamalar'])
+    await expect(page.getByRole('heading', { name: t })).toBeVisible();
+  await expect(page.getByText('Mening oyligim:')).toBeVisible();
+  await expect(page.getByText('AJR Sedana Kids')).toBeVisible();
+
+  // Password change from the profile returns to the profile (then back to the demo password).
+  const steps: [string, string][] = [
+    [PASSWORD, 'yangi-parol-123'],
+    ['yangi-parol-123', PASSWORD],
+  ];
+  for (const [from, to] of steps) {
+    await page.getByRole('button', { name: 'Parolni almashtirish' }).click();
+    const d = page.getByRole('dialog', { name: 'Parolni almashtirish' });
+    await d.getByLabel('Hozirgi parol').fill(from);
+    await d.getByLabel('Yangi parol', { exact: true }).fill(to);
+    await d.getByLabel('Yangi parolni takrorlang').fill(to);
+    await d.getByRole('button', { name: 'Saqlash' }).click();
+    await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
+  }
+
+  // Collapsed sidebar is remembered.
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Panelni ochish' })).toBeVisible();
+  await page.getByRole('button', { name: 'Panelni ochish' }).click();
+});
+
+test('D8: rating — today and this month, by orders, no pay', async ({ page }) => {
+  await login(page);
+  await page.getByRole('link', { name: 'Reyting' }).click();
+  await expect(page).toHaveURL(/tab=reyting/);
+  await expect(page.getByRole('heading', { name: 'Bugungi reyting' })).toBeVisible();
+  const me = page.locator('tr[aria-current="true"]');
+  await expect(me).toContainText('Dilnoza Karimova');
+  await expect(me).toContainText('(siz)');
+  await page.getByRole('link', { name: 'Shu oy' }).click();
+  await expect(page.getByRole('heading', { name: 'Shu oy reytingi' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Reja' })).toBeVisible();
+  const rows = page.locator('tbody tr');
+  expect(await rows.count()).toBe(2);
+  const orders = await rows.locator('td:nth-child(3)').allInnerTexts();
+  const n = orders.map((t) => Number(t.replace(/\D/g, '')));
+  expect(n[0]).toBeGreaterThanOrEqual(n[1]!);
+  await expect(page.getByText(/oylig/i)).toHaveCount(0);
 });
 
 test('Lidlar panel: Ctrl+K search, Sabablar, Tanlash closes several leads', async ({ page }) => {

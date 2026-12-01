@@ -1,5 +1,6 @@
 'use client';
 import { useActionState } from 'react';
+import { PasswordInput } from '@/components/password-input';
 import { Button, Field, Input } from '@/components/ui';
 import { login } from '@/features/auth/actions';
 
@@ -11,7 +12,7 @@ export function LoginForm() {
         <Input id="login" name="login" key={state?.login ?? ''} defaultValue={state?.login} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </Field>
       <Field label="Parol" htmlFor="password">
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </Field>
       {state?.error && (
         <p role="alert" className="text-sm font-semibold text-danger">

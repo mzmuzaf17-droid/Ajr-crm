@@ -1,21 +1,21 @@
 'use client';
 import { Copy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
 import {
   createSource,
   saveProduct,
   saveRoom,
-  saveSetting,
+  saveSettingsBatch,
   saveTelephony,
   saveUser,
   setExtension,
   updateSource,
 } from '@/features/admin/actions';
 import type { DialSettings } from '@/features/telephony/parse';
-import { money } from '@/lib/format';
+import { groupDigits, money } from '@/lib/format';
 import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
 
 export interface SettingsData {
@@ -53,19 +53,126 @@ function useSave() {
       router.refresh();
     });
   };
-  return { pending, error, save };
+  return { pending, error, save, clear: () => setError(null) };
+}
+
+const PAY_KEYS = ['pay_percent', 'bonus_step', 'bonus_amount', 'max_attempts'] as const;
+type PayKey = (typeof PAY_KEYS)[number];
+const MONEY_KEYS: PayKey[] = ['bonus_step', 'bonus_amount'];
+
+/** Edits of existing rows, saved together by one "Saqlash" (strings as typed; digits are grouped). */
+interface Draft {
+  rooms: Record<string, { name: string; is_active: boolean }>;
+  products: Record<string, { name: string; price: string; is_active: boolean }>;
+  pay: Record<PayKey, string>;
+  dial: DialSettings;
+}
+
+function initialDraft(d: SettingsData): Draft {
+  return {
+    rooms: Object.fromEntries(d.rooms.map((r) => [r.id, { name: r.name, is_active: r.is_active }])),
+    products: Object.fromEntries(
+      d.products.map((p) => [p.id, { name: p.name, price: groupDigits(String(p.price)), is_active: p.is_active }]),
+    ),
+    pay: Object.fromEntries(
+      PAY_KEYS.map((k) => [
+        k,
+        MONEY_KEYS.includes(k) ? groupDigits(String(d.settings[k] ?? '')) : String(d.settings[k] ?? ''),
+      ]),
+    ) as Record<PayKey, string>,
+    dial: d.telephony.dial,
+  };
+}
+
+const num = (v: string) => Number(v.replace(/\s/g, '').replace(',', '.'));
+
+const DraftCtx = createContext<{ draft: Draft; set: (fn: (d: Draft) => Draft) => void } | null>(null);
+function useDraft() {
+  return useContext(DraftCtx)!;
 }
 
 export function SettingsClient({ data }: { data: SettingsData }) {
+  // Fresh server data (after a save) starts a fresh draft.
+  const base = useMemo(() => initialDraft(data), [data]);
+  return <Editor key={JSON.stringify(base)} data={data} base={base} />;
+}
+
+function Editor({ data, base }: { data: SettingsData; base: Draft }) {
+  const [draft, setDraft] = useState(base);
+  const { pending, error, save, clear } = useSave();
+  const changes = useMemo(() => {
+    const rooms = data.rooms
+      .filter((r) => JSON.stringify(draft.rooms[r.id]) !== JSON.stringify(base.rooms[r.id]))
+      .map((r) => ({ id: r.id, ...draft.rooms[r.id]! }));
+    const products = data.products
+      .filter((p) => JSON.stringify(draft.products[p.id]) !== JSON.stringify(base.products[p.id]))
+      .map((p) => ({ id: p.id, sort: p.sort, ...draft.products[p.id]!, price: num(draft.products[p.id]!.price) }));
+    const settings = Object.fromEntries(
+      PAY_KEYS.filter((k) => draft.pay[k] !== base.pay[k]).map((k) => [k, num(draft.pay[k])]),
+    );
+    const dial = JSON.stringify(draft.dial) !== JSON.stringify(base.dial) ? draft.dial : undefined;
+    const count = rooms.length + products.length + Object.keys(settings).length + (dial ? 1 : 0);
+    return { rooms, products, settings, telephony: dial, count };
+  }, [draft, base, data]);
+
+  useEffect(() => {
+    if (!changes.count) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [changes.count]);
+
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <Rooms data={data} />
-      <Users data={data} />
-      <Products data={data} />
-      <Sources data={data} />
-      <Telephony data={data} />
-      <Pay data={data} />
-    </div>
+    <DraftCtx.Provider value={{ draft, set: setDraft }}>
+      <div className="grid gap-4 pb-24 xl:grid-cols-2 [&>*]:min-w-0">
+        <Rooms data={data} />
+        <Users data={data} />
+        <Products data={data} />
+        <Sources data={data} />
+        <Telephony data={data} />
+        <Pay data={data} />
+      </div>
+      {(changes.count > 0 || error) && (
+        <div
+          role="region"
+          aria-label="Saqlanmagan o‘zgarishlar"
+          className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-xl"
+        >
+          <span className="min-w-0 flex-1 text-sm">
+            {error ? (
+              <span role="alert" className="font-semibold text-danger">
+                {error}
+              </span>
+            ) : (
+              <>
+                <b>{changes.count} ta</b> o‘zgarish saqlanmagan
+              </>
+            )}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={pending}
+            onClick={() => {
+              clear();
+              setDraft(base);
+            }}
+          >
+            Bekor qilish
+          </Button>
+          <Button
+            size="sm"
+            disabled={pending || !changes.count}
+            onClick={() => {
+              const { rooms, products, settings, telephony } = changes;
+              save(() => saveSettingsBatch({ rooms, products, settings, telephony }));
+            }}
+          >
+            {pending ? 'Saqlanmoqda…' : 'Saqlash'}
+          </Button>
+        </div>
+      )}
+    </DraftCtx.Provider>
   );
 }
 
@@ -92,12 +199,15 @@ function Users({ data }: { data: SettingsData }) {
       </CardTitle>
       <ul className="flex flex-col px-3 pb-3">
         {data.users.map((u) => (
-          <li key={u.id} className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 hover:bg-muted">
-            <span>
+          <li
+            key={u.id}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl px-2 py-2 hover:bg-muted"
+          >
+            <span className="min-w-0">
               <span className="font-semibold">{u.full_name}</span>{' '}
               <span className="font-mono text-xs text-subtle">{u.login}</span>
             </span>
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
               {u.sip_ext && <span className="font-mono text-xs text-subtle">☎ {u.sip_ext}</span>}
               {u.room_name && <span className="text-xs text-subtle">{u.room_name}</span>}
               <Badge className="bg-muted text-subtle">{ROLE_LABEL[u.role]}</Badge>
@@ -217,53 +327,72 @@ function UserDialog({
 }
 
 function Products({ data }: { data: SettingsData }) {
+  const { draft, set } = useDraft();
   const { pending, error, save } = useSave();
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const edit = (id: string, patch: Partial<Draft['products'][string]>) =>
+    set((d) => ({ ...d, products: { ...d.products, [id]: { ...d.products[id]!, ...patch } } }));
   return (
     <Card>
       <CardTitle>Mahsulotlar</CardTitle>
       <div className="flex flex-col gap-2 px-5 pb-5">
-        {[...data.products, null].map((p) => (
-          <form
-            key={p?.id ?? 'new'}
-            className="grid grid-cols-[minmax(0,1fr)_7.5rem] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto_auto]"
-            action={(f) => {
-              const v = Object.fromEntries(f) as Record<string, string>;
-              save(() =>
-                saveProduct({
-                  id: p?.id,
-                  name: v.name ?? '',
-                  price: Number((v.price ?? '0').replace(/\D/g, '')),
-                  is_active: p ? v.is_active === 'on' : true,
-                  sort: p?.sort ?? data.products.length + 1,
-                }),
-              );
-            }}
-          >
-            <Input
-              name="name"
-              defaultValue={p?.name}
-              placeholder={p ? undefined : 'Yangi mahsulot nomi'}
-              aria-label="Mahsulot nomi"
-
-              required
-            />
-            <Input
-              name="price"
-              defaultValue={p ? String(p.price) : ''}
-              placeholder="Narxi"
-              aria-label="Bir dona narxi (so‘m)"
-              inputMode="numeric"
-            />
-            {p && (
+        {data.products.map((p) => {
+          const v = draft.products[p.id]!;
+          return (
+            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2">
+              <Input value={v.name} onChange={(e) => edit(p.id, { name: e.target.value })} aria-label="Mahsulot nomi" />
+              <Input
+                value={v.price}
+                onChange={(e) => edit(p.id, { price: groupDigits(e.target.value) })}
+                aria-label={`${p.name}: bir dona narxi (so‘m)`}
+                inputMode="numeric"
+                className="text-right"
+              />
               <label className="flex items-center gap-1 text-xs">
-                <input type="checkbox" name="is_active" defaultChecked={p.is_active} className="size-4" /> faol
+                <input
+                  type="checkbox"
+                  checked={v.is_active}
+                  onChange={(e) => edit(p.id, { is_active: e.target.checked })}
+                  className="size-4"
+                />{' '}
+                faol
               </label>
-            )}
-            <Button size="sm" type="submit" variant={p ? 'outline' : 'primary'} disabled={pending}>
-              {p ? 'Saqlash' : 'Qo‘shish'}
-            </Button>
-          </form>
-        ))}
+            </div>
+          );
+        })}
+        <form
+          className="mt-1 grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2 border-t border-line pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(
+              () => saveProduct({ name, price: num(price) || 0, is_active: true, sort: data.products.length + 1 }),
+              () => {
+                setName('');
+                setPrice('');
+              },
+            );
+          }}
+        >
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Yangi mahsulot nomi"
+            aria-label="Yangi mahsulot nomi"
+            required
+          />
+          <Input
+            value={price}
+            onChange={(e) => setPrice(groupDigits(e.target.value))}
+            placeholder="Narxi"
+            aria-label="Yangi mahsulot narxi (so‘m)"
+            inputMode="numeric"
+            className="text-right"
+          />
+          <Button size="sm" type="submit" disabled={pending}>
+            Qo‘shish
+          </Button>
+        </form>
         <Err error={error} />
         <p className="text-xs text-subtle">Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi.</p>
       </div>
@@ -397,30 +526,26 @@ const DIAL_FORMATS = [
 
 function Telephony({ data }: { data: SettingsData }) {
   const { pending, error, save } = useSave();
+  const { draft, set } = useDraft();
   const t = data.telephony;
   const [token, setToken] = useState<string | null>(null);
-  const read = (f: HTMLFormElement) => {
-    const v = Object.fromEntries(new FormData(f)) as Record<string, string>;
-    return { scheme: v.scheme as DialSettings['scheme'], format: v.format as DialSettings['format'] };
-  };
+  const dial = (patch: Partial<DialSettings>) => set((d) => ({ ...d, dial: { ...d.dial, ...patch } }));
   const url = `${data.baseUrl}/api/telephony`;
   return (
     <Card>
       <CardTitle>Telefoniya (MicroSIP + SIP server)</CardTitle>
-      <form
-        className="flex flex-col gap-3 px-5 pb-5 text-sm"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save(() => saveTelephony(read(e.currentTarget), false));
-        }}
-      >
+      <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
         <p className="text-subtle">
           Kartadagi qo‘ng‘iroq tugmasi MicroSIP’ni ochadi. MicroSIP sozlamasida “sip:/tel:/callto: havolalarini
           ochish”ni yoqing.
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label="Havola turi" htmlFor="tel-scheme">
-            <Select id="tel-scheme" name="scheme" defaultValue={t.dial.scheme}>
+            <Select
+              id="tel-scheme"
+              value={draft.dial.scheme}
+              onChange={(e) => dial({ scheme: e.target.value as DialSettings['scheme'] })}
+            >
               {DIAL_SCHEMES.map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
@@ -429,7 +554,11 @@ function Telephony({ data }: { data: SettingsData }) {
             </Select>
           </Field>
           <Field label="Raqam ko‘rinishi" htmlFor="tel-format" hint="SIP server qaysi formatni kutsa">
-            <Select id="tel-format" name="format" defaultValue={t.dial.format}>
+            <Select
+              id="tel-format"
+              value={draft.dial.format}
+              onChange={(e) => dial({ format: e.target.value as DialSettings['format'] })}
+            >
               {DIAL_FORMATS.map(([k, l]) => (
                 <option key={k} value={k}>
                   {l}
@@ -438,12 +567,6 @@ function Telephony({ data }: { data: SettingsData }) {
             </Select>
           </Field>
         </div>
-        <div className="flex justify-end">
-          <Button type="submit" size="sm" disabled={pending}>
-            Saqlash
-          </Button>
-        </div>
-
         <div className="flex flex-col gap-2 border-t border-line pt-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <b>Qo‘ng‘iroq natijasi (webhook)</b>
@@ -462,10 +585,9 @@ function Telephony({ data }: { data: SettingsData }) {
             variant="outline"
             size="sm"
             disabled={pending}
-            onClick={(e) => {
-              const f = (e.currentTarget as HTMLButtonElement).form!;
+            onClick={() => {
               save(
-                () => saveTelephony(read(f), true),
+                () => saveTelephony(t.dial, true),
                 (r) => setToken((r.data as { token: string }).token),
               );
             }}
@@ -481,7 +603,7 @@ function Telephony({ data }: { data: SettingsData }) {
           </p>
         </div>
         <Err error={error} />
-      </form>
+      </div>
     </Card>
   );
 }
@@ -494,7 +616,7 @@ const PAY_FIELDS = [
 ] as const;
 
 function Pay({ data }: { data: SettingsData }) {
-  const { pending, error, save } = useSave();
+  const { draft, set } = useDraft();
   const s = data.settings;
   return (
     <Card>
@@ -503,64 +625,77 @@ function Pay({ data }: { data: SettingsData }) {
         <p className="text-sm text-subtle">
           Hozir: sotuvning {s.pay_percent}% + har {money(s.bonus_step ?? 0)} uchun {money(s.bonus_amount ?? 0)} bonus.
         </p>
-        {PAY_FIELDS.map(([k, label]) => (
-          <form
-            key={k}
-            className="flex items-end gap-2"
-            action={(f) => {
-              const n = Number(String(f.get('v') ?? '').replace(/[^\d.]/g, ''));
-              save(() => saveSetting(k, n));
-            }}
-          >
-            <Field label={label} htmlFor={`set-${k}`}>
-              <Input id={`set-${k}`} name="v" defaultValue={String(s[k] ?? '')} inputMode="decimal" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          {PAY_FIELDS.map(([k, label]) => (
+            <Field key={k} label={label} htmlFor={`set-${k}`}>
+              <Input
+                id={`set-${k}`}
+                value={draft.pay[k]}
+                onChange={(e) =>
+                  set((d) => ({
+                    ...d,
+                    pay: { ...d.pay, [k]: MONEY_KEYS.includes(k) ? groupDigits(e.target.value) : e.target.value },
+                  }))
+                }
+                inputMode={k === 'pay_percent' ? 'decimal' : 'numeric'}
+              />
             </Field>
-            <Button size="sm" variant="outline" type="submit" disabled={pending}>
-              Saqlash
-            </Button>
-          </form>
-        ))}
-        <Err error={error} />
+          ))}
+        </div>
       </div>
     </Card>
   );
 }
 
 function Rooms({ data }: { data: SettingsData }) {
+  const { draft, set } = useDraft();
   const { pending, error, save } = useSave();
+  const [name, setName] = useState('');
+  const edit = (id: string, patch: Partial<Draft['rooms'][string]>) =>
+    set((d) => ({ ...d, rooms: { ...d.rooms, [id]: { ...d.rooms[id]!, ...patch } } }));
   return (
     <Card>
       <CardTitle>Xonalar</CardTitle>
       <div className="flex flex-col gap-2 px-5 pb-5">
-        {[...data.rooms, null].map((r) => (
-          <form
-            key={r?.id ?? 'new'}
-            className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-              save(() => saveRoom({ id: r?.id, name: v.name ?? '', is_active: r ? v.is_active === 'on' : true }));
-            }}
-          >
+        {data.rooms.map((r) => (
+          <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
             <Input
-              name="name"
-              defaultValue={r?.name}
-              placeholder={r ? undefined : 'Yangi xona nomi'}
+              value={draft.rooms[r.id]!.name}
+              onChange={(e) => edit(r.id, { name: e.target.value })}
               aria-label="Xona nomi"
-              required
             />
-            {r ? (
-              <label className="flex items-center gap-1 text-xs">
-                <input type="checkbox" name="is_active" defaultChecked={r.is_active} className="size-4" /> faol
-              </label>
-            ) : (
-              <span />
-            )}
-            <Button size="sm" type="submit" variant={r ? 'outline' : 'primary'} disabled={pending}>
-              {r ? 'Saqlash' : 'Qo‘shish'}
-            </Button>
-          </form>
+            <label className="flex items-center gap-1 text-xs">
+              <input
+                type="checkbox"
+                checked={draft.rooms[r.id]!.is_active}
+                onChange={(e) => edit(r.id, { is_active: e.target.checked })}
+                className="size-4"
+              />{' '}
+              faol
+            </label>
+          </div>
         ))}
+        <form
+          className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-line pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(
+              () => saveRoom({ name, is_active: true }),
+              () => setName(''),
+            );
+          }}
+        >
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Yangi xona nomi"
+            aria-label="Yangi xona nomi"
+            required
+          />
+          <Button size="sm" type="submit" disabled={pending}>
+            Qo‘shish
+          </Button>
+        </form>
         <Err error={error} />
         <p className="text-xs text-subtle">Rejalar va dam olish kunlari — “Xona” sahifasida (ROP).</p>
       </div>

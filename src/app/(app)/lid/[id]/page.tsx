@@ -23,12 +23,6 @@ export const metadata = { title: 'Mijoz kartasi' };
 
 type SP = Record<string, string | string[] | undefined>;
 
-const NEXT_REASON: Record<string, string> = {
-  overdue: 'muddati o‘tgan vazifa',
-  new: 'eng uzoq kutgan yangi lid',
-  today: 'bugungi vazifa',
-};
-
 function dayLabel(d: Date, now: Date): string {
   const a = local(d);
   const b = local(now);
@@ -157,7 +151,7 @@ export default async function LeadCardPage({
   const now = new Date();
 
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && !['do', 'keyingi'].includes(k)) qs.set(k, v);
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && k !== 'do') qs.set(k, v);
   const backHref = `/lidlar${qs.size ? `?${qs}` : ''}`;
   const navHref = (to: string) => `/lid/${to}${qs.size ? `?${qs}` : ''}`;
   const calls =
@@ -207,21 +201,9 @@ export default async function LeadCardPage({
             )}
           </span>
         )}
-        <Link
-          href={`/keyingi?skip=${lead.id}`}
-          prefetch={false}
-          className="flex h-8 items-center gap-1.5 rounded-[10px] bg-primary px-3 font-semibold text-white hover:bg-primary-hover"
-        >
-          Keyingi lid <ChevronRight className="size-4" aria-hidden />
-        </Link>
       </nav>
-      {typeof sp.keyingi === 'string' && NEXT_REASON[sp.keyingi] && (
-        <p role="status" className="px-1 text-xs font-semibold text-primary-strong">
-          Navbatdagi ish: {NEXT_REASON[sp.keyingi]}
-        </p>
-      )}
 
-      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)] [&>*]:min-w-0">
         {/* left: client */}
         <div className="flex min-w-0 flex-col gap-3">
           <section className="flex flex-col gap-2.5 rounded-2xl border border-primary/40 bg-primary-soft/40 p-3.5">

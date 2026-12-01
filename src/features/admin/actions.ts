@@ -128,3 +128,35 @@ export async function saveTelephony(input: z.input<typeof telephonySchema>, newT
     return { token };
   }, [...PAGES, '/lidlar']);
 }
+
+const batchSchema = z.object({
+  rooms: z.array(roomSchema.required({ id: true })).max(50),
+  products: z.array(productSchema.required({ id: true })).max(200),
+  settings: z.partialRecord(z.enum(SETTINGS), z.number().positive()),
+  telephony: telephonySchema.optional(),
+});
+
+/** One "Saqlash" for the settings page: every edited row in one transaction (all or nothing). */
+export async function saveSettingsBatch(input: z.input<typeof batchSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = batchSchema.safeParse(input);
+  if (!parsed.success) {
+    const i = parsed.error.issues[0]!;
+    return {
+      ok: false as const,
+      error: i.code === 'too_small' && i.path.includes('name') ? 'Nomi bo‘sh bo‘lmasin' : i.message,
+    };
+  }
+  const b = parsed.data;
+  return run(
+    () =>
+      db(me, async (tx) => {
+        for (const r of b.rooms) await tx.q('select public.admin_save_room($1)', [r]);
+        for (const p of b.products) await tx.q('select public.admin_save_product($1)', [p]);
+        for (const [k, v] of Object.entries(b.settings))
+          await tx.q('select public.admin_set_setting($1, $2::jsonb)', [k, JSON.stringify(v)]);
+        if (b.telephony) await tx.q('select public.admin_set_telephony($1, null)', [b.telephony]);
+      }),
+    [...PAGES, '/', '/xona', '/lidlar', '/profil'],
+  );
+}

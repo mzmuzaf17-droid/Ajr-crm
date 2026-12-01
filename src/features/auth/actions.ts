@@ -90,7 +90,7 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
     return { error: 'Hozirgi parol noto‘g‘ri' };
   const hash = await bcrypt.hash(parsed.data.next, 10);
   await asService((tx) => tx.q('select app_private.set_password($1, $2)', [me.id, hash]));
-  redirect('/');
+  redirect(form.get('from') === 'profil' ? '/profil?parol=ok' : '/');
 }
 
 export async function logout() {

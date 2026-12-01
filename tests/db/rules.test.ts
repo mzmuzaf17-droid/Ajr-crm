@@ -522,46 +522,120 @@ describe('numbers', () => {
   });
 });
 
-describe('next lead (D3)', () => {
-  const next = (tx: Tx, exclude: string | null = null) =>
-    one<{ id: string; reason: string } | null>(tx, 'select public.next_lead($1) as r', [exclude]);
-
-  it('overdue task first, then the oldest new lead, then a task due today; only own work', async () => {
-    await asUser(db, U.operator, async (tx) => {
-      const first = await next(tx);
-      const [overdue] = await tx.q<{ lead_id: string }>(
-        `select t.lead_id from public.tasks t join public.leads l on l.id = t.lead_id
-         where t.assignee_id = $1 and t.done_at is null and t.canceled_at is null and t.due_at < now()
-         order by t.due_at limit 1`,
-        [U.operator],
-      );
-      if (overdue) expect(first).toEqual({ id: overdue.lead_id, reason: 'overdue' });
-      // Skipping the lead on screen gives a different one.
-      if (first) expect((await next(tx, first.id))?.id).not.toBe(first.id);
-      // Move every own task to tomorrow+: the oldest own new lead comes next.
-      await tx.q('reset role');
+describe('rating (D8)', () => {
+  type Row = {
+    place: number;
+    user_id: string;
+    full_name: string;
+    orders: number;
+    total: number;
+    plan: number | null;
+    progress: number | null;
+    is_me: boolean;
+  };
+  const rating = (tx: Tx, period: string, day: string | null = null) =>
+    tx.q<Row>('select * from public.rating($1, $2::date)', [period, day]);
+  const DAY = '2020-01-15';
+  /** Owner-side setup: move existing orders onto a quiet day with known operators and sums. */
+  async function placeOrders(tx: Tx, spec: [string, number][]) {
+    await tx.q('reset role');
+    const ids = await tx.q<{ id: string }>(
+      `select id from public.orders where status = 'confirmed' order by id limit $1`,
+      [spec.length],
+    );
+    for (const [i, [uid, total]] of spec.entries())
       await tx.q(
-        `update public.tasks set due_at = now() + interval '3 days' where assignee_id = $1 and done_at is null`,
-        [U.operator],
+        `update public.orders set created_by = $2, total = $3, confirmed_at = ($4::timestamp + interval '11 hours') at time zone 'Asia/Tashkent' where id = $1`,
+        [ids[i]!.id, uid, total, DAY],
       );
-      const [oldest] = await tx.q<{ id: string }>(
-        `select id from public.leads where owner_id = $1 and stage = 'new' order by created_at limit 1`,
-        [U.operator],
-      );
-      await tx.q(`set local role authenticated`);
-      const n = await next(tx);
-      if (oldest) expect(n).toEqual({ id: oldest.id, reason: 'new' });
-      else expect(n?.reason).not.toBe('overdue');
+  }
+
+  it('ranks the room’s operators by order count, then by sum; no pay in the result', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await placeOrders(tx, [
+        [U.operator, 400000],
+        [U.operator, 400000],
+        [U.operator2, 950000],
+        [U.operator2, 400000],
+      ]);
+      for (const [uid, amount] of [
+        [U.operator, 2600000],
+        [U.operator2, 13500000],
+      ] as const)
+        await tx.q(
+          `insert into public.plans (user_id, month, amount) values ($1, '2020-01-01', $2)
+           on conflict (user_id, month) do update set amount = excluded.amount`,
+          [uid, amount],
+        );
+      await tx.q('set local role authenticated');
+
+      const day = await rating(tx, 'day', DAY);
+      expect(day.map((r) => [r.place, r.user_id, r.orders, r.total])).toEqual([
+        [1, U.operator2, 2, 1350000],
+        [2, U.operator, 2, 800000],
+      ]);
+      expect(day.find((r) => r.user_id === U.operator)!.is_me).toBe(true);
+      expect(day[0]!.plan).toBeNull(); // plan % only for the month
+      expect(Object.keys(day[0]!)).not.toContain('pay');
+
+      const month = await rating(tx, 'month', DAY);
+      const mine = month.find((r) => r.user_id === U.operator)!;
+      expect(mine).toMatchObject({ orders: 2, total: 800000, plan: 2600000, progress: 31 });
+      // A colleague's plan amount stays hidden from an operator (plans RLS); only the % is shown.
+      expect(month.find((r) => r.user_id === U.operator2)).toMatchObject({ plan: null, progress: 10 });
+      // ROP and admin are not ranked.
+      expect(month.map((r) => r.user_id).sort()).toEqual([U.operator, U.operator2].sort());
     });
   });
 
-  it('never returns someone else’s lead', async () => {
-    await asUser(db, U.operator2, async (tx) => {
-      const n = await next(tx);
-      if (n) {
-        const [r] = await tx.q<{ owner_id: string }>('select owner_id from public.leads where id = $1', [n.id]);
-        expect(r!.owner_id).toBe(U.operator2);
+  it('more orders beat a bigger sum; today’s rating matches the orders table', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await placeOrders(tx, [
+        [U.operator, 400000],
+        [U.operator, 400000],
+        [U.operator, 400000],
+        [U.operator2, 5000000],
+        [U.operator2, 5000000],
+      ]);
+      await tx.q('set local role authenticated');
+      expect((await rating(tx, 'day', DAY)).map((r) => [r.place, r.user_id])).toEqual([
+        [1, U.operator],
+        [2, U.operator2],
+      ]);
+
+      const today = await rating(tx, 'day');
+      await tx.q('reset role');
+      const counts = await tx.q<{ created_by: string; n: number; s: number }>(
+        `select created_by, count(*)::int as n, sum(total)::bigint as s from public.orders
+         where status = 'confirmed' and (confirmed_at at time zone 'Asia/Tashkent')::date = (now() at time zone 'Asia/Tashkent')::date
+         group by created_by`,
+      );
+      for (const r of today) {
+        const c = counts.find((x) => x.created_by === r.user_id);
+        expect([r.orders, r.total]).toEqual([c?.n ?? 0, c?.s ?? 0]);
       }
+    });
+  });
+
+  it('an operator sees only their own room; admin sees every operator; a bad period is refused', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await tx.q('reset role');
+      const [room] = await tx.q<{ id: string }>(`insert into public.rooms (name) values ('Test xona') returning id`);
+      await tx.q('update public.users set room_id = $1 where id = $2', [room!.id, U.operator2]);
+      await tx.q('set local role authenticated');
+      expect((await rating(tx, 'month')).map((r) => r.user_id)).toEqual([U.operator]);
+      await expect(rating(tx, 'year')).rejects.toThrow(/BAD_PERIOD/);
+    });
+    await asUser(db, U.admin, async (tx) => {
+      const ids = (await rating(tx, 'month')).map((r) => r.user_id);
+      expect(ids).toEqual(expect.arrayContaining([U.operator, U.operator2]));
+      expect(ids).not.toContain(U.rop);
+    });
+  });
+
+  it('"Keyingi lid" is gone', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await expect(tx.q('select public.next_lead(null)')).rejects.toThrow(/does not exist/);
     });
   });
 });
@@ -617,7 +691,8 @@ describe('best call time (D5)', () => {
     await asUser(db, U.admin, async (tx) => {
       const r = await one<{ cells: { dow: number; hour: number; calls: number; picked: number; sold: number }[] }>(
         tx,
-        `select public.call_times((now() - interval '90 days')::date, now()::date) as r`,
+        // Local (Tashkent) days, as on the analytics screen.
+        `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
       );
       expect(r.cells.length).toBeGreaterThan(0);
       for (const c of r.cells) {
@@ -631,7 +706,8 @@ describe('best call time (D5)', () => {
       const [e] = await tx.q<{ calls: number; sold: number }>(
         `select count(*)::int as calls, count(*) filter (where to_stage = 'confirmed')::int as sold from public.lead_events
          where kind in ('stage', 'order') and actor_id is not null and to_stage is distinct from 'new'
-           and coalesce(data->>'reason', '') <> 'duplicate' and created_at >= now() - interval '90 days'`,
+           and coalesce(data->>'reason', '') <> 'duplicate'
+           and created_at >= (((now() at time zone 'Asia/Tashkent')::date - 90)::timestamp at time zone 'Asia/Tashkent')`,
       );
       const sum = (k: 'calls' | 'sold') => r.cells.reduce((s, c) => s + c[k], 0);
       expect(sum('calls')).toBe(e!.calls);
@@ -644,7 +720,8 @@ describe('best call time (D5)', () => {
       asUser(db, uid, (tx) =>
         one<{ cells: { calls: number }[] }>(
           tx,
-          `select public.call_times((now() - interval '90 days')::date, now()::date) as r`,
+          // Local (Tashkent) days, as on the analytics screen.
+        `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
         ).then((r) => r.cells.reduce((s, c) => s + c.calls, 0)),
       );
     expect(await total(U.operator)).toBeLessThan(await total(U.admin));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { date, duration, fromLocal, localDateISO, money, pct, when } from './format';
+import { date, duration, fromLocal, groupDigits, localDateISO, money, pct, when } from './format';
 
 describe('format (docs/ui.md 7)', () => {
   it('money uses spaces and so‘m', () => expect(money(760000)).toBe('760 000 so‘m'));
@@ -18,4 +18,13 @@ describe('format (docs/ui.md 7)', () => {
     expect(duration(3 * 1440 + 5)).toBe('3 kun');
   });
   it('pct', () => expect(pct(8, 40)).toBe('20%'));
+});
+
+describe('groupDigits (money inputs)', () => {
+  it('keeps digits only and groups them by three', () => {
+    expect(groupDigits('40000000')).toBe('40 000 000');
+    expect(groupDigits('1 150 000 so‘m')).toBe('1 150 000');
+    expect(groupDigits('007')).toBe('7');
+    expect(groupDigits('')).toBe('');
+  });
 });
