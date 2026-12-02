@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx, Textarea } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
-import { clearDraft, readDraft, writeDraft } from '@/lib/drafts';
+import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
@@ -298,7 +298,7 @@ export function NoteBox({ lead }: { lead: string }) {
   // An unsent note left in this browser comes back; the server renders an empty box, the browser fills it in.
   const stored = useSyncExternalStore(
     subscribeStorage,
-    () => readDraft(localStorage, lead),
+    () => readDraft(browserStore(), lead),
     () => '',
   );
   const [typed, setTyped] = useState<string | null>(null);
@@ -311,7 +311,7 @@ export function NoteBox({ lead }: { lead: string }) {
   const change = (text: string) => {
     setTyped(text);
     setError(null);
-    writeDraft(localStorage, lead, text);
+    writeDraft(browserStore(), lead, text);
   };
 
   const addTemplate = (t: string) => {
@@ -328,7 +328,7 @@ export function NoteBox({ lead }: { lead: string }) {
         start(async () => {
           const r = await addNote(lead, note);
           if (!r.ok) return setError(r.error);
-          clearDraft(localStorage, lead);
+          clearDraft(browserStore(), lead);
           setTyped('');
           router.refresh();
         });

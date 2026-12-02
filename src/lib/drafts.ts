@@ -38,3 +38,26 @@ export function clearDraft(store: DraftStore, lead: string): void {
     /* ignore */
   }
 }
+
+/** All drafts of this browser (on logout: a note may hold health details, the next person must not see it). */
+export function clearAllDrafts(store: Pick<Storage, 'key' | 'length' | 'removeItem'>): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const k = store.key(i);
+      if (k?.startsWith(KEY)) keys.push(k);
+    }
+    for (const k of keys) store.removeItem(k);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** localStorage, or a no-op store when the browser blocks it (reading the property itself can throw). */
+export function browserStore(): Storage | DraftStore {
+  try {
+    return window.localStorage;
+  } catch {
+    return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  }
+}

@@ -125,9 +125,9 @@ export function RoomClient({ roomId, workdays, rows }: { roomId: string; workday
                 </td>
                 <td className="px-3 py-2">
                   <Link
-                    href={`/lidlar?view=list&masul=${r.id}`}
+                    href={`/lidlar?masul=${r.id}`}
                     className="font-semibold text-primary hover:underline"
-                    title={`${r.name}: lidlari ro‘yxati`}
+                    title={`${r.name}: lidlari doskada (ochiq lidlar — yopilmagan ustunlarda)`}
                   >
                     {r.openLeads}
                   </Link>

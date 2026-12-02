@@ -121,9 +121,9 @@ export function Kanban({
   const [moved, setMoved] = useState<Record<string, Stage>>({});
   const [shown, setShown] = useState(columns);
   if (shown !== columns) {
-    // Fresh data from the server: it already has the saved stages.
+    // Fresh data from the server has the saved stages; a card still being saved stays where it was dropped.
     setShown(columns);
-    setMoved({});
+    setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => saving.has(id))));
   }
 
   const [folded, setFolded] = useState<Stage[]>(initialCollapsed);
@@ -186,7 +186,10 @@ export function Kanban({
     setMoved((m) => ({ ...m, [card.id]: stage }));
     setSaving((s) => new Set(s).add(card.id));
     start(async () => {
-      const r = await changeStage({ lead: card.id, stage, ...payload });
+      const r = await changeStage({ lead: card.id, stage, ...payload }).catch(() => ({
+        ok: false as const,
+        error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
+      }));
       setSaving((s) => {
         const n = new Set(s);
         n.delete(card.id);
@@ -263,16 +266,21 @@ export function Kanban({
       b.scrollLeft += e.deltaY;
     };
     measure();
+    // Folding a column changes the board width without a scroll event.
+    const ro = new ResizeObserver(later);
+    for (const el of b.children) ro.observe(el);
+    ro.observe(b);
     b.addEventListener('scroll', later, { passive: true });
     a.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', later);
     return () => {
       cancelAnimationFrame(raf);
+      ro.disconnect();
       b.removeEventListener('scroll', later);
       a.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', later);
     };
-  }, [colCount]);
+  }, [colCount, folded]);
 
   /** ‹ › : about one screen of columns at a time. */
   const step = (dir: 1 | -1) => {
@@ -883,7 +891,8 @@ function CardButton({
               try {
                 await navigator.clipboard.writeText(c.phone);
               } catch {
-                /* clipboard blocked: the number is on the card */
+                // Clipboard blocked: nothing was copied (the number is on the card), so nothing to log.
+                return;
               }
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);

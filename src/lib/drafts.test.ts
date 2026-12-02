@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearDraft, readDraft, writeDraft, type DraftStore } from './drafts';
+import { clearAllDrafts, clearDraft, readDraft, writeDraft, type DraftStore } from './drafts';
 
 function store(): DraftStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -53,5 +53,40 @@ describe('note drafts', () => {
     expect(readDraft(broken, 'a', 0)).toBe('');
     expect(() => writeDraft(broken, 'a', 'x', 0)).not.toThrow();
     expect(() => clearDraft(broken, 'a')).not.toThrow();
+  });
+  it('logging out removes every draft, other keys stay', () => {
+    const data = new Map<string, string>([['theme', 'dark']]);
+    const s = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+      key: (i: number) => [...data.keys()][i] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+    writeDraft(s, 'lead-1', 'a', 1);
+    writeDraft(s, 'lead-2', 'b', 1);
+    clearAllDrafts(s);
+    expect([...data.keys()]).toEqual(['theme']);
+  });
+  it('blocked storage does not break anything', () => {
+    const bad = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+      key: () => {
+        throw new Error('blocked');
+      },
+      length: 1,
+    };
+    expect(() => clearAllDrafts(bad)).not.toThrow();
+    expect(readDraft(bad, 'x')).toBe('');
   });
 });

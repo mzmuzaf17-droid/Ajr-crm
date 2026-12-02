@@ -191,6 +191,16 @@ test('kanban: card buttons, folded columns; note draft and ready phrases', async
   await page.reload();
   await expect(note).toHaveValue('');
 
+  // An unsent note does not stay on the computer after "Chiqish" (the next person must not see it).
+  const leadUrl = page.url();
+  await note.fill('Allergiyasi bor — yuborilmagan');
+  await page.goto('/profil');
+  await page.getByRole('button', { name: 'Chiqish' }).click();
+  await expect(page).toHaveURL(/\/kirish/);
+  await login(page);
+  await page.goto(leadUrl);
+  await expect(note).toHaveValue('');
+
   await page.goto('/lidlar');
   const column = (name: string) => page.getByRole('region', { name, exact: true });
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Tugma Mijoz' });

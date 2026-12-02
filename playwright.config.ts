@@ -19,6 +19,8 @@ export default defineConfig({
     timezoneId: 'Asia/Tashkent',
     ...devices['Desktop Chrome'],
     viewport: { width: 1440, height: 900 },
+    // The copy buttons log a copy only when the number really reached the clipboard.
+    permissions: ['clipboard-read', 'clipboard-write'],
     ...(REMOTE && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY }, ignoreHTTPSErrors: true } : {}),
   },
   webServer: REMOTE

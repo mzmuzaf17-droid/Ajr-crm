@@ -3,6 +3,7 @@ import { KeyRound, LogOut, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { PasswordForm } from '@/app/(auth)/parol/password-form';
+import { browserStore, clearAllDrafts } from '@/lib/drafts';
 import { Overlay } from '@/components/overlay';
 import { Card, CardTitle, cx } from '@/components/ui';
 import { logout } from '@/features/auth/actions';
@@ -46,7 +47,14 @@ export function ProfileSettings() {
             ))}
           </span>
         </div>
-        <form action={logout}>
+        <form
+          action={logout}
+          onSubmit={() => {
+            // Unsent notes stay on this computer otherwise; the next person must not see them.
+            const store = browserStore();
+            if ('key' in store) clearAllDrafts(store);
+          }}
+        >
           <button type="submit" className={cx(row, 'text-danger')}>
             <LogOut className="size-4" aria-hidden /> Chiqish
           </button>

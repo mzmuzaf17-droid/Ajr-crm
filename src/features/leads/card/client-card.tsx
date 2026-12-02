@@ -41,7 +41,8 @@ export function PhoneCopy({
           try {
             await navigator.clipboard.writeText(phone);
           } catch {
-            /* clipboard blocked: the number is still selectable */
+            // Clipboard blocked: nothing was copied (the number is still selectable), so nothing to log.
+            return;
           }
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
