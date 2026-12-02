@@ -35,13 +35,14 @@ export function PhoneCopy({
         title="Nusxalash"
         className={cx(
           'flex size-11 items-center justify-center rounded-xl border border-line',
-          copied ? 'bg-success text-white' : 'bg-primary-soft text-primary-strong hover:brightness-110',
+          copied ? 'bg-success text-white' : 'bg-card text-subtle hover:bg-muted hover:text-fg',
         )}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(phone);
           } catch {
-            /* clipboard blocked: the number is still selectable */
+            // Clipboard blocked: nothing was copied (the number is still selectable), so nothing to log.
+            return;
           }
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);

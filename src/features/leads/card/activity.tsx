@@ -1,10 +1,12 @@
 'use client';
-import { Clock, Pin } from 'lucide-react';
+import { Check, ChevronDown, Clock, Lock, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx, Textarea } from '@/components/ui';
-import { createTask, rescheduleTask } from '@/features/tasks/actions';
+import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
+import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
+import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
 
@@ -71,7 +73,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
       {pinned && (
         <div className="flex items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
           <Pin className="size-3.5 shrink-0 text-warning" aria-label="Pinlangan" />
-          <span className="min-w-0 flex-1 truncate">
+          <span className="line-clamp-3 min-w-0 flex-1 break-words whitespace-pre-wrap" title={pinned.text}>
             {pinned.text} <span className="text-subtle">— {pinned.author}</span>
           </span>
           <button
@@ -99,12 +101,10 @@ export function Activity({ items }: { items: FeedItem[] }) {
                 </div>
               )}
               {i.type === 'event' ? (
-                <div className="grid grid-cols-[44px_10px_minmax(0,1fr)] items-center gap-2 text-xs text-subtle/80">
-                  <span>{i.time}</span>
-                  <span className="size-[5px] justify-self-center rounded-full bg-line" aria-hidden />
-                  <span className="truncate" title={i.text}>
-                    {i.text}
-                  </span>
+                <div className="grid grid-cols-[44px_10px_minmax(0,1fr)] items-start gap-2 text-xs text-subtle/80">
+                  <span className="leading-5">{i.time}</span>
+                  <span className="mt-2 size-[5px] justify-self-center rounded-full bg-line" aria-hidden />
+                  <span className="leading-5 break-words">{i.text}</span>
                   {i.audio && (
                     <audio
                       controls
@@ -125,7 +125,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
                       i.pinned && 'border-warning/60',
                     )}
                   >
-                    <div className="mb-0.5 flex items-baseline gap-2">
+                    <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
                       <span className={cx('text-[13px] font-semibold', i.mine && 'text-primary-strong')}>
                         {i.mine ? 'Siz' : i.author}
                       </span>
@@ -143,7 +143,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
                         {i.pinned ? 'Pinlangan' : 'Pin'}
                       </button>
                     </div>
-                    <div className="whitespace-pre-wrap">{i.text}</div>
+                    <div className="break-words whitespace-pre-wrap">{i.text}</div>
                   </div>
                 </div>
               )}
@@ -161,7 +161,8 @@ export function TaskLine({
   task,
 }: {
   lead: string;
-  task: { id: string; label: string; when: string; overdue: boolean } | null;
+  /** canComplete: only a hand-made task; a call task closes with the call result (stage). */
+  task: { id: string; label: string; when: string; overdue: boolean; canComplete: boolean } | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<'move' | 'new' | null>(null);
@@ -184,12 +185,11 @@ export function TaskLine({
     <>
       <div
         className={cx(
-          'mx-3 mt-3 flex flex-wrap items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px]',
-          task?.overdue ? 'border-danger/50 bg-danger/10' : 'border-line bg-muted',
+          'mx-3 mt-3 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-muted px-3 py-2 text-[13px]',
         )}
       >
-        <Clock className={cx('size-4 shrink-0', task?.overdue ? 'text-danger' : 'text-subtle')} aria-hidden />
-        <span className="min-w-[12rem] flex-1">
+        <Clock className="size-4 shrink-0 text-subtle" aria-hidden />
+        <span className="min-w-[12rem] flex-1 break-words">
           {task ? (
             <>
               <b>Vazifa:</b> {task.label} — <b className={task.overdue ? 'text-danger' : ''}>{task.when}</b>
@@ -198,17 +198,50 @@ export function TaskLine({
             <span className="text-subtle">Ochiq vazifa yo‘q</span>
           )}
         </span>
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap gap-2">
+          {task?.canComplete && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-8 text-xs"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const r = await completeTask(task.id);
+                  if (!r.ok) return setError(r.error);
+                  setError(null);
+                  router.refresh();
+                })
+              }
+            >
+              <Check className="size-3.5" aria-hidden /> Bajarildi
+            </Button>
+          )}
           {task && (
-            <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={() => setMode('move')}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="min-h-8 text-xs"
+              onClick={() => (setError(null), setMode('move'))}
+            >
               Vaqtini o‘zgartirish
             </Button>
           )}
-          <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={() => setMode('new')}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="min-h-8 text-xs"
+            onClick={() => (setError(null), setMode('new'))}
+          >
             + Vazifa
           </Button>
         </span>
       </div>
+      {error && !mode && (
+        <p role="alert" className="mx-3 mt-1.5 text-xs font-semibold text-danger">
+          {error}
+        </p>
+      )}
       {mode && (
         <Overlay title={mode === 'move' ? 'Vazifa vaqti' : 'Yangi vazifa'} onClose={() => setMode(null)}>
           <form
@@ -254,35 +287,66 @@ export function TaskLine({
   );
 }
 
+const subscribeStorage = (cb: () => void) => {
+  window.addEventListener('storage', cb);
+  return () => window.removeEventListener('storage', cb);
+};
+
+/** Render with key={lead}: the draft belongs to one lead. */
 export function NoteBox({ lead }: { lead: string }) {
   const router = useRouter();
-  const [note, setNote] = useState('');
+  // An unsent note left in this browser comes back; the server renders an empty box, the browser fills it in.
+  const stored = useSyncExternalStore(
+    subscribeStorage,
+    () => readDraft(browserStore(), lead),
+    () => '',
+  );
+  const [typed, setTyped] = useState<string | null>(null);
+  const note = typed ?? stored;
+  const restored = typed === null && stored !== '';
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  const change = (text: string) => {
+    setTyped(text);
+    setError(null);
+    writeDraft(browserStore(), lead, text);
+  };
+
+  const addTemplate = (t: string) => {
+    change(note.trim() ? `${note.trimEnd()}\n${t}` : t);
+    box.current?.focus();
+  };
+
   return (
     <form
-      className="m-3 flex flex-col gap-2 rounded-2xl border border-warning/60 px-3 py-2.5"
+      className="m-3 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (!note.trim()) return setError('Izoh bo‘sh');
         start(async () => {
           const r = await addNote(lead, note);
           if (!r.ok) return setError(r.error);
-          setNote('');
+          clearDraft(browserStore(), lead);
+          setTyped('');
           router.refresh();
         });
       }}
     >
+      <label htmlFor="note-box" className="flex items-center gap-1.5 text-xs font-semibold">
+        <Lock className="size-3.5 text-subtle" aria-hidden />
+        Ichki izoh
+        <span className="font-normal text-subtle">· faqat xodimlar ko‘radi</span>
+      </label>
       <Textarea
-        aria-label="Ichki izoh"
-        rows={2}
+        ref={box}
+        id="note-box"
+        rows={4}
         value={note}
-        placeholder="Ichki izoh… (faqat xodimlar ko‘radi)"
-        className="min-h-0 border-0 bg-transparent px-0 focus:border-0"
-        onChange={(e) => {
-          setNote(e.target.value);
-          setError(null);
-        }}
+        placeholder="Mijoz bilan gaplashuv, kelishuv yoki eslatmani yozing…"
+        className="max-h-[40vh] min-h-[104px] resize-y leading-relaxed"
+        onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
         }}
@@ -293,13 +357,70 @@ export function NoteBox({ lead }: { lead: string }) {
             {error}
           </span>
         ) : (
-          <span className="text-xs text-subtle">Ctrl + Enter — saqlash</span>
+          <span className="text-xs text-subtle">
+            {restored ? 'Yozilmay qolgan izoh tiklandi · ' : note ? 'Qoralama saqlanmoqda · ' : ''}Ctrl + Enter —
+            saqlash
+          </span>
         )}
         <span className="flex-1" />
+        <Templates onPick={addTemplate} />
         <Button type="submit" size="sm" disabled={pending}>
           Saqlash
         </Button>
       </div>
     </form>
+  );
+}
+
+/** "Tayyor izoh": a short menu of ready phrases next to Saqlash (one press puts the text in the box). */
+function Templates({ onPick }: { onPick: (t: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <Button
+        size="sm"
+        variant="outline"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="text-xs"
+      >
+        Tayyor izoh <ChevronDown className="size-3.5" aria-hidden />
+      </Button>
+      {open && (
+        <div
+          role="menu"
+          aria-label="Tayyor izohlar"
+          className="absolute right-0 bottom-[calc(100%+6px)] z-20 flex w-64 flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
+        >
+          {NOTE_TEMPLATES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onPick(t);
+                setOpen(false);
+              }}
+              className="rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

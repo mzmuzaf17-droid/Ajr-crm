@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Button, Field, Input, Select } from '@/components/ui';
+import { REGIONS } from '@/lib/labels';
 import { saveClient } from '../actions';
 import type { Profile } from '../queries';
 
@@ -23,6 +24,10 @@ export interface InfoBase {
   address: string | null;
   product_id: string | null;
   product_name: string | null;
+  /** note left with the request ("Yangi lid" → Izoh, or the web form) */
+  note?: string | null;
+  source_name?: string;
+  created?: string;
 }
 
 /** "Mijoz ma’lumoti": compact rows + one edit dialog (base data and the BAD questionnaire). */
@@ -49,52 +54,60 @@ export function ClientInfo({
     p?.pregnancy,
     p?.allergy,
   ].filter((x) => x !== null && x !== undefined && x !== '').length;
-  const rows: [string, string | null][] = [
-    ['Viloyat, tuman', base.region],
+  const baseRows: [string, string | null][] = [
+    ['Viloyat', base.region],
     ['Manzil', base.address],
     ['Mahsulot', base.product_name],
+    ['Manba', [base.source_name, base.created].filter(Boolean).join(' · ') || null],
+    ['Ariza izohi', base.note ?? null],
+  ];
+  const profileRows: [string, string | null][] = [
     [
-      'Kim uchun · yoshi',
+      'Kim uchun',
       [p?.for_whom, p?.age ? `${p.age}${p.gender ? `, ${p.gender}` : ''}` : p?.gender].filter(Boolean).join(' · ') ||
         null,
     ],
-    ['Asosiy muammo', [p?.problem, p?.since].filter(Boolean).join(', ') || null],
+    ['Muammo', [p?.problem, p?.since].filter(Boolean).join(', ') || null],
     ['Oldin ichgan', p?.previous_product ?? null],
-    ['Homiladorlik · allergiya', [p?.pregnancy, p?.allergy].filter(Boolean).join(' · ') || null],
+    ['Surunkali', p?.chronic ?? null],
+    ['Homiladorlik', p?.pregnancy ?? null],
+    ['Allergiya', p?.allergy ?? null],
   ];
-  const unasked = rows.slice(3).filter(([, v]) => !v).length;
+  // Only filled rows are listed; the empty ones are named in one quiet line (no wall of dashes).
+  const missing = [...baseRows, ...profileRows]
+    .filter(([k, v]) => !v && k !== 'Ariza izohi')
+    .map(([k]) => k.toLowerCase());
+  const list = (rows: [string, string | null][]) =>
+    rows
+      .filter(([, v]) => v)
+      .map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="py-1 text-xs leading-5 text-subtle">{k}</dt>
+          <dd className="min-w-0 py-1 text-sm leading-5 break-words whitespace-pre-wrap">{v}</dd>
+        </div>
+      ));
+  const anyProfile = profileRows.some(([, v]) => v);
   return (
-    <section className="rounded-2xl border border-line bg-card px-4 py-3.5">
-      <div className="mb-1 flex items-center justify-between">
-        <h2 className="text-[15px] font-bold">Mijoz ma’lumoti</h2>
-        <span className="flex items-center gap-2">
-          <span className="text-xs text-subtle">{filled} / 8</span>
-          <Button size="sm" variant="outline" onClick={() => setOpen(true)} className="min-h-7 px-2.5 text-xs">
-            Tahrirlash
-          </Button>
-        </span>
+    <section className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold">Mijoz ma’lumoti</h2>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(true)} className="min-h-7 px-2 text-xs">
+          Tahrirlash
+        </Button>
       </div>
-      <dl>
-        {rows.map(([k, v], i) => (
-          <div
-            key={k}
-            className={`flex justify-between gap-3 py-2 ${i < rows.length - 1 ? 'border-b border-line' : ''}`}
-          >
-            <dt className="text-xs text-subtle">{k}</dt>
-            <dd className={`text-right text-sm font-medium ${v ? '' : 'text-subtle'}`}>
-              {v ?? <span aria-label={i < 3 ? 'Kiritilmagan' : 'So‘ralmagan'}>—</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {unasked > 0 && (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="mt-2 w-full rounded-lg bg-warning/10 px-3 py-1.5 text-left text-xs font-semibold text-warning hover:bg-warning/15"
-        >
-          {unasked} ta savol hali so‘ralmagan — to‘ldirish
-        </button>
+      <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3">{list(baseRows)}</dl>
+      <div className="flex items-center justify-between border-t border-line pt-2">
+        <h3 className="text-xs font-semibold text-subtle">Anketa</h3>
+        <span className="text-xs text-subtle">{filled} / 8</span>
+      </div>
+      {anyProfile && <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3">{list(profileRows)}</dl>}
+      {missing.length > 0 && (
+        <p className="text-xs text-subtle">
+          Kiritilmagan: {missing.join(', ')} ·{' '}
+          <button type="button" onClick={() => setOpen(true)} className="font-semibold text-primary hover:underline">
+            to‘ldirish
+          </button>
+        </p>
       )}
       {open && (
         <EditDialog lead={lead} base={base} profile={profile} products={products} onClose={() => setOpen(false)} />
@@ -168,7 +181,12 @@ function EditDialog({
             </Select>
           </Field>
           <Field label="Viloyat, tuman" htmlFor="ci-region">
-            <Input id="ci-region" name="region" defaultValue={base.region ?? ''} />
+            <Input id="ci-region" name="region" list="ci-regions" autoComplete="off" defaultValue={base.region ?? ''} />
+            <datalist id="ci-regions">
+              {REGIONS.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
           </Field>
           <Field label="Manzil" htmlFor="ci-address">
             <Input id="ci-address" name="address" defaultValue={base.address ?? ''} />

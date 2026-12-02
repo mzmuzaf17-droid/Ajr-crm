@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Button, cx, Input } from '@/components/ui';
@@ -16,6 +17,8 @@ export interface OperatorRow {
   progress: number | null;
   openLeads: number;
   overdue: number;
+  orders: number;
+  remaining: number;
 }
 
 const DAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
@@ -94,7 +97,7 @@ export function RoomClient({ roomId, workdays, rows }: { roomId: string; workday
             )}
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-line last:border-0">
-                <td className="px-3 py-2 font-semibold">{r.name}</td>
+                <td className="px-3 py-2 font-semibold break-words">{r.name}</td>
                 <td className="px-3 py-2">
                   <PlanInput
                     label={`${r.name}: shu oy rejasi`}
@@ -111,13 +114,24 @@ export function RoomClient({ roomId, workdays, rows }: { roomId: string; workday
                       style={{ width: `${Math.min(100, r.progress ?? 0)}%` }}
                     />
                   </div>
-                  <div className="text-xs text-subtle">{r.progress == null ? 'reja yo‘q' : `${r.progress}%`}</div>
+                  <div className="text-xs text-subtle">
+                    {r.progress == null ? 'reja yo‘q' : `${r.progress}%`} · {r.orders} ta zakaz
+                    {r.plan > 0 && r.remaining > 0 ? ` · qoldi ${money(r.remaining)}` : ''}
+                  </div>
                 </td>
                 <td className="px-3 py-2">
                   <div className="font-semibold">{money(r.todayNeeded)}</div>
                   <div className="text-xs text-subtle">bugun sotildi: {money(r.soldToday)}</div>
                 </td>
-                <td className="px-3 py-2">{r.openLeads}</td>
+                <td className="px-3 py-2">
+                  <Link
+                    href={`/lidlar?masul=${r.id}`}
+                    className="font-semibold text-primary hover:underline"
+                    title={`${r.name}: lidlari doskada (ochiq lidlar — yopilmagan ustunlarda)`}
+                  >
+                    {r.openLeads}
+                  </Link>
+                </td>
                 <td className={cx('px-3 py-2', r.overdue > 0 && 'font-semibold text-danger')}>{r.overdue}</td>
                 <td className="px-3 py-2">
                   <PlanInput

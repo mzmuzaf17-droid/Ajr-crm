@@ -4,20 +4,12 @@ import { useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { fromLocal, localDateISO, money } from '@/lib/format';
-import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason, type Stage } from '@/lib/labels';
+import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
 import { DuePicker, quickDue } from './due-picker';
+import { allowedActions, type Action } from './stage-rules';
 
-export type Action = Exclude<Stage, 'new'>;
+export { allowedActions, type Action };
 type Submit = (p: Record<string, unknown>) => void;
-
-/** Which stages a lead can move to from its current one (the database checks the same). */
-export function allowedActions(stage: Stage, isAdmin: boolean): Action[] {
-  if (stage === 'confirmed') return isAdmin ? ['consulting', 'callback', 'almost', 'refused'] : [];
-  if (stage === 'refused' || stage === 'invalid') return ['consulting', 'callback', 'almost', 'confirmed'];
-  return (['no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'] as Action[]).filter(
-    (a) => a !== stage || a === 'no_answer' || a === 'consulting' || a === 'callback' || a === 'almost',
-  );
-}
 
 export interface FormLead {
   product_id: string | null;

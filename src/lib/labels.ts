@@ -79,6 +79,36 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
   other: 'Boshqa',
 };
 
+/** Ready phrases for "Ichki izoh": one press puts the text in the box. */
+export const NOTE_TEMPLATES = [
+  'Qimmat dedi',
+  'Oilasi bilan maslahatlashadi',
+  'Shifokor bilan maslahatlashadi',
+  'Ertaga qo‘ng‘iroq qilishni so‘radi',
+  'Kechqurun qo‘ng‘iroq qilish kerak',
+  'Narxini so‘radi, o‘ylab ko‘radi',
+  'Telefoni o‘chiq',
+  'Pul tushgach oladi',
+];
+
+/** Suggestions for "Viloyat" (free text is still allowed: district, city). */
+export const REGIONS = [
+  'Toshkent shahri',
+  'Toshkent viloyati',
+  'Andijon',
+  'Buxoro',
+  'Farg‘ona',
+  'Jizzax',
+  'Namangan',
+  'Navoiy',
+  'Qashqadaryo',
+  'Qoraqalpog‘iston',
+  'Samarqand',
+  'Sirdaryo',
+  'Surxondaryo',
+  'Xorazm',
+];
+
 export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin' };
 
 export const EVENT_LABEL: Record<string, string> = {

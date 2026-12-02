@@ -1,8 +1,11 @@
 import { KanbanSquare, List, Upload } from 'lucide-react';
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import { Card, cx, EmptyState, PageHeader } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
 import { Kanban } from '@/features/leads/kanban';
+import { COLLAPSED_COOKIE, parseCollapsed } from '@/features/leads/board-prefs';
+import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { AllCheck, BulkProvider, RowCheck } from '@/features/leads/bulk';
 import { filterOptions, kanbanLeads, listLeads, parseFilter, reasonCounts } from '@/features/leads/queries';
 import { StageBadge } from '@/features/leads/stage-badge';
@@ -22,14 +25,17 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const f = parseFilter(sp);
   const page = Math.max(1, Number(sp.sahifa) || 1);
   const selecting = view === 'list' && sp.tanlash === '1';
-  const { sources, products, operators, by, list, reasons } = await db(me, async (tx) => {
-    const [opts, by, list, reasons] = await Promise.all([
+  const { sources, products, operators, by, list, reasons, dial } = await db(me, async (tx) => {
+    const [opts, by, list, reasons, [tel]] = await Promise.all([
       filterOptions(tx),
       view === 'kanban' ? kanbanLeads(tx, f) : null,
       view === 'list' ? listLeads(tx, f, page) : null,
       reasonCounts(tx, f),
+      view === 'kanban'
+        ? tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`)
+        : Promise.resolve([] as { v: DialSettings | null }[]),
     ]);
-    return { ...opts, by, list, reasons };
+    return { ...opts, by, list, reasons, dial: tel?.v ?? DEFAULT_DIAL };
   });
   const canAssign = me.role !== 'operator';
   const now = new Date();
@@ -63,6 +69,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         stage: r.stage,
         full_name: r.full_name,
         phone: r.phone_e164,
+        product_id: r.product_id,
+        address: r.address,
         owner_name: r.owner_name,
         created_at: new Date(r.created_at).toISOString(),
         product_name: r.product_name,
@@ -71,9 +79,11 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         next_due: r.next_due ? new Date(r.next_due).toISOString() : null,
         order_total: r.order_total,
         is_repeat: r.is_repeat,
+        dial: dialHref(r.phone_e164, dial),
       })),
     }));
-    body = <Kanban columns={columns} isAdmin={me.role === 'admin'} />;
+    const folded = parseCollapsed((await cookies()).get(COLLAPSED_COOKIE)?.value);
+    body = <Kanban columns={columns} isAdmin={me.role === 'admin'} products={products} collapsed={folded} />;
   } else {
     const { total: n, rows } = list!;
     total = n;

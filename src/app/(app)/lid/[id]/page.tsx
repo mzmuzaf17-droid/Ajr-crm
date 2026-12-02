@@ -166,7 +166,9 @@ export default async function LeadCardPage({
           Lidlar
         </Link>
         <span className="text-line">/</span>
-        <span className="truncate font-semibold">{lead.full_name}</span>
+        <span className="truncate font-semibold" title={lead.full_name}>
+          {lead.full_name}
+        </span>
         <span className="flex-1" />
         {nav.index >= 0 && (
           <span className="flex items-center overflow-hidden rounded-[10px] border border-line">
@@ -206,16 +208,23 @@ export default async function LeadCardPage({
       <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)] [&>*]:min-w-0">
         {/* left: client */}
         <div className="flex min-w-0 flex-col gap-3">
-          <section className="flex flex-col gap-2.5 rounded-2xl border border-primary/40 bg-primary-soft/40 p-3.5">
-            <div className="flex items-center gap-2.5">
+          <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
+            <div className="flex items-center gap-3">
               <Avatar name={lead.full_name} size={40} />
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-[17px] font-bold">{lead.full_name}</h1>
-                <p className="text-xs text-subtle">
-                  {lead.source_name} · {calls} qo‘ng‘iroq{lead.is_repeat ? ' · eski mijoz' : ''}
+                <h1 className="text-base leading-snug font-semibold break-words">{lead.full_name}</h1>
+                <p
+                  className="text-xs text-subtle"
+                  title={
+                    lead.first_call_at
+                      ? `1-qo‘ng‘iroq kelgandan ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)} keyin`
+                      : undefined
+                  }
+                >
+                  {calls} qo‘ng‘iroq · {duration(minutesSince(lead.created_at, now))} oldin kelgan
                 </p>
               </div>
-              {lead.is_repeat && <Badge className="bg-primary-soft text-primary-strong">eski</Badge>}
+              {lead.is_repeat && <Badge className="bg-muted text-subtle">eski mijoz</Badge>}
             </div>
             <PhoneCopy lead={lead.id} phone={lead.phone_e164} dial={dialHref(lead.phone_e164, dial)} />
             <OwnerLine
@@ -242,12 +251,12 @@ export default async function LeadCardPage({
               isAdmin={me.role === 'admin'}
               initial={typeof sp.do === 'string' ? sp.do : undefined}
             />
-            <p className="text-[11px] text-subtle">
-              Bu etapda {stageFor} · lid yoshi {duration(minutesSince(lead.created_at, now))}
-              {lead.first_call_at
-                ? ` · 1-qo‘ng‘iroq ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)}da`
-                : ''}
-            </p>
+            {lead.lost_reason && (
+              <p className="text-xs break-words text-subtle">
+                Yopilish sababi: <span className="font-semibold text-fg">{REASON_LABEL[lead.lost_reason]}</span>
+                {lead.lost_note ? ` · ${lead.lost_note}` : ''}
+              </p>
+            )}
           </section>
 
           <ClientInfo
@@ -258,40 +267,46 @@ export default async function LeadCardPage({
               address: lead.address,
               product_id: lead.product_id,
               product_name: lead.product_name,
+              note: lead.note,
+              source_name: lead.source_name,
+              created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
             }}
             profile={profile}
             products={products}
           />
 
-          <section className="rounded-2xl border border-warning/40 bg-card px-4 py-3.5">
-            <h2 className="mb-1 text-[15px] font-bold">Buyurtma</h2>
+          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-sm font-semibold">Buyurtma</h2>
+              <span className="text-xs text-subtle">
+                Oldingi: {previous.n ? `${previous.n} ta · ${money(previous.sum)}` : 'yo‘q'}
+              </span>
+            </div>
             {order ? (
               <>
-                {items.map((i) => (
-                  <div key={i.name} className="flex justify-between border-b border-line py-2 text-sm">
-                    <span>{i.name}</span>
-                    <span>× {i.qty}</span>
-                  </div>
-                ))}
-                <div className="flex items-baseline justify-between pt-2.5">
+                <ul className="text-sm">
+                  {items.map((i) => (
+                    <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">
+                      <span className="min-w-0 break-words">{i.name}</span>
+                      <span className="shrink-0 text-subtle">× {i.qty}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex items-baseline justify-between">
                   <span className="text-xs text-subtle">Jami</span>
-                  <span className="text-[22px] font-bold text-warning">{money(order.total)}</span>
+                  <span className="text-lg font-semibold">{money(order.total)}</span>
                 </div>
-                {order.delivery_date && (
-                  <p className="text-xs text-subtle">
-                    Yetkazish: {date(order.delivery_date)}
+                {(order.delivery_date || order.address) && (
+                  <p className="text-xs break-words text-subtle">
+                    Yetkazish: {order.delivery_date ? date(order.delivery_date) : 'sana yo‘q'}
                     {order.address ? ` · ${order.address}` : ''}
                   </p>
                 )}
+                {order.note && <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>}
               </>
             ) : (
-              <p className="py-1 text-sm text-subtle">
-                Hali zakaz yo‘q. Etapdan <b>Zakaz</b>ni tanlang — mahsulot, soni va summa so‘raladi.
-              </p>
+              <p className="text-xs text-subtle">Hali zakaz yo‘q — etapdan “Zakaz”ni tanlang.</p>
             )}
-            <p className="pt-1.5 text-xs text-subtle">
-              Oldingi buyurtmalar: {previous.n ? `${previous.n} ta · ${money(previous.sum)}` : 'yo‘q'}
-            </p>
           </section>
         </div>
 
@@ -307,11 +322,12 @@ export default async function LeadCardPage({
                     label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
                     when: when(task.due_at, now),
                     overdue: new Date(task.due_at) < now,
+                    canComplete: task.kind === 'other',
                   }
                 : null
             }
           />
-          <NoteBox lead={lead.id} />
+          <NoteBox key={lead.id} lead={lead.id} />
         </section>
       </div>
     </div>

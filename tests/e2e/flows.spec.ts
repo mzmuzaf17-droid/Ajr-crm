@@ -105,6 +105,121 @@ test('leads: kanban and list views with a total over the whole filter', async ({
   await expect(page.locator('tbody tr').first()).toContainText('Atkaz');
 });
 
+test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; the stage survives a reload', async ({
+  page,
+}) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Sudrash Mijoz');
+  await dialog.getByLabel('Telefon').fill('97 555 44 21');
+  await dialog.getByLabel('Manba').selectOption({ label: 'Instagram forma' });
+  await dialog.getByLabel('Viloyat (ixtiyoriy)').fill('Farg‘ona');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByText('Instagram forma ·').first()).toBeVisible();
+  // The note box is open and large at once.
+  const note = page.getByLabel('Ichki izoh');
+  await expect(note).toBeVisible();
+  expect((await note.boundingBox())!.height).toBeGreaterThanOrEqual(100);
+
+  await page.goto('/lidlar');
+  const card = page.locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' });
+  const column = (name: string) => page.getByRole('region', { name, exact: true });
+  await expect(column('Yangi lead').locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' })).toBeVisible();
+
+  await card.dragTo(column('Ko‘tarmadi'));
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
+
+  // Back to "Yangi lead" is refused with a reason.
+  await card.dragTo(column('Yangi lead'));
+  await expect(page.getByRole('alert').filter({ hasText: 'qaytarib' })).toContainText('"Yangi lead" ga qaytarib bo‘lmaydi');
+
+  // "Qayta aloqa" asks for the time first (form on the board, no page change).
+  await card.dragTo(column('Qayta aloqa'));
+  const form = page.getByRole('dialog', { name: 'E2E Sudrash Mijoz → Qayta aloqa' });
+  await expect(form.getByText('Mijoz aytgan vaqt')).toBeVisible();
+  await form.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(form).toBeHidden();
+  await expect(column('Qayta aloqa').getByText('E2E Sudrash Mijoz')).toBeVisible();
+
+  await page.reload();
+  await expect(column('Qayta aloqa').getByText('E2E Sudrash Mijoz')).toBeVisible();
+  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toHaveCount(0);
+
+  // The bar above the board: a chip scrolls to its column; a card dropped on a chip moves there.
+  const board = page.locator('[data-kanban-board]');
+  const bar = page.getByRole('navigation', { name: 'Ustunlar' });
+  await bar.getByRole('button', { name: /^Spam/ }).click();
+  await expect.poll(() => board.evaluate((b) => b.scrollLeft)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Chapdagi ustunlar' }).click();
+  await bar.getByRole('button', { name: /^Qayta aloqa/ }).click();
+  await card.dragTo(bar.getByRole('button', { name: /^Ko‘tarmadi/ }));
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await page.reload();
+  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
+
+  // A plain click still opens the card.
+  await card.click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByText(/Ko‘tarmadi → Qayta aloqa/)).toBeVisible();
+  await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
+});
+
+test('kanban: card buttons, folded columns; note draft and ready phrases', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Tugma Mijoz');
+  await dialog.getByLabel('Telefon').fill('97 555 44 22');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page).toHaveURL(/\/lid\//);
+
+  // Ready phrase + typed text survive a reload as a draft, and are cleared once saved.
+  const note = page.getByLabel('Ichki izoh');
+  await page.getByRole('button', { name: 'Tayyor izoh' }).click();
+  await page.getByRole('menu', { name: 'Tayyor izohlar' }).getByRole('menuitem', { name: 'Qimmat dedi' }).click();
+  await expect(note).toHaveValue('Qimmat dedi');
+  await note.press('End');
+  await note.pressSequentially(' — o‘ylab ko‘radi');
+  await page.reload();
+  await expect(note).toHaveValue('Qimmat dedi — o‘ylab ko‘radi');
+  await expect(page.getByText('Yozilmay qolgan izoh tiklandi')).toBeVisible();
+  await note.press('Control+Enter');
+  await expect(page.getByText('Qimmat dedi — o‘ylab ko‘radi', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(note).toHaveValue('');
+
+  // An unsent note does not stay on the computer after "Chiqish" (the next person must not see it).
+  const leadUrl = page.url();
+  await note.fill('Allergiyasi bor — yuborilmagan');
+  await page.goto('/profil');
+  await page.getByRole('button', { name: 'Chiqish' }).click();
+  await expect(page).toHaveURL(/\/kirish/);
+  await login(page);
+  await page.goto(leadUrl);
+  await expect(note).toHaveValue('');
+
+  await page.goto('/lidlar');
+  const column = (name: string) => page.getByRole('region', { name, exact: true });
+  const card = page.locator('[data-lead]').filter({ hasText: 'E2E Tugma Mijoz' });
+  await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /\+998975554422/);
+  await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
+  await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();
+  await expect(page).toHaveURL(/\/lidlar/);
+  await card.getByRole('button', { name: /Ko‘tarmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(column('Ko‘tarmadi').getByText('E2E Tugma Mijoz')).toBeVisible();
+
+  // A folded column stays folded after a reload; its chip opens it again.
+  await page.getByRole('button', { name: '“Spam” ustunini yig‘ish' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: '“Spam” ustunini ochish' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Ustunlar' }).getByRole('button', { name: /^Spam/ }).click();
+  await expect(page.getByRole('button', { name: '“Spam” ustunini yig‘ish' })).toBeVisible();
+});
+
 test('tasks: three columns, add and complete a personal task', async ({ page }) => {
   await login(page);
   await page.goto('/vazifalar');
@@ -259,11 +374,26 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
     await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
   }
 
-  // Collapsed sidebar is remembered.
-  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  // Sidebar: a narrow rail by default, opens over the page on hover, can be kept open (remembered).
+  const side = page.getByRole('complementary', { name: 'Yon panel' });
+  const width = async () => (await side.boundingBox())!.width;
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBeLessThan(100);
+  const mainLeft = (await page.locator('main').boundingBox())!.x;
+  await side.hover();
+  await expect.poll(width).toBeGreaterThan(200);
+  expect((await page.locator('main').boundingBox())!.x).toBe(mainLeft); // the page does not move
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBeLessThan(100);
+
+  await side.hover();
+  await page.getByRole('button', { name: 'Panelni ochiq qoldirish' }).click();
+  await page.mouse.move(900, 500);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Panelni ochish' })).toBeVisible();
-  await page.getByRole('button', { name: 'Panelni ochish' }).click();
+  await expect.poll(width).toBeGreaterThan(200);
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBeLessThan(100);
 });
 
 test('D8: rating — today and this month, by orders, no pay', async ({ page }) => {
