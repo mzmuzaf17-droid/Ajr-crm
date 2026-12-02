@@ -167,7 +167,7 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
 });
 
-test('kanban: card buttons, folded columns, due colours; note draft and ready phrases', async ({ page }) => {
+test('kanban: card buttons, folded columns; note draft and ready phrases', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
@@ -178,7 +178,8 @@ test('kanban: card buttons, folded columns, due colours; note draft and ready ph
 
   // Ready phrase + typed text survive a reload as a draft, and are cleared once saved.
   const note = page.getByLabel('Ichki izoh');
-  await page.getByRole('group', { name: 'Tayyor izohlar' }).getByRole('button', { name: '+ Qimmat dedi' }).click();
+  await page.getByRole('button', { name: 'Tayyor izoh' }).click();
+  await page.getByRole('menu', { name: 'Tayyor izohlar' }).getByRole('menuitem', { name: 'Qimmat dedi' }).click();
   await expect(note).toHaveValue('Qimmat dedi');
   await note.press('End');
   await note.pressSequentially(' — o‘ylab ko‘radi');
@@ -193,8 +194,6 @@ test('kanban: card buttons, folded columns, due colours; note draft and ready ph
   await page.goto('/lidlar');
   const column = (name: string) => page.getByRole('region', { name, exact: true });
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Tugma Mijoz' });
-  // A new lead's call task is due now: the card is red.
-  await expect(card).toHaveClass(/border-l-danger/);
   await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /\+998975554422/);
   await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
   await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();

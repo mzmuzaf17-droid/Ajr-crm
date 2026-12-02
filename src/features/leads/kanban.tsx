@@ -24,7 +24,7 @@ import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 import { changeStage, logPhoneCopy } from './actions';
-import { dueTone, saveCollapsed } from './board-prefs';
+import { saveCollapsed } from './board-prefs';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
 
@@ -772,7 +772,7 @@ function CardButton({
   onNoAnswer?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const tone = dueTone(c.next_due, now);
+  const overdue = !!c.next_due && new Date(c.next_due).getTime() < now;
   const age = minutesSince(c.created_at, new Date(now));
   const action =
     'pointer-events-auto relative flex size-8 items-center justify-center rounded-lg border border-line bg-card text-subtle hover:border-primary/60 hover:text-fg';
@@ -784,11 +784,8 @@ function CardButton({
       onContextMenu={onContextMenu}
       aria-busy={saving || undefined}
       className={cx(
-        'group relative rounded-xl border border-l-4 border-line bg-card transition-[opacity,border-color] select-none [-webkit-touch-callout:none] hover:border-primary/60',
+        'group relative rounded-xl border border-line bg-card transition-[opacity,border-color] select-none [-webkit-touch-callout:none] hover:border-primary/60',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
-        tone === 'overdue' && 'border-l-danger bg-danger/[0.07]',
-        tone === 'today' && 'border-l-warning bg-warning/[0.06]',
-        !tone && 'border-l-line',
         lifted && 'border-dashed border-primary opacity-40',
         saving && 'opacity-70',
       )}
@@ -850,14 +847,9 @@ function CardButton({
             <span
               className={cx(
                 'rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
-                tone === 'overdue'
-                  ? 'bg-danger/15 text-danger'
-                  : tone === 'today'
-                    ? 'bg-warning/15 text-warning'
-                    : 'bg-muted text-subtle',
+                overdue ? 'bg-danger/15 text-danger' : 'bg-muted text-subtle',
               )}
             >
-              {tone === 'overdue' ? 'kechikdi · ' : ''}
               {when(c.next_due, new Date(now))}
             </span>
           )}
@@ -875,7 +867,7 @@ function CardButton({
           <a
             data-action
             href={c.dial}
-            className={cx(action, 'border-primary/40 text-primary')}
+            className={action}
             aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
             title="Qo‘ng‘iroq qilish"
           >
