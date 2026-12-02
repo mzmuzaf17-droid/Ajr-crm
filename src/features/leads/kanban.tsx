@@ -1,5 +1,5 @@
 'use client';
-import { ChevronRight, Clock, GripVertical, Loader2, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, GripVertical, Loader2, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react';
@@ -64,9 +64,18 @@ interface Ghost {
   width: number;
 }
 
+/** Scrolls the board so the column of `stage` is at its left edge. */
+function scrollToStage(board: HTMLElement | null, stage: Stage, smooth = true) {
+  const el = board?.querySelector<HTMLElement>(`[data-stage="${stage}"]`);
+  if (!board || !el) return;
+  // The board is `relative`, so offsetLeft is measured from the board's own start.
+  board.scrollTo({ left: el.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+/** Drop target under the pointer: a column, or its chip in the bar above the board. */
 const stageAt = (x: number, y: number): Stage | null => {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-stage]');
-  return (el?.dataset.stage as Stage | undefined) ?? null;
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-stage],[data-jump]');
+  return ((el?.dataset.stage ?? el?.dataset.jump) as Stage | undefined) ?? null;
 };
 
 export function Kanban({
@@ -99,6 +108,13 @@ export function Kanban({
   }
 
   const board = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement>(null);
+  /** Which columns are on screen and whether the board can scroll further (bar above the board). */
+  const [seen, setSeen] = useState<{ visible: Stage[]; start: boolean; end: boolean }>({
+    visible: [],
+    start: true,
+    end: true,
+  });
   const session = useRef<Session | null>(null);
   /** Starts a press (set by the effect below, which owns the drag listeners). */
   const begin = useRef<(s: Session) => void>(() => {});
@@ -186,6 +202,91 @@ export function Kanban({
       setForm({ card, stage: stage as Action });
     }
   });
+
+  // Board position for the bar; a vertical mouse wheel outside the card lists scrolls the board sideways.
+  const colCount = view.length;
+  useEffect(() => {
+    const b = board.current;
+    const a = area.current;
+    if (!b || !a) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const r = b.getBoundingClientRect();
+      const visible = [...b.querySelectorAll<HTMLElement>('[data-stage]')]
+        .filter((el) => {
+          const c = el.getBoundingClientRect();
+          return Math.min(c.right, r.right) - Math.max(c.left, r.left) > c.width / 2;
+        })
+        .map((el) => el.dataset.stage as Stage);
+      const start = b.scrollLeft <= 2;
+      const end = b.scrollLeft >= b.scrollWidth - b.clientWidth - 2;
+      setSeen((p) =>
+        p.start === start && p.end === end && p.visible.join() === visible.join() ? p : { visible, start, end },
+      );
+    };
+    const later = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      if ((e.target as Element).closest('[data-stage-list]')) return;
+      const atStart = b.scrollLeft <= 0;
+      const atEnd = b.scrollLeft >= b.scrollWidth - b.clientWidth - 1;
+      if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return;
+      e.preventDefault();
+      b.scrollLeft += e.deltaY;
+    };
+    measure();
+    b.addEventListener('scroll', later, { passive: true });
+    a.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', later);
+    return () => {
+      cancelAnimationFrame(raf);
+      b.removeEventListener('scroll', later);
+      a.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', later);
+    };
+  }, [colCount]);
+
+  /** ‹ › : about one screen of columns at a time. */
+  const step = (dir: 1 | -1) => {
+    const b = board.current;
+    const col = b?.querySelector<HTMLElement>('[data-stage]');
+    if (!b || !col) return;
+    const w = col.offsetWidth + 12;
+    b.scrollBy({ left: dir * Math.max(w, Math.floor(b.clientWidth / w) * w), behavior: 'smooth' });
+  };
+
+  /** Mouse: press on an empty part of the board and pull it sideways (touch pans natively). */
+  function panStart(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const t = e.target as HTMLElement;
+    if (t.closest('[data-lead], a, button, input, select, textarea')) return;
+    // A press on a native scrollbar keeps working as before.
+    if (e.nativeEvent.offsetX > t.clientWidth || e.nativeEvent.offsetY > t.clientHeight) return;
+    const b = board.current!;
+    const x0 = e.clientX;
+    const left0 = b.scrollLeft;
+    let panning = false;
+    e.preventDefault();
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0;
+      if (!panning && Math.abs(dx) < 4) return;
+      panning = true;
+      document.body.classList.add('kanban-dragging');
+      b.scrollLeft = left0 - dx;
+    };
+    const up = () => {
+      document.body.classList.remove('kanban-dragging');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
 
   // Window listeners for the whole drag: pointer moves, drop, Esc, no page scroll on touch, edge scrolling.
   useEffect(() => {
@@ -352,85 +453,156 @@ export function Kanban({
           {notice}
         </p>
       )}
-      <div ref={board} className="flex gap-3 overflow-x-auto overscroll-x-contain pb-3" data-kanban-board>
-        {view.map((col) => {
-          const st = stageStyle(col.stage);
-          const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
-          const can = mode?.kind === 'direct' || mode?.kind === 'form';
-          const isOver = over === col.stage;
-          return (
-            <section
-              key={col.stage}
-              aria-label={STAGE_LABEL[col.stage]}
-              data-stage={col.stage}
-              className={cx(
-                'flex w-[min(300px,82vw)] shrink-0 flex-col rounded-2xl border border-t-[3px] bg-muted/60 transition-[opacity,box-shadow,background-color] duration-150',
-                isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
-                isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
-                !isOver && 'border-line',
-                dragging && mode?.kind === 'blocked' && 'opacity-45',
-              )}
-              style={isOver && mode && mode.kind !== 'same' ? undefined : { borderTopColor: st.dot }}
+      <div ref={area} className="flex flex-col gap-2">
+        {view.length > 1 && (
+          <div className="sticky top-16 z-20 -mx-1 flex items-center gap-1.5 bg-bg px-1 py-1.5">
+            <button
+              type="button"
+              aria-label="Chapdagi ustunlar"
+              title="Chapdagi ustunlar"
+              disabled={seen.start}
+              onClick={() => step(-1)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
             >
-              <header className="flex items-center justify-between gap-2 px-3.5 py-3">
-                <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
-                  <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
-                  <span className="break-words">{STAGE_LABEL[col.stage]}</span>
-                </span>
-                <span
-                  className="min-w-6 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold"
-                  style={{ background: st.bg, color: st.fg }}
-                >
-                  {col.count}
-                </span>
-              </header>
-              <ul
-                data-stage-list
-                className="flex max-h-[calc(100vh-250px)] min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2"
-              >
-                {isOver && can && dragging?.stage !== col.stage && (
-                  <li
-                    aria-hidden
-                    className="flex h-14 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-primary/60 text-xs font-semibold text-primary"
+              <ChevronLeft className="size-4" aria-hidden />
+            </button>
+            <nav
+              aria-label="Ustunlar"
+              className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {view.map((col) => {
+                const st = stageStyle(col.stage);
+                const on = seen.visible.includes(col.stage);
+                const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
+                const hot = dragging && over === col.stage && mode && mode.kind !== 'same';
+                return (
+                  <button
+                    key={col.stage}
+                    type="button"
+                    data-jump={col.stage}
+                    aria-current={on ? 'true' : undefined}
+                    title={
+                      dragging
+                        ? `“${STAGE_LABEL[col.stage]}” ga qo‘yish`
+                        : `“${STAGE_LABEL[col.stage]}” ustuniga o‘tish`
+                    }
+                    onClick={() => scrollToStage(board.current, col.stage)}
+                    className={cx(
+                      'flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                      on ? 'border-primary/50 bg-card text-fg' : 'border-line text-subtle hover:bg-muted hover:text-fg',
+                      hot && mode.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
+                      hot && mode.kind !== 'blocked' && 'border-primary bg-primary-soft ring-2 ring-primary/40',
+                      dragging && mode?.kind === 'blocked' && 'opacity-45',
+                    )}
                   >
-                    Shu yerga qo‘yish
-                  </li>
+                    <span aria-hidden className="size-2 rounded-full" style={{ background: st.dot }} />
+                    {STAGE_LABEL[col.stage]}
+                    <span className="rounded-full px-1.5 text-[11px]" style={{ background: st.bg, color: st.fg }}>
+                      {col.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+            <button
+              type="button"
+              aria-label="O‘ngdagi ustunlar"
+              title="O‘ngdagi ustunlar"
+              disabled={seen.end}
+              onClick={() => step(1)}
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
+        <div
+          ref={board}
+          onPointerDown={panStart}
+          className="relative flex cursor-grab gap-3 overflow-x-auto overscroll-x-contain pb-3"
+          data-kanban-board
+        >
+          {view.map((col) => {
+            const st = stageStyle(col.stage);
+            const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
+            const can = mode?.kind === 'direct' || mode?.kind === 'form';
+            const isOver = over === col.stage;
+            return (
+              <section
+                key={col.stage}
+                aria-label={STAGE_LABEL[col.stage]}
+                data-stage={col.stage}
+                className={cx(
+                  'flex w-[min(300px,82vw)] shrink-0 flex-col rounded-2xl border border-t-[3px] bg-muted/60 transition-[opacity,box-shadow,background-color] duration-150',
+                  isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
+                  isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
+                  !isOver && 'border-line',
+                  dragging && mode?.kind === 'blocked' && 'opacity-45',
                 )}
-                {col.cards.map((c) => (
-                  <li key={c.id}>
-                    <CardButton
-                      card={c}
-                      now={now}
-                      draggable={allowedActions(c.stage, isAdmin).length > 0}
-                      lifted={dragging?.id === c.id}
-                      saving={saving.has(c.id)}
-                      onPointerDown={(e) => pointerDown(e, c)}
-                      // A long press on a phone starts a drag, not the browser menu.
-                      onContextMenu={(e) => session.current?.touch && e.preventDefault()}
-                      onOpen={() => {
-                        if (suppressClick.current) return;
-                        open(c.id);
-                      }}
-                    />
-                  </li>
-                ))}
-                {col.count > col.cards.length && (
-                  <li className="px-2 py-1 text-xs">
-                    <Link href={listHref(col.stage)} className="font-semibold text-primary hover:underline">
-                      yana {col.count - col.cards.length} ta — ro‘yxatda ko‘rish
-                    </Link>
-                  </li>
-                )}
-                {col.count === 0 && !(isOver && can) && (
-                  <li className="px-2 py-6 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
-                )}
-              </ul>
-            </section>
-          );
-        })}
+                style={isOver && mode && mode.kind !== 'same' ? undefined : { borderTopColor: st.dot }}
+              >
+                <header className="flex items-center justify-between gap-2 px-3.5 py-3">
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
+                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
+                    <span className="break-words">{STAGE_LABEL[col.stage]}</span>
+                  </span>
+                  <span
+                    className="min-w-6 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold"
+                    style={{ background: st.bg, color: st.fg }}
+                  >
+                    {col.count}
+                  </span>
+                </header>
+                <ul
+                  data-stage-list
+                  className="flex max-h-[calc(100vh-250px)] min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2"
+                >
+                  {isOver && can && dragging?.stage !== col.stage && (
+                    <li
+                      aria-hidden
+                      className="flex h-14 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-primary/60 text-xs font-semibold text-primary"
+                    >
+                      Shu yerga qo‘yish
+                    </li>
+                  )}
+                  {col.cards.map((c) => (
+                    <li key={c.id}>
+                      <CardButton
+                        card={c}
+                        now={now}
+                        draggable={allowedActions(c.stage, isAdmin).length > 0}
+                        lifted={dragging?.id === c.id}
+                        saving={saving.has(c.id)}
+                        onPointerDown={(e) => pointerDown(e, c)}
+                        // A long press on a phone starts a drag, not the browser menu.
+                        onContextMenu={(e) => session.current?.touch && e.preventDefault()}
+                        onOpen={() => {
+                          if (suppressClick.current) return;
+                          open(c.id);
+                        }}
+                      />
+                    </li>
+                  ))}
+                  {col.count > col.cards.length && (
+                    <li className="px-2 py-1 text-xs">
+                      <Link href={listHref(col.stage)} className="font-semibold text-primary hover:underline">
+                        yana {col.count - col.cards.length} ta — ro‘yxatda ko‘rish
+                      </Link>
+                    </li>
+                  )}
+                  {col.count === 0 && !(isOver && can) && (
+                    <li className="px-2 py-6 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
+                  )}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       </div>
       <p className="text-xs text-subtle">
-        Kartochkani boshqa ustunga sudrang (telefonda — bosib turib suring) yoki bosib oching.
+        Kartochkani boshqa ustunga yoki tepadagi ustun nomiga sudrang (telefonda — bosib turib suring), bosib oching.
+        Doskani yonga surish: tepadagi ustun nomlari, ‹ › tugmalari, sarlavha ustida g‘ildirak yoki bo‘sh joydan ushlab
+        torting.
         {pending && <span className="ml-2 font-semibold">Saqlanmoqda…</span>}
       </p>
 

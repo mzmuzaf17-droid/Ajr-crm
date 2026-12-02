@@ -148,10 +148,23 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await expect(column('Qayta aloqa').getByText('E2E Sudrash Mijoz')).toBeVisible();
   await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toHaveCount(0);
 
+  // The bar above the board: a chip scrolls to its column; a card dropped on a chip moves there.
+  const board = page.locator('[data-kanban-board]');
+  const bar = page.getByRole('navigation', { name: 'Ustunlar' });
+  await bar.getByRole('button', { name: /^Spam/ }).click();
+  await expect.poll(() => board.evaluate((b) => b.scrollLeft)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Chapdagi ustunlar' }).click();
+  await bar.getByRole('button', { name: /^Qayta aloqa/ }).click();
+  await card.dragTo(bar.getByRole('button', { name: /^Ko‘tarmadi/ }));
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await page.reload();
+  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
+
   // A plain click still opens the card.
   await card.click();
   await expect(page).toHaveURL(/\/lid\//);
   await expect(page.getByText(/Ko‘tarmadi → Qayta aloqa/)).toBeVisible();
+  await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
 });
 
 test('tasks: three columns, add and complete a personal task', async ({ page }) => {
