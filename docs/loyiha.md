@@ -246,3 +246,7 @@ Kirmaydi: davomat, kengaytirilgan BAD ma'lumotnomasi, xonalar o'rtasidagi reytin
 ## 14. UI/UX yaxshilash (2026-12-01) — ✅
 
 U1 telefon (375 px): hech bir sahifa yonga surilmaydi · U2 har sahifada yuklanish skeleti · U3 tozalash: ro'yxat qidiruvi "Ro'yxatdan qidirish", "Demo" — tepa qatorda belgi, bo'sh anketa — "—" va bitta eslatma, kechikkan ustun — faqat qizil chiziq · U4 Analitika jadvallari · U5 Sozlamalar: bitta "Saqlash" (bitta tranzaksiya), summalar `40 000 000`; kirishda parolni ko'rsatish.
+
+## 15. UX tuzatish (2026-12-02) — ✅
+
+U6 Kanban sudrash: sichqoncha va telefon (bosib turib surish), chetga yaqinlashganda doska o'zi suriladi, kartochka darhol yangi ustunga o'tadi (xato bo'lsa qaytadi), "Ko'tarmadi"dan boshqa etaplar ma'lumotni shu yerda, oynada so'raydi; mumkin bo'lmagan ustun xira, sababi yoziladi · U7 Kanban va kartadagi matnlar kesilmaydi (ism, mahsulot, manba, tarix qatorlari, anketa qiymatlari qatorga o'tadi) · U8 "Ichki izoh" doim ochiq, katta (4 qator) · U9 "Yangi lid": Manba (bazada bor edi, ulanmagan edi), viloyatlar ro'yxati; kartada: surunkali kasallik, ariza izohi, manba va kelgan vaqt, yopilish sababi, buyurtma izohi; qo'lda qo'shilgan vazifa uchun "Bajarildi"; yon menyuda yangi lid va kechikkan vazifa soni; Xona: zakazlar soni, qolgan reja, qolgan ish kunlari, ochiq lid → operator lidlari.

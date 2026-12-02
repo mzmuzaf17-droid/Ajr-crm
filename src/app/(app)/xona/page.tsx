@@ -77,7 +77,11 @@ export default async function RoomPage({
     progress: o.ps.progress,
     openLeads: o.open_leads,
     overdue: o.overdue,
+    orders: o.ps.orders,
+    remaining: o.ps.remaining,
   }));
+  const daysLeft = ops[0]?.ps.days_left ?? null;
+  const orders = ops.reduce((n, o) => n + o.ps.orders, 0);
 
   return (
     <>
@@ -108,8 +112,12 @@ export default async function RoomPage({
           value={money(sum.plan)}
           hint={`Sotildi: ${money(sum.sold)} · ${pct(sum.sold, sum.plan)}`}
         />
-        <Kpi label="Bugun kerak (jami)" value={money(sum.today)} hint={`Bugun sotildi: ${money(sum.soldToday)}`} />
-        <Kpi label="Operatorlar" value={number(ops.length)} />
+        <Kpi
+          label="Bugun kerak (jami)"
+          value={money(sum.today)}
+          hint={`Bugun sotildi: ${money(sum.soldToday)}${daysLeft != null ? ` · ${daysLeft} ish kuni qoldi` : ''}`}
+        />
+        <Kpi label="Operatorlar" value={number(ops.length)} hint={`Shu oy zakazlar: ${number(orders)} ta`} />
         <Kpi
           label="Biriktirilmagan lidlar"
           value={number(unassigned)}

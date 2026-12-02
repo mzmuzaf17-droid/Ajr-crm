@@ -125,3 +125,10 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Kanban: while a card is dragged, no text selection and a "grabbing" cursor everywhere. */
+body.kanban-dragging,
+body.kanban-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}

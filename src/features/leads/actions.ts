@@ -19,6 +19,7 @@ const newLeadSchema = z.object({
   full_name: z.string().trim().min(1, 'Mijoz ismini yozing').max(100),
   phone: z.string().trim().min(9, 'Telefon raqamini yozing').max(30),
   product_id: uuid.optional().or(z.literal('').transform(() => undefined)),
+  source_id: uuid.optional().or(z.literal('').transform(() => undefined)),
   region: text(100),
   address: text(300),
   note: text(2000),

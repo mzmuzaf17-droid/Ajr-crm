@@ -105,6 +105,55 @@ test('leads: kanban and list views with a total over the whole filter', async ({
   await expect(page.locator('tbody tr').first()).toContainText('Atkaz');
 });
 
+test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; the stage survives a reload', async ({
+  page,
+}) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Sudrash Mijoz');
+  await dialog.getByLabel('Telefon').fill('97 555 44 21');
+  await dialog.getByLabel('Manba').selectOption({ label: 'Instagram forma' });
+  await dialog.getByLabel('Viloyat (ixtiyoriy)').fill('Farg‘ona');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByText('Instagram forma ·').first()).toBeVisible();
+  // The note box is open and large at once.
+  const note = page.getByLabel('Ichki izoh');
+  await expect(note).toBeVisible();
+  expect((await note.boundingBox())!.height).toBeGreaterThanOrEqual(100);
+
+  await page.goto('/lidlar');
+  const card = page.locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' });
+  const column = (name: string) => page.getByRole('region', { name, exact: true });
+  await expect(column('Yangi lead').locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' })).toBeVisible();
+
+  await card.dragTo(column('Ko‘tarmadi'));
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
+
+  // Back to "Yangi lead" is refused with a reason.
+  await card.dragTo(column('Yangi lead'));
+  await expect(page.getByRole('alert').filter({ hasText: 'qaytarib' })).toContainText('"Yangi lead" ga qaytarib bo‘lmaydi');
+
+  // "Qayta aloqa" asks for the time first (form on the board, no page change).
+  await card.dragTo(column('Qayta aloqa'));
+  const form = page.getByRole('dialog', { name: 'E2E Sudrash Mijoz → Qayta aloqa' });
+  await expect(form.getByText('Mijoz aytgan vaqt')).toBeVisible();
+  await form.getByRole('button', { name: 'Saqlash' }).click();
+  await expect(form).toBeHidden();
+  await expect(column('Qayta aloqa').getByText('E2E Sudrash Mijoz')).toBeVisible();
+
+  await page.reload();
+  await expect(column('Qayta aloqa').getByText('E2E Sudrash Mijoz')).toBeVisible();
+  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toHaveCount(0);
+
+  // A plain click still opens the card.
+  await card.click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByText(/Ko‘tarmadi → Qayta aloqa/)).toBeVisible();
+});
+
 test('tasks: three columns, add and complete a personal task', async ({ page }) => {
   await login(page);
   await page.goto('/vazifalar');

@@ -79,6 +79,24 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
   other: 'Boshqa',
 };
 
+/** Suggestions for "Viloyat" (free text is still allowed: district, city). */
+export const REGIONS = [
+  'Toshkent shahri',
+  'Toshkent viloyati',
+  'Andijon',
+  'Buxoro',
+  'Farg‘ona',
+  'Jizzax',
+  'Namangan',
+  'Navoiy',
+  'Qashqadaryo',
+  'Qoraqalpog‘iston',
+  'Samarqand',
+  'Sirdaryo',
+  'Surxondaryo',
+  'Xorazm',
+];
+
 export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin' };
 
 export const EVENT_LABEL: Record<string, string> = {

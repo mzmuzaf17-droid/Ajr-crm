@@ -166,7 +166,9 @@ export default async function LeadCardPage({
           Lidlar
         </Link>
         <span className="text-line">/</span>
-        <span className="truncate font-semibold">{lead.full_name}</span>
+        <span className="truncate font-semibold" title={lead.full_name}>
+          {lead.full_name}
+        </span>
         <span className="flex-1" />
         {nav.index >= 0 && (
           <span className="flex items-center overflow-hidden rounded-[10px] border border-line">
@@ -210,8 +212,8 @@ export default async function LeadCardPage({
             <div className="flex items-center gap-2.5">
               <Avatar name={lead.full_name} size={40} />
               <div className="min-w-0 flex-1">
-                <h1 className="truncate text-[17px] font-bold">{lead.full_name}</h1>
-                <p className="text-xs text-subtle">
+                <h1 className="text-[17px] leading-snug font-bold break-words">{lead.full_name}</h1>
+                <p className="text-xs break-words text-subtle">
                   {lead.source_name} · {calls} qo‘ng‘iroq{lead.is_repeat ? ' · eski mijoz' : ''}
                 </p>
               </div>
@@ -242,6 +244,12 @@ export default async function LeadCardPage({
               isAdmin={me.role === 'admin'}
               initial={typeof sp.do === 'string' ? sp.do : undefined}
             />
+            {lead.lost_reason && (
+              <p className="rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-xs break-words">
+                <b>Sabab:</b> {REASON_LABEL[lead.lost_reason]}
+                {lead.lost_note ? ` · ${lead.lost_note}` : ''}
+              </p>
+            )}
             <p className="text-[11px] text-subtle">
               Bu etapda {stageFor} · lid yoshi {duration(minutesSince(lead.created_at, now))}
               {lead.first_call_at
@@ -258,6 +266,9 @@ export default async function LeadCardPage({
               address: lead.address,
               product_id: lead.product_id,
               product_name: lead.product_name,
+              note: lead.note,
+              source_name: lead.source_name,
+              created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
             }}
             profile={profile}
             products={products}
@@ -277,12 +288,13 @@ export default async function LeadCardPage({
                   <span className="text-xs text-subtle">Jami</span>
                   <span className="text-[22px] font-bold text-warning">{money(order.total)}</span>
                 </div>
-                {order.delivery_date && (
-                  <p className="text-xs text-subtle">
-                    Yetkazish: {date(order.delivery_date)}
+                {(order.delivery_date || order.address) && (
+                  <p className="text-xs break-words text-subtle">
+                    Yetkazish: {order.delivery_date ? date(order.delivery_date) : 'sana yo‘q'}
                     {order.address ? ` · ${order.address}` : ''}
                   </p>
                 )}
+                {order.note && <p className="pt-1 text-xs break-words whitespace-pre-wrap">Izoh: {order.note}</p>}
               </>
             ) : (
               <p className="py-1 text-sm text-subtle">
@@ -307,6 +319,7 @@ export default async function LeadCardPage({
                     label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
                     when: when(task.due_at, now),
                     overdue: new Date(task.due_at) < now,
+                    canComplete: task.kind === 'other',
                   }
                 : null
             }

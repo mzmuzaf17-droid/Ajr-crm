@@ -2,12 +2,21 @@
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import type { ProductOption } from '@/components/app-shell';
+import type { ProductOption, SourceOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Button, Field, Input, Select, Textarea } from '@/components/ui';
+import { REGIONS } from '@/lib/labels';
 import { createLead } from './actions';
 
-export function NewLeadButton({ products, compact = false }: { products: ProductOption[]; compact?: boolean }) {
+export function NewLeadButton({
+  products,
+  sources,
+  compact = false,
+}: {
+  products: ProductOption[];
+  sources: SourceOption[];
+  compact?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -15,12 +24,20 @@ export function NewLeadButton({ products, compact = false }: { products: Product
         <Plus className="size-4" aria-hidden />
         Yangi lid
       </Button>
-      {open && <NewLeadDialog products={products} onClose={() => setOpen(false)} />}
+      {open && <NewLeadDialog products={products} sources={sources} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function NewLeadDialog({ products, onClose }: { products: ProductOption[]; onClose: () => void }) {
+function NewLeadDialog({
+  products,
+  sources,
+  onClose,
+}: {
+  products: ProductOption[];
+  sources: SourceOption[];
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +58,7 @@ function NewLeadDialog({ products, onClose }: { products: ProductOption[]; onClo
         full_name: v.full_name!,
         phone: v.phone!,
         product_id: v.product_id,
+        source_id: v.source_id,
         region: v.region,
         address: v.address,
         note: v.note,
@@ -75,26 +93,42 @@ function NewLeadDialog({ products, onClose }: { products: ProductOption[]; onClo
             />
           </Field>
         </div>
-        <Field label="Mahsulot" htmlFor="nl-product">
-          <Select id="nl-product" name="product_id" defaultValue="">
-            <option value="">Hali tanlanmagan</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Viloyat (ixtiyoriy)" htmlFor="nl-region">
-            <Input id="nl-region" name="region" />
+          <Field label="Mahsulot" htmlFor="nl-product">
+            <Select id="nl-product" name="product_id" defaultValue="">
+              <option value="">Hali tanlanmagan</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Manba" htmlFor="nl-source" hint="Mijoz qayerdan bildi">
+            <Select id="nl-source" name="source_id" defaultValue={sources[0]?.id ?? ''}>
+              {sources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Viloyat (ixtiyoriy)" htmlFor="nl-region" hint="Ro‘yxatdan tanlang yoki yozing">
+            <Input id="nl-region" name="region" list="nl-regions" autoComplete="off" />
+            <datalist id="nl-regions">
+              {REGIONS.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
           </Field>
           <Field label="Manzil (ixtiyoriy)" htmlFor="nl-address">
             <Input id="nl-address" name="address" />
           </Field>
         </div>
         <Field label="Izoh (ixtiyoriy)" htmlFor="nl-note">
-          <Textarea id="nl-note" name="note" rows={2} />
+          <Textarea id="nl-note" name="note" rows={3} placeholder="Masalan: kechqurun qo‘ng‘iroq qiling" />
         </Field>
         {error && (
           <p role="alert" className="text-sm font-semibold text-danger">

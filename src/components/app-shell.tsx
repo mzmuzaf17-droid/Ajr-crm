@@ -34,7 +34,8 @@ import { useMounted } from '@/lib/use-now';
 import { Avatar, cx } from './ui';
 
 export type ProductOption = { id: string; name: string; price: number };
-type NavItem = { href: string; label: string; icon: LucideIcon };
+export type SourceOption = { id: string; name: string };
+type NavItem = { href: string; label: string; icon: LucideIcon; badge?: { n: number; tone: 'primary' | 'danger'; title: string } };
 
 const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha'];
 
@@ -42,6 +43,7 @@ export function AppShell({
   me,
   demo,
   products,
+  sources,
   sipExt,
   notifications,
   collapsed: initialCollapsed,
@@ -50,6 +52,7 @@ export function AppShell({
   me: Me;
   demo: boolean;
   products: ProductOption[];
+  sources: SourceOption[];
   sipExt: string | null;
   notifications: Notifications;
   collapsed: boolean;
@@ -88,7 +91,7 @@ export function AppShell({
             )}
           </button>
         </div>
-        <SideNav me={me} collapsed={collapsed} />
+        <SideNav me={me} collapsed={collapsed} counts={notifications} />
       </aside>
 
       {/* Mobile drawer */}
@@ -112,12 +115,12 @@ export function AppShell({
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <SideNav me={me} collapsed={false} onNavigate={() => setOpen(false)} />
+            <SideNav me={me} collapsed={false} counts={notifications} onNavigate={() => setOpen(false)} />
           </div>
         </div>
       )}
 
-      <TopBar me={me} demo={demo} products={products} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} />
+      <TopBar me={me} demo={demo} products={products} sources={sources} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} />
 
       <main className="mx-auto flex max-w-[1500px] flex-col gap-5 px-4 py-5 lg:px-8 lg:py-6">
         {children}
@@ -150,7 +153,18 @@ function ProfileLink({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean
   );
 }
 
-function SideNav({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean; onNavigate?: () => void }) {
+function SideNav({
+  me,
+  collapsed,
+  counts,
+  onNavigate,
+}: {
+  me: Me;
+  collapsed: boolean;
+  /** same numbers as the bell: new leads waiting for a call, overdue tasks */
+  counts: Pick<Notifications, 'newLeads' | 'overdue'>;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
@@ -159,8 +173,18 @@ function SideNav({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean; on
       title: 'Ish',
       items: [
         { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-        { href: '/lidlar', label: 'Lidlar', icon: Users },
-        { href: '/vazifalar', label: 'Vazifalar', icon: ListChecks },
+        {
+          href: '/lidlar',
+          label: 'Lidlar',
+          icon: Users,
+          badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
+        },
+        {
+          href: '/vazifalar',
+          label: 'Vazifalar',
+          icon: ListChecks,
+          badge: { n: counts.overdue, tone: 'danger', title: 'kechikkan vazifa' },
+        },
         ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
       ],
     },
@@ -190,7 +214,20 @@ function SideNav({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean; on
       >
         {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />}
         <Icon className="size-[18px] shrink-0" aria-hidden />
-        <span className={cx(collapsed && 'sr-only')}>{n.label}</span>
+        <span className={cx('flex-1', collapsed && 'sr-only')}>{n.label}</span>
+        {n.badge && n.badge.n > 0 && (
+          <span
+            title={`${n.badge.n} ta ${n.badge.title}`}
+            className={cx(
+              'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold text-white',
+              n.badge.tone === 'danger' ? 'bg-danger' : 'bg-primary',
+              collapsed && 'absolute top-0.5 right-1 min-w-4 px-1 text-[10px] leading-4',
+            )}
+          >
+            <span className="sr-only">{n.badge.title}: </span>
+            {n.badge.n > 99 ? '99+' : n.badge.n}
+          </span>
+        )}
       </Link>
     );
   };
@@ -221,6 +258,7 @@ function TopBar({
   me,
   demo,
   products,
+  sources,
   sipExt,
   notifications,
   onMenu,
@@ -228,6 +266,7 @@ function TopBar({
   me: Me;
   demo: boolean;
   products: ProductOption[];
+  sources: SourceOption[];
   sipExt: string | null;
   notifications: Notifications;
   onMenu: () => void;
@@ -275,10 +314,10 @@ function TopBar({
         <NotificationBell initial={notifications} />
         <ThemeButton />
         <span className="hidden sm:block">
-          <NewLeadButton products={products} />
+          <NewLeadButton products={products} sources={sources} />
         </span>
         <span className="sm:hidden">
-          <NewLeadButton products={products} compact />
+          <NewLeadButton products={products} sources={sources} compact />
         </span>
       </div>
     </header>

@@ -63,6 +63,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         stage: r.stage,
         full_name: r.full_name,
         phone: r.phone_e164,
+        product_id: r.product_id,
+        address: r.address,
         owner_name: r.owner_name,
         created_at: new Date(r.created_at).toISOString(),
         product_name: r.product_name,
@@ -73,7 +75,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         is_repeat: r.is_repeat,
       })),
     }));
-    body = <Kanban columns={columns} isAdmin={me.role === 'admin'} />;
+    body = <Kanban columns={columns} isAdmin={me.role === 'admin'} products={products} />;
   } else {
     const { total: n, rows } = list!;
     total = n;

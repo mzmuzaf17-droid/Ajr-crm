@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Button, Field, Input, Select } from '@/components/ui';
+import { REGIONS } from '@/lib/labels';
 import { saveClient } from '../actions';
 import type { Profile } from '../queries';
 
@@ -23,6 +24,10 @@ export interface InfoBase {
   address: string | null;
   product_id: string | null;
   product_name: string | null;
+  /** note left with the request ("Yangi lid" → Izoh, or the web form) */
+  note?: string | null;
+  source_name?: string;
+  created?: string;
 }
 
 /** "Mijoz ma’lumoti": compact rows + one edit dialog (base data and the BAD questionnaire). */
@@ -49,10 +54,15 @@ export function ClientInfo({
     p?.pregnancy,
     p?.allergy,
   ].filter((x) => x !== null && x !== undefined && x !== '').length;
-  const rows: [string, string | null][] = [
+  const baseRows: [string, string | null][] = [
     ['Viloyat, tuman', base.region],
     ['Manzil', base.address],
     ['Mahsulot', base.product_name],
+    ['Manba · kelgan', [base.source_name, base.created].filter(Boolean).join(' · ') || null],
+  ];
+  // The note left with the request is shown only when there is one.
+  if (base.note) baseRows.push(['Ariza izohi', base.note]);
+  const profileRows: [string, string | null][] = [
     [
       'Kim uchun · yoshi',
       [p?.for_whom, p?.age ? `${p.age}${p.gender ? `, ${p.gender}` : ''}` : p?.gender].filter(Boolean).join(' · ') ||
@@ -60,9 +70,12 @@ export function ClientInfo({
     ],
     ['Asosiy muammo', [p?.problem, p?.since].filter(Boolean).join(', ') || null],
     ['Oldin ichgan', p?.previous_product ?? null],
+    ['Surunkali kasallik', p?.chronic ?? null],
     ['Homiladorlik · allergiya', [p?.pregnancy, p?.allergy].filter(Boolean).join(' · ') || null],
   ];
-  const unasked = rows.slice(3).filter(([, v]) => !v).length;
+  const BASE_ROWS = baseRows.length;
+  const rows = [...baseRows, ...profileRows];
+  const unasked = profileRows.filter(([, v]) => !v).length;
   return (
     <section className="rounded-2xl border border-line bg-card px-4 py-3.5">
       <div className="mb-1 flex items-center justify-between">
@@ -80,9 +93,11 @@ export function ClientInfo({
             key={k}
             className={`flex justify-between gap-3 py-2 ${i < rows.length - 1 ? 'border-b border-line' : ''}`}
           >
-            <dt className="text-xs text-subtle">{k}</dt>
-            <dd className={`text-right text-sm font-medium ${v ? '' : 'text-subtle'}`}>
-              {v ?? <span aria-label={i < 3 ? 'Kiritilmagan' : 'So‘ralmagan'}>—</span>}
+            <dt className="max-w-[45%] shrink-0 text-xs text-subtle">{k}</dt>
+            <dd
+              className={`min-w-0 text-right text-sm font-medium break-words whitespace-pre-wrap ${v ? '' : 'text-subtle'}`}
+            >
+              {v ?? <span aria-label={i < BASE_ROWS ? 'Kiritilmagan' : 'So‘ralmagan'}>—</span>}
             </dd>
           </div>
         ))}
@@ -168,7 +183,12 @@ function EditDialog({
             </Select>
           </Field>
           <Field label="Viloyat, tuman" htmlFor="ci-region">
-            <Input id="ci-region" name="region" defaultValue={base.region ?? ''} />
+            <Input id="ci-region" name="region" list="ci-regions" autoComplete="off" defaultValue={base.region ?? ''} />
+            <datalist id="ci-regions">
+              {REGIONS.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
           </Field>
           <Field label="Manzil" htmlFor="ci-address">
             <Input id="ci-address" name="address" defaultValue={base.address ?? ''} />
