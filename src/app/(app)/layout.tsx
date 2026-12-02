@@ -3,7 +3,7 @@ import { AppShell } from '@/components/app-shell';
 import { loadNotifications } from '@/features/notifications/queries';
 import { db, requireMe } from '@/lib/auth';
 import { isDemo } from '@/lib/db';
-import { SIDEBAR_COOKIE } from '@/lib/ui-prefs';
+import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       sources={sources}
       sipExt={sipExt}
       notifications={notifications}
-      collapsed={store.get(SIDEBAR_COOKIE)?.value === '1'}
+      pinned={store.get(SIDEBAR_COOKIE)?.value === SIDEBAR_PINNED}
     >
       {children}
     </AppShell>

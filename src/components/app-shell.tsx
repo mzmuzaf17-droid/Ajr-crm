@@ -29,7 +29,7 @@ import type { Notifications } from '@/features/notifications/queries';
 import type { Me } from '@/lib/auth';
 import { when } from '@/lib/format';
 import { ROLE_LABEL, TASK_LABEL } from '@/lib/labels';
-import { SIDEBAR_COOKIE } from '@/lib/ui-prefs';
+import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
 import { useMounted } from '@/lib/use-now';
 import { Avatar, cx } from './ui';
 
@@ -46,7 +46,7 @@ export function AppShell({
   sources,
   sipExt,
   notifications,
-  collapsed: initialCollapsed,
+  pinned: initialPinned,
   children,
 }: {
   me: Me;
@@ -55,43 +55,68 @@ export function AppShell({
   sources: SourceOption[];
   sipExt: string | null;
   notifications: Notifications;
-  collapsed: boolean;
+  /** sidebar kept open (otherwise a narrow rail that opens on hover) */
+  pinned: boolean;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(initialCollapsed);
-  const toggle = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    document.cookie = `${SIDEBAR_COOKIE}=${next ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+  const [pinned, setPinned] = useState(initialPinned);
+  const [hover, setHover] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const expanded = pinned || hover;
+  const togglePin = () => {
+    const next = !pinned;
+    setPinned(next);
+    setHover(false);
+    document.cookie = `${SIDEBAR_COOKIE}=${next ? SIDEBAR_PINNED : ''}; path=/; max-age=31536000; samesite=lax`;
   };
+  // Opens a moment after the mouse arrives (a pass-by does not flash it) and closes a moment after it leaves.
+  const later = (open: boolean, ms: number) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setHover(open), ms);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return (
-    <div className={cx('min-h-screen transition-[padding] duration-200', collapsed ? 'lg:pl-[76px]' : 'lg:pl-64')}>
-      {/* Desktop sidebar */}
+    <div className={cx('min-h-screen transition-[padding] duration-200', pinned ? 'lg:pl-64' : 'lg:pl-[76px]')}>
+      {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
       <aside
+        aria-label="Yon panel"
+        onMouseEnter={() => {
+          // Not while a kanban card is being dragged past it.
+          if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
+        }}
+        onMouseLeave={() => !pinned && later(false, 220)}
+        onFocus={() => !pinned && later(true, 0)}
+        onBlur={(e) => {
+          if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
+        }}
         className={cx(
-          'fixed inset-y-0 left-0 hidden flex-col gap-4 bg-sidebar p-3 transition-[width] duration-200 lg:flex',
-          collapsed ? 'w-[76px]' : 'w-64',
+          'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
+          expanded ? 'w-64' : 'w-[76px]',
+          hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
         )}
       >
-        <div className={cx('flex items-center gap-1', collapsed && 'flex-col')}>
-          <ProfileLink me={me} collapsed={collapsed} />
-          <button
-            type="button"
-            onClick={toggle}
-            title={collapsed ? 'Panelni ochish' : 'Panelni yig‘ish'}
-            aria-label={collapsed ? 'Panelni ochish' : 'Panelni yig‘ish'}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10 hover:text-white"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="size-[18px]" aria-hidden />
-            ) : (
-              <PanelLeftClose className="size-[18px]" aria-hidden />
-            )}
-          </button>
+        <div className="flex items-center gap-1">
+          <ProfileLink me={me} collapsed={!expanded} />
+          {expanded && (
+            <button
+              type="button"
+              onClick={togglePin}
+              aria-pressed={pinned}
+              title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
+              aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
+              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10 hover:text-white"
+            >
+              {pinned ? (
+                <PanelLeftClose className="size-[18px]" aria-hidden />
+              ) : (
+                <PanelLeftOpen className="size-[18px]" aria-hidden />
+              )}
+            </button>
+          )}
         </div>
-        <SideNav me={me} collapsed={collapsed} counts={notifications} />
+        <SideNav me={me} collapsed={!expanded} counts={notifications} />
       </aside>
 
       {/* Mobile drawer */}

@@ -364,11 +364,26 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
     await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
   }
 
-  // Collapsed sidebar is remembered.
-  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  // Sidebar: a narrow rail by default, opens over the page on hover, can be kept open (remembered).
+  const side = page.getByRole('complementary', { name: 'Yon panel' });
+  const width = async () => (await side.boundingBox())!.width;
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBeLessThan(100);
+  const mainLeft = (await page.locator('main').boundingBox())!.x;
+  await side.hover();
+  await expect.poll(width).toBeGreaterThan(200);
+  expect((await page.locator('main').boundingBox())!.x).toBe(mainLeft); // the page does not move
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBeLessThan(100);
+
+  await side.hover();
+  await page.getByRole('button', { name: 'Panelni ochiq qoldirish' }).click();
+  await page.mouse.move(900, 500);
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Panelni ochish' })).toBeVisible();
-  await page.getByRole('button', { name: 'Panelni ochish' }).click();
+  await expect.poll(width).toBeGreaterThan(200);
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  await page.mouse.move(900, 500);
+  await expect.poll(width).toBeLessThan(100);
 });
 
 test('D8: rating — today and this month, by orders, no pay', async ({ page }) => {
