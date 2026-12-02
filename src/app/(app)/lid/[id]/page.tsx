@@ -324,7 +324,7 @@ export default async function LeadCardPage({
                 : null
             }
           />
-          <NoteBox lead={lead.id} />
+          <NoteBox key={lead.id} lead={lead.id} />
         </section>
       </div>
     </div>

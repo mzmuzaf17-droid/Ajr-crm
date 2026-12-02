@@ -1,5 +1,18 @@
 'use client';
-import { ChevronLeft, ChevronRight, Clock, GripVertical, Loader2, RotateCcw } from 'lucide-react';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Copy,
+  FoldHorizontal,
+  GripVertical,
+  Loader2,
+  Phone,
+  PhoneMissed,
+  RotateCcw,
+  UnfoldHorizontal,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react';
@@ -10,7 +23,8 @@ import { date, duration, minutesSince, money, time, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
-import { changeStage } from './actions';
+import { changeStage, logPhoneCopy } from './actions';
+import { dueTone, saveCollapsed } from './board-prefs';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
 
@@ -29,6 +43,8 @@ export interface KanbanCard {
   is_repeat: boolean;
   owner_name: string | null;
   created_at: string;
+  /** MicroSIP / tel: link for the call button */
+  dial: string;
 }
 
 type Column = { stage: Stage; count: number; cards: KanbanCard[] };
@@ -82,10 +98,13 @@ export function Kanban({
   columns,
   isAdmin,
   products,
+  collapsed: initialCollapsed = [],
 }: {
   columns: Column[];
   isAdmin: boolean;
   products: ProductOption[];
+  /** columns folded to a narrow strip (cookie) */
+  collapsed?: Stage[];
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -107,6 +126,12 @@ export function Kanban({
     setMoved({});
   }
 
+  const [folded, setFolded] = useState<Stage[]>(initialCollapsed);
+  const fold = (stage: Stage, on: boolean) => {
+    const next = on ? [...folded.filter((x) => x !== stage), stage] : folded.filter((x) => x !== stage);
+    setFolded(next);
+    saveCollapsed(next);
+  };
   const board = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
   /** Which columns are on screen and whether the board can scroll further (bar above the board). */
@@ -412,8 +437,10 @@ export function Kanban({
     };
   }, []);
 
-  function pointerDown(e: React.PointerEvent<HTMLButtonElement>, card: KanbanCard) {
+  function pointerDown(e: React.PointerEvent<HTMLElement>, card: KanbanCard) {
     if (e.button !== 0 || session.current || saving.has(card.id)) return;
+    // The small buttons on the card (call, copy, Ko‘tarmadi) are pressed, not dragged.
+    if ((e.target as Element).closest('[data-action]')) return;
     if (!allowedActions(card.stage, isAdmin).length) return;
     const r = e.currentTarget.getBoundingClientRect();
     const s: Session = {
@@ -486,7 +513,10 @@ export function Kanban({
                         ? `“${STAGE_LABEL[col.stage]}” ga qo‘yish`
                         : `“${STAGE_LABEL[col.stage]}” ustuniga o‘tish`
                     }
-                    onClick={() => scrollToStage(board.current, col.stage)}
+                    onClick={() => {
+                      if (folded.includes(col.stage)) fold(col.stage, false);
+                      requestAnimationFrame(() => scrollToStage(board.current, col.stage));
+                    }}
                     className={cx(
                       'flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors',
                       on ? 'border-primary/50 bg-card text-fg' : 'border-line text-subtle hover:bg-muted hover:text-fg',
@@ -527,6 +557,41 @@ export function Kanban({
             const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
             const can = mode?.kind === 'direct' || mode?.kind === 'form';
             const isOver = over === col.stage;
+            if (folded.includes(col.stage))
+              return (
+                <section
+                  key={col.stage}
+                  aria-label={STAGE_LABEL[col.stage]}
+                  data-stage={col.stage}
+                  className={cx(
+                    'flex w-14 shrink-0 flex-col items-center gap-3 rounded-2xl border border-t-[3px] bg-muted/60 py-3 transition-[opacity,box-shadow] duration-150',
+                    isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
+                    isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
+                    !isOver && 'border-line',
+                    dragging && mode?.kind === 'blocked' && 'opacity-45',
+                  )}
+                  style={isOver && mode && mode.kind !== 'same' ? undefined : { borderTopColor: st.dot }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => fold(col.stage, false)}
+                    aria-label={`“${STAGE_LABEL[col.stage]}” ustunini ochish`}
+                    title="Ustunni ochish"
+                    className="flex size-8 items-center justify-center rounded-lg text-subtle hover:bg-card hover:text-fg"
+                  >
+                    <UnfoldHorizontal className="size-4" aria-hidden />
+                  </button>
+                  <span
+                    className="min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
+                    style={{ background: st.bg, color: st.fg }}
+                  >
+                    {col.count}
+                  </span>
+                  <span className="text-sm font-bold whitespace-nowrap [writing-mode:vertical-rl]">
+                    {STAGE_LABEL[col.stage]}
+                  </span>
+                </section>
+              );
             return (
               <section
                 key={col.stage}
@@ -546,11 +611,22 @@ export function Kanban({
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
                     <span className="break-words">{STAGE_LABEL[col.stage]}</span>
                   </span>
-                  <span
-                    className="min-w-6 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold"
-                    style={{ background: st.bg, color: st.fg }}
-                  >
-                    {col.count}
+                  <span className="flex shrink-0 items-center gap-1">
+                    <span
+                      className="min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-bold"
+                      style={{ background: st.bg, color: st.fg }}
+                    >
+                      {col.count}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => fold(col.stage, true)}
+                      aria-label={`“${STAGE_LABEL[col.stage]}” ustunini yig‘ish`}
+                      title="Ustunni yig‘ish"
+                      className="flex size-7 items-center justify-center rounded-lg text-subtle hover:bg-card hover:text-fg"
+                    >
+                      <FoldHorizontal className="size-4" aria-hidden />
+                    </button>
                   </span>
                 </header>
                 <ul
@@ -580,6 +656,11 @@ export function Kanban({
                           if (suppressClick.current) return;
                           open(c.id);
                         }}
+                        onNoAnswer={
+                          dropMode(c.stage, 'no_answer', isAdmin).kind === 'direct' && !saving.has(c.id)
+                            ? () => move(c, 'no_answer')
+                            : undefined
+                        }
                       />
                     </li>
                   ))}
@@ -677,102 +758,162 @@ function CardButton({
   onPointerDown,
   onContextMenu,
   onOpen,
+  onNoAnswer,
 }: {
   card: KanbanCard;
   now: number;
   draggable: boolean;
   lifted: boolean;
   saving: boolean;
-  onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => void;
+  onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
   onContextMenu: (e: React.MouseEvent) => void;
   onOpen: () => void;
+  /** "Ko‘tarmadi" in one press (only where that move is allowed) */
+  onNoAnswer?: () => void;
 }) {
-  const overdue = c.next_due && new Date(c.next_due).getTime() < now;
+  const [copied, setCopied] = useState(false);
+  const tone = dueTone(c.next_due, now);
   const age = minutesSince(c.created_at, new Date(now));
+  const action =
+    'pointer-events-auto relative flex size-8 items-center justify-center rounded-lg border border-line bg-card text-subtle hover:border-primary/60 hover:text-fg';
   return (
-    <button
-      type="button"
+    // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
+    <div
       data-lead={c.id}
       onPointerDown={onPointerDown}
-      onClick={onOpen}
       onContextMenu={onContextMenu}
       aria-busy={saving || undefined}
       className={cx(
-        'group relative flex w-full flex-col gap-2.5 rounded-xl border border-line bg-card p-3 text-left transition-[opacity,border-color] select-none [-webkit-touch-callout:none] hover:border-primary/60',
+        'group relative rounded-xl border border-l-4 border-line bg-card transition-[opacity,border-color] select-none [-webkit-touch-callout:none] hover:border-primary/60',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
+        tone === 'overdue' && 'border-l-danger bg-danger/[0.07]',
+        tone === 'today' && 'border-l-warning bg-warning/[0.06]',
+        !tone && 'border-l-line',
         lifted && 'border-dashed border-primary opacity-40',
         saving && 'opacity-70',
       )}
     >
-      <span className="flex items-start gap-2.5">
-        <Avatar name={c.full_name} size={36} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex items-start gap-1.5">
-            <span className="min-w-0 leading-snug font-semibold break-words">{c.full_name}</span>
-            {c.is_repeat && (
-              <span className="mt-0.5 shrink-0 rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary-strong">
-                eski
-              </span>
-            )}
-          </span>
-          <span className="font-mono text-xs whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
-        </span>
-        {saving ? (
-          <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />
-        ) : (
-          draggable && <GripVertical className="size-4 shrink-0 text-subtle/50 group-hover:text-subtle" aria-hidden />
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${c.full_name} — kartani ochish`}
+        className={cx(
+          'absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-primary',
+          draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         )}
-      </span>
-      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-subtle">
-        <Clock className="size-3.5 shrink-0" aria-hidden />
-        <span className="whitespace-nowrap">
-          {date(c.created_at)}, {time(c.created_at)}
-        </span>
-        <span aria-hidden>·</span>
-        <span className="whitespace-nowrap">
-          {age < 60 * 24 ? `${duration(age)} oldin` : `${Math.floor(age / 1440)} kun oldin`}
-        </span>
-      </span>
-      <span className="flex flex-wrap gap-1.5">
-        {c.product_name && (
-          <span className="max-w-full rounded-md bg-muted px-1.5 py-0.5 text-[11px] break-words text-subtle">
-            {c.product_name}
+      />
+      <div className="pointer-events-none relative flex flex-col gap-2.5 p-3">
+        <span className="flex items-start gap-2.5">
+          <Avatar name={c.full_name} size={36} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex items-start gap-1.5">
+              <span className="min-w-0 leading-snug font-semibold break-words">{c.full_name}</span>
+              {c.is_repeat && (
+                <span className="mt-0.5 shrink-0 rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary-strong">
+                  eski
+                </span>
+              )}
+            </span>
+            <span className="font-mono text-xs whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
           </span>
-        )}
-        <span className="max-w-full rounded-md border border-line px-1.5 py-0.5 text-[11px] break-words text-subtle">
-          {c.source_name}
+          {saving ? (
+            <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />
+          ) : (
+            draggable && <GripVertical className="size-4 shrink-0 text-subtle/50 group-hover:text-subtle" aria-hidden />
+          )}
         </span>
-        {c.stage === 'no_answer' && c.attempts > 0 && (
-          <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-subtle">
-            <RotateCcw className="size-3" aria-hidden /> {c.attempts}/5
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-subtle">
+          <Clock className="size-3.5 shrink-0" aria-hidden />
+          <span className="whitespace-nowrap">
+            {date(c.created_at)}, {time(c.created_at)}
           </span>
-        )}
-        {c.next_due && (
-          <span
-            className={cx(
-              'rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
-              overdue ? 'bg-danger/15 text-danger' : 'bg-muted text-subtle',
-            )}
+          <span aria-hidden>·</span>
+          <span className="whitespace-nowrap">
+            {age < 60 * 24 ? `${duration(age)} oldin` : `${Math.floor(age / 1440)} kun oldin`}
+          </span>
+        </span>
+        <span className="flex flex-wrap gap-1.5">
+          {c.product_name && (
+            <span className="max-w-full rounded-md bg-muted px-1.5 py-0.5 text-[11px] break-words text-subtle">
+              {c.product_name}
+            </span>
+          )}
+          <span className="max-w-full rounded-md border border-line px-1.5 py-0.5 text-[11px] break-words text-subtle">
+            {c.source_name}
+          </span>
+          {c.stage === 'no_answer' && c.attempts > 0 && (
+            <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-subtle">
+              <RotateCcw className="size-3" aria-hidden /> {c.attempts}/5
+            </span>
+          )}
+          {c.next_due && (
+            <span
+              className={cx(
+                'rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                tone === 'overdue'
+                  ? 'bg-danger/15 text-danger'
+                  : tone === 'today'
+                    ? 'bg-warning/15 text-warning'
+                    : 'bg-muted text-subtle',
+              )}
+            >
+              {tone === 'overdue' ? 'kechikdi · ' : ''}
+              {when(c.next_due, new Date(now))}
+            </span>
+          )}
+          {c.order_total ? (
+            <span className="rounded-md bg-success/15 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-success">
+              {money(c.order_total)}
+            </span>
+          ) : null}
+        </span>
+        <span className="flex items-center gap-2 border-t border-line pt-2">
+          <Avatar name={c.owner_name ?? '?'} size={20} />
+          <span className={cx('min-w-0 flex-1 text-xs font-medium break-words', !c.owner_name && 'text-warning')}>
+            {c.owner_name ?? 'Biriktirilmagan'}
+          </span>
+          <a
+            data-action
+            href={c.dial}
+            className={cx(action, 'border-primary/40 text-primary')}
+            aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
+            title="Qo‘ng‘iroq qilish"
           >
-            {when(c.next_due, new Date(now))}
-          </span>
-        )}
-        {c.order_total ? (
-          <span className="rounded-md bg-success/15 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-success">
-            {money(c.order_total)}
-          </span>
-        ) : null}
-      </span>
-      <span className="flex items-center gap-2 border-t border-line pt-2">
-        <Avatar name={c.owner_name ?? '?'} size={20} />
-        <span className={cx('min-w-0 flex-1 text-xs font-medium break-words', !c.owner_name && 'text-warning')}>
-          {c.owner_name ?? 'Biriktirilmagan'}
+            <Phone className="size-3.5" aria-hidden />
+          </a>
+          <button
+            type="button"
+            data-action
+            className={cx(action, copied && 'border-success bg-success text-white hover:text-white')}
+            aria-label={copied ? 'Nusxalandi' : `${c.full_name} raqamini nusxalash`}
+            title="Raqamni nusxalash"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(c.phone);
+              } catch {
+                /* clipboard blocked: the number is on the card */
+              }
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+              void logPhoneCopy(c.id);
+            }}
+          >
+            {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+          </button>
+          {onNoAnswer && (
+            <button
+              type="button"
+              data-action
+              className={action}
+              aria-label={`${c.full_name}: Ko‘tarmadi`}
+              title="Ko‘tarmadi"
+              onClick={onNoAnswer}
+            >
+              <PhoneMissed className="size-3.5" aria-hidden />
+            </button>
+          )}
         </span>
-        <ChevronRight
-          className="size-4 shrink-0 text-subtle transition-transform group-hover:translate-x-0.5"
-          aria-hidden
-        />
-      </span>
-    </button>
+      </div>
+    </div>
   );
 }

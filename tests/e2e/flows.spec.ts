@@ -167,6 +167,50 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
 });
 
+test('kanban: card buttons, folded columns, due colours; note draft and ready phrases', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Tugma Mijoz');
+  await dialog.getByLabel('Telefon').fill('97 555 44 22');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page).toHaveURL(/\/lid\//);
+
+  // Ready phrase + typed text survive a reload as a draft, and are cleared once saved.
+  const note = page.getByLabel('Ichki izoh');
+  await page.getByRole('group', { name: 'Tayyor izohlar' }).getByRole('button', { name: '+ Qimmat dedi' }).click();
+  await expect(note).toHaveValue('Qimmat dedi');
+  await note.press('End');
+  await note.pressSequentially(' — o‘ylab ko‘radi');
+  await page.reload();
+  await expect(note).toHaveValue('Qimmat dedi — o‘ylab ko‘radi');
+  await expect(page.getByText('Yozilmay qolgan izoh tiklandi')).toBeVisible();
+  await note.press('Control+Enter');
+  await expect(page.getByText('Qimmat dedi — o‘ylab ko‘radi', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(note).toHaveValue('');
+
+  await page.goto('/lidlar');
+  const column = (name: string) => page.getByRole('region', { name, exact: true });
+  const card = page.locator('[data-lead]').filter({ hasText: 'E2E Tugma Mijoz' });
+  // A new lead's call task is due now: the card is red.
+  await expect(card).toHaveClass(/border-l-danger/);
+  await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /\+998975554422/);
+  await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
+  await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();
+  await expect(page).toHaveURL(/\/lidlar/);
+  await card.getByRole('button', { name: /Ko‘tarmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(column('Ko‘tarmadi').getByText('E2E Tugma Mijoz')).toBeVisible();
+
+  // A folded column stays folded after a reload; its chip opens it again.
+  await page.getByRole('button', { name: '“Spam” ustunini yig‘ish' }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: '“Spam” ustunini ochish' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Ustunlar' }).getByRole('button', { name: /^Spam/ }).click();
+  await expect(page.getByRole('button', { name: '“Spam” ustunini yig‘ish' })).toBeVisible();
+});
+
 test('tasks: three columns, add and complete a personal task', async ({ page }) => {
   await login(page);
   await page.goto('/vazifalar');

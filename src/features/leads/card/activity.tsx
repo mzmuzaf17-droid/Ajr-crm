@@ -1,10 +1,12 @@
 'use client';
 import { Check, Clock, Lock, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx, Textarea } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
+import { clearDraft, readDraft, writeDraft } from '@/lib/drafts';
+import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
 
@@ -286,11 +288,38 @@ export function TaskLine({
   );
 }
 
+const subscribeStorage = (cb: () => void) => {
+  window.addEventListener('storage', cb);
+  return () => window.removeEventListener('storage', cb);
+};
+
+/** Render with key={lead}: the draft belongs to one lead. */
 export function NoteBox({ lead }: { lead: string }) {
   const router = useRouter();
-  const [note, setNote] = useState('');
+  // An unsent note left in this browser comes back; the server renders an empty box, the browser fills it in.
+  const stored = useSyncExternalStore(
+    subscribeStorage,
+    () => readDraft(localStorage, lead),
+    () => '',
+  );
+  const [typed, setTyped] = useState<string | null>(null);
+  const note = typed ?? stored;
+  const restored = typed === null && stored !== '';
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  const change = (text: string) => {
+    setTyped(text);
+    setError(null);
+    writeDraft(localStorage, lead, text);
+  };
+
+  const addTemplate = (t: string) => {
+    change(note.trim() ? `${note.trimEnd()}\n${t}` : t);
+    box.current?.focus();
+  };
+
   return (
     <form
       className="m-3 flex shrink-0 flex-col gap-2 rounded-2xl border border-warning/60 bg-warning/5 px-3 py-2.5"
@@ -300,7 +329,8 @@ export function NoteBox({ lead }: { lead: string }) {
         start(async () => {
           const r = await addNote(lead, note);
           if (!r.ok) return setError(r.error);
-          setNote('');
+          clearDraft(localStorage, lead);
+          setTyped('');
           router.refresh();
         });
       }}
@@ -311,26 +341,43 @@ export function NoteBox({ lead }: { lead: string }) {
         <span className="font-normal text-subtle">· faqat xodimlar ko‘radi</span>
       </label>
       <Textarea
+        ref={box}
         id="note-box"
         rows={4}
         value={note}
         placeholder="Mijoz bilan gaplashuv, kelishuv yoki eslatmani yozing…"
         className="max-h-[40vh] min-h-[112px] resize-y text-[15px] leading-relaxed"
-        onChange={(e) => {
-          setNote(e.target.value);
-          setError(null);
-        }}
+        onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
         }}
       />
+      <div
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]"
+        role="group"
+        aria-label="Tayyor izohlar"
+      >
+        {NOTE_TEMPLATES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => addTemplate(t)}
+            className="shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-xs whitespace-nowrap text-subtle hover:border-primary/60 hover:text-fg"
+          >
+            + {t}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center gap-2">
         {error ? (
           <span role="alert" className="text-xs font-semibold text-danger">
             {error}
           </span>
         ) : (
-          <span className="text-xs text-subtle">Ctrl + Enter — saqlash</span>
+          <span className="text-xs text-subtle">
+            {restored ? 'Yozilmay qolgan izoh tiklandi · ' : note ? 'Qoralama saqlanmoqda · ' : ''}Ctrl + Enter —
+            saqlash
+          </span>
         )}
         <span className="flex-1" />
         <Button type="submit" size="sm" disabled={pending}>
