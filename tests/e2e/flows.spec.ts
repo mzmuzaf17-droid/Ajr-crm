@@ -54,6 +54,22 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
   await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
   await expect(page.getByText('AJR Sedana Kids').first()).toBeVisible();
+  const delivery = page.getByRole('region', { name: 'Yetkazish holati' });
+  await expect(delivery.getByText('Qayd etilmagan')).toBeVisible();
+  await delivery.getByRole('button', { name: 'Yetkazishni yangilash' }).click();
+  const state = delivery.getByLabel('Yangi yetkazish holati');
+  await state.selectOption('shipped');
+  await delivery.getByRole('button', { name: 'Yetkazishni saqlash' }).click();
+  await expect(delivery.getByText('Jo‘natildi', { exact: true })).toBeVisible();
+  await delivery.getByRole('button', { name: 'Yetkazishni yangilash' }).click();
+  await state.selectOption('refused');
+  await expect(delivery.getByRole('button', { name: 'Yetkazishni saqlash' })).toBeDisabled();
+  await delivery.getByLabel('Sababi').fill('Demo sabab');
+  await delivery.getByRole('button', { name: 'Yetkazishni saqlash' }).click();
+  await expect(delivery.getByText('Mijoz rad etdi', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Yetkazish: Mijoz rad etdi · Demo sabab/)).toBeVisible();
+  await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
+
 });
 
 test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {
@@ -1062,4 +1078,18 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   await expect(nav.getByRole('link', { name: 'Lidlar', exact: true })).toBeVisible();
   expect((await nav.boundingBox())!.width).toBeLessThan(195);
   expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(46);
+});
+
+
+test('Dashboard new leads and oldest-first inbox show the same count', async ({ page }) => {
+  await login(page);
+  const waiting = await page.locator('[data-new-inbox-total]').textContent();
+  await page.getByRole('link', { name: 'Qo‘ng‘iroqni boshlash' }).click();
+  await expect(page).toHaveURL(/\/lidlar\?[^#]*etap=new[^#]*tartib=oldest/);
+  await expect(page.locator('[data-board-total]')).toHaveText(waiting?.trim() ?? '');
+  const first = page.getByRole('table').locator('tbody tr').first().getByRole('link');
+  await first.click();
+  await expect(page).toHaveURL(/\/lid\/[^?]+\?[^#]*tartib=oldest/);
+  await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Lidlar' }).click();
+  await expect(page).toHaveURL(/\/lidlar\?[^#]*tartib=oldest/);
 });

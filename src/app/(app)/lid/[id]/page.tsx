@@ -6,6 +6,8 @@ import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import { Activity, NoteBox, TaskLine, type FeedItem } from '@/features/leads/card/activity';
 import { OwnerLine, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
+import { DeliveryPanel } from '@/features/leads/card/delivery-panel';
+import { DELIVERY_LABEL, type DeliveryState } from '@/features/leads/delivery-state';
 import { leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
@@ -70,8 +72,12 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
       const len = sec ? ` · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '';
       return `${dir} qo‘ng‘iroq · ${st}${len} · ${who}`;
     }
-    case 'edited':
+    case 'edited': {
+      const delivery = typeof d.order_delivery === 'string' && Object.hasOwn(DELIVERY_LABEL, d.order_delivery)
+        ? DELIVERY_LABEL[d.order_delivery as DeliveryState] : undefined;
+      if (delivery) return `Yetkazish: ${delivery}${e.note ? ` · ${e.note}` : ''} · ${who}`;
       return `${e.note ?? 'Ma’lumot o‘zgardi'} · ${who}`;
+    }
     default:
       return `${e.kind} · ${who}`;
   }
@@ -104,7 +110,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
       };
     }
     const tab =
-      e.kind === 'order'
+      e.kind === 'order' || (e.kind === 'edited' && e.data?.order_delivery)
         ? 'buyurtma'
         : e.kind === 'stage' || e.kind === 'created' || e.kind === 'repeat'
           ? 'etap'
@@ -114,7 +120,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
 }
 
 /** How long the lead stayed in each stage it already left (stage picker: "✓ 3 kun"). */
-function stageSpent(events: EventRow[], created: Date, current: Stage): Partial<Record<Stage, string>> {
+function stageSpent(events: Pick<EventRow, 'kind' | 'to_stage' | 'created_at'>[], created: Date, current: Stage): Partial<Record<Stage, string>> {
   const marks: { stage: Stage; at: number }[] = [{ stage: 'new', at: new Date(created).getTime() }];
   for (const e of events)
     if ((e.kind === 'stage' || e.kind === 'order') && e.to_stage)
@@ -155,20 +161,18 @@ export default async function LeadCardPage({
   });
   if (!data) notFound();
   const { card, nav, products, operators, dial } = data;
-  const { lead, events, profile, items, order, previous, task } = card;
+  const { lead, events, stageEvents, callCount, profile, items, order, previous, task } = card;
   const now = new Date();
 
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q','etap','manba','mahsulot','masul','sabab','dan','gacha','view','sahifa','navbat'].includes(k)) qs.set(k, v);
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q','etap','manba','mahsulot','masul','sabab','dan','gacha','view','sahifa','navbat','tartib'].includes(k)) qs.set(k, v);
   const baseParams = new URLSearchParams({ mijoz: lead.customer_id });
   if (typeof sp.bq === 'string' && sp.bq) baseParams.set('q', sp.bq);
   if (typeof sp.bo === 'string' && ['5', '6', '12'].includes(sp.bo)) baseParams.set('oy', sp.bo);
   if (typeof sp.bp === 'string' && /^[1-9]\d{0,5}$/.test(sp.bp)) baseParams.set('sahifa', sp.bp);
   const backHref = fromDirectory ? `/baza/xaridorlar?${baseParams}` : `/${lead.pipeline}${qs.size ? `?${qs}` : ''}`;
   const navHref = (to: string) => `/lid/${to}${qs.size ? `?${qs}` : ''}`;
-  const calls =
-    events.filter((e) => e.kind === 'call').length ||
-    events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
+  const calls = callCount || stageEvents.length;
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
 
   return (
@@ -262,7 +266,7 @@ export default async function LeadCardPage({
                 product_id: lead.product_id,
                 address: lead.address,
                 stageFor,
-                spent: stageSpent(events, lead.created_at, lead.stage),
+                spent: stageSpent(stageEvents, lead.created_at, lead.stage),
               }}
               products={products}
               isAdmin={me.role === 'admin'}
@@ -303,6 +307,7 @@ export default async function LeadCardPage({
             </div>
             {order ? (
               <>
+                <DeliveryPanel key={order.id} lead={lead.id} order={order.id} state={order.delivery_state} version={order.delivery_version} />
                 <ul className="text-sm">
                   {items.map((i) => (
                     <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">

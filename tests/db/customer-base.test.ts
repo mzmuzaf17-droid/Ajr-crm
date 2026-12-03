@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { baseFilter, customerHistory, listCustomers } from '@/features/customers/queries';
-import { kanbanLeads, listLeads, parseFilter } from '@/features/leads/queries';
+import { kanbanLeads, listLeads, newInboxStats, parseFilter } from '@/features/leads/queries';
 import type { Driver } from '@/lib/db/driver';
 import { DEMO_USERS as users } from '@/lib/db/seed-demo';
 import { asOwner, asUser, freshDb } from './helpers';
@@ -143,5 +143,29 @@ it('queues active cards by action time without mixing pipelines or exposing anot
     expect(await get('keyin')).toEqual([later]);
     expect(await get('rejasiz')).toEqual([without]);
     expect(await get('kechikkan', 'baza')).toEqual([bazaOverdue]);
+  });
+});
+
+
+it('matches dashboard waiting count to the new Lidlar list and puts oldest first', async () => {
+  await asOwner(database, async (tx) => {
+    const actor = (id: string) => tx.q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: id })]);
+    const create = async (rpc: 'create_lead' | 'create_baza_lead', phone: string) =>
+      (await tx.q<{ r: { id: string } }>(`select public.${rpc}($1) as r`, [{ full_name: 'Dashboard navbati sinovi', phone }]))[0]!.r.id;
+    await actor(users.operator);
+    const inbox = await create('create_lead', '97 061 42 17');
+    const baza = await create('create_baza_lead', '97 061 42 18');
+    await actor(users.operator2);
+    const other = await create('create_lead', '97 061 42 19');
+    await tx.q("update public.leads set created_at = now() - interval '200 days' where id = $1", [inbox]);
+    await tx.q("update public.leads set created_at = now() - interval '201 days' where id in ($1,$2)", [baza, other]);
+    await actor(users.operator);
+    await tx.q('set local role authenticated');
+    const { rows, total } = await listLeads(tx, { ...parseFilter({ etap: 'new', tartib: 'oldest' }), pipeline: 'lidlar' }, 1);
+    const stats = await newInboxStats(tx);
+    expect(stats.waiting).toBe(total);
+    expect(stats.oldest).toEqual(rows[0]?.created_at);
+    expect(rows[0]?.id).toBe(inbox);
+    expect(rows.some((r) => r.id === baza || r.id === other)).toBe(false);
   });
 });

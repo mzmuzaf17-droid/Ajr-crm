@@ -4,6 +4,7 @@ import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
 import { STAGES } from '@/lib/labels';
 import { quickSearch } from './queries';
+import { DELIVERY_STATES } from './delivery-state';
 
 const PAGES = ['/', '/lidlar', '/baza', '/baza/xaridorlar', '/vazifalar', '/analitika'];
 const uuid = z.uuid();
@@ -88,6 +89,25 @@ export async function changeStage(input: z.input<typeof stageSchema>) {
     );
     return r!.r;
   }, PAGES);
+}
+
+const deliverySchema = z.object({
+  lead: uuid,
+  order: uuid,
+  version: z.number().int().nonnegative(),
+  state: z.enum(DELIVERY_STATES),
+  note: text(300),
+});
+
+export async function recordDelivery(input: z.input<typeof deliverySchema>) {
+  const me = await requireMe();
+  const parsed = deliverySchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  const { lead, order, version, state, note } = parsed.data;
+  return run(
+    () => db(me, (tx) => tx.q('select public.record_order_delivery($1,$2,$3,$4,$5)', [lead, order, version, state, note ?? null])),
+    [`/lid/${lead}`],
+  );
 }
 
 export async function addNote(lead: string, note: string) {

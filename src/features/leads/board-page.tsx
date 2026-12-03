@@ -54,7 +54,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   const cardHref = (id: string) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp))
-      if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'].includes(k))
+      if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat', 'tartib'].includes(k))
         p.set(k, v);
     return `/lid/${id}${p.size ? `?${p}` : ''}`;
   };

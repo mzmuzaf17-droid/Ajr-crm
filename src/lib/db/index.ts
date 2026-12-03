@@ -11,11 +11,13 @@ declare global {
   var __ajrDb: Promise<Driver> | undefined;
 }
 
-export const isDemo = !process.env.DATABASE_URL;
+// Preview links are reviewable demos, even if a project-wide Neon URL is inherited.
+const databaseUrl = process.env.VERCEL_ENV === 'preview' ? undefined : process.env.DATABASE_URL;
+export const isDemo = !databaseUrl;
 
 async function init(): Promise<Driver> {
-  if (process.env.DATABASE_URL) {
-    return createPostgresDriver(process.env.DATABASE_URL);
+  if (databaseUrl) {
+    return createPostgresDriver(databaseUrl);
   }
   // Demo: load the snapshot built at build time (same ids on every instance, fast cold start)…
   const snapshot = path.join(process.cwd(), '.demo', 'pglite.tar.gz');

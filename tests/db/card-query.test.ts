@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { leadCard, listLeads, neighbours } from '@/features/leads/queries';
 import type { Driver } from '@/lib/db/driver';
 import { DEMO_USERS } from '@/lib/db/seed-demo';
-import { asUser, freshDb } from './helpers';
+import { asOwner, asUser, freshDb } from './helpers';
 
 let db: Driver;
 beforeAll(async () => {
@@ -24,6 +24,28 @@ describe('customer card data and filtered navigation', () => {
       expect(card?.task?.due_at).toBeInstanceOf(Date);
       expect(card?.items).toEqual([]);
       expect(card?.order).toBeNull();
+    });
+  });
+
+  it('keeps new notes after 300 entries and still shows an older pinned note', async () => {
+    await asOwner(db, async (tx) => {
+      const [lead] = await tx.q<{ id: string }>("select id from public.leads where owner_id = $1 and stage = 'new' limit 1", [DEMO_USERS.operator]);
+      await tx.q(`insert into public.lead_events (lead_id, actor_id, kind, note, created_at, pinned_at)
+        values ($1, $2, 'note', 'Eski muhim izoh', now() - interval '40 days', now() - interval '40 days')`, [lead!.id, DEMO_USERS.operator]);
+      await tx.q(`insert into public.lead_events (lead_id, actor_id, kind, created_at)
+        values ($1, $2, 'call', now() - interval '39 days')`, [lead!.id, DEMO_USERS.operator]);
+      await tx.q(`insert into public.lead_events (lead_id, actor_id, kind, note, created_at)
+        select $1, $2, 'note', 'Izoh-' || i, now() - interval '360 minutes' + (i * interval '1 minute')
+        from generate_series(1, 350) i`, [lead!.id, DEMO_USERS.operator]);
+      await tx.q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: DEMO_USERS.operator })]);
+      await tx.q('set local role authenticated');
+      const card = await leadCard(tx, lead!.id);
+      expect(card?.events.some((event) => event.note === 'Izoh-350')).toBe(true);
+      expect(card?.events.some((event) => event.note === 'Izoh-1')).toBe(false);
+      expect(card?.events.filter((event) => event.pinned_at).map((event) => event.note)).toEqual(['Eski muhim izoh']);
+      expect(card?.events.length).toBeLessThanOrEqual(301);
+      expect(card?.events.some((event) => event.kind === 'call')).toBe(false);
+      expect(card?.callCount).toBeGreaterThanOrEqual(1);
     });
   });
 
