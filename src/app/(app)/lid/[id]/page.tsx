@@ -134,11 +134,11 @@ export default async function LeadCardPage({
 }) {
   const [me, { id }, sp] = await Promise.all([requireMe(), params, searchParams]);
   const f = parseFilter(sp);
-  const fromBase = sp.from === 'baza';
+  const fromDirectory = sp.from === 'xaridorlar';
   const data = await db(me, async (tx) => {
     const [card, nav, products, operators, [tel]] = await Promise.all([
       leadCard(tx, id),
-      fromBase ? { index: -1, total: 0, prev: null, next: null } : neighbours(tx, f, id),
+      fromDirectory ? { index: -1, total: 0, prev: null, next: null } : neighbours(tx, f, id, true),
       tx.q<{ id: string; name: string; price: number }>(
         'select id, name, price from public.products where is_active order by sort, name',
       ),
@@ -157,12 +157,12 @@ export default async function LeadCardPage({
   const now = new Date();
 
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && k !== 'do') qs.set(k, v);
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q','etap','manba','mahsulot','masul','sabab','dan','gacha','view','sahifa'].includes(k)) qs.set(k, v);
   const baseParams = new URLSearchParams({ mijoz: lead.customer_id });
   if (typeof sp.bq === 'string' && sp.bq) baseParams.set('q', sp.bq);
-  if (sp.bt === 'xaridor') baseParams.set('tur', 'xaridor');
+  if (typeof sp.bo === 'string' && ['5', '6', '12'].includes(sp.bo)) baseParams.set('oy', sp.bo);
   if (typeof sp.bp === 'string' && /^[1-9]\d{0,5}$/.test(sp.bp)) baseParams.set('sahifa', sp.bp);
-  const backHref = fromBase ? `/baza?${baseParams}` : `/lidlar${qs.size ? `?${qs}` : ''}`;
+  const backHref = fromDirectory ? `/baza/xaridorlar?${baseParams}` : `/${lead.pipeline}${qs.size ? `?${qs}` : ''}`;
   const navHref = (to: string) => `/lid/${to}${qs.size ? `?${qs}` : ''}`;
   const calls =
     events.filter((e) => e.kind === 'call').length ||
@@ -176,7 +176,7 @@ export default async function LeadCardPage({
         className="flex min-h-10 min-w-0 items-center gap-2 px-1 text-[13px] sm:gap-3"
       >
         <Link href={backHref} className="text-subtle hover:text-fg">
-          {fromBase ? 'Baza' : 'Lidlar'}
+          {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
         </Link>
         <span className="text-line">/</span>
         <span className="min-w-0 truncate font-semibold" title={lead.full_name}>

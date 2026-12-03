@@ -612,25 +612,57 @@ test('desktop dialog keeps keyboard focus and does not scroll the background', a
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
 });
 
-test('Baza is separate from Kanban and shows masked numbers and customer history', async ({ page }) => {
+test('desktop Baza has its own Kanban and reactivates old buyers without changing their original deal', async ({ page }) => {
   await login(page);
   const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
+  const nav = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
   await menu.getByRole('link', { name: 'Baza', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Mijozlar bazasi' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Baza', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Kanban', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: 'Bazaga mijoz qo‘shish' })).toBeVisible();
+  await page.getByRole('link', { name: 'Eski xaridorlar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Eski xaridorlar' })).toBeVisible();
+  await page.getByRole('link', { name: '6+ oy', exact: true }).click();
+  await expect(page.getByRole('link', { name: '6+ oy', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Hammasi', exact: true }).click();
   const table = page.getByRole('table');
-  await expect(table.getByRole('columnheader', { name: 'Buyurtmalar' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Oxirgi xarid' })).toBeVisible();
   await expect(table.getByRole('cell', { name: /\*\*\*/ }).first()).toBeVisible();
-  await page.getByRole('link', { name: 'Xarid qilganlar' }).click();
-  await expect(page.getByRole('link', { name: 'Xarid qilganlar' })).toHaveAttribute('aria-current', 'page');
   const first = table.locator('tbody tr').first().getByRole('link');
   const name = (await first.innerText()).trim();
   await page.getByRole('searchbox', { name: 'Bazada qidirish' }).fill(name);
   await page.getByRole('button', { name: 'Qidirish', exact: true }).click();
-  await expect(table.getByRole('link', { name, exact: true })).toBeVisible();
   await table.getByRole('link', { name, exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Murojaatlar tarixi' })).toBeVisible();
-  await page.locator('main ul').getByRole('link').first().click();
-  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Baza', exact: true }).click();
+  const history = page.locator('main ul');
+  await history.getByRole('link').first().click();
+  const oldUrl = page.url();
+  await nav.getByRole('link', { name: 'Eski xaridorlar' }).click();
   await expect(page.getByRole('heading', { name: 'Murojaatlar tarixi' })).toBeVisible();
+  await page.getByRole('button', { name: 'Qayta sotuvni boshlash' }).click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page).not.toHaveURL(oldUrl);
+  await nav.getByRole('link', { name: 'Baza', exact: true }).click();
+  await page.getByPlaceholder('Ro‘yxatdan qidirish: ism yoki telefon').fill(name);
+  await page.getByPlaceholder('Ro‘yxatdan qidirish: ism yoki telefon').press('Enter');
+  await expect(page.getByText(name, { exact: true }).last()).toBeVisible();
+});
+
+test('desktop manual Baza card is not listed under new Lidlar', async ({ page }) => {
+  await login(page);
+  const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
+  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  await page.getByRole('button', { name: 'Bazaga mijoz qo‘shish' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Bazaga mijoz qo‘shish' });
+  await dialog.getByLabel('Mijoz ismi').fill('Eski mijoz E2E');
+  await dialog.getByLabel('Telefon').fill('97 555 30 20');
+  await dialog.getByRole('button', { name: 'Bazaga qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'Eski mijoz E2E' })).toBeVisible();
+  await menu.locator('a[href="/lidlar"]').click();
+  const search = page.getByPlaceholder('Ro‘yxatdan qidirish: ism yoki telefon');
+  await search.fill('Eski mijoz E2E');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/q=Eski\+mijoz\+E2E/);
+  await expect(page.getByText(/Jami:\s*0 ta/)).toBeVisible();
+  await expect(page.getByText('Eski mijoz E2E', { exact: true })).toHaveCount(0);
 });

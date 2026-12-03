@@ -12,7 +12,8 @@ export async function GET(req: Request) {
   if (!me || me.must_change_password) return new Response('Kirish kerak', { status: 401 });
   if (me.role === 'operator') return new Response('Eksport faqat ROP va admin uchun', { status: 403 });
   const sp = Object.fromEntries(new URL(req.url).searchParams);
-  const f = parseFilter(sp);
+  const pipeline = sp.oqim === 'baza' ? 'baza' : 'lidlar';
+  const f = { ...parseFilter(sp), pipeline } as const;
   const rows = await db(me, async (tx) => {
     const params: unknown[] = [];
     const w = where(f, params);
@@ -28,7 +29,7 @@ export async function GET(req: Request) {
   return new Response(body as ArrayBuffer, {
     headers: {
       'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'content-disposition': `attachment; filename="lidlar-${localDateISO()}.xlsx"`,
+      'content-disposition': `attachment; filename="${pipeline}-${localDateISO()}.xlsx"`,
       'cache-control': 'no-store',
     },
   });

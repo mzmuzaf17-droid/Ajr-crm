@@ -12,10 +12,12 @@ export function NewLeadButton({
   products,
   sources,
   compact = false,
+  baza = false,
 }: {
   products: ProductOption[];
   sources: SourceOption[];
   compact?: boolean;
+  baza?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -25,13 +27,13 @@ export function NewLeadButton({
         ref={trigger}
         size={compact ? 'sm' : 'md'}
         onClick={() => setOpen(true)}
-        aria-label="Yangi lid qo‘shish"
+        aria-label={baza ? 'Bazaga mijoz qo‘shish' : 'Yangi lid qo‘shish'}
         className={compact ? 'max-[374px]:size-11 max-[374px]:px-0' : undefined}
       >
         <Plus className="size-4 shrink-0" aria-hidden />
-        <span className={compact ? 'max-[374px]:hidden' : undefined}>Yangi lid</span>
+        <span className={compact ? 'max-[374px]:hidden' : undefined}>{baza ? 'Bazaga qo‘shish' : 'Yangi lid'}</span>
       </Button>
-      {open && <NewLeadDialog products={products} sources={sources} onClose={() => setOpen(false)} returnFocus={trigger} />}
+      {open && <NewLeadDialog baza={baza} products={products} sources={sources} onClose={() => setOpen(false)} returnFocus={trigger} />}
     </>
   );
 }
@@ -41,9 +43,11 @@ function NewLeadDialog({
   sources,
   onClose,
   returnFocus,
+  baza,
 }: {
   products: ProductOption[];
   sources: SourceOption[];
+  baza: boolean;
   onClose: () => void;
   returnFocus: React.RefObject<HTMLButtonElement | null>;
 }) {
@@ -64,6 +68,7 @@ function NewLeadDialog({
     setError(null);
     start(async () => {
       const r = await createLead({
+        pipeline: baza ? 'baza' : 'lidlar',
         full_name: v.full_name!,
         phone: v.phone!,
         product_id: v.product_id,
@@ -79,7 +84,7 @@ function NewLeadDialog({
   }
 
   return (
-    <Overlay title="Yangi lid" onClose={onClose} returnFocus={returnFocus}>
+    <Overlay title={baza ? 'Bazaga mijoz qo‘shish' : 'Yangi lid'} onClose={onClose} returnFocus={returnFocus}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Mijoz ismi" htmlFor="nl-name" error={fieldErr.name}>
@@ -149,7 +154,7 @@ function NewLeadDialog({
             Bekor qilish
           </Button>
           <Button type="submit" disabled={pending}>
-            {pending ? 'Saqlanmoqda…' : 'Lidni qo‘shish'}
+            {pending ? 'Saqlanmoqda…' : baza ? 'Bazaga qo‘shish' : 'Lidni qo‘shish'}
           </Button>
         </div>
       </form>

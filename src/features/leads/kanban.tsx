@@ -95,11 +95,13 @@ const stageAt = (x: number, y: number): Stage | null => {
 };
 
 export function Kanban({
+  boardPath,
   columns,
   isAdmin,
   products,
   collapsed: initialCollapsed = [],
 }: {
+  boardPath: '/lidlar' | '/baza';
   columns: Column[];
   isAdmin: boolean;
   products: ProductOption[];
@@ -130,7 +132,7 @@ export function Kanban({
   const fold = (stage: Stage, on: boolean) => {
     const next = on ? [...folded.filter((x) => x !== stage), stage] : folded.filter((x) => x !== stage);
     setFolded(next);
-    saveCollapsed(next);
+    saveCollapsed(next, boardPath);
   };
   const board = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -176,7 +178,7 @@ export function Kanban({
     const p = new URLSearchParams(sp.toString());
     p.set('view', 'list');
     p.set('etap', stage);
-    return `/lidlar?${p}`;
+    return `${boardPath}?${p}`;
   };
 
   /** Saves the new stage; the card is already in its new column, it goes back if the server refuses. */

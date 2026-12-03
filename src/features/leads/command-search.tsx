@@ -6,8 +6,9 @@ import { cx } from '@/components/ui';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { formatPhone } from '@/lib/phone';
 import { searchLeads } from './actions';
+import type { Pipeline } from './queries';
 
-type Hit = { id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null };
+type Hit = { id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null; pipeline: Pipeline };
 
 /** Ctrl+K (⌘K) anywhere: find a lead by name or phone and open its card. */
 export function CommandSearch() {
@@ -141,7 +142,7 @@ export function CommandSearch() {
                   {h.product_name ? ` · ${h.product_name}` : ''}
                 </span>
               </span>
-              <span className="text-xs text-subtle">{STAGE_LABEL[h.stage]}</span>
+              <span className="text-xs text-subtle">{h.pipeline === 'baza' ? 'Baza' : 'Lidlar'} · {STAGE_LABEL[h.stage]}</span>
             </li>
           ))}
         </ul>

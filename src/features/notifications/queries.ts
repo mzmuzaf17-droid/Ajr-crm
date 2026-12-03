@@ -13,7 +13,7 @@ export async function loadNotifications(tx: Tx): Promise<Notifications> {
   const [[c], items] = await Promise.all([
     tx.q<{ overdue: number; new_leads: number }>(
       `select (select count(*) from public.v_tasks where bucket = 'overdue')::int as overdue,
-              (select count(*) from public.v_leads where stage = 'new')::int as new_leads`,
+              (select count(*) from public.v_leads where stage = 'new' and pipeline = 'lidlar')::int as new_leads`,
     ),
     tx.q<Notifications['items'][number]>(
       `select id, lead_id, kind, title, due_at, full_name from public.v_tasks where bucket = 'overdue' order by due_at limit 6`,

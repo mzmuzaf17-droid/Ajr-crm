@@ -3,7 +3,10 @@ import type { Tx } from '@/lib/db';
 import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { STAGES } from '@/lib/labels';
 
+export type Pipeline = 'lidlar' | 'baza';
+
 export interface LeadRow {
+  pipeline: Pipeline;
   id: string;
   stage: Stage;
   attempts: number;
@@ -30,6 +33,7 @@ export interface LeadRow {
 }
 
 export interface LeadFilter {
+  pipeline?: Pipeline;
   q?: string;
   stage?: Stage;
   source?: string;
@@ -68,6 +72,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
     params.push(v);
     return `$${params.length}`;
   };
+  if (f.pipeline) w.push(`pipeline = ${p(f.pipeline)}`);
   if (f.q) {
     const digits = f.q.replace(/\D/g, '');
     if (digits.length >= 9) w.push(`id in (select public.find_leads_by_phone(${p(f.q)}))`);
@@ -85,7 +90,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   return w.length ? `where ${w.join(' and ')}` : '';
 }
 
-export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
+export const LEAD_COLS = `id, pipeline, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
@@ -207,11 +212,12 @@ export async function leadCard(tx: Tx, id: string) {
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */
-export async function neighbours(tx: Tx, f: LeadFilter, id: string) {
+export async function neighbours(tx: Tx, f: LeadFilter, id: string, samePipeline = false) {
   if (!UUID.test(id)) return { index: -1, total: 0, prev: null, next: null };
   const params: unknown[] = [];
-  const w = where(f, params);
+  let w = where(f, params);
   params.push(id);
+  if (samePipeline) w += `${w ? ' and' : 'where'} pipeline = (select pipeline from public.v_leads where id = $${params.length})`;
   const [row] = await tx.q<{ index: number; total: number; prev: string | null; next: string | null }>(
     `with scope as (
         select id, created_at from public.v_leads ${w} order by created_at desc, id desc limit 2000
@@ -249,8 +255,8 @@ export async function reasonCounts(tx: Tx, f: LeadFilter) {
 export async function quickSearch(tx: Tx, q: string) {
   const params: unknown[] = [];
   const w = where({ q }, params);
-  return tx.q<{ id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null }>(
-    `select id, full_name, phone_e164, stage, product_name from public.v_leads ${w} order by created_at desc limit 8`,
+  return tx.q<{ id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null; pipeline: Pipeline }>(
+    `select id, full_name, phone_e164, stage, product_name, pipeline from public.v_leads ${w} order by created_at desc limit 8`,
     params,
   );
 }

@@ -98,3 +98,15 @@ Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region**
    exten => h,1,System(curl -s -m 5 -H "X-Ajr-Token: TOKEN" --data-urlencode "uniqueid=${UNIQUEID}" --data-urlencode "src=${CDR(src)}" --data-urlencode "dst=${CDR(dst)}" --data-urlencode "disposition=${CDR(disposition)}" --data-urlencode "billsec=${CDR(billsec)}" https://crm.example.uz/api/telephony &)
    ```
 5. Natija: qo‘ng‘iroq mijoz kartasi tarixida (“Qo‘ng‘iroqlar” bo‘limi, yozuv bo‘lsa — tinglash). Operatorning o‘z lidiga chiquvchi qo‘ng‘iroqqa javob bo‘lmasa (yoki band) — lid avtomatik “Ko‘tarmadi” bo‘ladi (operator 3 daqiqa ichida o‘zi belgilagan bo‘lsa — ikki marta yozilmaydi). Bir xil `call_id` qayta kelsa — e’tiborsiz qoldiriladi.
+
+### Lidlar va Baza savdo oqimlari
+
+`20261207000000_separate_baza.sql` migratsiyasi kod chiqarilishidan oldin shu muhitning
+bazasida qo‘llangan bo‘lishi kerak. Jonli baza bilan ishlaydigan joyda avval nusxa
+oling; alohida Preview bazasini oldindan migratsiya qiling yoki demo snapshotdan
+foydalaning. Preview build jonli bazaga migratsiya yozmaydi.
+
+Avvalgi kartalar va buyurtmalar Lidlar bo‘limida o‘z holicha qoladi. Bazada
+mijozni qo‘lda qo‘shish yoki **Eski xaridorlar** tarixidan **Qayta sotuvni boshlash**
+orqali yangi karta ochiladi. Har bir savdo oqimida bir mijozga bittadan ochiq karta
+bo‘lishi mumkin. Buyurtma tarixini bu jarayon ko‘chirmaydi yoki o‘chirmaydi.
