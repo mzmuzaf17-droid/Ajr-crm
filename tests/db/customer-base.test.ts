@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { baseFilter, customerHistory, listCustomers } from '@/features/customers/queries';
-import { kanbanLeads, listLeads } from '@/features/leads/queries';
+import { kanbanLeads, listLeads, parseFilter } from '@/features/leads/queries';
 import type { Driver } from '@/lib/db/driver';
 import { DEMO_USERS as users } from '@/lib/db/seed-demo';
 import { asOwner, asUser, freshDb } from './helpers';
@@ -107,5 +107,41 @@ it('does not assign a PBX event to the wrong card when both boards have the same
     expect(call?.result).toMatchObject({ ok: true, lead_id: null, auto_no_answer: false });
     const rows = await tx.q("select stage from public.v_leads where phone_e164 = '+998970024431'");
     expect(rows).toEqual([{ stage: 'new' }, { stage: 'new' }]);
+  });
+});
+
+it('queues active cards by action time without mixing pipelines or exposing another operator', async () => {
+  await asOwner(database, async (tx) => {
+    const actor = (sub: string) => tx.q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub })]);
+    const add = async (tail: string, baza = false) => {
+      const [r] = await tx.q<{ result: { id: string } }>(
+        baza ? 'select public.create_baza_lead($1) as result' : 'select public.create_lead($1) as result',
+        [{ full_name: 'Navbat regression', phone: '97 042 18 ' + tail }],
+      );
+      return r!.result.id;
+    };
+    await actor(users.operator);
+    const overdue = await add('11');
+    const today = await add('12');
+    const later = await add('13');
+    const without = await add('14');
+    const closed = await add('15');
+    const bazaOverdue = await add('16', true);
+    await actor(users.operator2);
+    const other = await add('17');
+    await tx.q("update public.tasks set due_at=now()-interval '1 day' where lead_id=any($1::uuid[])", [[overdue, bazaOverdue, other]]);
+    await tx.q("update public.tasks set due_at=now() + (((date_trunc('day', now() at time zone 'Asia/Tashkent') + interval '1 day') at time zone 'Asia/Tashkent') - now()) / 2 where lead_id=$1", [today]);
+    await tx.q("update public.tasks set due_at=now()+interval '2 days' where lead_id=$1", [later]);
+    await tx.q('update public.tasks set canceled_at=now() where lead_id=$1', [without]);
+    await tx.q("update public.leads set stage='refused' where id=$1", [closed]);
+    await actor(users.operator);
+    await tx.q('set local role authenticated');
+    const get = async (navbat: string, pipeline: 'lidlar' | 'baza' = 'lidlar') =>
+      (await listLeads(tx, { ...parseFilter({ q: 'Navbat regression', navbat }), pipeline }, 1)).rows.map((r) => r.id);
+    expect(await get('kechikkan')).toEqual([overdue]);
+    expect(await get('bugun')).toEqual([today]);
+    expect(await get('keyin')).toEqual([later]);
+    expect(await get('rejasiz')).toEqual([without]);
+    expect(await get('kechikkan', 'baza')).toEqual([bazaOverdue]);
   });
 });

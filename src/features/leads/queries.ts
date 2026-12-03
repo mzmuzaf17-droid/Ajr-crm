@@ -5,6 +5,26 @@ import { STAGES } from '@/lib/labels';
 
 export type Pipeline = 'lidlar' | 'baza';
 
+export const QUEUE_LABELS = {
+  kechikkan: 'Kechikkan',
+  bugun: 'Bugun',
+  keyin: 'Keyingi kunlar',
+  rejasiz: 'Vazifasiz',
+  biriktirilmagan: 'Biriktirilmagan',
+} as const;
+export type LeadQueue = keyof typeof QUEUE_LABELS;
+const TOMORROW = "((now() at time zone 'Asia/Tashkent')::date + 1)::timestamp at time zone 'Asia/Tashkent'";
+const QUEUE_RULE: Record<LeadQueue, string> = {
+  kechikkan: 'next_due < now()',
+  bugun: `next_due >= now() and next_due < (${TOMORROW})`,
+  keyin: `next_due >= (${TOMORROW})`,
+  rejasiz: 'next_due is null',
+  biriktirilmagan: 'owner_id is null',
+};
+const leadOrder = (f: LeadFilter) => f.queue
+  ? 'next_due asc nulls last, created_at asc, id asc'
+  : 'created_at desc, id desc';
+
 export interface LeadRow {
   pipeline: Pipeline;
   stage_version: number;
@@ -35,6 +55,7 @@ export interface LeadRow {
 
 export interface LeadFilter {
   pipeline?: Pipeline;
+  queue?: LeadQueue;
   q?: string;
   stage?: Stage;
   source?: string;
@@ -55,6 +76,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export function parseFilter(sp: Record<string, string | string[] | undefined>): LeadFilter {
   const s = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string).trim() : '');
   const f: LeadFilter = {};
+  const queue = s('navbat');
+  if (Object.hasOwn(QUEUE_LABELS, queue)) f.queue = queue as LeadQueue;
   if (s('q')) f.q = s('q').slice(0, 60);
   if ((STAGES as string[]).includes(s('etap'))) f.stage = s('etap') as Stage;
   if (UUID.test(s('manba'))) f.source = s('manba');
@@ -74,6 +97,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
     return `$${params.length}`;
   };
   if (f.pipeline) w.push(`pipeline = ${p(f.pipeline)}`);
+  if (f.queue) w.push('is_open', QUEUE_RULE[f.queue]);
   if (f.q) {
     const digits = f.q.replace(/\D/g, '');
     if (digits.length >= 9) w.push(`id in (select public.find_leads_by_phone(${p(f.q)}))`);
@@ -100,7 +124,7 @@ export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) 
   const [[total], rows] = await Promise.all([
     tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads ${w}`, params),
     tx.q<LeadRow>(
-      `select ${LEAD_COLS} from public.v_leads ${w} order by created_at desc, id desc limit ${size} offset ${(page - 1) * size}`,
+      `select ${LEAD_COLS} from public.v_leads ${w} order by ${leadOrder(f)} limit ${size} offset ${(page - 1) * size}`,
       params,
     ),
   ]);
@@ -221,15 +245,26 @@ export async function neighbours(tx: Tx, f: LeadFilter, id: string, samePipeline
   if (samePipeline) w += `${w ? ' and' : 'where'} pipeline = (select pipeline from public.v_leads where id = $${params.length})`;
   const [row] = await tx.q<{ index: number; total: number; prev: string | null; next: string | null }>(
     `with scope as (
-        select id, created_at from public.v_leads ${w} order by created_at desc, id desc limit 2000
+        select id, created_at, next_due from public.v_leads ${w} order by ${leadOrder(f)} limit 2000
       ), ranked as (
         select id, (row_number() over ordered - 1)::int as index, count(*) over ()::int as total,
           lag(id) over ordered as prev, lead(id) over ordered as next
-        from scope window ordered as (order by created_at desc, id desc)
+        from scope window ordered as (order by ${leadOrder(f)})
       ) select index, total, prev, next from ranked where id = $${params.length}`,
     params,
   );
   return row ?? { index: -1, total: 0, prev: null, next: null };
+}
+
+/** Totals share the board’s filters and the signed-in operator/room's database visibility. */
+export async function queueCounts(tx: Tx, f: LeadFilter) {
+  const params: unknown[] = [];
+  const w = where({ ...f, queue: undefined }, params);
+  const [counts] = await tx.q<Record<LeadQueue, number>>(
+    `select ${Object.entries(QUEUE_RULE).map(([key, rule]) => `count(*) filter (where is_open and ${rule})::int as ${key}`).join(', ')}
+     from public.v_leads ${w}`, params,
+  );
+  return counts!;
 }
 
 export async function filterOptions(tx: Tx) {
