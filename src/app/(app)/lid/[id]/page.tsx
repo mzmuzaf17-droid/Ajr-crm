@@ -170,16 +170,15 @@ export default async function LeadCardPage({
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2 max-lg:overflow-x-clip">
       <nav
         aria-label="Lid navigatsiyasi"
-        className="flex min-h-8 min-w-0 items-center gap-2 px-1 text-[13px]"
+        className="flex min-h-8 min-w-0 items-center justify-between gap-2 px-1 text-[13px]"
       >
         <Link href={backHref} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-1 text-subtle hover:text-fg">
           <ArrowLeft className="size-4" aria-hidden />
           {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
         </Link>
-        <span className="flex-1" />
         {nav.index >= 0 && (
           <span className="flex shrink-0 items-center overflow-hidden rounded-[10px] border border-line">
             {nav.prev ? (
@@ -215,7 +214,7 @@ export default async function LeadCardPage({
         )}
       </nav>
 
-      <div className="grid min-w-0 gap-3.5 lg:h-[max(24rem,calc(100dvh-131px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5 lg:h-[max(24rem,calc(100dvh-131px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
         <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
           <section
