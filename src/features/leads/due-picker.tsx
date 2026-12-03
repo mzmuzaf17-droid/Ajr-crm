@@ -38,7 +38,7 @@ export function DuePicker({
   const set = (d: string, t: string) => {
     setDay(d);
     setHm(t);
-    if (d && /^\d{2}:\d{2}$/.test(t)) onChange(fromLocal(d, t).toISOString());
+    onChange(d && /^\d{2}:\d{2}$/.test(t) ? fromLocal(d, t).toISOString() : '');
   };
   return (
     <fieldset className="flex flex-col gap-2">

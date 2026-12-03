@@ -249,6 +249,7 @@ export function TaskLine({
             onSubmit={(e) => {
               e.preventDefault();
               if (mode === 'new' && !title.trim()) return setError('Vazifa nomini yozing');
+              if (!due) return setError('Sana va vaqtni tanlang');
               save();
             }}
           >

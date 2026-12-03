@@ -493,7 +493,7 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   await expect(page.getByText('Jami: 2 ta')).toBeVisible();
 });
 
-test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({ page }) => {
+test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({ page, request }) => {
   await login(page, 'admin');
   await page.goto('/sozlamalar');
   const tel = page.locator('section').filter({ hasText: 'Telefoniya (MicroSIP' });
@@ -508,7 +508,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
   await expect(users.getByText('☎ 101')).toBeVisible();
 
-  expect((await page.request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status()).toBe(401);
+  expect((await request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status()).toBe(401);
 
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
@@ -519,7 +519,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   await expect(page.getByRole('heading', { name: 'E2E Telefon Mijoz' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Qo‘ng‘iroq qilish' })).toHaveAttribute('href', 'sip:+998974445566');
 
-  const r = await page.request.post('/api/telephony', {
+  const r = await request.post('/api/telephony', {
     headers: { 'x-ajr-token': token },
     form: { uniqueid: 'e2e-call-1', src: '101', dst: '974445566', disposition: 'NO ANSWER', billsec: '0' },
   });
@@ -528,4 +528,19 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   await page.reload();
   await expect(page.getByText(/Chiquvchi qo‘ng‘iroq · javob bermadi/)).toBeVisible();
   await expect(page.getByText(/Ko‘tarmadi · 1\/5 urinish/)).toBeVisible();
+});
+
+test('task cannot silently reuse an old time after the time input is cleared', async ({ page }) => {
+  await login(page);
+  await page.goto('/vazifalar');
+  await page.getByRole('button', { name: 'Vazifa qo‘shish' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi vazifa' });
+  await dialog.getByLabel('Nima qilish kerak?').fill('E2E Sana talab qilinadi');
+  await dialog.getByLabel('Vaqt', { exact: true }).fill('');
+  await dialog.getByRole('button', { name: 'Qo‘shish' }).click();
+  await expect(dialog.getByText('Sana va vaqtni tanlang')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Ertaga 10:00' }).click();
+  await dialog.getByRole('button', { name: 'Qo‘shish' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('E2E Sana talab qilinadi')).toBeVisible();
 });

@@ -215,6 +215,7 @@ function NewTask({ onClose }: { onClose: () => void }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!title.trim()) return setError('Vazifa nomini yozing');
+          if (!due) return setError('Sana va vaqtni tanlang');
           start(async () => {
             const r = await createTask({ title, due_at: due });
             if (!r.ok) return setError(r.error);

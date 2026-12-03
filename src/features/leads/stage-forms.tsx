@@ -76,9 +76,22 @@ function DueForm({
 }) {
   const [note, setNote] = useState('');
   const [due, setDue] = useState(() => quickDue('tomorrow'));
+  const [error, setError] = useState<string | null>(null);
   return (
-    <Box onSubmit={() => onSubmit({ note, due_at: due })}>
-      <DuePicker value={due} onChange={setDue} label={label} />
+    <Box onSubmit={() => (due ? onSubmit({ note, due_at: due }) : setError('Sana va vaqtni tanlang'))}>
+      <DuePicker
+        value={due}
+        onChange={(v) => {
+          setDue(v);
+          setError(null);
+        }}
+        label={label}
+      />
+      {error && (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {error}
+        </p>
+      )}
       <Field label={noteLabel} htmlFor="stage-note">
         <Textarea id="stage-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>

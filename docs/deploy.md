@@ -45,6 +45,11 @@ docker compose exec app node scripts/db-migrate.mjs
 
 Migratsiyalar faqat bir marta qo'llanadi (`app_private.schema_migrations`).
 
+**Birinchi v2 o‘rnatish faqat AJR uchun ajratilgan bo‘sh bazada ishlaydi.**
+Eski v1 yoki boshqa tizim ma'lumoti bo‘lsa, zaxira oling, v2'ni yangi bazaga
+o‘rnating va ma'lumotlarni alohida, sinovdan o‘tgan import orqali ko‘chiring.
+Tekshiruvni chetlab o‘tish uchun migratsiyani qo‘llangan deb qo‘lda belgilamang.
+
 ## 4. Zaxira nusxa
 
 - `backup` xizmati har kuni soat 03:00 da `./backups/ajr-YYYY-MM-DD.dump` yozadi, 14 kun saqlaydi.
@@ -72,9 +77,9 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 
 `DATABASE_URL` bo'lmasa, Vercel har bir serverda o'z vaqtinchalik bazasini ochadi: birinchi ochilish sekin, o'zgarishlar boshqa so'rovda "yo'qoladi". Barqaror demo uchun:
 
-1. Vercel → loyiha **ajr-crm** → **Storage** → **Create Database** → **Neon (Postgres)** → bepul reja → loyihaga ulang (Production va Preview). `DATABASE_URL` o'zi qo'shiladi.
+1. Vercel → loyiha **ajr-crm** → **Storage** → **Create Database** → **Neon (Postgres)** → bepul reja → loyihaga faqat Production uchun ulang. Preview'ga jonli baza URL'ini bermang. `DATABASE_URL` o'zi qo'shiladi.
 2. **Settings → Environment Variables**: `DEMO_SEED` = `1` (faqat soxta demo ma'lumot uchun; haqiqiy ishda qo'ymang).
-3. **Deployments → Redeploy**. Build paytida jadvallar yaratiladi va bo'sh bazaga demo ma'lumot yuklanadi (`scripts/prebuild.mjs`).
+3. **Deployments → Redeploy**. Faqat Production build jadvallarni yaratadi va demo ma'lumotni yuklaydi. Preview build bazaga migratsiya ham, demo ma'lumot ham yozmaydi (`scripts/prebuild.mjs`).
 4. Tekshirish: `/api/health` → `"demo": false`.
 
 Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `iad1` (Washington) va Neon US East. Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
