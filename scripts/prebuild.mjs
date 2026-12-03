@@ -9,7 +9,7 @@ const run = (args) => {
 
 if (process.env.VERCEL_ENV === 'production') {
   run(['scripts/db-release-20261203.mjs']);
-} else if (!process.env.DATABASE_URL) {
+} else if (process.env.VERCEL_ENV === 'preview' || !process.env.DATABASE_URL) {
   run(['--experimental-strip-types', 'scripts/demo-snapshot.mts']);
 } else {
   console.log('prebuild: database writes skipped outside Vercel Production');

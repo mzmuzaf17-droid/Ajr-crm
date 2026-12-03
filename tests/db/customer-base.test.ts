@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { baseFilter, customerHistory, listCustomers } from '@/features/customers/queries';
+import { baseFilter, customerBaseContext, customerHistory, listCustomers } from '@/features/customers/queries';
 import { kanbanLeads, listLeads, parseFilter } from '@/features/leads/queries';
 import type { Driver } from '@/lib/db/driver';
 import { DEMO_USERS as users } from '@/lib/db/seed-demo';
@@ -42,6 +42,7 @@ it('groups repeat leads into one customer and hides numbers and data outside the
   expect(other).toBeDefined();
   await asUser(database, users.operator, async (tx) => {
     expect(await customerHistory(tx, other!.customer_id)).toEqual([]);
+    expect(await customerBaseContext(tx, [other!.customer_id, 'invalid-id'])).toEqual([]);
   });
 });
 
@@ -58,7 +59,14 @@ it('keeps old orders unchanged and separates new inbox intake from Baza reactiva
     await tx.q('select public.change_stage($1,$2,$3)', [
       originalId, 'confirmed', { order: { total: 200000, items: [{ product_id: product!.id, qty: 1 }] } },
     ]);
+    const customerId = (await listCustomers(tx, baseFilter({ q: phone }))).rows[0]!.customer_id;
+    const [before] = await customerBaseContext(tx, [customerId]);
+    expect(before).toMatchObject({ order_lead_id: originalId, order_total: 200000, followup_id: null });
+    expect(before!.ordered_products).toBeTruthy();
     const [reactivation] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
+    expect((await customerBaseContext(tx, [customerId]))[0]).toMatchObject({
+      order_lead_id: originalId, followup_id: reactivation!.r.id, followup_stage: 'new',
+    });
     const [same] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
     expect(same!.r).toMatchObject({ id: reactivation!.r.id, duplicate: true });
     const [incoming] = await tx.q<Hit>(create, [{ ...customer, pipeline: 'baza' }]);

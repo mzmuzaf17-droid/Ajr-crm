@@ -1,11 +1,11 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Database, Search } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Clock3, Database, PackageCheck, Search } from 'lucide-react';
 import Link from 'next/link';
 import { Badge, Button, Card, EmptyState, Input, PageHeader, cx } from '@/components/ui';
-import { baseFilter, customerHistory, latestCustomerPurchase, listCustomers } from '@/features/customers/queries';
+import { baseFilter, customerBaseContext, customerHistory, listCustomers } from '@/features/customers/queries';
 import { ReactivateButton } from '@/features/customers/reactivate-button';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
-import { date, money, number } from '@/lib/format';
+import { date, money, number, when } from '@/lib/format';
 
 export const metadata = { title: 'Eski xaridorlar' };
 type SP = Record<string, string | string[] | undefined>;
@@ -13,6 +13,9 @@ type SP = Record<string, string | string[] | undefined>;
 export default async function CustomerBase({ searchParams }: { searchParams: Promise<SP> }) {
   const [me, sp] = await Promise.all([requireMe(), searchParams]);
   const filter = { ...baseFilter(sp), onlyBuyers: true };
+  const now = new Date();
+  const returnToDirectory = (id: string) =>
+    `/lid/${id}?${new URLSearchParams({ from: 'xaridorlar', bq: filter.q, bo: filter.months ? String(filter.months) : '', bp: String(filter.page) })}`;
   const selected = typeof sp.mijoz === 'string' ? sp.mijoz : '';
   const href = (changes: Record<string, string | number> = {}) => {
     const qp = new URLSearchParams();
@@ -27,7 +30,9 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
   };
 
   if (selected) {
-    const [rows, latestOrder] = await db(me, (tx) => Promise.all([customerHistory(tx, selected), latestCustomerPurchase(tx, selected)]));
+    const [rows, [overview]] = await db(me, (tx) =>
+      Promise.all([customerHistory(tx, selected), customerBaseContext(tx, [selected])]),
+    );
     return (
       <>
         <Link
@@ -40,15 +45,81 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
           <EmptyState title="Mijoz topilmadi">Mijoz ro‘yxatda yo‘q yoki sizga biriktirilmagan.</EmptyState>
         ) : (
           <>
-            <PageHeader title={rows[0]!.full_name} subtitle={`${rows[0]!.phone_masked} · oxirgi 50 tagacha murojaat`}
-              actions={latestOrder && <ReactivateButton leadId={latestOrder.id} />} />
+            <PageHeader
+              title={rows[0]!.full_name}
+              subtitle={`${rows[0]!.phone_masked} · oxirgi 50 tagacha murojaat`}
+              actions={
+                overview?.order_lead_id && !overview.followup_id && <ReactivateButton leadId={overview.order_lead_id} />
+              }
+            />
+            {overview && (
+              <div className="grid gap-3 sm:grid-cols-2" aria-label="Qayta sotuv holati" role="region">
+                <Card className="min-w-0">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                    <PackageCheck className="size-4 text-primary-strong" aria-hidden /> Oxirgi tasdiqlangan buyurtma
+                  </h2>
+                  {overview.order_lead_id ? (
+                    <>
+                      <p className="mt-2 break-words font-semibold">
+                        {overview.ordered_products ?? 'Mahsulot ko‘rsatilmagan'}
+                      </p>
+                      <p className="mt-1 text-sm text-subtle">
+                        {overview.ordered_at ? date(overview.ordered_at) : 'Sana ko‘rsatilmagan'}
+                        {overview.order_total ? ` · ${money(overview.order_total)}` : ''}
+                      </p>
+                      <p className="mt-2 text-xs text-subtle">Bu tasdiqlash sanasi, yetkazish sanasi emas.</p>
+                      <Link
+                        href={returnToDirectory(overview.order_lead_id)}
+                        className="mt-2 inline-flex min-h-8 items-center text-xs font-semibold text-primary-strong hover:underline"
+                      >
+                        Buyurtma kartasini ochish
+                      </Link>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm text-subtle">Tasdiqlangan buyurtma yo‘q.</p>
+                  )}
+                </Card>
+                <Card className="min-w-0">
+                  <h2 className="flex items-center gap-2 text-sm font-semibold">
+                    <Clock3 className="size-4 text-primary-strong" aria-hidden /> Bazadagi keyingi qadam
+                  </h2>
+                  {overview.followup_id ? (
+                    <>
+                      <p className="mt-2">
+                        {overview.followup_stage && <StageBadge stage={overview.followup_stage} />}
+                      </p>
+                      <p
+                        className={cx(
+                          'mt-1.5 text-sm',
+                          overview.followup_due && new Date(overview.followup_due) < now
+                            ? 'font-semibold text-danger'
+                            : 'text-subtle',
+                        )}
+                      >
+                        {overview.followup_due
+                          ? `${new Date(overview.followup_due) < now ? 'Kechikkan: ' : ''}${when(overview.followup_due, now)}`
+                          : 'Vazifa belgilanmagan'}
+                      </p>
+                      <Link
+                        href={returnToDirectory(overview.followup_id)}
+                        className="mt-2 inline-flex min-h-8 items-center text-xs font-semibold text-primary-strong hover:underline"
+                      >
+                        Baza kartasiga o‘tish
+                      </Link>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-sm text-subtle">Bu mijoz uchun ochiq Baza kartasi yo‘q.</p>
+                  )}
+                </Card>
+              </div>
+            )}
             <Card className="min-w-0">
               <h2 className="mb-2 text-base font-semibold">Murojaatlar tarixi</h2>
               <ul className="divide-y divide-line">
                 {rows.map((row) => (
                   <li key={row.id}>
                     <Link
-                      href={`/lid/${row.id}?${new URLSearchParams({ from: 'xaridorlar', bq: filter.q, bo: filter.months ? String(filter.months) : '', bp: String(filter.page) })}`}
+                      href={returnToDirectory(row.id)}
                       className="grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted"
                     >
                       <div className="min-w-0 break-words">
@@ -70,13 +141,30 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
     );
   }
 
-  const { rows, total, pages } = await db(me, (tx) => listCustomers(tx, filter));
+  const { rows, total, pages, contexts } = await db(me, async (tx) => {
+    const list = await listCustomers(tx, filter);
+    return {
+      ...list,
+      contexts: await customerBaseContext(
+        tx,
+        list.rows.map((r) => r.customer_id),
+      ),
+    };
+  });
+  const byCustomer = new Map(contexts.map((item) => [item.customer_id, item]));
   return (
     <>
       <PageHeader
         title="Eski xaridorlar"
         subtitle="Avval xarid qilgan mijozni topib, uning tarixidan qayta sotuvni boshlang."
-        actions={<Link href="/baza" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"><ArrowLeft className="size-4" aria-hidden /> Baza Kanbani</Link>}
+        actions={
+          <Link
+            href="/baza"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
+          >
+            <ArrowLeft className="size-4" aria-hidden /> Baza Kanbani
+          </Link>
+        }
       />
       <Card className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <form action="/baza/xaridorlar" className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
@@ -131,38 +219,66 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
       {rows.length ? (
         <Card className="min-w-0 overflow-hidden p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[660px] border-collapse text-sm">
+            <table className="w-full min-w-[820px] border-collapse text-sm">
               <thead className="bg-muted text-left text-xs text-subtle">
                 <tr>
-                  {['Mijoz', 'Telefon', 'Oxirgi xarid', 'Lidlar', 'Buyurtmalar'].map((label) => (
-                    <th key={label} scope="col" className="px-4 py-3 font-semibold">
-                      {label}
-                    </th>
-                  ))}
+                  {['Mijoz', 'Telefon', 'Oxirgi tasdiqlangan buyurtma', 'Lidlar', 'Buyurtmalar', 'Bazadagi holati'].map(
+                    (label) => (
+                      <th key={label} scope="col" className="px-4 py-3 font-semibold">
+                        {label}
+                      </th>
+                    ),
+                  )}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.customer_id} className="border-t border-line hover:bg-muted">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={href({ mijoz: row.customer_id })}
-                        className="font-semibold text-primary-strong hover:underline"
-                      >
-                        {row.full_name}
-                      </Link>
-                      {row.region && <div className="text-xs text-subtle">{row.region}</div>}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{row.phone_masked}</td>
-                    <td className="px-4 py-3">
-                      <span className="text-xs text-subtle">{row.last_order ? date(row.last_order) : '—'}</span>
-                    </td>
-                    <td className="px-4 py-3">{number(row.leads)}</td>
-                    <td className="px-4 py-3">
-                      <Badge>{number(row.orders)}</Badge>
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((row) => {
+                  const overview = byCustomer.get(row.customer_id);
+                  return (
+                    <tr key={row.customer_id} className="border-t border-line hover:bg-muted">
+                      <td className="px-4 py-3">
+                        <Link
+                          href={href({ mijoz: row.customer_id })}
+                          className="font-semibold text-primary-strong hover:underline"
+                        >
+                          {row.full_name}
+                        </Link>
+                        {row.region && <div className="text-xs text-subtle">{row.region}</div>}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{row.phone_masked}</td>
+                      <td className="px-4 py-3">
+                        {overview?.ordered_products && (
+                          <p className="max-w-56 break-words text-xs font-semibold">{overview.ordered_products}</p>
+                        )}
+                        <span className="text-xs text-subtle">{row.last_order ? date(row.last_order) : '—'}</span>
+                      </td>
+                      <td className="px-4 py-3">{number(row.leads)}</td>
+                      <td className="px-4 py-3">
+                        <Badge>{number(row.orders)}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        {overview?.followup_id ? (
+                          <Link
+                            href={returnToDirectory(overview.followup_id)}
+                            className="inline-flex min-h-8 flex-col justify-center rounded-md font-semibold text-primary-strong hover:underline"
+                          >
+                            <span>Ochiq Baza kartasi</span>
+                            {overview.followup_due && (
+                              <span
+                                className={cx(new Date(overview.followup_due) < now ? 'text-danger' : 'text-subtle')}
+                              >
+                                {new Date(overview.followup_due) < now ? 'Kechikkan · ' : ''}
+                                {when(overview.followup_due, now)}
+                              </span>
+                            )}
+                          </Link>
+                        ) : (
+                          <span className="text-subtle">Ochiq karta yo‘q</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
