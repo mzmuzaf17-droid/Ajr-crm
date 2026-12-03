@@ -828,3 +828,41 @@ test('Ish navbati keeps Baza and new leads separate and preserves the working li
   await expect(page).toHaveURL(/navbat=biriktirilmagan/);
   await expect(nav.getByRole('link', { name: /^Biriktirilmagan/ })).toHaveAttribute('aria-current', 'page');
 });
+
+test('compact Kanban shows more stages and cards in a short desktop window without losing actions', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 648 });
+  await login(page);
+  await page.goto('/lidlar');
+  const board = page.locator('[data-kanban-board]');
+  const toolbar = page.locator('.ajr-kanban-toolbar');
+  const stage = board.locator('[data-stage="no_answer"]');
+  const first = stage.locator('[data-lead]').first();
+  const initial = await board.evaluate((el) => {
+    const container = el.getBoundingClientRect();
+    const full = Array.from(el.querySelectorAll('[data-stage]')).filter((child) => {
+      const r = child.getBoundingClientRect();
+      return r.left >= container.left && r.right <= container.right + 1;
+    }).length;
+    return { top: container.top, full };
+  });
+  expect(initial.top).toBeLessThanOrEqual(207);
+  expect(initial.full).toBeGreaterThanOrEqual(4);
+  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(52);
+  expect((await first.boundingBox())!.height).toBeLessThanOrEqual(138);
+  await expect(stage.locator('[data-lead]').nth(2)).toBeInViewport({ ratio: 0.8 });
+  await expect(first.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toBeVisible();
+  await expect(first.getByRole('button', { name: /raqamini nusxalash/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Ish navbati' })).toBeVisible();
+  await page.getByRole('button', { name: 'Filtr', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Filtr' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Filtr' })).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('theme', 'light'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveClass(/light/);
+  expect(await stage.locator('header').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('gradient');
+  for (const width of [320, 390, 1024, 1360]) {
+    await page.setViewportSize({ width, height: 648 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+  }
+});

@@ -1,7 +1,7 @@
 import { KanbanSquare, List, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
-import { Card, cx, EmptyState, PageHeader } from '@/components/ui';
+import { Card, cx, EmptyState } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
 import { Kanban } from '@/features/leads/kanban';
 import { collapsedCookie, parseCollapsed } from '@/features/leads/board-prefs';
@@ -194,62 +194,51 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   }
 
   return (
-    <>
-      <PageHeader
-        title={baza ? "Baza" : "Lidlar"}
-        subtitle={
-          <>
-            {baza && <>Eski mijozlar bilan qayta sotuv · </>}Jami: <b>{number(total)}</b> ta
-          </>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {baza && (
-              <Link href="/baza/xaridorlar" className="flex min-h-10 items-center rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted">
-                Eski xaridorlar
-              </Link>
-            )}
-            {canAssign && !baza && (
-              <>
-                <Link
-                  href="/lidlar/import"
-                  className="flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
-                >
-                  <Upload className="size-4" aria-hidden /> Import
-                </Link>
-              </>
-            )}
-            <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Ko‘rinish">
-              <Link
-                href={qs({ view: 'kanban' })}
-                aria-current={view === 'kanban' ? 'page' : undefined}
-                className={cx(
-                  'flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold',
-                  view === 'kanban' ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
-                )}
-              >
-                <KanbanSquare className="size-4" aria-hidden /> Kanban
-              </Link>
-              <Link
-                href={qs({ view: 'list' })}
-                aria-current={view === 'list' ? 'page' : undefined}
-                className={cx(
-                  'flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold',
-                  view === 'list' ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
-                )}
-              >
-                <List className="size-4" aria-hidden /> Ro‘yxat
-              </Link>
-            </div>
-          </div>
-        }
-      />
-      <nav aria-label="Ish navbati" className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="ajr-kanban-toolbar flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <h1 className="text-[21px] leading-tight font-bold">{baza ? 'Baza' : 'Lidlar'}</h1>
+          <span className="whitespace-nowrap rounded-md bg-muted px-2 py-1 text-xs text-subtle">
+            Jami: <b className="font-semibold text-fg">{number(total)}</b> ta
+          </span>
+        </div>
+        <div role="group" aria-label="Ko‘rinish" className="flex shrink-0 rounded-lg border border-line bg-card p-0.5">
+          <Link href={qs({ view: 'kanban' })} aria-current={view === 'kanban' ? 'page' : undefined}
+            className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold',
+              view === 'kanban' ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted')}>
+            <KanbanSquare className="size-3.5" aria-hidden /> Kanban
+          </Link>
+          <Link href={qs({ view: 'list' })} aria-current={view === 'list' ? 'page' : undefined}
+            className={cx('inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold',
+              view === 'list' ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted')}>
+            <List className="size-3.5" aria-hidden /> Ro‘yxat
+          </Link>
+        </div>
+        <div className="min-w-0 flex-1 basis-full lg:basis-[28rem]">
+          <LeadFilters
+            sources={sources}
+            products={products}
+            operators={canAssign ? operators : undefined}
+            reasons={reasons}
+            selecting={selecting}
+          />
+        </div>
+        {baza ? (
+          <Link href="/baza/xaridorlar" className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold hover:bg-muted">
+            Eski xaridorlar
+          </Link>
+        ) : canAssign ? (
+          <Link href="/lidlar/import" className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold hover:bg-muted">
+            <Upload className="size-3.5" aria-hidden /> Import
+          </Link>
+        ) : null}
+      </div>
+      <nav aria-label="Ish navbati" className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line/70 bg-muted/60 px-2 py-1">
         <span className="mr-1 text-xs font-semibold text-subtle">Ish navbati</span>
         <Link
           href={qs({ navbat: '', view })}
           aria-current={!f.queue ? 'page' : undefined}
-          className={cx('inline-flex min-h-9 items-center rounded-lg border px-2.5 text-sm font-semibold',
+          className={cx('inline-flex min-h-7 items-center rounded-lg border px-2 text-xs font-semibold',
             !f.queue ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted')}
         >
           Hammasi
@@ -259,7 +248,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
             key={key}
             href={qs({ navbat: key, view: 'list', tanlash: '' })}
             aria-current={f.queue === key ? 'page' : undefined}
-            className={cx('inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold',
+            className={cx('inline-flex min-h-7 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold',
               f.queue === key ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted')}
           >
             {QUEUE_LABELS[key]}
@@ -269,14 +258,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
           </Link>
         ))}
       </nav>
-      <LeadFilters
-        sources={sources}
-        products={products}
-        operators={canAssign ? operators : undefined}
-        reasons={reasons}
-        selecting={selecting}
-      />
       {body}
-    </>
+    </div>
   );
 }
