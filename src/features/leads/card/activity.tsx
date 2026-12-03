@@ -23,6 +23,7 @@ import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
+import { noteContinuations } from './note-groups';
 
 export interface FeedItem {
   id: number;
@@ -30,8 +31,10 @@ export interface FeedItem {
   tab: 'etap' | 'izoh' | 'buyurtma' | 'qongiroq' | 'boshqa';
   day: string;
   time: string;
+  at: string;
   text: string;
   author?: string;
+  authorKey?: string;
   role?: string;
   mine?: boolean;
   pinned?: boolean;
@@ -59,6 +62,7 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
   const pinned = items.find((i) => i.pinned);
   const shown = items.filter((i) => tab === 'all' || i.tab === tab || (tab === 'etap' && i.tab === 'buyurtma'));
   const recent = shown.slice(-limit);
+  const continuedNotes = noteContinuations(recent);
   const counts = { all: items.length, izoh: 0, etap: 0, buyurtma: 0, qongiroq: 0, boshqa: 0 };
   for (const item of items) {
     counts[item.tab]++;
@@ -216,8 +220,25 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                     ? ArrowRightLeft
                     : History;
             const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
+            const continued = continuedNotes[n];
+            const pinButton = i.type === 'note' && (
+              <button
+                type="button"
+                aria-label={i.pinned ? 'Ajratilgan izohni yechish' : 'Izohni ajratib qo‘yish'}
+                title={i.pinned ? 'Izohni ajratib qo‘yishni bekor qilish' : 'Izohni ajratib qo‘yish'}
+                disabled={pending}
+                aria-pressed={!!i.pinned}
+                onClick={() => pin(i.id, !i.pinned)}
+                className={cx(
+                  'ml-auto grid size-7 shrink-0 place-items-center rounded-md focus-visible:outline focus-visible:outline-primary hover:bg-muted',
+                  i.pinned ? 'text-warning' : 'text-subtle hover:text-fg',
+                )}
+              >
+                <Pin className="size-3.5" aria-hidden fill={i.pinned ? 'currentColor' : 'none'} />
+              </button>
+            );
             return (
-              <div key={`${i.type}-${i.id}`} className="flex flex-col gap-2">
+              <div key={`${i.type}-${i.id}`} className={cx('flex flex-col gap-2', continued && '-mt-1')}>
                 {dayHead && (
                   <div className="my-1 flex items-center gap-2.5 text-xs font-semibold text-subtle">
                     <span className="h-px flex-1 bg-line" />
@@ -244,27 +265,26 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                   </div>
                 ) : (
                   <div className={cx('my-0.5 flex min-w-0 items-start gap-2', !i.mine && 'flex-row-reverse')}>
-                    <Avatar name={i.author} size={28} />
-                    <article data-note-bubble={i.mine ? 'self' : 'other'} className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]">
-                      <div className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-0.5">
-                        <span className="text-xs font-semibold">{i.mine ? 'Siz' : i.author}</span>
-                        {i.role && <span className="text-xs text-subtle">· {i.role}</span>}
-                        <time className="text-xs tabular-nums text-subtle">{i.time}</time>
-                        <button
-                          type="button"
-                          aria-label={i.pinned ? 'Ajratilgan izohni yechish' : 'Izohni ajratib qo‘yish'}
-                          title={i.pinned ? 'Izohni ajratib qo‘yishni bekor qilish' : 'Izohni ajratib qo‘yish'}
-                          disabled={pending}
-                          aria-pressed={!!i.pinned}
-                          onClick={() => pin(i.id, !i.pinned)}
-                          className={cx(
-                            'ml-auto grid size-7 place-items-center rounded-md focus-visible:outline focus-visible:outline-primary hover:bg-muted',
-                            i.pinned ? 'text-warning' : 'text-subtle hover:text-fg',
-                          )}
-                        >
-                          <Pin className="size-3.5" aria-hidden fill={i.pinned ? 'currentColor' : 'none'} />
-                        </button>
-                      </div>
+                    {continued ? <span aria-hidden className="w-7 shrink-0" /> : <Avatar name={i.author} size={28} />}
+                    <article
+                      data-note-bubble={i.mine ? 'self' : 'other'}
+                      className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]"
+                      title={continued ? i.time : undefined}
+                    >
+                      {!continued ? (
+                        <div className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-0.5">
+                          <span className="text-xs font-semibold">{i.mine ? 'Siz' : i.author}</span>
+                          {i.role && <span className="text-xs text-subtle">· {i.role}</span>}
+                          <time dateTime={i.at} data-note-time className="text-xs tabular-nums text-subtle">
+                            {i.time}
+                          </time>
+                          {pinButton}
+                        </div>
+                      ) : (
+                        <time dateTime={i.at} className="sr-only">
+                          {i.time}
+                        </time>
+                      )}
                       <div
                         className={cx(
                           'rounded-xl border px-3 py-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap',
@@ -272,9 +292,11 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                             ? 'rounded-tl-sm border-primary/35 bg-primary-soft/80'
                             : 'rounded-tr-sm border-line bg-muted',
                           i.pinned && 'border-warning/60',
+                          continued && 'flex items-start gap-1.5 py-1 pr-1.5',
                         )}
                       >
                         <span>{i.text}</span>
+                        {continued && pinButton}
                       </div>
                     </article>
                   </div>
