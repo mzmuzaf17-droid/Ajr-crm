@@ -991,7 +991,7 @@ test('customer card keeps short notes compact and reveals missing details on dem
   await expect(call.getByText('Qo‘ng‘iroq')).toBeVisible();
   for (const width of [1360, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 648 });
-    expect(await phone.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect.poll(() => phone.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `Phone fits at ${width}px` }).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   }
 });
