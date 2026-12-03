@@ -25,7 +25,7 @@ export function PhoneCopy({
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="@container flex min-w-0 items-center gap-2">
+    <div className="@container flex min-w-0 items-center gap-2 max-[360px]:grid max-[360px]:grid-cols-[minmax(0,1fr)_44px]">
       <div className="flex min-w-0 flex-1 items-center rounded-lg border border-line bg-muted pl-2.5">
         <span className="min-w-0 flex-1 text-[13px] font-semibold whitespace-nowrap tabular-nums select-all @min-[240px]:text-sm @min-[300px]:text-[15px] @min-[350px]:text-base">
           {formatPhone(phone)}
@@ -60,7 +60,7 @@ export function PhoneCopy({
         className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-white hover:bg-primary-hover"
       >
         <Phone className="size-4" aria-hidden />
-        <span className="hidden @min-[305px]:inline">Qo‘ng‘iroq</span>
+        <span className="hidden min-[361px]:@min-[305px]:inline">Qo‘ng‘iroq</span>
       </a>
       <span role="status" className="sr-only">
         {copied ? 'Nusxalandi' : ''}
