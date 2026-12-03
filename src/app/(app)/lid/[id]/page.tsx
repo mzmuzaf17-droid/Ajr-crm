@@ -5,7 +5,7 @@ import { Avatar, Badge } from '@/components/ui';
 import { Activity, NoteBox, TaskLine, type FeedItem } from '@/features/leads/card/activity';
 import { OwnerLine, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
-import { filterOptions, leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
+import { leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, local, minutesSince, money, time, when } from '@/lib/format';
@@ -132,15 +132,20 @@ export default async function LeadCardPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<SP>;
 }) {
-  const me = await requireMe();
-  const { id } = await params;
-  const sp = await searchParams;
+  const [me, { id }, sp] = await Promise.all([requireMe(), params, searchParams]);
   const f = parseFilter(sp);
   const data = await db(me, async (tx) => {
-    const [card, nav, { products, operators }, [tel]] = await Promise.all([
+    const [card, nav, products, operators, [tel]] = await Promise.all([
       leadCard(tx, id),
       neighbours(tx, f, id),
-      filterOptions(tx),
+      tx.q<{ id: string; name: string; price: number }>(
+        'select id, name, price from public.products where is_active order by sort, name',
+      ),
+      me.role === 'operator'
+        ? Promise.resolve(undefined)
+        : tx.q<{ id: string; name: string }>(
+            `select id, full_name as name from public.users where role = 'operator' and is_active order by full_name`,
+          ),
       tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
     ]);
     return card ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL } : null;
@@ -160,28 +165,31 @@ export default async function LeadCardPage({
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
 
   return (
-    <div className="-mx-1 flex flex-col gap-3">
-      <nav aria-label="Lid navigatsiyasi" className="flex h-10 items-center gap-3 px-1 text-[13px]">
+    <div className="flex min-w-0 flex-col gap-3">
+      <nav
+        aria-label="Lid navigatsiyasi"
+        className="flex min-h-10 min-w-0 items-center gap-2 px-1 text-[13px] sm:gap-3"
+      >
         <Link href={backHref} className="text-subtle hover:text-fg">
           Lidlar
         </Link>
         <span className="text-line">/</span>
-        <span className="truncate font-semibold" title={lead.full_name}>
+        <span className="min-w-0 truncate font-semibold" title={lead.full_name}>
           {lead.full_name}
         </span>
         <span className="flex-1" />
         {nav.index >= 0 && (
-          <span className="flex items-center overflow-hidden rounded-[10px] border border-line">
+          <span className="flex shrink-0 items-center overflow-hidden rounded-[10px] border border-line">
             {nav.prev ? (
               <Link
                 href={navHref(nav.prev)}
                 aria-label="Ro‘yxatda oldingi"
-                className="flex h-8 w-9 items-center justify-center hover:bg-muted"
+                className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
               >
                 <ChevronLeft className="size-4" aria-hidden />
               </Link>
             ) : (
-              <span className="flex h-8 w-9 items-center justify-center opacity-30">
+              <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
                 <ChevronLeft className="size-4" aria-hidden />
               </span>
             )}
@@ -192,12 +200,12 @@ export default async function LeadCardPage({
               <Link
                 href={navHref(nav.next)}
                 aria-label="Ro‘yxatda keyingi"
-                className="flex h-8 w-9 items-center justify-center hover:bg-muted"
+                className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
               >
                 <ChevronRight className="size-4" aria-hidden />
               </Link>
             ) : (
-              <span className="flex h-8 w-9 items-center justify-center opacity-30">
+              <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
                 <ChevronRight className="size-4" aria-hidden />
               </span>
             )}
@@ -205,10 +213,13 @@ export default async function LeadCardPage({
         )}
       </nav>
 
-      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)] [&>*]:min-w-0">
+      <div className="grid min-w-0 items-start gap-3.5 xl:grid-cols-[minmax(18rem,380px)_minmax(0,1fr)]">
         {/* left: client */}
-        <div className="flex min-w-0 flex-col gap-3">
-          <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
+        <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-3">
+          <section
+            aria-label="Mijozning asosiy ma’lumotlari"
+            className="order-1 flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4 xl:order-none"
+          >
             <div className="flex items-center gap-3">
               <Avatar name={lead.full_name} size={40} />
               <div className="min-w-0 flex-1">
@@ -259,23 +270,25 @@ export default async function LeadCardPage({
             )}
           </section>
 
-          <ClientInfo
-            lead={lead.id}
-            base={{
-              full_name: lead.full_name,
-              region: lead.region,
-              address: lead.address,
-              product_id: lead.product_id,
-              product_name: lead.product_name,
-              note: lead.note,
-              source_name: lead.source_name,
-              created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
-            }}
-            profile={profile}
-            products={products}
-          />
+          <div className="order-3 min-w-0 xl:order-none">
+            <ClientInfo
+              lead={lead.id}
+              base={{
+                full_name: lead.full_name,
+                region: lead.region,
+                address: lead.address,
+                product_id: lead.product_id,
+                product_name: lead.product_name,
+                note: lead.note,
+                source_name: lead.source_name,
+                created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
+              }}
+              profile={profile}
+              products={products}
+            />
+          </div>
 
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
+          <section className="order-4 flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card p-3 sm:p-4 xl:order-none">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold">Buyurtma</h2>
               <span className="text-xs text-subtle">
@@ -302,7 +315,9 @@ export default async function LeadCardPage({
                     {order.address ? ` · ${order.address}` : ''}
                   </p>
                 )}
-                {order.note && <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>}
+                {order.note && (
+                  <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>
+                )}
               </>
             ) : (
               <p className="text-xs text-subtle">Hali zakaz yo‘q — etapdan “Zakaz”ni tanlang.</p>
@@ -311,7 +326,10 @@ export default async function LeadCardPage({
         </div>
 
         {/* right: activity */}
-        <section className="flex min-h-[560px] min-w-0 flex-col rounded-2xl border border-line bg-card lg:h-[calc(100vh-130px)]">
+        <section
+          aria-label="Mijoz faoliyati"
+          className="order-2 flex min-w-0 flex-col rounded-2xl border border-line bg-card xl:order-none xl:h-[max(29rem,calc(100dvh-165px))]"
+        >
           <Activity items={feed(events, me, lead.source_name, now)} />
           <TaskLine
             lead={lead.id}

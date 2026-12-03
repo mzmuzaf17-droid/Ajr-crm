@@ -38,8 +38,10 @@ export function Activity({ items }: { items: FeedItem[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
   const [pending, start] = useTransition();
+  const [limit, setLimit] = useState(40);
   const pinned = items.find((i) => i.pinned);
   const shown = items.filter((i) => tab === 'all' || i.tab === tab || (tab === 'etap' && i.tab === 'buyurtma'));
+  const recent = shown.slice(-limit);
   const pin = (id: number, on: boolean) =>
     start(async () => {
       await pinNote(id, on);
@@ -49,7 +51,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
   return (
     <>
       <div
-        className="flex items-center gap-4 overflow-x-auto border-b border-line px-5 [scrollbar-width:none] sm:gap-5"
+        className="flex items-center gap-4 overflow-x-auto border-b border-line px-3 [scrollbar-width:none] sm:gap-5 sm:px-5"
         role="tablist"
         aria-label="Faoliyat filtri"
       >
@@ -61,7 +63,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cx(
-              'shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
+              'min-h-11 shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
               tab === k ? 'border-fg font-semibold text-fg' : 'border-transparent text-subtle hover:text-fg',
             )}
           >
@@ -87,10 +89,11 @@ export function Activity({ items }: { items: FeedItem[] }) {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-3 text-sm leading-relaxed">
+      <div role="region" aria-label="Mijoz tarixi" tabIndex={0} className="flex min-h-28 max-h-[42dvh] flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5 xl:min-h-0 xl:max-h-none">
+        {shown.length > limit && <Button size="sm" variant="outline" className="self-center" onClick={() => setLimit((n) => n + 40)}>Oldingi yozuvlarni ko‘rsatish</Button>}
         {shown.length === 0 && <p className="py-6 text-center text-sm text-subtle">Hozircha yozuv yo‘q</p>}
-        {shown.map((i, n) => {
-          const dayHead = n === 0 || shown[n - 1]!.day !== i.day;
+        {recent.map((i, n) => {
+          const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
           return (
             <div key={`${i.type}-${i.id}`} className="flex flex-col gap-2">
               {dayHead && (
@@ -322,7 +325,7 @@ export function NoteBox({ lead }: { lead: string }) {
 
   return (
     <form
-      className="m-3 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-3"
+      className="m-2 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-2.5 sm:m-3 sm:p-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (!note.trim()) return setError('Izoh bo‘sh');

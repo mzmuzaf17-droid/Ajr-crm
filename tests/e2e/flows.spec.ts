@@ -544,3 +544,20 @@ test('task cannot silently reuse an old time after the time input is cleared', a
   await expect(dialog).toBeHidden();
   await expect(page.getByText('E2E Sana talab qilinadi')).toBeVisible();
 });
+
+test('customer card fits a mobile viewport and keeps the activity before secondary details', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar');
+  await page.getByRole('button', { name: /kartani ochish/ }).first().click();
+  await expect(page.getByRole('region', { name: 'Mijoz faoliyati' })).toBeVisible();
+  for (const width of [390, 320, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    const result = await page.evaluate(() => {
+      const activity = document.querySelector('[aria-label="Mijoz faoliyati"]')!.getBoundingClientRect();
+      const order = Array.from(document.querySelectorAll('main h2')).find((e) => e.textContent === 'Buyurtma')!.getBoundingClientRect();
+      return { viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth, activity: activity.top, order: order.top };
+    });
+    expect(result.page).toBeLessThanOrEqual(result.viewport + 1);
+    if (width < 1000) expect(result.activity).toBeLessThan(result.order);
+  }
+});
