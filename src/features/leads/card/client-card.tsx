@@ -69,6 +69,7 @@ export function PhoneCopy({
 export interface PickerLead {
   id: string;
   stage: Stage;
+  stage_version: number;
   attempts: number;
   product_id: string | null;
   address: string | null;
@@ -121,8 +122,19 @@ export function StagePicker({
   function send(stage: Action, payload: Record<string, unknown> = {}) {
     setError(null);
     start(async () => {
-      const r = await changeStage({ lead: lead.id, stage, ...payload });
-      if (!r.ok) return setError(r.error);
+      const r = await changeStage({ ...payload, lead: lead.id, stage, expected_version: lead.stage_version }).catch(() => ({
+        ok: false as const,
+        code: 'NETWORK',
+        error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
+      }));
+      if (!r.ok) {
+        if (r.code === 'STALE_STAGE') {
+          setAction(null);
+          setSuggestClose(false);
+          router.refresh();
+        }
+        return setError(r.error);
+      }
       setAction(null);
       setSuggestClose(Boolean(r.data?.suggest_close));
       setNotice(`Saqlandi: ${STAGE_LABEL[stage]}`);

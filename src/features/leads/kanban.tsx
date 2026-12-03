@@ -31,6 +31,7 @@ import { allowedActions, dropMode, type Action } from './stage-rules';
 export interface KanbanCard {
   id: string;
   stage: Stage;
+  stage_version: number;
   full_name: string;
   phone: string;
   product_id: string | null;
@@ -188,8 +189,9 @@ export function Kanban({
     setMoved((m) => ({ ...m, [card.id]: stage }));
     setSaving((s) => new Set(s).add(card.id));
     start(async () => {
-      const r = await changeStage({ lead: card.id, stage, ...payload }).catch(() => ({
+      const r = await changeStage({ ...payload, lead: card.id, stage, expected_version: card.stage_version }).catch(() => ({
         ok: false as const,
+        code: 'NETWORK',
         error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
       }));
       setSaving((s) => {
@@ -203,7 +205,11 @@ export function Kanban({
           delete n[card.id];
           return n;
         });
-        if (form) setFormError(r.error);
+        if (r.code === 'STALE_STAGE') {
+          setForm(null);
+          setError(`${card.full_name}: ${r.error}`);
+          router.refresh();
+        } else if (form) setFormError(r.error);
         else setError(`${card.full_name}: ${r.error}`);
         return;
       }

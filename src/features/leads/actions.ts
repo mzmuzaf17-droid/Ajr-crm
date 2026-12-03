@@ -66,6 +66,7 @@ const orderSchema = z.object({
 const stageSchema = z.object({
   lead: uuid,
   stage: z.enum(STAGES),
+  expected_version: z.number().int().nonnegative(),
   note: text(2000),
   due_at: z.iso.datetime({ offset: true }).optional(),
   reason: z.string().max(40).optional(),

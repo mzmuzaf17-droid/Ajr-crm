@@ -666,3 +666,27 @@ test('desktop manual Baza card is not listed under new Lidlar', async ({ page })
   await expect(page.getByText(/Jami:\s*0 ta/)).toBeVisible();
   await expect(page.getByText('Eski mijoz E2E', { exact: true })).toHaveCount(0);
 });
+
+test('desktop stale lead tab cannot overwrite a newer callback', async ({ page, context }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('Ikki oyna sinovi');
+  await dialog.getByLabel('Telefon').fill('97 555 40 91');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'Ikki oyna sinovi' })).toBeVisible();
+  const stale = await context.newPage();
+  await stale.goto(page.url());
+  await expect(stale.getByRole('heading', { name: 'Ikki oyna sinovi' })).toBeVisible();
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await page.getByRole('option', { name: /^Qayta aloqa/ }).click();
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
+  await stale.getByRole('button', { name: /O‘zgartirish/ }).click();
+  await stale.getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await expect(stale.getByRole('alert').filter({ hasText: 'Kartadagi etap o‘zgargan' })).toBeVisible();
+  await expect(stale.getByRole('button', { name: /Qayta aloqa.*O‘zgartirish|O‘zgartirish.*Qayta aloqa/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Yangi lead → Qayta aloqa/)).toBeVisible();
+  await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toHaveCount(0);
+});

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
 
-const PAGES = ['/', '/vazifalar', '/lidlar'];
+const PAGES = ['/', '/vazifalar', '/lidlar', '/baza'];
 
 export async function completeTask(id: string) {
   const me = await requireMe();

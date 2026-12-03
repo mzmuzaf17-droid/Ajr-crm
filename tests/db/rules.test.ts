@@ -952,3 +952,44 @@ describe('demo top-up (older demo databases)', () => {
     });
   });
 });
+
+describe('core operator workflow guards', () => {
+  it('ignores an out-of-date stage action without replacing the saved callback or creating an order', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id } = await newLead(tx, '97 006 72 21');
+      const due = inHour();
+      await stage(tx, id, 'callback', { due_at: due, expected_version: 0 });
+      await tx.exec('savepoint stale_stage');
+      await expect(stage(tx, id, 'confirmed', { ...await withProduct(tx), expected_version: 0 }))
+        .rejects.toThrow(/STALE_STAGE/);
+      await tx.exec('rollback to savepoint stale_stage');
+      const [current] = await tx.q('select stage, stage_version, order_id from public.v_leads where id=$1', [id]);
+      expect(current).toEqual({ stage: 'callback', stage_version: 1, order_id: null });
+      const tasks = await openTasks(tx, id);
+      expect(tasks.map((t) => [t.kind, t.due_at.toISOString()])).toEqual([['callback', due]]);
+      await stage(tx, id, 'confirmed', { ...await withProduct(tx), expected_version: 1 });
+      expect(await openTasks(tx, id)).toEqual([]);
+      expect(await tx.q('select id from public.orders where lead_id=$1 and status=\'confirmed\'', [id])).toHaveLength(1);
+    });
+  });
+
+  it('finds one normalized contact and does not change someone else’s open card on duplicate intake', async () => {
+    await asOwner(db, async (tx) => {
+      const as = (sub: string) => tx.q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub })]);
+      await as(U.operator);
+      const first = await newLead(tx, '97 006 72 22');
+      const repeat = await newLead(tx, '+998970067222');
+      expect(repeat).toMatchObject({ id: first.id, duplicate: true });
+      await as(U.operator2);
+      await tx.exec('savepoint duplicate_intake');
+      await expect(newLead(tx, '998 97 006 72 22', { note: 'Begona kartaga yozilmasin' })).rejects.toThrow(/DUPLICATE/);
+      await tx.exec('rollback to savepoint duplicate_intake');
+      const [result] = await tx.q<{ count: number }>(
+        'select count(*)::int count from public.lead_events where lead_id=$1 and kind=\'repeat\'', [first.id],
+      );
+      expect(result?.count).toBe(1);
+      const leads = await tx.q('select id from public.v_leads where phone_e164=$1', ['+998970067222']);
+      expect(leads).toEqual([{ id: first.id }]);
+    });
+  });
+});

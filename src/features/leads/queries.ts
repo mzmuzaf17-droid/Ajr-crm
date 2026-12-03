@@ -7,6 +7,7 @@ export type Pipeline = 'lidlar' | 'baza';
 
 export interface LeadRow {
   pipeline: Pipeline;
+  stage_version: number;
   id: string;
   stage: Stage;
   attempts: number;
@@ -90,7 +91,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   return w.length ? `where ${w.join(' and ')}` : '';
 }
 
-export const LEAD_COLS = `id, pipeline, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
+export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {

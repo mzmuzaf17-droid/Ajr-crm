@@ -67,6 +67,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
       cards: byStage[s].rows.map((r) => ({
         id: r.id,
         stage: r.stage,
+        stage_version: r.stage_version,
         full_name: r.full_name,
         phone: r.phone_e164,
         product_id: r.product_id,

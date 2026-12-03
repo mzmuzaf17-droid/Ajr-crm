@@ -257,6 +257,7 @@ export default async function LeadCardPage({
               lead={{
                 id: lead.id,
                 stage: lead.stage,
+                stage_version: lead.stage_version,
                 attempts: lead.attempts,
                 product_id: lead.product_id,
                 address: lead.address,
