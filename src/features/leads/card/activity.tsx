@@ -224,8 +224,8 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                   </div>
                 )}
                 {i.type === 'event' ? (
-                  <div className="grid grid-cols-[34px_22px_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle">
-                    <time className="text-xs leading-6 tabular-nums">{i.time}</time>
+                  <div className="grid grid-cols-[38px_24px_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle">
+                    <time className="text-xs leading-6 whitespace-nowrap tabular-nums">{i.time}</time>
                     <span className="grid size-6 place-items-center rounded-md bg-muted text-primary-strong">
                       <Icon className="size-3.5" aria-hidden />
                     </span>
