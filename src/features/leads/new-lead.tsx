@@ -20,9 +20,14 @@ export function NewLeadButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size={compact ? 'sm' : 'md'} onClick={() => setOpen(true)} aria-label="Yangi lid qo‘shish">
-        <Plus className="size-4" aria-hidden />
-        Yangi lid
+      <Button
+        size={compact ? 'sm' : 'md'}
+        onClick={() => setOpen(true)}
+        aria-label="Yangi lid qo‘shish"
+        className={compact ? 'max-[374px]:size-11 max-[374px]:px-0' : undefined}
+      >
+        <Plus className="size-4 shrink-0" aria-hidden />
+        <span className={compact ? 'max-[374px]:hidden' : undefined}>Yangi lid</span>
       </Button>
       {open && <NewLeadDialog products={products} sources={sources} onClose={() => setOpen(false)} />}
     </>
