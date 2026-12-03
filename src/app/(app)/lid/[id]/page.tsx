@@ -79,7 +79,7 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
 
 function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedItem[] {
   return events.map((e) => {
-    const base = { id: e.id, day: dayLabel(e.created_at, now), time: time(e.created_at) };
+    const base = { id: e.id, day: dayLabel(e.created_at, now), time: time(e.created_at), at: new Date(e.created_at).toISOString() };
     if (e.kind === 'note') {
       return {
         ...base,
@@ -87,6 +87,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
         tab: 'izoh' as const,
         text: e.note ?? '',
         author: e.actor_name ?? 'Tizim',
+        authorKey: e.actor_id ?? undefined,
         role: e.actor_role ? ROLE_LABEL[e.actor_role as Me['role']] : '',
         mine: e.actor_id === me.id,
         pinned: !!e.pinned_at,

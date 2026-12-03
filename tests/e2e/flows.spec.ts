@@ -1024,11 +1024,19 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   const cardURL = page.url();
   const note = page.getByLabel('Ichki izoh');
   const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  const secondFromA = history.locator('[data-note-bubble]').filter({ hasText: 'Xuddi shu daqiqadagi izoh' });
   const noteA = history.locator('[data-note-bubble]').filter({ hasText: 'Birinchi xodim izohi' });
   const noteB = history.locator('[data-note-bubble]').filter({ hasText: 'Ikkinchi xodim izohi' });
   await note.fill('Birinchi xodim izohi');
   await note.press('Control+Enter');
   await expect(noteA).toHaveAttribute('data-note-bubble', 'self');
+  await note.fill('Xuddi shu daqiqadagi izoh');
+  await note.press('Control+Enter');
+  await expect(secondFromA).toBeVisible();
+  await expect(noteA.locator('[data-note-time]')).toHaveCount(1);
+  await expect(secondFromA.locator('[data-note-time]')).toHaveCount(0);
+  await expect(secondFromA).toHaveAttribute('title', /^\d{2}:\d{2}$/);
+  await expect(secondFromA.getByRole('button', { name: 'Izohni ajratib qo‘yish' })).toBeVisible();
 
   await login(page, 'rop');
   await page.goto(cardURL);
@@ -1042,6 +1050,7 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   await expect(noteA).toHaveAttribute('data-note-bubble', 'self');
   await expect(noteA.getByText('Siz', { exact: true })).toBeVisible();
   await expect(noteB).toHaveAttribute('data-note-bubble', 'other');
+  await expect(noteB.locator('[data-note-time]')).toHaveCount(1);
   await expect(noteB.getByText('Siz', { exact: true })).toHaveCount(0);
   const frame = (await history.boundingBox())!;
   const left = (await noteA.boundingBox())!;
