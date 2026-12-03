@@ -175,40 +175,40 @@ export default async function LeadCardPage({
       <WorkspaceToolbar>
         <nav
           aria-label="Lid navigatsiyasi"
-          className="flex min-h-8 min-w-0 items-center gap-2 px-1 text-[13px] sm:gap-3"
+          className="inline-flex max-w-full w-fit min-w-0 items-center rounded-lg border border-line text-xs"
         >
-          <Link href={backHref} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-1 text-subtle hover:text-fg">
-            <ArrowLeft className="size-4" aria-hidden />
+          <Link href={backHref} className="inline-flex min-h-10 min-w-0 items-center gap-1 rounded-l-lg px-2 font-semibold text-subtle hover:bg-muted hover:text-fg lg:min-h-7">
+            <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
             {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
           </Link>
           {nav.index >= 0 && (
-            <span className="flex shrink-0 items-center overflow-hidden rounded-[10px] border border-line">
+            <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
               {nav.prev ? (
                 <Link
                   href={navHref(nav.prev)}
                   aria-label="Ro‘yxatda oldingi"
-                  className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 hover:bg-muted"
+                  className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
                 >
                   <ChevronLeft className="size-4" aria-hidden />
                 </Link>
               ) : (
-                <span className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 opacity-30">
+                <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
                   <ChevronLeft className="size-4" aria-hidden />
                 </span>
               )}
-              <span className="border-x border-line px-2.5 leading-8 text-subtle tabular-nums lg:leading-7">
+              <span className="inline-flex h-10 items-center px-1.5 whitespace-nowrap text-subtle tabular-nums lg:h-7">
                 {nav.index + 1} / {nav.total}
               </span>
               {nav.next ? (
                 <Link
                   href={navHref(nav.next)}
                   aria-label="Ro‘yxatda keyingi"
-                  className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 hover:bg-muted"
+                  className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
                 >
                   <ChevronRight className="size-4" aria-hidden />
                 </Link>
               ) : (
-                <span className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 opacity-30">
+                <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
                   <ChevronRight className="size-4" aria-hidden />
                 </span>
               )}
@@ -217,7 +217,7 @@ export default async function LeadCardPage({
         </nav>
       </WorkspaceToolbar>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-74px))] lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-70px))] lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
         <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
           <section

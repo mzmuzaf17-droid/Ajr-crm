@@ -243,9 +243,9 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                     )}
                   </div>
                 ) : (
-                  <div className={cx('my-0.5 flex min-w-0 items-start gap-2', i.mine && 'flex-row-reverse')}>
+                  <div className={cx('my-0.5 flex min-w-0 items-start gap-2', !i.mine && 'flex-row-reverse')}>
                     <Avatar name={i.author} size={28} />
-                    <article data-note-bubble className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]">
+                    <article data-note-bubble={i.mine ? 'self' : 'other'} className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]">
                       <div className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-0.5">
                         <span className="text-xs font-semibold">{i.mine ? 'Siz' : i.author}</span>
                         {i.role && <span className="text-xs text-subtle">· {i.role}</span>}
@@ -269,8 +269,8 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                         className={cx(
                           'rounded-xl border px-3 py-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap',
                           i.mine
-                            ? 'rounded-tr-sm border-primary/35 bg-primary-soft/80'
-                            : 'rounded-tl-sm border-line bg-muted',
+                            ? 'rounded-tl-sm border-primary/35 bg-primary-soft/80'
+                            : 'rounded-tr-sm border-line bg-muted',
                           i.pinned && 'border-warning/60',
                         )}
                       >

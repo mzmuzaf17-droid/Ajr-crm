@@ -313,7 +313,7 @@ function TopBar({
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
     <header data-workspace-header={workspace ?? undefined} className="sticky top-0 z-30 border-b border-line bg-bg">
-      <div className={cx("mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6", workspace === "card" ? "min-h-14 flex-wrap py-2 lg:min-h-12 lg:flex-nowrap lg:py-1" : workspace === "board" ? "min-h-14 flex-wrap py-2" : "h-16 lg:px-8")}>
+      <div className={cx("mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6", workspace === "card" ? "min-h-14 flex-wrap py-2 lg:min-h-11 lg:flex-nowrap lg:py-0.5" : workspace === "board" ? "min-h-14 flex-wrap py-2" : "h-16 lg:px-8")}>
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
           <Menu className="size-5" aria-hidden />
         </button>
