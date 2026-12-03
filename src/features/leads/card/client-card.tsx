@@ -188,51 +188,37 @@ export function StagePicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <div ref={box} className="relative flex flex-col gap-2 rounded-xl border border-line bg-muted p-2.5">
+      <div ref={box} className="relative">
         <button
           type="button"
           onClick={() => allowed.length && setOpen((o) => !o)}
           aria-haspopup="listbox"
           aria-expanded={open}
-          className="flex items-center gap-2.5 text-left"
+          className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-line bg-muted px-2.5 py-1.5 text-left enabled:hover:border-primary"
           disabled={!allowed.length}
         >
           <span
-            className="flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[15px] font-bold"
+            className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold"
             style={{ background: s.bg, color: s.dot }}
           >
             {STAGE_MARK[lead.stage]}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-[11px] tracking-wider text-subtle uppercase">Etap</span>
-            <span className="text-[15px] font-bold">
-              {STAGE_LABEL[lead.stage]}{' '}
-              <span className="text-xs font-medium" style={{ color: s.dot }}>
-                · {meta}
-              </span>
-            </span>
+            <span className="sr-only">Etap</span>
+            <span className="text-sm leading-tight font-semibold">{STAGE_LABEL[lead.stage]}</span>
+            <span className="text-xs leading-tight text-subtle">{meta}</span>
           </span>
           {allowed.length > 0 && (
-            <span className="flex items-center gap-1 rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary-strong">
+            <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary-strong">
               O‘zgartirish <ChevronDown className="size-3.5" aria-hidden />
             </span>
           )}
         </button>
-        <div className="flex gap-[3px]" aria-hidden>
-          {FUNNEL.map((st, i) => (
-            <span
-              key={st}
-              title={STAGE_LABEL[st]}
-              className="h-[5px] flex-1 rounded-sm"
-              style={{ background: idx < 0 ? s.dot : i <= idx ? stageStyle(st).dot : 'var(--border)' }}
-            />
-          ))}
-        </div>
         {open && (
           <div
             role="listbox"
             aria-label="Etapni tanlash"
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex flex-col gap-0.5 rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
+            className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex max-h-[45dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
           >
             {FUNNEL.map((st) => option(st))}
             <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
@@ -307,8 +293,8 @@ export function OwnerLine({
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2.5 rounded-xl border border-line bg-muted px-2.5 py-2">
-        <Avatar name={name ?? '?'} size={30} />
+      <div className="flex items-center gap-2 border-t border-line px-1 pt-2.5">
+        <Avatar name={name ?? '?'} size={26} />
         <div className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="text-[11px] text-subtle">Mas’ul operator</span>
           <span className={cx('truncate text-[13px] font-semibold', !name && 'text-warning')}>

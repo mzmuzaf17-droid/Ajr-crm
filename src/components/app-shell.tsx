@@ -78,6 +78,7 @@ export function AppShell({
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  const cardPage = usePathname().startsWith('/lid/');
   return (
     <div className={cx('min-h-screen transition-[padding] duration-200', pinned ? 'lg:pl-64' : 'lg:pl-[76px]')}>
       {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
@@ -148,7 +149,7 @@ export function AppShell({
 
       <TopBar me={me} demo={demo} products={products} sources={sources} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} />
 
-      <main className="mx-auto flex max-w-[1500px] flex-col gap-5 px-4 py-5 lg:px-8 lg:py-6">
+      <main className={cx("mx-auto flex max-w-[1500px] flex-col gap-5 px-4 lg:px-8", cardPage ? "pt-2 pb-4" : "py-5 lg:py-6")}>
         {children}
       </main>
       <CommandSearch />

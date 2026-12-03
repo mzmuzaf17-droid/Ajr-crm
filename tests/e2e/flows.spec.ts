@@ -118,10 +118,10 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page).toHaveURL(/\/lid\//);
   await expect(page.getByText('Instagram forma ·').first()).toBeVisible();
-  // The note box is open and large at once.
+  // The note box remains readily usable without taking over the history.
   const note = page.getByLabel('Ichki izoh');
   await expect(note).toBeVisible();
-  expect((await note.boundingBox())!.height).toBeGreaterThanOrEqual(100);
+  expect((await note.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await page.goto('/lidlar');
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' });
@@ -529,7 +529,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   expect(await r.json()).toMatchObject({ ok: true, auto_no_answer: true });
   await page.reload();
   await expect(page.getByText(/Chiquvchi qo‘ng‘iroq · javob bermadi/)).toBeVisible();
-  await expect(page.getByText(/Ko‘tarmadi · 1\/5 urinish/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ko‘tarmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
 });
 
 test('task cannot silently reuse an old time after the time input is cleared', async ({ page }) => {
@@ -771,4 +771,32 @@ test('desktop card keeps the latest note readable, with themed scrollbars at com
     }
   }
   expect(new Set(colors).size).toBe(2);
+});
+
+test('desktop card puts controls high, keeps the composer inline and exposes the compact stage picker', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 648 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Ixcham karta');
+  await dialog.getByLabel('Telefon').fill('97 555 61 62');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Ixcham karta' })).toBeVisible();
+  const top = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
+  const tabs = page.getByRole('tablist', { name: 'Faoliyat filtri' });
+  const stage = page.getByRole('button', { name: /Yangi lead.*O‘zgartirish/ });
+  const note = page.getByLabel('Ichki izoh');
+  const save = page.getByRole('button', { name: 'Saqlash', exact: true }).last();
+  expect((await top.boundingBox())!.y).toBeLessThanOrEqual(76);
+  expect((await tabs.boundingBox())!.y).toBeLessThanOrEqual(119);
+  expect((await stage.boundingBox())!.height).toBeLessThanOrEqual(54);
+  expect((await note.boundingBox())!.height).toBeLessThanOrEqual(56);
+  expect(Math.abs((await save.boundingBox())!.y - (await note.boundingBox())!.y)).toBeLessThan(10);
+  await stage.click();
+  await expect(page.getByRole('option', { name: /Qo‘ng‘iroq|Qayta aloqa/ }).first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await note.fill('Ixcham panelda klaviatura sinovi');
+  await note.press('Control+Enter');
+  await expect(note).toHaveValue('');
+  await expect(page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Ixcham panelda klaviatura sinovi')).toBeVisible();
 });

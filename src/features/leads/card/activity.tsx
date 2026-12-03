@@ -1,9 +1,9 @@
 'use client';
-import { Check, ChevronDown, Clock, Lock, Pin } from 'lucide-react';
+import { Check, ChevronDown, Clock, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
-import { Avatar, Button, cx, Textarea } from '@/components/ui';
+import { Avatar, Button, cx, inputClass } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { NOTE_TEMPLATES } from '@/lib/labels';
@@ -368,7 +368,7 @@ export function NoteBox({ lead }: { lead: string }) {
 
   return (
     <form
-      className="m-2 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-2.5 sm:m-3 sm:p-3"
+      className="@container m-2 mt-2 flex shrink-0 flex-col gap-1.5 rounded-xl border border-line bg-muted p-2 sm:mx-3 sm:mb-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
@@ -382,43 +382,35 @@ export function NoteBox({ lead }: { lead: string }) {
         });
       }}
     >
-      <label htmlFor="note-box" className="flex items-center gap-1.5 text-xs font-semibold">
-        <Lock className="size-3.5 text-subtle" aria-hidden />
-        Ichki izoh
-        <span className="font-normal text-subtle">· faqat xodimlar ko‘radi</span>
-      </label>
-      <Textarea
-        ref={box}
-        id="note-box"
-        rows={4}
-        value={note}
-        placeholder="Mijoz bilan gaplashuv, kelishuv yoki eslatmani yozing…"
-        className="crm-pane-scroll h-[104px] min-h-[104px] resize-none overscroll-y-contain leading-relaxed lg:h-[clamp(3.5rem,calc(17dvh-45px),6.5rem)] lg:min-h-0"
-        onChange={(e) => change(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-            e.preventDefault();
-            if (!e.repeat && !pending) e.currentTarget.form?.requestSubmit();
-          }
-        }}
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {error ? (
-          <span role="alert" className="text-xs font-semibold text-danger">
-            {error}
-          </span>
-        ) : (
-          <span className="text-xs text-subtle">
-            {restored ? 'Yozilmay qolgan izoh tiklandi · ' : note ? 'Qoralama saqlanmoqda · ' : ''}Ctrl + Enter —
-            saqlash
-          </span>
-        )}
-        <span className="flex-1" />
-        <Templates onPick={addTemplate} />
-        <Button type="submit" size="sm" disabled={pending}>
-          Saqlash
-        </Button>
+      <label htmlFor="note-box" className="sr-only">Ichki izoh · faqat xodimlar ko‘radi</label>
+      <div className="flex flex-col gap-1.5 @min-[390px]:flex-row @min-[390px]:items-center">
+        <textarea
+          ref={box}
+          id="note-box"
+          rows={2}
+          value={note}
+          placeholder="Ichki izoh yozing…"
+          aria-keyshortcuts="Control+Enter Meta+Enter"
+          title="Faqat xodimlar ko‘radi. Ctrl + Enter bilan saqlash."
+          className={cx(inputClass, "crm-pane-scroll h-12 min-w-0 flex-1 resize-none overscroll-y-contain py-1.5 leading-5")}
+          onChange={(e) => change(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              if (!e.repeat && !pending) e.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
+          <Templates onPick={addTemplate} />
+          <Button type="submit" size="sm" disabled={pending}>Saqlash</Button>
+        </div>
       </div>
+      {error ? (
+        <p role="alert" className="px-1 text-xs font-semibold text-danger">{error}</p>
+      ) : restored ? (
+        <p role="status" className="px-1 text-xs text-subtle">Yozilmay qolgan izoh tiklandi</p>
+      ) : null}
     </form>
   );
 }
