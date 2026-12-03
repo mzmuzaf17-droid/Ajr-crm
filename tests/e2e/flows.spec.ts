@@ -637,6 +637,8 @@ test('desktop Baza has its own Kanban and reactivates old buyers without changin
   await expect(summary.getByRole('link', { name: 'Buyurtma kartasini ochish' })).toBeVisible();
   const history = page.locator('main ul');
   await history.getByRole('link').first().click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(nav.getByRole('link', { name: 'Eski xaridorlar' })).toBeVisible();
   const oldUrl = page.url();
   await nav.getByRole('link', { name: 'Eski xaridorlar' }).click();
   await expect(page.getByRole('heading', { name: 'Murojaatlar tarixi' })).toBeVisible();
