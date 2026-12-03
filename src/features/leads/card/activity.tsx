@@ -1,7 +1,7 @@
 'use client';
 import { Check, ChevronDown, Clock, Lock, Pin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx, Textarea } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
@@ -42,6 +42,27 @@ export function Activity({ items }: { items: FeedItem[] }) {
   const pinned = items.find((i) => i.pinned);
   const shown = items.filter((i) => tab === 'all' || i.tab === tab || (tab === 'etap' && i.tab === 'buyurtma'));
   const recent = shown.slice(-limit);
+  const history = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
+  const prependHeight = useRef<number | null>(null);
+  const latest = recent.at(-1);
+  const latestKey = latest ? `${latest.type}-${latest.id}` : '';
+  const ownNote = latest?.type === 'note' && latest.mine;
+  const lastShown = useRef('');
+  useLayoutEffect(() => {
+    const el = history.current;
+    if (!el) return;
+    const key = `${tab}:${latestKey}`;
+    const changed = lastShown.current !== key;
+    lastShown.current = key;
+    if (prependHeight.current !== null) {
+      el.scrollTop += el.scrollHeight - prependHeight.current;
+      prependHeight.current = null;
+    } else if (followLatest.current || (changed && ownNote)) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [latestKey, limit, ownNote, tab]);
+
   const pin = (id: number, on: boolean) =>
     start(async () => {
       await pinNote(id, on);
@@ -61,7 +82,12 @@ export function Activity({ items }: { items: FeedItem[] }) {
             type="button"
             role="tab"
             aria-selected={tab === k}
-            onClick={() => setTab(k)}
+            onClick={() => {
+              if (tab === k) return;
+              followLatest.current = true;
+              prependHeight.current = null;
+              setTab(k);
+            }}
             className={cx(
               'min-h-11 shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
               tab === k ? 'border-fg font-semibold text-fg' : 'border-transparent text-subtle hover:text-fg',
@@ -75,7 +101,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
       {pinned && (
         <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
           <Pin className="size-3.5 shrink-0 text-warning" aria-label="Pinlangan" />
-          <span className="line-clamp-3 min-w-0 flex-1 break-words whitespace-pre-wrap" title={pinned.text}>
+          <span className="line-clamp-2 min-w-0 flex-1 break-words whitespace-pre-wrap" title={pinned.text}>
             {pinned.text} <span className="text-subtle">— {pinned.author}</span>
           </span>
           <button
@@ -89,8 +115,25 @@ export function Activity({ items }: { items: FeedItem[] }) {
         </div>
       )}
 
-      <div role="region" aria-label="Mijoz tarixi" tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5">
-        {shown.length > limit && <Button size="sm" variant="outline" className="self-center" onClick={() => setLimit((n) => n + 40)}>Oldingi yozuvlarni ko‘rsatish</Button>}
+      <div
+        ref={history}
+        role="region"
+        aria-label="Mijoz tarixi"
+        tabIndex={0}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+        }}
+        className="crm-pane-scroll crm-history flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5"
+      >
+        {shown.length > limit && (
+          <Button size="sm" variant="outline" className="shrink-0 self-center" onClick={() => {
+            prependHeight.current = history.current?.scrollHeight ?? null;
+            setLimit((n) => n + 40);
+          }}>
+            Oldingi yozuvlarni ko‘rsatish
+          </Button>
+        )}
         {shown.length === 0 && <p className="py-6 text-center text-sm text-subtle">Hozircha yozuv yo‘q</p>}
         {recent.map((i, n) => {
           const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
@@ -350,7 +393,7 @@ export function NoteBox({ lead }: { lead: string }) {
         rows={4}
         value={note}
         placeholder="Mijoz bilan gaplashuv, kelishuv yoki eslatmani yozing…"
-        className="h-[104px] min-h-[104px] resize-none overscroll-y-contain leading-relaxed"
+        className="crm-pane-scroll h-[104px] min-h-[104px] resize-none overscroll-y-contain leading-relaxed lg:h-[clamp(3.5rem,calc(17dvh-45px),6.5rem)] lg:min-h-0"
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {

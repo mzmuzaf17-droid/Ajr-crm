@@ -728,3 +728,47 @@ test('desktop short viewport keeps Save visible and scrolls the two card panes i
   expect(Math.abs((await save.boundingBox())!.y - position)).toBeLessThan(2);
   await expect(save).toBeInViewport({ ratio: 1 });
 });
+
+test('desktop card keeps the latest note readable, with themed scrollbars at common sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 648 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Keng ekran');
+  await dialog.getByLabel('Telefon').fill('97 555 50 26');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  const details = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
+  const note = page.getByLabel('Ichki izoh');
+  const save = page.getByRole('button', { name: 'Saqlash', exact: true }).last();
+  for (let n = 1; n <= 5; n++) {
+    await note.fill('Eski yozuv ' + n + '\n' + 'sinov matni '.repeat(55));
+    await save.click();
+    await expect(note).toHaveValue('');
+    await expect(history.getByText(new RegExp('Eski yozuv ' + n))).toHaveCount(1);
+  }
+  await history.focus();
+  await page.keyboard.press('Home');
+  await expect.poll(() => history.evaluate((el) => el.scrollTop)).toBe(0);
+  await note.fill('Eng oxirgi izoh');
+  await save.click();
+  await expect(note).toHaveValue('');
+  await expect(history.getByText('Eng oxirgi izoh')).toBeInViewport({ ratio: 1 });
+
+  const colors: string[] = [];
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((t) => localStorage.setItem('theme', t), theme);
+    for (const [width, height] of [[1024, 600], [1360, 648], [1440, 900], [1920, 1080]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.reload();
+      await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+      await expect(save).toBeInViewport({ ratio: 1 });
+      await expect(history.getByText('Eng oxirgi izoh')).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await details.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('thin');
+      expect(await history.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe('thin');
+      colors.push(await history.evaluate((el) => getComputedStyle(el).scrollbarColor));
+    }
+  }
+  expect(new Set(colors).size).toBe(2);
+});
