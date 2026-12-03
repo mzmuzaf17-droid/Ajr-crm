@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   DoorOpen,
+  Database,
   Download,
   LayoutDashboard,
   ListChecks,
@@ -204,6 +205,7 @@ function SideNav({
           icon: Users,
           badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
         },
+        { href: '/baza', label: 'Baza', icon: Database },
         {
           href: '/vazifalar',
           label: 'Vazifalar',
@@ -296,6 +298,8 @@ function TopBar({
   notifications: Notifications;
   onMenu: () => void;
 }) {
+  const pathname = usePathname();
+  const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg">
       <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-2 px-4 lg:gap-3 lg:px-8">
@@ -339,10 +343,10 @@ function TopBar({
         <NotificationBell initial={notifications} />
         <ThemeButton />
         <span className="hidden sm:block">
-          <NewLeadButton products={products} sources={sources} />
+          <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
         </span>
         <span className="sm:hidden">
-          <NewLeadButton products={products} sources={sources} compact />
+          <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} compact />
         </span>
       </div>
     </header>
@@ -354,8 +358,9 @@ function ExportButton() {
   const pathname = usePathname();
   const sp = useSearchParams();
   const qs = new URLSearchParams();
-  if (pathname === '/lidlar') for (const k of EXPORT_KEYS) if (sp.get(k)) qs.set(k, sp.get(k)!);
-  const label = pathname === '/lidlar' && qs.size ? 'Excel eksport (filtr bo‘yicha)' : 'Excel eksport';
+  if (pathname === '/baza') qs.set('oqim', 'baza');
+  if (pathname === '/lidlar' || pathname === '/baza') for (const k of EXPORT_KEYS) if (sp.get(k)) qs.set(k, sp.get(k)!);
+  const label = pathname === '/baza' ? 'Baza Excel eksporti' : pathname === '/lidlar' && qs.size ? 'Excel eksport (filtr bo‘yicha)' : 'Excel eksport';
   return (
     <a
       href={`/api/eksport${qs.size ? `?${qs}` : ''}`}

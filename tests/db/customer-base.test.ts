@@ -1,0 +1,111 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { baseFilter, customerHistory, listCustomers } from '@/features/customers/queries';
+import { kanbanLeads, listLeads } from '@/features/leads/queries';
+import type { Driver } from '@/lib/db/driver';
+import { DEMO_USERS as users } from '@/lib/db/seed-demo';
+import { asOwner, asUser, freshDb } from './helpers';
+
+let database: Driver;
+beforeAll(async () => {
+  database = await freshDb();
+});
+afterAll(async () => {
+  await database?.close();
+});
+
+it('groups repeat leads into one customer and hides numbers and data outside the operator role', async () => {
+  await asUser(database, users.operator, async (tx) => {
+    const create = async () =>
+      (
+        await tx.q<{ result: { id: string } }>('select public.create_lead($1) result', [
+          { full_name: 'Mijoz Baza Sinov', phone: '97 000 44 31' },
+        ])
+      )[0]!.result.id;
+    const old = await create();
+    await tx.q('select public.change_stage($1,$2,$3)', [old, 'refused', { reason: 'not_needed' }]);
+    const latest = await create();
+    const filter = baseFilter({ q: '97 000 44 31' });
+    const x = await listCustomers(tx, filter);
+    expect(x.total).toBe(1);
+    expect(x.rows[0]).toMatchObject({ lead_id: [old, latest].sort().at(-1), leads: 2, orders: 0 });
+    expect(x.rows[0]!.phone_masked).toContain('***');
+    const history = await customerHistory(tx, x.rows[0]!.customer_id);
+    expect(history.map((l) => l.id).sort()).toEqual([old, latest].sort());
+    expect((await listCustomers(tx, { ...filter, onlyBuyers: true })).total).toBe(0);
+  });
+
+  const other = await asUser(
+    database,
+    users.operator2,
+    async (tx) => (await listCustomers(tx, baseFilter({}))).rows[0],
+  );
+  expect(other).toBeDefined();
+  await asUser(database, users.operator, async (tx) => {
+    expect(await customerHistory(tx, other!.customer_id)).toEqual([]);
+  });
+});
+
+it('keeps old orders unchanged and separates new inbox intake from Baza reactivation', async () => {
+  const phone = '97 001 44 31';
+  const create = 'select public.create_lead($1) as r';
+  const baza = 'select public.create_baza_lead($1) as r';
+  const customer = { full_name: 'Baza tarixiy xaridor', phone };
+  type Hit = { r: { id: string; duplicate: boolean } };
+  await asUser(database, users.operator, async (tx) => {
+    const [original] = await tx.q<Hit>(create, [customer]);
+    const [product] = await tx.q<{ id: string }>('select id from public.products limit 1');
+    const originalId = original!.r.id;
+    await tx.q('select public.change_stage($1,$2,$3)', [
+      originalId, 'confirmed', { order: { total: 200000, items: [{ product_id: product!.id, qty: 1 }] } },
+    ]);
+    const [reactivation] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
+    const [same] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
+    expect(same!.r).toMatchObject({ id: reactivation!.r.id, duplicate: true });
+    const [incoming] = await tx.q<Hit>(create, [{ ...customer, pipeline: 'baza' }]);
+    expect(incoming!.r).toMatchObject({ duplicate: false });
+    expect(reactivation!.r.id).not.toBe(incoming!.r.id);
+    expect((await listLeads(tx, { q: phone, pipeline: 'lidlar' }, 1)).rows.map((r) => r.id).sort())
+      .toEqual([originalId, incoming!.r.id].sort());
+    expect((await kanbanLeads(tx, { q: phone, pipeline: 'baza' })).new.rows.map((r) => r.id))
+      .toEqual([reactivation!.r.id]);
+    const [old] = await tx.q('select pipeline, stage, order_total from public.v_leads where id = $1', [originalId]);
+    expect(old).toMatchObject({ pipeline: 'lidlar', stage: 'confirmed', order_total: 200000 });
+    expect((await listCustomers(tx, { ...baseFilter({ q: phone }), onlyBuyers: true })).total).toBe(1);
+    expect((await listCustomers(tx, { ...baseFilter({ q: phone, oy: '5' }), onlyBuyers: true })).total).toBe(0);
+  });
+
+  const other = await asUser(database, users.operator2, async (tx) => {
+    const result = await tx.q<{ id: string }>("select id from public.v_leads where owner_id = $1 and stage = 'confirmed' limit 1", [users.operator2]);
+    return result[0]?.id;
+  });
+  expect(other).toBeDefined();
+  await expect(asUser(database, users.operator, (tx) => tx.q(baza, [{ previous_lead_id: other }]))).rejects.toThrow(/NOT_FOUND/);
+});
+
+it('lists a customer whose last purchase is over six months old using the confirmed date', async () => {
+  await asOwner(database, async (tx) => {
+    await tx.q("update public.leads set confirmed_at = now() - interval '7 months' where stage = 'confirmed'");
+    await tx.q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: users.operator })]);
+    await tx.q('set local role authenticated');
+    const six = await listCustomers(tx, { ...baseFilter({ oy: '6' }), onlyBuyers: true });
+    expect(six.total).toBeGreaterThan(0);
+    const twelve = await listCustomers(tx, { ...baseFilter({ oy: '12' }), onlyBuyers: true });
+    expect(twelve.total).toBe(0);
+  });
+});
+
+it('does not assign a PBX event to the wrong card when both boards have the same phone', async () => {
+  await asOwner(database, async (tx) => {
+    const phone = '97 002 44 31';
+    await tx.q("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: users.operator })]);
+    const input = { full_name: 'Baza va lid PBX sinovi', phone };
+    await tx.q('select public.create_lead($1)', [input]);
+    await tx.q('select public.create_baza_lead($1)', [input]);
+    const [call] = await tx.q('select public.log_call($1) as result', [
+      { call_id: 'baza-dual-unassigned', phone, direction: 'out', status: 'no_answer' },
+    ]);
+    expect(call?.result).toMatchObject({ ok: true, lead_id: null, auto_no_answer: false });
+    const rows = await tx.q("select stage from public.v_leads where phone_e164 = '+998970024431'");
+    expect(rows).toEqual([{ stage: 'new' }, { stage: 'new' }]);
+  });
+});

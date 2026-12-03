@@ -31,6 +31,7 @@ import { allowedActions, dropMode, type Action } from './stage-rules';
 export interface KanbanCard {
   id: string;
   stage: Stage;
+  stage_version: number;
   full_name: string;
   phone: string;
   product_id: string | null;
@@ -95,11 +96,13 @@ const stageAt = (x: number, y: number): Stage | null => {
 };
 
 export function Kanban({
+  boardPath,
   columns,
   isAdmin,
   products,
   collapsed: initialCollapsed = [],
 }: {
+  boardPath: '/lidlar' | '/baza';
   columns: Column[];
   isAdmin: boolean;
   products: ProductOption[];
@@ -130,7 +133,7 @@ export function Kanban({
   const fold = (stage: Stage, on: boolean) => {
     const next = on ? [...folded.filter((x) => x !== stage), stage] : folded.filter((x) => x !== stage);
     setFolded(next);
-    saveCollapsed(next);
+    saveCollapsed(next, boardPath);
   };
   const board = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -176,7 +179,7 @@ export function Kanban({
     const p = new URLSearchParams(sp.toString());
     p.set('view', 'list');
     p.set('etap', stage);
-    return `/lidlar?${p}`;
+    return `${boardPath}?${p}`;
   };
 
   /** Saves the new stage; the card is already in its new column, it goes back if the server refuses. */
@@ -186,8 +189,9 @@ export function Kanban({
     setMoved((m) => ({ ...m, [card.id]: stage }));
     setSaving((s) => new Set(s).add(card.id));
     start(async () => {
-      const r = await changeStage({ lead: card.id, stage, ...payload }).catch(() => ({
+      const r = await changeStage({ ...payload, lead: card.id, stage, expected_version: card.stage_version }).catch(() => ({
         ok: false as const,
+        code: 'NETWORK',
         error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
       }));
       setSaving((s) => {
@@ -201,7 +205,11 @@ export function Kanban({
           delete n[card.id];
           return n;
         });
-        if (form) setFormError(r.error);
+        if (r.code === 'STALE_STAGE') {
+          setForm(null);
+          setError(`${card.full_name}: ${r.error}`);
+          router.refresh();
+        } else if (form) setFormError(r.error);
         else setError(`${card.full_name}: ${r.error}`);
         return;
       }

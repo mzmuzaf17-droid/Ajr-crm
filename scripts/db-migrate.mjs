@@ -17,7 +17,13 @@ try {
   await sql.unsafe(`create schema if not exists app_private;
     create table if not exists app_private.schema_migrations (name text primary key, applied_at timestamptz not null default now())`);
   const done = new Set((await sql`select name from app_private.schema_migrations`).map((r) => r.name));
-  for (const name of (await readdir(dir)).filter((n) => n.endsWith('.sql')).sort()) {
+  const names = (await readdir(dir)).filter((n) => n.endsWith('.sql')).sort();
+  // Reject an existing schema before the platform step changes any permissions.
+  const guard = '20261201000000_v2_reset.sql';
+  if (names.includes(guard) && !done.has(guard)) {
+    await sql.unsafe(await readFile(path.join(dir, guard), 'utf8')).simple();
+  }
+  for (const name of names) {
     if (done.has(name)) continue;
     const body = await readFile(path.join(dir, name), 'utf8');
     await sql.begin(async (tx) => {

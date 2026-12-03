@@ -3,7 +3,11 @@ import type { Tx } from '@/lib/db';
 import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { STAGES } from '@/lib/labels';
 
+export type Pipeline = 'lidlar' | 'baza';
+
 export interface LeadRow {
+  pipeline: Pipeline;
+  stage_version: number;
   id: string;
   stage: Stage;
   attempts: number;
@@ -30,6 +34,7 @@ export interface LeadRow {
 }
 
 export interface LeadFilter {
+  pipeline?: Pipeline;
   q?: string;
   stage?: Stage;
   source?: string;
@@ -44,7 +49,7 @@ export interface LeadFilter {
 
 export const REASONS: LostReason[] = ['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'other', 'wrong_number', 'duplicate'];
 
-const UUID = /^[0-9a-f-]{36}$/i;
+const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function parseFilter(sp: Record<string, string | string[] | undefined>): LeadFilter {
@@ -68,6 +73,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
     params.push(v);
     return `$${params.length}`;
   };
+  if (f.pipeline) w.push(`pipeline = ${p(f.pipeline)}`);
   if (f.q) {
     const digits = f.q.replace(/\D/g, '');
     if (digits.length >= 9) w.push(`id in (select public.find_leads_by_phone(${p(f.q)}))`);
@@ -85,7 +91,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   return w.length ? `where ${w.join(' and ')}` : '';
 }
 
-export const LEAD_COLS = `id, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
+export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
@@ -94,7 +100,7 @@ export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) 
   const [[total], rows] = await Promise.all([
     tx.q<{ n: number }>(`select count(*)::int as n from public.v_leads ${w}`, params),
     tx.q<LeadRow>(
-      `select ${LEAD_COLS} from public.v_leads ${w} order by created_at desc limit ${size} offset ${(page - 1) * size}`,
+      `select ${LEAD_COLS} from public.v_leads ${w} order by created_at desc, id desc limit ${size} offset ${(page - 1) * size}`,
       params,
     ),
   ]);
@@ -162,50 +168,68 @@ export interface Profile {
 /** Everything the full-page client card (design B2) shows. */
 export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
-  const [lead] = await tx.q<CardLead>(
-    `select ${LEAD_COLS}, customer_id, assigned_at, first_call_at, order_id from public.v_leads where id = $1`,
+  type Order = { total: number; address: string | null; delivery_date: string | null; note: string | null };
+  type CardDetails = CardLead & {
+    events: EventRow[];
+    profile: Profile | null;
+    items: { name: string; qty: number }[];
+    order: Order | null;
+    previous: { n: number; sum: number };
+    task: { id: string; kind: string; title: string | null; due_at: Date } | null;
+  };
+  // One request to the database on the authenticated transaction instead of
+  // a lead lookup followed by six round trips for its related rows.
+  const [row] = await tx.q<CardDetails>(
+    `with card as (select ${LEAD_COLS}, customer_id, assigned_at, first_call_at, order_id
+                    from public.v_leads where id = $1)
+     select c.*,
+       (select coalesce(jsonb_agg(to_jsonb(e) order by e.created_at, e.id), '[]'::jsonb) from
+         (select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
+          from public.v_lead_events where lead_id = c.id order by created_at, id limit 300) e) as events,
+       (select to_jsonb(p) from
+         (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy
+          from public.customer_profile where customer_id = c.customer_id) p) as profile,
+       (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
+          from public.order_items i join public.products p on p.id = i.product_id
+          where i.order_id = c.order_id) as items,
+       (select to_jsonb(o) from
+         (select total, address, delivery_date::text, note from public.orders where id = c.order_id) o) as "order",
+       (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
+          from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
+       (select to_jsonb(t) from (select id, kind, title, due_at from public.tasks
+          where lead_id = c.id and done_at is null and canceled_at is null order by due_at, id limit 1) t) as task
+      from card c`,
     [id],
   );
-  if (!lead) return null;
-  type Order = { total: number; address: string | null; delivery_date: string | null; note: string | null };
-  const [events, [profile], items, [order], [prev], [task]] = await Promise.all([
-    tx.q<EventRow>(
-      `select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
-       from public.v_lead_events where lead_id = $1 order by created_at, id limit 300`,
-      [id],
-    ),
-    tx.q<Profile>(
-      `select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy from public.customer_profile where customer_id = $1`,
-      [lead.customer_id],
-    ),
-    lead.order_id
-      ? tx.q<{ name: string; qty: number }>(
-          `select p.name, i.qty from public.order_items i join public.products p on p.id = i.product_id where i.order_id = $1 order by p.sort`,
-          [lead.order_id],
-        )
-      : Promise.resolve([] as { name: string; qty: number }[]),
-    lead.order_id
-      ? tx.q<Order>(`select total, address, delivery_date::text, note from public.orders where id = $1`, [lead.order_id])
-      : Promise.resolve([] as Order[]),
-    tx.q<{ n: number; sum: number }>(
-      `select count(*)::int as n, coalesce(sum(order_total), 0)::bigint as sum from public.v_leads where customer_id = $1 and id <> $2 and order_id is not null`,
-      [lead.customer_id, id],
-    ),
-    tx.q<{ id: string; kind: string; title: string | null; due_at: Date }>(
-      `select id, kind, title, due_at from public.tasks where lead_id = $1 and done_at is null and canceled_at is null order by due_at limit 1`,
-      [id],
-    ),
-  ]);
-  return { lead, events, profile: profile ?? null, items, order: order ?? null, previous: prev!, task: task ?? null };
+  if (!row) return null;
+  const { events, profile, items, order, previous, task, ...lead } = row;
+  // JSON timestamps are strings; match the driver's normal timestamp decoding.
+  for (const event of events) {
+    event.created_at = new Date(event.created_at);
+    if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
+  }
+  if (task) task.due_at = new Date(task.due_at);
+  return { lead, events, profile, items, order, previous, task };
 }
 
-/** Prev / next lead inside the same filter (list order), for "3 / 46" on the card. */
-export async function neighbours(tx: Tx, f: LeadFilter, id: string) {
+/** Prev / next lead inside the same filter; only return the matching row. */
+export async function neighbours(tx: Tx, f: LeadFilter, id: string, samePipeline = false) {
+  if (!UUID.test(id)) return { index: -1, total: 0, prev: null, next: null };
   const params: unknown[] = [];
-  const w = where(f, params);
-  const rows = await tx.q<{ id: string }>(`select id from public.v_leads ${w} order by created_at desc limit 2000`, params);
-  const i = rows.findIndex((r) => r.id === id);
-  return { index: i, total: rows.length, prev: i > 0 ? rows[i - 1]!.id : null, next: i >= 0 && i < rows.length - 1 ? rows[i + 1]!.id : null };
+  let w = where(f, params);
+  params.push(id);
+  if (samePipeline) w += `${w ? ' and' : 'where'} pipeline = (select pipeline from public.v_leads where id = $${params.length})`;
+  const [row] = await tx.q<{ index: number; total: number; prev: string | null; next: string | null }>(
+    `with scope as (
+        select id, created_at from public.v_leads ${w} order by created_at desc, id desc limit 2000
+      ), ranked as (
+        select id, (row_number() over ordered - 1)::int as index, count(*) over ()::int as total,
+          lag(id) over ordered as prev, lead(id) over ordered as next
+        from scope window ordered as (order by created_at desc, id desc)
+      ) select index, total, prev, next from ranked where id = $${params.length}`,
+    params,
+  );
+  return row ?? { index: -1, total: 0, prev: null, next: null };
 }
 
 export async function filterOptions(tx: Tx) {
@@ -232,8 +256,8 @@ export async function reasonCounts(tx: Tx, f: LeadFilter) {
 export async function quickSearch(tx: Tx, q: string) {
   const params: unknown[] = [];
   const w = where({ q }, params);
-  return tx.q<{ id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null }>(
-    `select id, full_name, phone_e164, stage, product_name from public.v_leads ${w} order by created_at desc limit 8`,
+  return tx.q<{ id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null; pipeline: Pipeline }>(
+    `select id, full_name, phone_e164, stage, product_name, pipeline from public.v_leads ${w} order by created_at desc limit 8`,
     params,
   );
 }

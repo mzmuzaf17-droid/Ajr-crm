@@ -84,6 +84,10 @@
   --radius-card: 20px;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body {
   background: var(--background);

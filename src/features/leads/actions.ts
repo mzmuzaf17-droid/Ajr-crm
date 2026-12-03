@@ -5,7 +5,7 @@ import { db, requireMe } from '@/lib/auth';
 import { STAGES } from '@/lib/labels';
 import { quickSearch } from './queries';
 
-const PAGES = ['/', '/lidlar', '/vazifalar', '/analitika'];
+const PAGES = ['/', '/lidlar', '/baza', '/baza/xaridorlar', '/vazifalar', '/analitika'];
 const uuid = z.uuid();
 const text = (max: number) =>
   z
@@ -23,6 +23,7 @@ const newLeadSchema = z.object({
   region: text(100),
   address: text(300),
   note: text(2000),
+  pipeline: z.enum(['lidlar', 'baza']).optional(),
 });
 
 export async function createLead(input: z.input<typeof newLeadSchema>) {
@@ -30,10 +31,22 @@ export async function createLead(input: z.input<typeof newLeadSchema>) {
   const parsed = newLeadSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
   return run(async () => {
+    const rpc = parsed.data.pipeline === 'baza' ? 'public.create_baza_lead' : 'public.create_lead';
     const [r] = await db(me, (tx) =>
-      tx.q<{ r: { id: string; duplicate: boolean } }>('select public.create_lead($1) as r', [parsed.data]),
+      tx.q<{ r: { id: string; duplicate: boolean } }>(`select ${rpc}($1) as r`, [parsed.data]),
     );
     return r!.r;
+  }, PAGES);
+}
+
+export async function startReactivation(previousLeadId: string) {
+  const me = await requireMe();
+  const id = uuid.parse(previousLeadId);
+  return run(async () => {
+    const [row] = await db(me, (tx) =>
+      tx.q<{ r: { id: string } }>('select public.create_baza_lead($1) as r', [{ previous_lead_id: id }]),
+    );
+    return row!.r;
   }, PAGES);
 }
 
@@ -53,6 +66,7 @@ const orderSchema = z.object({
 const stageSchema = z.object({
   lead: uuid,
   stage: z.enum(STAGES),
+  expected_version: z.number().int().nonnegative(),
   note: text(2000),
   due_at: z.iso.datetime({ offset: true }).optional(),
   reason: z.string().max(40).optional(),
@@ -81,7 +95,7 @@ export async function addNote(lead: string, note: string) {
   const id = uuid.parse(lead);
   const n = z.string().trim().min(1, 'Izoh bo‘sh').max(2000).safeParse(note);
   if (!n.success) return { ok: false as const, error: n.error.issues[0]!.message };
-  return run(() => db(me, (tx) => tx.q('select public.add_note($1, $2)', [id, n.data])), ['/lidlar']);
+  return run(() => db(me, (tx) => tx.q('select public.add_note($1, $2)', [id, n.data])), ['/lidlar', '/baza']);
 }
 
 const editSchema = z.object({
@@ -146,7 +160,7 @@ export async function saveClient(lead: string, base: z.input<typeof editSchema>,
         await tx.q('select public.update_lead($1, $2)', [id, b.data]);
         await tx.q('select public.save_customer_profile($1, $2)', [id, p.data]);
       }),
-    ['/lidlar'],
+    ['/lidlar', '/baza'],
   );
 }
 

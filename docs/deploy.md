@@ -45,6 +45,11 @@ docker compose exec app node scripts/db-migrate.mjs
 
 Migratsiyalar faqat bir marta qo'llanadi (`app_private.schema_migrations`).
 
+**Birinchi v2 o‘rnatish faqat AJR uchun ajratilgan bo‘sh bazada ishlaydi.**
+Eski v1 yoki boshqa tizim ma'lumoti bo‘lsa, zaxira oling, v2'ni yangi bazaga
+o‘rnating va ma'lumotlarni alohida, sinovdan o‘tgan import orqali ko‘chiring.
+Tekshiruvni chetlab o‘tish uchun migratsiyani qo‘llangan deb qo‘lda belgilamang.
+
 ## 4. Zaxira nusxa
 
 - `backup` xizmati har kuni soat 03:00 da `./backups/ajr-YYYY-MM-DD.dump` yozadi, 14 kun saqlaydi.
@@ -72,9 +77,9 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 
 `DATABASE_URL` bo'lmasa, Vercel har bir serverda o'z vaqtinchalik bazasini ochadi: birinchi ochilish sekin, o'zgarishlar boshqa so'rovda "yo'qoladi". Barqaror demo uchun:
 
-1. Vercel → loyiha **ajr-crm** → **Storage** → **Create Database** → **Neon (Postgres)** → bepul reja → loyihaga ulang (Production va Preview). `DATABASE_URL` o'zi qo'shiladi.
+1. Vercel → loyiha **ajr-crm** → **Storage** → **Create Database** → **Neon (Postgres)** → bepul reja → loyihaga faqat Production uchun ulang. Preview'ga jonli baza URL'ini bermang. `DATABASE_URL` o'zi qo'shiladi.
 2. **Settings → Environment Variables**: `DEMO_SEED` = `1` (faqat soxta demo ma'lumot uchun; haqiqiy ishda qo'ymang).
-3. **Deployments → Redeploy**. Build paytida jadvallar yaratiladi va bo'sh bazaga demo ma'lumot yuklanadi (`scripts/prebuild.mjs`).
+3. **Deployments → Redeploy**. Faqat Production build jadvallarni yaratadi va demo ma'lumotni yuklaydi. Preview build bazaga migratsiya ham, demo ma'lumot ham yozmaydi (`scripts/prebuild.mjs`).
 4. Tekshirish: `/api/health` → `"demo": false`.
 
 Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `iad1` (Washington) va Neon US East. Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
@@ -93,3 +98,23 @@ Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region**
    exten => h,1,System(curl -s -m 5 -H "X-Ajr-Token: TOKEN" --data-urlencode "uniqueid=${UNIQUEID}" --data-urlencode "src=${CDR(src)}" --data-urlencode "dst=${CDR(dst)}" --data-urlencode "disposition=${CDR(disposition)}" --data-urlencode "billsec=${CDR(billsec)}" https://crm.example.uz/api/telephony &)
    ```
 5. Natija: qo‘ng‘iroq mijoz kartasi tarixida (“Qo‘ng‘iroqlar” bo‘limi, yozuv bo‘lsa — tinglash). Operatorning o‘z lidiga chiquvchi qo‘ng‘iroqqa javob bo‘lmasa (yoki band) — lid avtomatik “Ko‘tarmadi” bo‘ladi (operator 3 daqiqa ichida o‘zi belgilagan bo‘lsa — ikki marta yozilmaydi). Bir xil `call_id` qayta kelsa — e’tiborsiz qoldiriladi.
+
+### Lidlar va Baza savdo oqimlari
+
+`20261207000000_separate_baza.sql` migratsiyasi kod chiqarilishidan oldin shu muhitning
+bazasida qo‘llangan bo‘lishi kerak. Jonli baza bilan ishlaydigan joyda avval nusxa
+oling; alohida Preview bazasini oldindan migratsiya qiling yoki demo snapshotdan
+foydalaning. Preview build jonli bazaga migratsiya yozmaydi.
+
+Avvalgi kartalar va buyurtmalar Lidlar bo‘limida o‘z holicha qoladi. Bazada
+mijozni qo‘lda qo‘shish yoki **Eski xaridorlar** tarixidan **Qayta sotuvni boshlash**
+orqali yangi karta ochiladi. Har bir savdo oqimida bir mijozga bittadan ochiq karta
+bo‘lishi mumkin. Buyurtma tarixini bu jarayon ko‘chirmaydi yoki o‘chirmaydi.
+
+### 3-dekabr relizi: Baza, operator himoyasi, kompyuter kartasi
+
+Vercel Production build aynan shu relizning ikki migratsiyasini bitta
+tranzaksiyada, ilova ishlatadigan `DATABASE_URL` orqali qo‘llaydi. Oldingi
+migratsiyalar qayta ishlatilmaydi; kerakli eski yozuvlar yo‘q bo‘lsa build
+to‘xtaydi. Bu reliz demo ma’lumot yozmaydi. Preview build bazaga yozmaydi.
+`/api/health` yangi relizda `"release":"ajr-2026-12-03"` qaytaradi.
