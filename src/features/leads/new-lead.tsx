@@ -1,7 +1,7 @@
 'use client';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import type { ProductOption, SourceOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Button, Field, Input, Select, Textarea } from '@/components/ui';
@@ -18,9 +18,11 @@ export function NewLeadButton({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Button
+        ref={trigger}
         size={compact ? 'sm' : 'md'}
         onClick={() => setOpen(true)}
         aria-label="Yangi lid qo‘shish"
@@ -29,7 +31,7 @@ export function NewLeadButton({
         <Plus className="size-4 shrink-0" aria-hidden />
         <span className={compact ? 'max-[374px]:hidden' : undefined}>Yangi lid</span>
       </Button>
-      {open && <NewLeadDialog products={products} sources={sources} onClose={() => setOpen(false)} />}
+      {open && <NewLeadDialog products={products} sources={sources} onClose={() => setOpen(false)} returnFocus={trigger} />}
     </>
   );
 }
@@ -38,10 +40,12 @@ function NewLeadDialog({
   products,
   sources,
   onClose,
+  returnFocus,
 }: {
   products: ProductOption[];
   sources: SourceOption[];
   onClose: () => void;
+  returnFocus: React.RefObject<HTMLButtonElement | null>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -75,7 +79,7 @@ function NewLeadDialog({
   }
 
   return (
-    <Overlay title="Yangi lid" onClose={onClose}>
+    <Overlay title="Yangi lid" onClose={onClose} returnFocus={returnFocus}>
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Mijoz ismi" htmlFor="nl-name" error={fieldErr.name}>

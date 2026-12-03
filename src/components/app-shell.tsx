@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   DoorOpen,
+  Database,
   Download,
   LayoutDashboard,
   ListChecks,
@@ -204,6 +205,7 @@ function SideNav({
           icon: Users,
           badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
         },
+        { href: '/baza', label: 'Baza', icon: Database },
         {
           href: '/vazifalar',
           label: 'Vazifalar',

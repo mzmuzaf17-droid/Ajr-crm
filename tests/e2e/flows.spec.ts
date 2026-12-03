@@ -187,7 +187,9 @@ test('kanban: card buttons, folded columns; note draft and ready phrases', async
   await expect(note).toHaveValue('Qimmat dedi — o‘ylab ko‘radi');
   await expect(page.getByText('Yozilmay qolgan izoh tiklandi')).toBeVisible();
   await note.press('Control+Enter');
-  await expect(page.getByText('Qimmat dedi — o‘ylab ko‘radi', { exact: true })).toBeVisible();
+  const saved = page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Qimmat dedi — o‘ylab ko‘radi', { exact: true });
+  await expect(saved.last()).toBeVisible();
+  await expect(note).toHaveValue('');
   await page.reload();
   await expect(note).toHaveValue('');
 
@@ -591,4 +593,44 @@ test('long message history scrolls independently without moving the note box', a
     expect(Math.abs((await note.boundingBox())!.y - before)).toBeLessThan(2);
     expect(await page.evaluate(() => window.scrollY)).toBe(pageBefore);
   }
+});
+
+test('desktop dialog keeps keyboard focus and does not scroll the background', async ({ page }) => {
+  await login(page);
+  await page.setViewportSize({ width: 1280, height: 650 });
+  await page.goto('/lidlar');
+  const trigger = page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first();
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).focus();
+  await page.keyboard.press('Tab');
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe('hidden');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
+});
+
+test('Baza is separate from Kanban and shows masked numbers and customer history', async ({ page }) => {
+  await login(page);
+  const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
+  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Mijozlar bazasi' })).toBeVisible();
+  const table = page.getByRole('table');
+  await expect(table.getByRole('columnheader', { name: 'Buyurtmalar' })).toBeVisible();
+  await expect(table.getByRole('cell', { name: /\*\*\*/ }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Xarid qilganlar' }).click();
+  await expect(page.getByRole('link', { name: 'Xarid qilganlar' })).toHaveAttribute('aria-current', 'page');
+  const first = table.locator('tbody tr').first().getByRole('link');
+  const name = (await first.innerText()).trim();
+  await page.getByRole('searchbox', { name: 'Bazada qidirish' }).fill(name);
+  await page.getByRole('button', { name: 'Qidirish', exact: true }).click();
+  await expect(table.getByRole('link', { name, exact: true })).toBeVisible();
+  await table.getByRole('link', { name, exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Murojaatlar tarixi' })).toBeVisible();
+  await page.locator('main ul').getByRole('link').first().click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Baza', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Murojaatlar tarixi' })).toBeVisible();
 });

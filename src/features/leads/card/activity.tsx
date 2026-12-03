@@ -328,6 +328,7 @@ export function NoteBox({ lead }: { lead: string }) {
       className="m-2 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-2.5 sm:m-3 sm:p-3"
       onSubmit={(e) => {
         e.preventDefault();
+        if (pending) return;
         if (!note.trim()) return setError('Izoh bo‘sh');
         start(async () => {
           const r = await addNote(lead, note);
@@ -352,7 +353,10 @@ export function NoteBox({ lead }: { lead: string }) {
         className="h-[104px] min-h-[104px] resize-none overscroll-y-contain leading-relaxed"
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            if (!e.repeat && !pending) e.currentTarget.form?.requestSubmit();
+          }
         }}
       />
       <div className="flex flex-wrap items-center gap-2">

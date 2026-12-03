@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { cx } from './ui';
 
 const stack: symbol[] = [];
+let previousOverflow = '';
 
 /** Centered dialog or right-side panel. Esc and the backdrop close it; focus moves inside and comes back. */
 export function Overlay({
@@ -12,39 +13,84 @@ export function Overlay({
   side = false,
   children,
   wide = false,
+  returnFocus,
 }: {
   title: string;
   onClose: () => void;
   side?: boolean;
   wide?: boolean;
+  returnFocus?: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
+  const triggerRef = useRef(returnFocus);
   useEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
+    const active = document.activeElement as HTMLElement | null;
+    const container = box.current;
+    if (!container) return;
+    const prev = triggerRef.current?.current ?? (active && !container.contains(active) ? active : null);
     const me = Symbol('overlay');
+    const root = document.documentElement;
+    if (stack.length === 0) {
+      previousOverflow = root.style.overflowY;
+      root.style.overflowY = 'hidden';
+    }
     stack.push(me);
-    box.current?.focus();
+    if (!container.contains(document.activeElement)) container.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && stack[stack.length - 1] === me) closeRef.current();
+      if (stack[stack.length - 1] !== me) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const targets = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), a[href], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]',
+        ),
+      ).filter(
+        (node) =>
+          node.tabIndex >= 0 &&
+          node.getClientRects().length > 0 &&
+          getComputedStyle(node).visibility === 'visible' &&
+          !node.closest('[inert]'),
+      );
+      const first = targets[0];
+      const last = targets.at(-1);
+      if (!first || !last) {
+        e.preventDefault();
+        container.focus({ preventScroll: true });
+        return;
+      }
+      if (!targets.includes(document.activeElement as HTMLElement)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      stack.splice(stack.indexOf(me), 1);
-      prev?.focus?.();
+      const index = stack.indexOf(me);
+      const wasTop = index === stack.length - 1;
+      if (index >= 0) stack.splice(index, 1);
+      if (stack.length === 0) root.style.overflowY = previousOverflow;
+      if (wasTop && prev?.isConnected) prev.focus({ preventScroll: true });
     };
   }, []);
   return (
     <div
-      className={cx(
-        'fixed inset-0 z-50 flex',
-        side ? 'justify-end' : 'items-start justify-center overflow-y-auto p-4 sm:items-center',
-      )}
+      className={cx('fixed inset-0 z-50 flex', side ? 'justify-end' : 'items-center justify-center p-4')}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -60,13 +106,13 @@ export function Overlay({
         ref={box}
         tabIndex={-1}
         className={cx(
-          'relative flex flex-col bg-card shadow-2xl outline-none',
+          'relative flex max-h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card shadow-2xl outline-none',
           side
-            ? 'h-full w-full max-w-[640px] overflow-y-auto border-l border-line'
+            ? 'h-full w-full max-w-[640px] border-l border-line'
             : cx('w-full rounded-[20px] border border-line', wide ? 'max-w-2xl' : 'max-w-lg'),
         )}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card px-5 py-3">
+        <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-5 py-3">
           <h2 className="text-base font-bold">{title}</h2>
           <button
             type="button"
@@ -77,7 +123,7 @@ export function Overlay({
             <X className="size-5" aria-hidden />
           </button>
         </div>
-        <div className="flex flex-col gap-4 p-5">{children}</div>
+        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-y-contain p-5">{children}</div>
       </div>
     </div>
   );
