@@ -26,7 +26,7 @@ export function PhoneCopy({
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-1.5">
-      <span className="flex-1 rounded-[10px] border border-line bg-muted px-3 py-2 font-mono text-[17px] font-bold tracking-wide select-all">
+      <span className="min-w-0 flex-1 rounded-[10px] border border-line bg-muted px-2 py-2 font-mono text-sm break-words sm:px-3 sm:text-[17px] font-bold tracking-wide select-all">
         {formatPhone(phone)}
       </span>
       <button
@@ -34,7 +34,7 @@ export function PhoneCopy({
         aria-label="Raqamni nusxalash"
         title="Nusxalash"
         className={cx(
-          'flex size-11 items-center justify-center rounded-xl border border-line',
+          'flex size-11 shrink-0 items-center justify-center rounded-xl border border-line',
           copied ? 'bg-success text-white' : 'bg-card text-subtle hover:bg-muted hover:text-fg',
         )}
         onClick={async () => {
@@ -55,7 +55,7 @@ export function PhoneCopy({
         href={dial}
         aria-label="Qo‘ng‘iroq qilish"
         title="Qo‘ng‘iroq qilish"
-        className="flex size-11 items-center justify-center rounded-xl bg-primary text-white hover:bg-primary-hover"
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white hover:bg-primary-hover"
       >
         <Phone className="size-4" aria-hidden />
       </a>

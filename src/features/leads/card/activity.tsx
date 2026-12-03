@@ -38,8 +38,10 @@ export function Activity({ items }: { items: FeedItem[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
   const [pending, start] = useTransition();
+  const [limit, setLimit] = useState(40);
   const pinned = items.find((i) => i.pinned);
   const shown = items.filter((i) => tab === 'all' || i.tab === tab || (tab === 'etap' && i.tab === 'buyurtma'));
+  const recent = shown.slice(-limit);
   const pin = (id: number, on: boolean) =>
     start(async () => {
       await pinNote(id, on);
@@ -49,7 +51,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
   return (
     <>
       <div
-        className="flex items-center gap-4 overflow-x-auto border-b border-line px-5 [scrollbar-width:none] sm:gap-5"
+        className="flex shrink-0 items-center gap-4 overflow-x-auto border-b border-line px-3 [scrollbar-width:none] sm:gap-5 sm:px-5"
         role="tablist"
         aria-label="Faoliyat filtri"
       >
@@ -61,7 +63,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
             aria-selected={tab === k}
             onClick={() => setTab(k)}
             className={cx(
-              'shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
+              'min-h-11 shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
               tab === k ? 'border-fg font-semibold text-fg' : 'border-transparent text-subtle hover:text-fg',
             )}
           >
@@ -71,7 +73,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
       </div>
 
       {pinned && (
-        <div className="flex items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
+        <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
           <Pin className="size-3.5 shrink-0 text-warning" aria-label="Pinlangan" />
           <span className="line-clamp-3 min-w-0 flex-1 break-words whitespace-pre-wrap" title={pinned.text}>
             {pinned.text} <span className="text-subtle">— {pinned.author}</span>
@@ -87,10 +89,11 @@ export function Activity({ items }: { items: FeedItem[] }) {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 py-3 text-sm leading-relaxed">
+      <div role="region" aria-label="Mijoz tarixi" tabIndex={0} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5">
+        {shown.length > limit && <Button size="sm" variant="outline" className="self-center" onClick={() => setLimit((n) => n + 40)}>Oldingi yozuvlarni ko‘rsatish</Button>}
         {shown.length === 0 && <p className="py-6 text-center text-sm text-subtle">Hozircha yozuv yo‘q</p>}
-        {shown.map((i, n) => {
-          const dayHead = n === 0 || shown[n - 1]!.day !== i.day;
+        {recent.map((i, n) => {
+          const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
           return (
             <div key={`${i.type}-${i.id}`} className="flex flex-col gap-2">
               {dayHead && (
@@ -185,11 +188,11 @@ export function TaskLine({
     <>
       <div
         className={cx(
-          'mx-3 mt-3 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-muted px-3 py-2 text-[13px]',
+          'mx-3 mt-2 flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-line bg-muted px-3 py-2 text-[13px]',
         )}
       >
         <Clock className="size-4 shrink-0 text-subtle" aria-hidden />
-        <span className="min-w-[12rem] flex-1 break-words">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           {task ? (
             <>
               <b>Vazifa:</b> {task.label} — <b className={task.overdue ? 'text-danger' : ''}>{task.when}</b>
@@ -322,7 +325,7 @@ export function NoteBox({ lead }: { lead: string }) {
 
   return (
     <form
-      className="m-3 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-3"
+      className="m-2 mt-2 flex shrink-0 flex-col gap-2 rounded-xl border border-line bg-muted p-2.5 sm:m-3 sm:p-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (!note.trim()) return setError('Izoh bo‘sh');
@@ -346,13 +349,13 @@ export function NoteBox({ lead }: { lead: string }) {
         rows={4}
         value={note}
         placeholder="Mijoz bilan gaplashuv, kelishuv yoki eslatmani yozing…"
-        className="max-h-[40vh] min-h-[104px] resize-y leading-relaxed"
+        className="h-[104px] min-h-[104px] resize-none overscroll-y-contain leading-relaxed"
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.form?.requestSubmit();
         }}
       />
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {error ? (
           <span role="alert" className="text-xs font-semibold text-danger">
             {error}
@@ -404,7 +407,7 @@ function Templates({ onPick }: { onPick: (t: string) => void }) {
         <div
           role="menu"
           aria-label="Tayyor izohlar"
-          className="absolute right-0 bottom-[calc(100%+6px)] z-20 flex w-64 flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
+          className="absolute right-0 bottom-[calc(100%+6px)] z-20 flex w-56 max-w-[calc(100vw-6rem)] flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
         >
           {NOTE_TEMPLATES.map((t) => (
             <button

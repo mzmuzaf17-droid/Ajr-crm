@@ -544,3 +544,51 @@ test('task cannot silently reuse an old time after the time input is cleared', a
   await expect(dialog).toBeHidden();
   await expect(page.getByText('E2E Sana talab qilinadi')).toBeVisible();
 });
+
+test('customer card fits a mobile viewport and keeps the activity before secondary details', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar');
+  await page.getByRole('button', { name: /kartani ochish/ }).first().click();
+  await expect(page.getByRole('region', { name: 'Mijoz faoliyati' })).toBeVisible();
+  for (const width of [390, 320, 1440]) {
+    await page.setViewportSize({ width, height: 840 });
+    const result = await page.evaluate(() => {
+      const activity = document.querySelector('[aria-label="Mijoz faoliyati"]')!.getBoundingClientRect();
+      const order = Array.from(document.querySelectorAll('main h2')).find((e) => e.textContent === 'Buyurtma')!.getBoundingClientRect();
+      return { viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth, activity: activity.top, order: order.top };
+    });
+    expect(result.page).toBeLessThanOrEqual(result.viewport + 1);
+    if (width < 1000) expect(result.activity).toBeLessThan(result.order);
+  }
+});
+
+test('long message history scrolls independently without moving the note box', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Uzun yozishmalar');
+  await dialog.getByLabel('Telefon').fill('97 555 42 86');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Uzun yozishmalar' })).toBeVisible();
+
+  const note = page.getByLabel('Ichki izoh');
+  const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  for (let n = 1; n <= 7; n++) {
+    await note.fill(`Izoh raqami ${n}\n` + 'uzun sinov matni '.repeat(42));
+    await page.getByRole('button', { name: 'Saqlash', exact: true }).last().click();
+    await expect(history.getByText(new RegExp(`Izoh raqami ${n}`))).toBeVisible();
+    await expect(note).toHaveValue('');
+  }
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 840 });
+    await note.scrollIntoViewIfNeeded();
+    const before = (await note.boundingBox())!.y;
+    const pageBefore = await page.evaluate(() => window.scrollY);
+    await history.evaluate((el) => { el.scrollTop = 0; });
+    await history.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    expect(await history.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(Math.abs((await note.boundingBox())!.y - before)).toBeLessThan(2);
+    expect(await page.evaluate(() => window.scrollY)).toBe(pageBefore);
+  }
+});
