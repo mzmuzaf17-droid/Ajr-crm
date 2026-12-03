@@ -160,8 +160,8 @@ export default async function LeadCardPage({
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
 
   return (
-    <div className="-mx-1 flex flex-col gap-3">
-      <nav aria-label="Lid navigatsiyasi" className="flex h-10 items-center gap-3 px-1 text-[13px]">
+    <div className="flex min-w-0 flex-col gap-3">
+      <nav aria-label="Lid navigatsiyasi" className="flex h-10 shrink-0 items-center gap-3 px-1 text-[13px]">
         <Link href={backHref} className="text-subtle hover:text-fg">
           Lidlar
         </Link>
@@ -205,10 +205,10 @@ export default async function LeadCardPage({
         )}
       </nav>
 
-      <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)] [&>*]:min-w-0">
+      <div className="grid min-w-0 gap-3.5 lg:h-[max(24rem,calc(100dvh-165px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
-        <div className="flex min-w-0 flex-col gap-3">
-          <section className="flex flex-col gap-3 rounded-2xl border border-line bg-card p-4">
+        <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="flex min-h-0 min-w-0 flex-col gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
+          <section className="flex shrink-0 flex-col gap-3 rounded-2xl border border-line bg-card p-4">
             <div className="flex items-center gap-3">
               <Avatar name={lead.full_name} size={40} />
               <div className="min-w-0 flex-1">
@@ -275,7 +275,7 @@ export default async function LeadCardPage({
             products={products}
           />
 
-          <section className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
+          <section className="flex shrink-0 flex-col gap-2 rounded-2xl border border-line bg-card p-4">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold">Buyurtma</h2>
               <span className="text-xs text-subtle">
@@ -311,8 +311,8 @@ export default async function LeadCardPage({
         </div>
 
         {/* right: activity */}
-        <section className="flex min-h-[560px] min-w-0 flex-col rounded-2xl border border-line bg-card lg:h-[calc(100vh-130px)]">
-          <Activity items={feed(events, me, lead.source_name, now)} />
+        <section aria-label="Mijoz faoliyati" className="flex h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:h-auto">
+          <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} />
           <TaskLine
             lead={lead.id}
             task={

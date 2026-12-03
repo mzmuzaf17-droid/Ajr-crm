@@ -72,10 +72,10 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 
 `DATABASE_URL` bo'lmasa, Vercel har bir serverda o'z vaqtinchalik bazasini ochadi: birinchi ochilish sekin, o'zgarishlar boshqa so'rovda "yo'qoladi". Barqaror demo uchun:
 
-1. Vercel → loyiha **ajr-crm** → **Storage** → **Create Database** → **Neon (Postgres)** → bepul reja → loyihaga ulang (Production va Preview). `DATABASE_URL` o'zi qo'shiladi.
-2. **Settings → Environment Variables**: `DEMO_SEED` = `1` (faqat soxta demo ma'lumot uchun; haqiqiy ishda qo'ymang).
-3. **Deployments → Redeploy**. Build paytida jadvallar yaratiladi va bo'sh bazaga demo ma'lumot yuklanadi (`scripts/prebuild.mjs`).
-4. Tekshirish: `/api/health` → `"demo": false`.
+1. Vercel loyihasida Production va Preview uchun alohida PostgreSQL bazalaridan foydalaning.
+2. Yangi baza yoki yangi migratsiya bo‘lsa, kerakli muhitni tasdiqlab, o‘sha bazaga `npm run db:migrate` ni alohida bajaring. Faqat interfeys o‘zgarishida yangi migratsiya kerak emas.
+3. Soxta demo ma’lumot kerak bo‘lsa, faqat bo‘sh, alohida demo bazasida `npm run db:seed-demo` ni alohida bajaring. Build baza yoki demo ma’lumotiga yozmaydi.
+4. Tekshirish: `/api/health` dagi `"demo": false` PostgreSQL ulanganini bildiradi; bu uning alohida sinov bazasi ekanini tasdiqlamaydi.
 
 Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `iad1` (Washington) va Neon US East. Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
 
