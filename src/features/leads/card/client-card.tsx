@@ -25,40 +25,42 @@ export function PhoneCopy({
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="@container flex items-center gap-1.5">
-      <span className="min-w-0 flex-1 rounded-[10px] border border-line bg-muted px-2 py-2 font-mono text-xs font-bold whitespace-nowrap select-all @min-[325px]:text-sm">
-        {formatPhone(phone)}
-      </span>
-      <button
-        type="button"
-        aria-label="Raqamni nusxalash"
-        title="Nusxalash"
-        className={cx(
-          'flex size-11 shrink-0 items-center justify-center rounded-xl border border-line',
-          copied ? 'bg-success text-white' : 'bg-card text-subtle hover:bg-muted hover:text-fg',
-        )}
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(phone);
-          } catch {
-            // Clipboard blocked: nothing was copied (the number is still selectable), so nothing to log.
-            return;
-          }
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-          void logPhoneCopy(lead).then(() => router.refresh());
-        }}
-      >
-        {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-      </button>
+    <div className="@container flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-line bg-muted pl-2.5">
+        <span className="min-w-0 flex-1 text-[13px] font-semibold whitespace-nowrap tabular-nums select-all @min-[240px]:text-sm @min-[300px]:text-[15px] @min-[350px]:text-base">
+          {formatPhone(phone)}
+        </span>
+        <button
+          type="button"
+          aria-label="Raqamni nusxalash"
+          title="Nusxalash"
+          className={cx(
+            'flex size-10 shrink-0 items-center justify-center rounded-r-lg focus-visible:outline focus-visible:outline-primary max-sm:size-11',
+            copied ? 'bg-success text-white' : 'text-subtle hover:bg-card hover:text-fg',
+          )}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(phone);
+            } catch {
+              // Clipboard blocked: nothing was copied (the number is still selectable), so nothing to log.
+              return;
+            }
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+            void logPhoneCopy(lead).then(() => router.refresh());
+          }}
+        >
+          {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+        </button>
+      </div>
       <a
         href={dial}
         aria-label="Qo‘ng‘iroq qilish"
         title="Qo‘ng‘iroq qilish"
-        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
+        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-white hover:bg-primary-hover"
       >
         <Phone className="size-4" aria-hidden />
-        <span className="hidden @min-[325px]:inline">Qo‘ng‘iroq</span>
+        <span className="hidden @min-[305px]:inline">Qo‘ng‘iroq</span>
       </a>
       <span role="status" className="sr-only">
         {copied ? 'Nusxalandi' : ''}

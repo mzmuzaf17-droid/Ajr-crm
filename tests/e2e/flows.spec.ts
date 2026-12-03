@@ -951,3 +951,47 @@ test('Kanban pans with right drag; vertical wheel only scrolls cards, not stages
   await page.keyboard.press('ArrowLeft');
   await expect.poll(() => board.evaluate((el) => el.scrollLeft)).toBe(0);
 });
+
+test('customer card keeps short notes compact and reveals missing details on demand', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 648 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Ixcham izoh');
+  await dialog.getByLabel('Telefon').fill('97 555 72 91');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Ixcham izoh' })).toBeVisible();
+  const disclosure = page.locator('details').filter({ hasText: 'Kiritilmagan ma’lumotlar' });
+  const list = disclosure.getByRole('list');
+  await expect(list).toBeHidden();
+  await disclosure.locator('summary').press('Enter');
+  await expect(list.getByText('Viloyat', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'To‘ldirish', exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Mijoz ma’lumoti' });
+  await expect(edit.getByLabel('Viloyat, tuman')).toBeVisible();
+  await edit.getByRole('button', { name: 'Bekor qilish' }).click();
+  await expect(edit).toHaveCount(0);
+
+  const note = page.getByLabel('Ichki izoh');
+  await note.fill('Qayta yozing');
+  await note.press('Control+Enter');
+  const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  const message = history.getByText('Qayta yozing', { exact: true });
+  await expect(message).toBeInViewport();
+  const bubble = await message.evaluate((el) => {
+    const r = el.parentElement!.getBoundingClientRect();
+    return { width: r.width, x: r.x };
+  });
+  const pane = (await history.boundingBox())!;
+  expect(bubble.width).toBeLessThan(pane.width * 0.6);
+  expect(bubble.x).toBeGreaterThan(pane.x + pane.width / 2);
+
+  const phone = page.getByText('+998 97 555 72 91', { exact: true });
+  const call = page.getByRole('link', { name: 'Qo‘ng‘iroq qilish' });
+  await expect(call.getByText('Qo‘ng‘iroq')).toBeVisible();
+  for (const width of [1360, 1024, 390, 320]) {
+    await page.setViewportSize({ width, height: 648 });
+    expect(await phone.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+  }
+});

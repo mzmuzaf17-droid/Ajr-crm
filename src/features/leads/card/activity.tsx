@@ -217,9 +217,9 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
             return (
               <div key={`${i.type}-${i.id}`} className="flex flex-col gap-2">
                 {dayHead && (
-                  <div className="mt-1.5 mb-0.5 flex items-center gap-2.5 text-[11px] font-semibold text-subtle">
+                  <div className="my-1 flex items-center gap-2.5 text-xs font-semibold text-subtle">
                     <span className="h-px flex-1 bg-line" />
-                    {i.day}
+                    <span className="rounded-full bg-muted px-2.5 py-0.5">{i.day}</span>
                     <span className="h-px flex-1 bg-line" />
                   </div>
                 )}
@@ -241,16 +241,18 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                     )}
                   </div>
                 ) : (
-                  <div className="mt-1 flex gap-2.5">
+                  <div className={cx('my-0.5 flex min-w-0 items-start gap-2', i.mine && 'flex-row-reverse')}>
                     <Avatar name={i.author} size={32} />
                     <div
                       className={cx(
-                        'min-w-0 flex-1 rounded-[4px_14px_14px_14px] border px-3.5 py-2.5',
-                        i.mine ? 'border-primary/40 bg-own' : 'border-line bg-muted',
+                        'w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)] rounded-xl border px-3 py-1.5',
+                        i.mine
+                          ? 'rounded-tr-sm border-primary/35 bg-primary-soft/80'
+                          : 'rounded-tl-sm border-line bg-muted',
                         i.pinned && 'border-warning/60',
                       )}
                     >
-                      <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
+                      <div className="flex flex-wrap items-center gap-x-2">
                         <span className={cx('text-[13px] font-semibold', i.mine && 'text-primary-strong')}>
                           {i.mine ? 'Siz' : i.author}
                         </span>
@@ -264,14 +266,14 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                           aria-pressed={!!i.pinned}
                           onClick={() => pin(i.id, !i.pinned)}
                           className={cx(
-                            'text-xs',
+                            'min-h-6 min-w-6 rounded px-1 text-xs focus-visible:outline focus-visible:outline-primary',
                             i.pinned ? 'font-semibold text-warning' : 'text-subtle hover:text-fg',
                           )}
                         >
                           {i.pinned ? 'Pinlangan' : 'Pin'}
                         </button>
                       </div>
-                      <div className="break-words whitespace-pre-wrap">{i.text}</div>
+                      <div className="leading-relaxed break-words whitespace-pre-wrap">{i.text}</div>
                     </div>
                   </div>
                 )}
@@ -346,6 +348,7 @@ export function TaskLine({
                   task.overdue ? 'bg-danger/10 text-danger' : 'bg-primary-soft text-primary-strong',
                 )}
               >
+                {task.overdue && <span>Kechikkan: </span>}
                 {task.when}
               </time>
             )}
