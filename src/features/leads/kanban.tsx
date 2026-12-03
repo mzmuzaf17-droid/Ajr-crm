@@ -15,11 +15,11 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react';
+import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Avatar, cx } from '@/components/ui';
-import { date, duration, minutesSince, money, time, when } from '@/lib/format';
+import { date, money, time, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
@@ -479,7 +479,7 @@ export function Kanban({
   const dragging = ghost?.card;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="ajr-kanban flex min-w-0 flex-col gap-1.5">
       {error && (
         <p
           role="alert"
@@ -496,16 +496,16 @@ export function Kanban({
           {notice}
         </p>
       )}
-      <div ref={area} className="flex flex-col gap-2">
+      <div ref={area} className="flex min-w-0 flex-col gap-1.5">
         {view.length > 1 && (
-          <div className="sticky top-16 z-20 -mx-1 flex items-center gap-1.5 bg-bg px-1 py-1.5">
+          <div className="sticky top-16 z-20 -mx-1 flex items-center gap-1.5 bg-bg px-1">
             <button
               type="button"
               aria-label="Chapdagi ustunlar"
               title="Chapdagi ustunlar"
               disabled={seen.start}
               onClick={() => step(-1)}
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
             >
               <ChevronLeft className="size-4" aria-hidden />
             </button>
@@ -534,7 +534,7 @@ export function Kanban({
                       requestAnimationFrame(() => scrollToStage(board.current, col.stage));
                     }}
                     className={cx(
-                      'flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors',
+                      'flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors',
                       on ? 'border-primary/50 bg-card text-fg' : 'border-line text-subtle hover:bg-muted hover:text-fg',
                       hot && mode.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
                       hot && mode.kind !== 'blocked' && 'border-primary bg-primary-soft ring-2 ring-primary/40',
@@ -556,7 +556,7 @@ export function Kanban({
               title="O‘ngdagi ustunlar"
               disabled={seen.end}
               onClick={() => step(1)}
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
+              className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
             >
               <ChevronRight className="size-4" aria-hidden />
             </button>
@@ -565,7 +565,7 @@ export function Kanban({
         <div
           ref={board}
           onPointerDown={panStart}
-          className="relative flex cursor-grab gap-3 overflow-x-auto overscroll-x-contain pb-3"
+          className="crm-pane-scroll relative flex cursor-grab gap-2.5 overflow-x-auto overscroll-x-contain px-0.5 pb-2"
           data-kanban-board
         >
           {view.map((col) => {
@@ -586,7 +586,7 @@ export function Kanban({
                     !isOver && 'border-line',
                     dragging && mode?.kind === 'blocked' && 'opacity-45',
                   )}
-                  style={isOver && mode && mode.kind !== 'same' ? undefined : { borderTopColor: st.dot }}
+                  style={{ "--ajr-stage-accent": st.dot, ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }) } as CSSProperties}
                 >
                   <button
                     type="button"
@@ -614,16 +614,16 @@ export function Kanban({
                 aria-label={STAGE_LABEL[col.stage]}
                 data-stage={col.stage}
                 className={cx(
-                  'flex w-[min(300px,82vw)] shrink-0 flex-col rounded-2xl border border-t-[3px] bg-muted/60 transition-[opacity,box-shadow,background-color] duration-150',
+                  'ajr-kanban-column flex w-[min(258px,82vw)] shrink-0 flex-col rounded-xl border border-t-2 bg-muted/65 transition-[opacity,box-shadow,background-color] duration-150',
                   isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
                   isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
                   !isOver && 'border-line',
                   dragging && mode?.kind === 'blocked' && 'opacity-45',
                 )}
-                style={isOver && mode && mode.kind !== 'same' ? undefined : { borderTopColor: st.dot }}
+                style={{ "--ajr-stage-accent": st.dot, ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }) } as CSSProperties}
               >
-                <header className="flex items-center justify-between gap-2 px-3.5 py-3">
-                  <span className="flex min-w-0 items-center gap-2 text-sm font-bold">
+                <header className="ajr-kanban-column-header flex min-h-10 items-center justify-between gap-1.5 rounded-t-xl px-2.5 py-1.5">
+                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
                     <span className="break-words">{STAGE_LABEL[col.stage]}</span>
                   </span>
@@ -639,7 +639,7 @@ export function Kanban({
                       onClick={() => fold(col.stage, true)}
                       aria-label={`“${STAGE_LABEL[col.stage]}” ustunini yig‘ish`}
                       title="Ustunni yig‘ish"
-                      className="flex size-7 items-center justify-center rounded-lg text-subtle hover:bg-card hover:text-fg"
+                      className="flex size-6 items-center justify-center rounded-lg text-subtle hover:bg-card hover:text-fg"
                     >
                       <FoldHorizontal className="size-4" aria-hidden />
                     </button>
@@ -647,7 +647,7 @@ export function Kanban({
                 </header>
                 <ul
                   data-stage-list
-                  className="flex max-h-[calc(100vh-250px)] min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2"
+                  className="crm-pane-scroll flex max-h-[max(12rem,calc(100dvh-250px))] min-h-14 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
                 >
                   {isOver && can && dragging?.stage !== col.stage && (
                     <li
@@ -658,7 +658,7 @@ export function Kanban({
                     </li>
                   )}
                   {col.cards.map((c) => (
-                    <li key={c.id}>
+                    <li key={c.id} className="shrink-0">
                       <CardButton
                         card={c}
                         now={now}
@@ -688,7 +688,7 @@ export function Kanban({
                     </li>
                   )}
                   {col.count === 0 && !(isOver && can) && (
-                    <li className="px-2 py-6 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
+                    <li className="px-2 py-4 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
                   )}
                 </ul>
               </section>
@@ -696,7 +696,7 @@ export function Kanban({
           })}
         </div>
       </div>
-      <p className="text-xs text-subtle">
+      <p className="sr-only">
         Kartochkani boshqa ustunga yoki tepadagi ustun nomiga sudrang (telefonda — bosib turib suring), bosib oching.
         Doskani yonga surish: tepadagi ustun nomlari, ‹ › tugmalari, sarlavha ustida g‘ildirak yoki bo‘sh joydan ushlab
         torting.
@@ -789,9 +789,9 @@ function CardButton({
 }) {
   const [copied, setCopied] = useState(false);
   const overdue = !!c.next_due && new Date(c.next_due).getTime() < now;
-  const age = minutesSince(c.created_at, new Date(now));
+  const avatarAccent = ['violet', 'blue', 'teal', 'rose'][c.id.charCodeAt(0) % 4];
   const action =
-    'pointer-events-auto relative flex size-8 items-center justify-center rounded-lg border border-line bg-card text-subtle hover:border-primary/60 hover:text-fg';
+    'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong lg:size-7';
   return (
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
     <div
@@ -800,7 +800,7 @@ function CardButton({
       onContextMenu={onContextMenu}
       aria-busy={saving || undefined}
       className={cx(
-        'group relative rounded-xl border border-line bg-card transition-[opacity,border-color] select-none [-webkit-touch-callout:none] hover:border-primary/60',
+        'ajr-kanban-card group relative rounded-lg border border-line bg-card transition-[opacity,border-color,box-shadow] select-none [-webkit-touch-callout:none] hover:border-primary/60',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         lifted && 'border-dashed border-primary opacity-40',
         saving && 'opacity-70',
@@ -815,19 +815,19 @@ function CardButton({
           draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         )}
       />
-      <div className="pointer-events-none relative flex flex-col gap-2.5 p-3">
-        <span className="flex items-start gap-2.5">
-          <Avatar name={c.full_name} size={36} />
+      <div className="pointer-events-none relative flex flex-col gap-1 px-2 py-1.5">
+        <span className="flex items-center gap-2">
+          <span data-kanban-avatar={avatarAccent}><Avatar name={c.full_name} size={30} /></span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex items-start gap-1.5">
-              <span className="min-w-0 leading-snug font-semibold break-words">{c.full_name}</span>
+              <span className="min-w-0 truncate text-[13px] leading-snug font-semibold">{c.full_name}</span>
               {c.is_repeat && (
                 <span className="mt-0.5 shrink-0 rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary-strong">
                   eski
                 </span>
               )}
             </span>
-            <span className="font-mono text-xs whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
+            <span className="text-[11px] tabular-nums whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
           </span>
           {saving ? (
             <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />
@@ -835,25 +835,17 @@ function CardButton({
             draggable && <GripVertical className="size-4 shrink-0 text-subtle/50 group-hover:text-subtle" aria-hidden />
           )}
         </span>
-        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-subtle">
-          <Clock className="size-3.5 shrink-0" aria-hidden />
-          <span className="whitespace-nowrap">
-            {date(c.created_at)}, {time(c.created_at)}
-          </span>
-          <span aria-hidden>·</span>
-          <span className="whitespace-nowrap">
-            {age < 60 * 24 ? `${duration(age)} oldin` : `${Math.floor(age / 1440)} kun oldin`}
-          </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-subtle">
+          <span className="min-w-0 truncate">{c.product_name ?? c.source_name}</span>
+          {c.product_name && <span className="min-w-0 truncate text-subtle/80">· {c.source_name}</span>}
         </span>
-        <span className="flex flex-wrap gap-1.5">
-          {c.product_name && (
-            <span className="max-w-full rounded-md bg-muted px-1.5 py-0.5 text-[11px] break-words text-subtle">
-              {c.product_name}
+        <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-subtle">
+          {!c.next_due && !c.order_total && (
+            <span className="flex min-w-0 items-center gap-1">
+              <Clock className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{date(c.created_at)}, {time(c.created_at)}</span>
             </span>
           )}
-          <span className="max-w-full rounded-md border border-line px-1.5 py-0.5 text-[11px] break-words text-subtle">
-            {c.source_name}
-          </span>
           {c.stage === 'no_answer' && c.attempts > 0 && (
             <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-subtle">
               <RotateCcw className="size-3" aria-hidden /> {c.attempts}/5
@@ -875,9 +867,9 @@ function CardButton({
             </span>
           ) : null}
         </span>
-        <span className="flex items-center gap-2 border-t border-line pt-2">
-          <Avatar name={c.owner_name ?? '?'} size={20} />
-          <span className={cx('min-w-0 flex-1 text-xs font-medium break-words', !c.owner_name && 'text-warning')}>
+        <span className="flex min-w-0 items-center gap-1 border-t border-line/80 pt-1">
+          <Avatar name={c.owner_name ?? '?'} size={18} />
+          <span className={cx('min-w-0 flex-1 truncate text-[11px] font-medium', !c.owner_name && 'text-warning')}>
             {c.owner_name ?? 'Biriktirilmagan'}
           </span>
           <a

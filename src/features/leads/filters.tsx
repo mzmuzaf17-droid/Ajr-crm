@@ -43,7 +43,7 @@ function Pop({
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          'flex min-h-10 items-center gap-2 rounded-[10px] border px-3 text-sm font-semibold',
+          'flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold',
           count ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted',
         )}
       >
@@ -56,7 +56,7 @@ function Pop({
         <div
           role="dialog"
           aria-label={label}
-          className="absolute top-[calc(100%+6px)] left-0 z-30 w-[min(92vw,360px)] rounded-2xl border border-line bg-card p-3 shadow-2xl"
+          className="absolute top-[calc(100%+6px)] right-0 z-30 w-[min(calc(100vw-2rem),340px)] max-sm:fixed max-sm:inset-x-4 max-sm:top-40 max-sm:w-auto rounded-2xl border border-line bg-card p-3 shadow-2xl"
         >
           {children(() => setOpen(false))}
         </div>
@@ -113,7 +113,7 @@ export function LeadFilters({
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2" role="search">
         <form
-          className="relative min-w-[220px] flex-1 md:max-w-[380px]"
+          className="relative min-w-36 flex-1 basis-full sm:basis-36"
           onSubmit={(e) => {
             e.preventDefault();
             go({ q: String(new FormData(e.currentTarget).get('q') ?? '').trim() || null });
@@ -131,7 +131,7 @@ export function LeadFilters({
               key={v('q')}
               defaultValue={v('q')}
               placeholder="Ro‘yxatdan qidirish: ism yoki telefon"
-              className={`${inputClass} pl-9`}
+              className={`${inputClass} min-h-9! pl-9`}
             />
           </label>
         </form>
@@ -254,7 +254,7 @@ export function LeadFilters({
             router.push(`${pathname}?${p}`);
           }}
           className={cx(
-            'flex min-h-10 items-center gap-2 rounded-[10px] border px-3 text-sm font-semibold',
+            'flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold',
             selecting ? 'border-primary bg-primary text-white' : 'border-line bg-card hover:bg-muted',
           )}
         >

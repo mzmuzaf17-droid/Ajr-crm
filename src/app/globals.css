@@ -155,3 +155,27 @@ body.kanban-dragging * {
     scrollbar-color: auto;
   }
 }
+
+/* AJR lead workspace: color belongs to stages, not to every control. */
+.ajr-kanban-column-header {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ajr-stage-accent, var(--primary)) 15%, var(--card)),
+    transparent
+  );
+}
+.ajr-kanban-card:hover {
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+[data-kanban-avatar] > span {
+  background: color-mix(in srgb, var(--avatar-accent) 30%, var(--card));
+  color: var(--foreground);
+}
+[data-kanban-avatar='violet'] { --avatar-accent: #8850d7; }
+[data-kanban-avatar='blue'] { --avatar-accent: #3377e6; }
+[data-kanban-avatar='teal'] { --avatar-accent: #119d92; }
+[data-kanban-avatar='rose'] { --avatar-accent: #cf4e84; }
+
+@media (forced-colors: active) {
+  .ajr-kanban-column-header { background: Canvas; }
+}
