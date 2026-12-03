@@ -8,6 +8,8 @@ import {
   Clock,
   History,
   MessageSquare,
+  ListPlus,
+  Send,
   Phone,
   Pin,
   Plus,
@@ -15,7 +17,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
-import { Avatar, Button, cx, inputClass } from '@/components/ui';
+import { Avatar, Button, cx } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { NOTE_TEMPLATES } from '@/lib/labels';
@@ -242,39 +244,39 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
                   </div>
                 ) : (
                   <div className={cx('my-0.5 flex min-w-0 items-start gap-2', i.mine && 'flex-row-reverse')}>
-                    <Avatar name={i.author} size={32} />
-                    <div
-                      className={cx(
-                        'w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)] rounded-xl border px-3 py-1.5',
-                        i.mine
-                          ? 'rounded-tr-sm border-primary/35 bg-primary-soft/80'
-                          : 'rounded-tl-sm border-line bg-muted',
-                        i.pinned && 'border-warning/60',
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center gap-x-2">
-                        <span className={cx('text-[13px] font-semibold', i.mine && 'text-primary-strong')}>
-                          {i.mine ? 'Siz' : i.author}
-                        </span>
-                        <span className="text-xs text-subtle">
-                          {i.role} · {i.time}
-                        </span>
-                        <span className="flex-1" />
+                    <Avatar name={i.author} size={28} />
+                    <article data-note-bubble className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]">
+                      <div className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-0.5">
+                        <span className="text-xs font-semibold">{i.mine ? 'Siz' : i.author}</span>
+                        {i.role && <span className="text-xs text-subtle">· {i.role}</span>}
+                        <time className="text-xs tabular-nums text-subtle">{i.time}</time>
                         <button
                           type="button"
+                          aria-label={i.pinned ? 'Ajratilgan izohni yechish' : 'Izohni ajratib qo‘yish'}
+                          title={i.pinned ? 'Izohni ajratib qo‘yishni bekor qilish' : 'Izohni ajratib qo‘yish'}
                           disabled={pending}
                           aria-pressed={!!i.pinned}
                           onClick={() => pin(i.id, !i.pinned)}
                           className={cx(
-                            'min-h-6 min-w-6 rounded px-1 text-xs focus-visible:outline focus-visible:outline-primary',
-                            i.pinned ? 'font-semibold text-warning' : 'text-subtle hover:text-fg',
+                            'ml-auto grid size-7 place-items-center rounded-md focus-visible:outline focus-visible:outline-primary hover:bg-muted',
+                            i.pinned ? 'text-warning' : 'text-subtle hover:text-fg',
                           )}
                         >
-                          {i.pinned ? 'Pinlangan' : 'Pin'}
+                          <Pin className="size-3.5" aria-hidden fill={i.pinned ? 'currentColor' : 'none'} />
                         </button>
                       </div>
-                      <div className="leading-relaxed break-words whitespace-pre-wrap">{i.text}</div>
-                    </div>
+                      <div
+                        className={cx(
+                          'rounded-xl border px-3 py-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap',
+                          i.mine
+                            ? 'rounded-tr-sm border-primary/35 bg-primary-soft/80'
+                            : 'rounded-tl-sm border-line bg-muted',
+                          i.pinned && 'border-warning/60',
+                        )}
+                      >
+                        <span>{i.text}</span>
+                      </div>
+                    </article>
                   </div>
                 )}
               </div>
@@ -462,23 +464,27 @@ export function NoteBox({ lead }: { lead: string }) {
   const note = typed ?? stored;
   const restored = typed === null && stored !== '';
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
   const box = useRef<HTMLTextAreaElement>(null);
 
   const change = (text: string) => {
     setTyped(text);
+    setSaved(false);
     setError(null);
     writeDraft(browserStore(), lead, text);
   };
 
   const addTemplate = (t: string) => {
+    if (pending) return;
     change(note.trim() ? `${note.trimEnd()}\n${t}` : t);
     box.current?.focus();
   };
 
   return (
     <form
-      className="@container flex shrink-0 flex-col gap-1.5 border-t border-line bg-muted/45 p-2 sm:px-3"
+      className="@container flex shrink-0 flex-col gap-1 border-t border-line bg-muted/35 px-2 py-1.5 sm:px-3"
+      aria-busy={pending}
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
@@ -488,29 +494,30 @@ export function NoteBox({ lead }: { lead: string }) {
           if (!r.ok) return setError(r.error);
           clearDraft(browserStore(), lead);
           setTyped('');
+          setSaved(true);
           router.refresh();
         });
       }}
     >
-      <div className="flex items-center justify-between gap-2 px-0.5 text-[11px]">
+      <div className="flex min-h-5 items-center justify-between gap-2 px-0.5 text-xs">
         <label htmlFor="note-box" className="font-semibold text-fg">
           Ichki izoh <span className="sr-only">· faqat xodimlar ko‘radi</span>
         </label>
-        <span className="text-subtle">Faqat xodimlar ko‘radi</span>
+        <span role="status" className={saved ? 'font-semibold text-success' : 'text-subtle'}>
+          {pending ? 'Saqlanmoqda…' : saved ? 'Izoh saqlandi' : 'Faqat xodimlar ko‘radi'}
+        </span>
       </div>
-      <div className="flex flex-col gap-1.5 @min-[390px]:flex-row @min-[390px]:items-center">
+      <div className="flex flex-col gap-1 rounded-xl border border-line bg-card px-1.5 py-1 @min-[390px]:flex-row @min-[390px]:items-center">
         <textarea
           ref={box}
           id="note-box"
           rows={2}
+          readOnly={pending}
           value={note}
           placeholder="Ichki izoh yozing…"
           aria-keyshortcuts="Control+Enter Meta+Enter"
           title="Faqat xodimlar ko‘radi. Ctrl + Enter bilan saqlash."
-          className={cx(
-            inputClass,
-            'crm-pane-scroll h-11 min-w-0 flex-1 resize-none overscroll-y-contain py-1.5 leading-5',
-          )}
+          className="crm-pane-scroll h-10 min-w-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-fg outline-none placeholder:text-subtle/90 overscroll-y-contain"
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -520,9 +527,15 @@ export function NoteBox({ lead }: { lead: string }) {
           }}
         />
         <div className="flex shrink-0 items-center justify-end gap-1.5">
-          <Templates onPick={addTemplate} />
-          <Button type="submit" size="sm" disabled={pending}>
-            Saqlash
+          <Templates onPick={addTemplate} disabled={pending} />
+          <Button
+            type="submit"
+            size="sm"
+            disabled={pending || !note.trim()}
+            title="Ctrl + Enter bilan saqlash"
+            className="min-h-9 shrink-0 px-2.5 text-xs"
+          >
+            <Send className="size-3.5" aria-hidden /> Saqlash
           </Button>
         </div>
       </div>
@@ -540,13 +553,19 @@ export function NoteBox({ lead }: { lead: string }) {
 }
 
 /** "Tayyor izoh": a short menu of ready phrases next to Saqlash (one press puts the text in the box). */
-function Templates({ onPick }: { onPick: (t: string) => void }) {
+function Templates({ onPick, disabled }: { onPick: (t: string) => void; disabled: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    box.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (box.current?.contains(document.activeElement)) trigger.current?.focus();
+      setOpen(false);
+    };
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', esc);
     return () => {
@@ -557,19 +576,41 @@ function Templates({ onPick }: { onPick: (t: string) => void }) {
   return (
     <div ref={box} className="relative">
       <Button
+        ref={trigger}
         size="sm"
-        variant="outline"
+        variant="ghost"
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="text-xs"
+        className="min-h-9 px-2 text-xs"
       >
-        Tayyor izoh <ChevronDown className="size-3.5" aria-hidden />
+        <ListPlus className="size-3.5" aria-hidden /> Tayyor izoh <ChevronDown className="size-3.5" aria-hidden />
       </Button>
       {open && (
         <div
           role="menu"
           aria-label="Tayyor izohlar"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
+          }}
+          onKeyDown={(e) => {
+            const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+            const i = items.indexOf(document.activeElement as HTMLButtonElement);
+            const next =
+              e.key === 'ArrowDown'
+                ? (i + 1) % items.length
+                : e.key === 'ArrowUp'
+                  ? (i + items.length - 1) % items.length
+                  : e.key === 'Home'
+                    ? 0
+                    : e.key === 'End'
+                      ? items.length - 1
+                      : -1;
+            if (next < 0) return;
+            e.preventDefault();
+            items[next]?.focus();
+          }}
           className="absolute right-0 bottom-[calc(100%+6px)] z-20 flex w-56 max-w-[calc(100vw-6rem)] flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
         >
           {NOTE_TEMPLATES.map((t) => (
@@ -577,6 +618,7 @@ function Templates({ onPick }: { onPick: (t: string) => void }) {
               key={t}
               type="button"
               role="menuitem"
+              tabIndex={-1}
               onClick={() => {
                 onPick(t);
                 setOpen(false);
