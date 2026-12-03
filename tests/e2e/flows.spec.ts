@@ -1000,7 +1000,7 @@ test('customer card keeps short notes compact and reveals missing details on dem
   });
   const pane = (await history.boundingBox())!;
   expect(bubble.width).toBeLessThan(pane.width * 0.6);
-  expect(bubble.x).toBeGreaterThan(pane.x + pane.width / 2);
+  expect(bubble.x - pane.x).toBeLessThan(84);
 
   const phone = page.getByText('+998 97 555 72 91', { exact: true });
   const call = page.getByRole('link', { name: 'Qo‘ng‘iroq qilish' });
@@ -1010,4 +1010,47 @@ test('customer card keeps short notes compact and reveals missing details on dem
     await expect.poll(() => phone.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `Phone fits at ${width}px` }).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   }
+});
+
+test('customer card shows my notes on the left and a coworker’s notes on the right', async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 648 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Izoh yo‘nalishi');
+  await dialog.getByLabel('Telefon').fill('97 555 73 92');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Izoh yo‘nalishi' })).toBeVisible();
+  const cardURL = page.url();
+  const note = page.getByLabel('Ichki izoh');
+  const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  const noteA = history.locator('[data-note-bubble]').filter({ hasText: 'Birinchi xodim izohi' });
+  const noteB = history.locator('[data-note-bubble]').filter({ hasText: 'Ikkinchi xodim izohi' });
+  await note.fill('Birinchi xodim izohi');
+  await note.press('Control+Enter');
+  await expect(noteA).toHaveAttribute('data-note-bubble', 'self');
+
+  await login(page, 'rop');
+  await page.goto(cardURL);
+  await note.fill('Ikkinchi xodim izohi');
+  await note.press('Control+Enter');
+  await expect(noteA).toHaveAttribute('data-note-bubble', 'other');
+  await expect(noteB).toHaveAttribute('data-note-bubble', 'self');
+
+  await login(page);
+  await page.goto(cardURL);
+  await expect(noteA).toHaveAttribute('data-note-bubble', 'self');
+  await expect(noteA.getByText('Siz', { exact: true })).toBeVisible();
+  await expect(noteB).toHaveAttribute('data-note-bubble', 'other');
+  await expect(noteB.getByText('Siz', { exact: true })).toHaveCount(0);
+  const frame = (await history.boundingBox())!;
+  const left = (await noteA.boundingBox())!;
+  const right = (await noteB.boundingBox())!;
+  expect(left.x - frame.x).toBeLessThan(84);
+  expect(frame.x + frame.width - (right.x + right.width)).toBeLessThan(84);
+
+  const nav = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
+  await expect(nav.getByRole('link', { name: 'Lidlar', exact: true })).toBeVisible();
+  expect((await nav.boundingBox())!.width).toBeLessThan(195);
+  expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(46);
 });
