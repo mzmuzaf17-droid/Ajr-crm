@@ -1,7 +1,7 @@
 // Before `next build`:
 // - no DATABASE_URL  -> build the in-process demo snapshot (PGlite, fake data);
-// - Vercel with DATABASE_URL -> apply migrations, and load fake demo data into an empty DB when DEMO_SEED=1.
-// Production on the Uzbekistan server runs migrations by hand (docs/deploy.md), never from a build.
+// - DATABASE_URL set -> builds do not write to the database.
+// Run migrations deliberately against the chosen environment (docs/deploy.md).
 import { spawnSync } from 'node:child_process';
 
 const run = (args) => {
@@ -11,9 +11,6 @@ const run = (args) => {
 
 if (!process.env.DATABASE_URL) {
   run(['--experimental-strip-types', 'scripts/demo-snapshot.mts']);
-} else if (process.env.VERCEL) {
-  run(['scripts/db-migrate.mjs']);
-  if (process.env.DEMO_SEED === '1') run(['--experimental-strip-types', 'scripts/db-seed-demo.mts']);
 } else {
-  console.log('prebuild: DATABASE_URL set outside Vercel — run `npm run db:migrate` yourself');
+  console.log('prebuild: database writes disabled; run migrations separately for releases that need them');
 }
