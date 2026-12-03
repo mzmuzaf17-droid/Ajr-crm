@@ -529,7 +529,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   expect(await r.json()).toMatchObject({ ok: true, auto_no_answer: true });
   await page.reload();
   await expect(page.getByText(/Chiquvchi qo‘ng‘iroq · javob bermadi/)).toBeVisible();
-  await expect(page.getByText(/Ko‘tarmadi · 1\/5 urinish/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ko‘tarmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
 });
 
 test('task cannot silently reuse an old time after the time input is cleared', async ({ page }) => {
