@@ -507,7 +507,7 @@ export function NoteBox({ lead }: { lead: string }) {
           {pending ? 'Saqlanmoqda…' : saved ? 'Izoh saqlandi' : 'Faqat xodimlar ko‘radi'}
         </span>
       </div>
-      <div className="flex flex-col gap-1 rounded-xl border border-line bg-card px-1.5 py-1 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/40 @min-[390px]:flex-row @min-[390px]:items-center">
+      <div className="flex flex-col gap-1 rounded-xl border border-line bg-card px-1.5 py-1 @min-[390px]:flex-row @min-[390px]:items-center">
         <textarea
           ref={box}
           id="note-box"
