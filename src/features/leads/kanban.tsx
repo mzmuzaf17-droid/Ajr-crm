@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react';
+import { type CSSProperties, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Avatar, cx } from '@/components/ui';
@@ -113,6 +113,7 @@ export function Kanban({
   }
 
   const board = useRef<HTMLDivElement>(null);
+  const panHelpId = useId();
   const pan = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const suppressPanMenu = useRef(false);
   const session = useRef<Session | null>(null);
@@ -410,12 +411,13 @@ export function Kanban({
         </p>
       )}
       <div className="min-w-0">
+        <p id={panHelpId} className="sr-only">Yon tomonga surish: sichqonchaning o‘ng tugmasini bosib torting yoki yo‘nalish tugmalaridan foydalaning.</p>
         <div
           ref={board}
           role="region"
           aria-label="Kanban ustunlari"
           tabIndex={0}
-          aria-description="Yon tomonga surish: sichqonchaning o‘ng tugmasini bosib torting"
+          aria-describedby={panHelpId}
           onMouseDown={(e) => {
             if (e.button !== 2 || session.current) return;
             suppressPanMenu.current = false;
