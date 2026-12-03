@@ -26,7 +26,7 @@ export function PhoneCopy({
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex items-center gap-1.5">
-      <span className="min-w-0 flex-1 rounded-[10px] border border-line bg-muted px-2 py-2 font-mono text-sm break-words sm:px-3 sm:text-[17px] font-bold tracking-wide select-all">
+      <span className="min-w-0 flex-1 rounded-[10px] border border-line bg-muted px-2 py-2 font-mono text-sm break-words sm:px-3 sm:text-[15px] font-bold tracking-wide select-all">
         {formatPhone(phone)}
       </span>
       <button
@@ -55,9 +55,10 @@ export function PhoneCopy({
         href={dial}
         aria-label="Qo‘ng‘iroq qilish"
         title="Qo‘ng‘iroq qilish"
-        className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white hover:bg-primary-hover"
+        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-2.5 text-xs font-semibold text-white hover:bg-primary-hover"
       >
         <Phone className="size-4" aria-hidden />
+        <span className="hidden min-[1280px]:inline">Qo‘ng‘iroq</span>
       </a>
       <span role="status" className="sr-only">
         {copied ? 'Nusxalandi' : ''}

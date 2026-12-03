@@ -68,7 +68,7 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
         '';
       const sec = Number(d.duration ?? 0);
       const len = sec ? ` · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '';
-      return `📞 ${dir} qo‘ng‘iroq · ${st}${len} · ${who}`;
+      return `${dir} qo‘ng‘iroq · ${st}${len} · ${who}`;
     }
     case 'edited':
       return `${e.note ?? 'Ma’lumot o‘zgardi'} · ${who}`;
@@ -217,17 +217,17 @@ export default async function LeadCardPage({
         </nav>
       </WorkspaceToolbar>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5 lg:h-[max(24rem,calc(100dvh-82px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-82px))] lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
         <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
           <section
             aria-label="Mijozning asosiy ma’lumotlari"
-            className="order-1 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3 lg:order-none"
+            className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5 lg:order-none"
           >
             <div className="flex items-center gap-3">
               <Avatar name={lead.full_name} size={34} />
               <div className="min-w-0 flex-1">
-                <h1 className="text-base leading-snug font-semibold break-words">{lead.full_name}</h1>
+                <h1 className="text-lg leading-snug font-semibold break-words">{lead.full_name}</h1>
                 <p
                   className="text-xs text-subtle"
                   title={
@@ -293,7 +293,7 @@ export default async function LeadCardPage({
             />
           </div>
 
-          <section className="order-4 flex min-w-0 shrink-0 flex-col gap-2 rounded-2xl border border-line bg-card p-3 sm:p-4 lg:order-none">
+          <section className="order-4 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3.5 lg:order-none">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-sm font-semibold">Buyurtma</h2>
               <span className="text-xs text-subtle">
@@ -335,19 +335,24 @@ export default async function LeadCardPage({
           aria-label="Mijoz faoliyati"
           className="order-2 flex h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:order-none lg:h-auto"
         >
-          <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} />
-          <TaskLine
-            lead={lead.id}
-            task={
-              task
-                ? {
-                    id: task.id,
-                    label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
-                    when: when(task.due_at, now),
-                    overdue: new Date(task.due_at) < now,
-                    canComplete: task.kind === 'other',
-                  }
-                : null
+          <Activity
+            key={lead.id}
+            items={feed(events, me, lead.source_name, now)}
+            nextAction={
+              <TaskLine
+                lead={lead.id}
+                task={
+                  task
+                    ? {
+                        id: task.id,
+                        label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
+                        when: when(task.due_at, now),
+                        overdue: new Date(task.due_at) < now,
+                        canComplete: task.kind === 'other',
+                      }
+                    : null
+                }
+              />
             }
           />
           <NoteBox key={lead.id} lead={lead.id} />
