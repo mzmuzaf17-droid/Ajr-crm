@@ -34,7 +34,9 @@ export async function listCustomers(tx: Tx, filter: ReturnType<typeof baseFilter
   if (filter.months) params.push(filter.months);
   const having = filter.months
     ? `having max(confirmed_at) filter (where order_id is not null) <= now() - make_interval(months => $${params.length}::int)`
-    : filter.onlyBuyers ? 'having count(order_id) > 0' : '';
+    : filter.onlyBuyers
+      ? 'having count(order_id) > 0'
+      : '';
   // The invoker-security view applies exactly the same RLS as Lidlar. A customer
   // is never exposed through a lead or order this operator cannot already see.
   const source = `with visible as (
@@ -80,11 +82,44 @@ export async function customerHistory(tx: Tx, id: string) {
   );
 }
 
-export async function latestCustomerPurchase(tx: Tx, customerId: string) {
-  if (!UUID.test(customerId)) return null;
-  const [row] = await tx.q<{ id: string }>(
-    `select id from public.v_leads where customer_id = $1 and order_id is not null
-     order by confirmed_at desc nulls last, id desc limit 1`, [customerId],
+export interface CustomerBaseContext {
+  customer_id: string;
+  order_lead_id: string | null;
+  ordered_at: Date | null;
+  order_total: number | null;
+  ordered_products: string | null;
+  followup_id: string | null;
+  followup_stage: Stage | null;
+  followup_due: Date | null;
+}
+
+/** Visible orders and an open Baza card for an already authorized set of customer IDs. */
+export async function customerBaseContext(tx: Tx, ids: readonly string[]) {
+  const safe = ids.filter((id) => UUID.test(id));
+  if (!safe.length) return [];
+  return tx.q<CustomerBaseContext>(
+    `with visible_customers as (
+       select distinct customer_id from public.v_leads where customer_id = any($1::uuid[])
+     )
+     select c.customer_id, purchase.id as order_lead_id, purchase.confirmed_at as ordered_at,
+       purchase.order_total, products.names as ordered_products,
+       followup.id as followup_id, followup.stage as followup_stage, followup.next_due as followup_due
+     from visible_customers c
+     left join lateral (
+       select id, order_id, confirmed_at, order_total from public.v_leads
+       where customer_id = c.customer_id and order_id is not null
+       order by confirmed_at desc nulls last, id desc limit 1
+     ) purchase on true
+     left join lateral (
+       select string_agg(p.name, ' · ' order by p.name) as names
+       from public.order_items i join public.products p on p.id = i.product_id
+       where i.order_id = purchase.order_id
+     ) products on true
+     left join lateral (
+       select id, stage, next_due from public.v_leads
+       where customer_id = c.customer_id and pipeline = 'baza' and is_open
+       order by next_due asc nulls last, updated_at desc, id desc limit 1
+     ) followup on true`,
+    [safe],
   );
-  return row ?? null;
 }
