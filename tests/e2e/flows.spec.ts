@@ -54,6 +54,22 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
   await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
   await expect(page.getByText('AJR Sedana Kids').first()).toBeVisible();
+  const delivery = page.getByRole('region', { name: 'Yetkazish holati' });
+  await expect(delivery.getByText('Qayd etilmagan')).toBeVisible();
+  await delivery.getByRole('button', { name: 'Yetkazishni yangilash' }).click();
+  const state = delivery.getByLabel('Yangi yetkazish holati');
+  await state.selectOption('shipped');
+  await delivery.getByRole('button', { name: 'Yetkazishni saqlash' }).click();
+  await expect(delivery.getByText('Jo‘natildi', { exact: true })).toBeVisible();
+  await delivery.getByRole('button', { name: 'Yetkazishni yangilash' }).click();
+  await state.selectOption('refused');
+  await expect(delivery.getByRole('button', { name: 'Yetkazishni saqlash' })).toBeDisabled();
+  await delivery.getByLabel('Sababi').fill('Demo sabab');
+  await delivery.getByRole('button', { name: 'Yetkazishni saqlash' }).click();
+  await expect(delivery.getByText('Mijoz rad etdi', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Yetkazish: Mijoz rad etdi · Demo sabab/)).toBeVisible();
+  await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
+
 });
 
 test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {

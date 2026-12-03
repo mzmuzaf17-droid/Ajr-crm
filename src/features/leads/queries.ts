@@ -1,4 +1,5 @@
 import 'server-only';
+import type { DeliveryState } from './delivery-state';
 import type { Tx } from '@/lib/db';
 import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { STAGES } from '@/lib/labels';
@@ -192,9 +193,11 @@ export interface Profile {
 /** Everything the full-page client card (design B2) shows. */
 export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
-  type Order = { total: number; address: string | null; delivery_date: string | null; note: string | null };
+  type Order = { id: string; total: number; address: string | null; delivery_date: string | null; note: string | null; delivery_state: DeliveryState | null; delivery_version: number };
   type CardDetails = CardLead & {
     events: EventRow[];
+    stageEvents: Pick<EventRow, 'kind' | 'to_stage' | 'created_at'>[];
+    callCount: number;
     profile: Profile | null;
     items: { name: string; qty: number }[];
     order: Order | null;
@@ -209,7 +212,12 @@ export async function leadCard(tx: Tx, id: string) {
      select c.*,
        (select coalesce(jsonb_agg(to_jsonb(e) order by e.created_at, e.id), '[]'::jsonb) from
          (select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
-          from public.v_lead_events where lead_id = c.id order by created_at, id limit 300) e) as events,
+          from public.v_lead_events where lead_id = c.id
+          order by (pinned_at is not null) desc, created_at desc, id desc limit 301) e) as events,
+       (select coalesce(jsonb_agg(to_jsonb(es) order by es.created_at, es.id), '[]'::jsonb)
+          from (select id, kind, to_stage, created_at from public.v_lead_events
+                where lead_id = c.id and kind in ('stage', 'order') order by created_at, id) es) as "stageEvents",
+       (select count(*)::int from public.v_lead_events where lead_id = c.id and kind = 'call') as "callCount",
        (select to_jsonb(p) from
          (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
@@ -217,7 +225,7 @@ export async function leadCard(tx: Tx, id: string) {
           from public.order_items i join public.products p on p.id = i.product_id
           where i.order_id = c.order_id) as items,
        (select to_jsonb(o) from
-         (select total, address, delivery_date::text, note from public.orders where id = c.order_id) o) as "order",
+         (select id, total, address, delivery_date::text, note, delivery_state, delivery_version from public.orders where id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
        (select to_jsonb(t) from (select id, kind, title, due_at from public.tasks
@@ -226,14 +234,15 @@ export async function leadCard(tx: Tx, id: string) {
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, task, ...lead } = row;
+  const { events, stageEvents, callCount, profile, items, order, previous, task, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
     if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
   }
+  for (const event of stageEvents) event.created_at = new Date(event.created_at);
   if (task) task.due_at = new Date(task.due_at);
-  return { lead, events, profile, items, order, previous, task };
+  return { lead, events, stageEvents, callCount, profile, items, order, previous, task };
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */
