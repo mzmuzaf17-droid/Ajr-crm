@@ -72,7 +72,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
   return (
     <>
       <div
-        className="flex shrink-0 items-center gap-4 overflow-x-auto border-b border-line px-3 [scrollbar-width:none] sm:gap-5 sm:px-5"
+        className="flex shrink-0 items-center gap-4 overflow-x-auto border-b border-line px-3 [scrollbar-width:none] sm:gap-4 sm:px-4"
         role="tablist"
         aria-label="Faoliyat filtri"
       >
@@ -93,7 +93,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
               tab === k ? 'border-fg font-semibold text-fg' : 'border-transparent text-subtle hover:text-fg',
             )}
           >
-            {l} {k !== 'all' && <span className="text-subtle">· {items.filter((i) => i.tab === k).length}</span>}
+            {l} {k !== 'all' && items.some((i) => i.tab === k) && <span className="text-subtle">· {items.filter((i) => i.tab === k).length}</span>}
           </button>
         ))}
       </div>

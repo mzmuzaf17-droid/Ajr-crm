@@ -2,6 +2,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Avatar, Badge } from '@/components/ui';
+import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import { Activity, NoteBox, TaskLine, type FeedItem } from '@/features/leads/card/activity';
 import { OwnerLine, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
@@ -171,58 +172,60 @@ export default async function LeadCardPage({
 
   return (
     <div className="flex min-w-0 flex-col gap-2 max-lg:overflow-x-clip">
-      <nav
-        aria-label="Lid navigatsiyasi"
-        className="flex min-h-8 min-w-0 items-center justify-between gap-2 px-1 text-[13px]"
-      >
-        <Link href={backHref} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-1 text-subtle hover:text-fg">
-          <ArrowLeft className="size-4" aria-hidden />
-          {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
-        </Link>
-        {nav.index >= 0 && (
-          <span className="flex shrink-0 items-center overflow-hidden rounded-[10px] border border-line">
-            {nav.prev ? (
-              <Link
-                href={navHref(nav.prev)}
-                aria-label="Ro‘yxatda oldingi"
-                className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
-              >
-                <ChevronLeft className="size-4" aria-hidden />
-              </Link>
-            ) : (
-              <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
-                <ChevronLeft className="size-4" aria-hidden />
+      <WorkspaceToolbar>
+        <nav
+          aria-label="Lid navigatsiyasi"
+          className="flex min-h-8 min-w-0 items-center gap-2 px-1 text-[13px] sm:gap-3"
+        >
+          <Link href={backHref} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-1 text-subtle hover:text-fg">
+            <ArrowLeft className="size-4" aria-hidden />
+            {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
+          </Link>
+          {nav.index >= 0 && (
+            <span className="flex shrink-0 items-center overflow-hidden rounded-[10px] border border-line">
+              {nav.prev ? (
+                <Link
+                  href={navHref(nav.prev)}
+                  aria-label="Ro‘yxatda oldingi"
+                  className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
+                >
+                  <ChevronLeft className="size-4" aria-hidden />
+                </Link>
+              ) : (
+                <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
+                  <ChevronLeft className="size-4" aria-hidden />
+                </span>
+              )}
+              <span className="border-x border-line px-2.5 leading-8 text-subtle">
+                {nav.index + 1} / {nav.total}
               </span>
-            )}
-            <span className="border-x border-line px-2.5 leading-8 text-subtle">
-              {nav.index + 1} / {nav.total}
+              {nav.next ? (
+                <Link
+                  href={navHref(nav.next)}
+                  aria-label="Ro‘yxatda keyingi"
+                  className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
+                >
+                  <ChevronRight className="size-4" aria-hidden />
+                </Link>
+              ) : (
+                <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
+                  <ChevronRight className="size-4" aria-hidden />
+                </span>
+              )}
             </span>
-            {nav.next ? (
-              <Link
-                href={navHref(nav.next)}
-                aria-label="Ro‘yxatda keyingi"
-                className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
-              >
-                <ChevronRight className="size-4" aria-hidden />
-              </Link>
-            ) : (
-              <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
-                <ChevronRight className="size-4" aria-hidden />
-              </span>
-            )}
-          </span>
-        )}
-      </nav>
+          )}
+        </nav>
+      </WorkspaceToolbar>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5 lg:h-[max(24rem,calc(100dvh-131px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3.5 lg:h-[max(24rem,calc(100dvh-82px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
         <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
           <section
             aria-label="Mijozning asosiy ma’lumotlari"
-            className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-2xl border border-line bg-card p-3 sm:p-3.5 lg:order-none"
+            className="order-1 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3 lg:order-none"
           >
             <div className="flex items-center gap-3">
-              <Avatar name={lead.full_name} size={40} />
+              <Avatar name={lead.full_name} size={34} />
               <div className="min-w-0 flex-1">
                 <h1 className="text-base leading-snug font-semibold break-words">{lead.full_name}</h1>
                 <p
