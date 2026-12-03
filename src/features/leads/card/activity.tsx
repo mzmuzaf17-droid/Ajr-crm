@@ -1,7 +1,19 @@
 'use client';
-import { Check, ChevronDown, Clock, Pin } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Clock,
+  History,
+  MessageSquare,
+  Phone,
+  Pin,
+  Plus,
+} from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx, inputClass } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
@@ -34,14 +46,22 @@ const TABS = [
 ] as const;
 
 /** One chronological stream (design B2): lead changes small and grey on the left, conversation as tidy messages. */
-export function Activity({ items }: { items: FeedItem[] }) {
+export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction: React.ReactNode }) {
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
   const [pending, start] = useTransition();
   const [limit, setLimit] = useState(40);
+  const [away, setAway] = useState(false);
+  const panel = useId();
+  const tabList = useRef<HTMLDivElement>(null);
   const pinned = items.find((i) => i.pinned);
   const shown = items.filter((i) => tab === 'all' || i.tab === tab || (tab === 'etap' && i.tab === 'buyurtma'));
   const recent = shown.slice(-limit);
+  const counts = { all: items.length, izoh: 0, etap: 0, buyurtma: 0, qongiroq: 0, boshqa: 0 };
+  for (const item of items) {
+    counts[item.tab]++;
+    if (item.tab === 'buyurtma') counts.etap++;
+  }
   const history = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const prependHeight = useRef<number | null>(null);
@@ -49,6 +69,13 @@ export function Activity({ items }: { items: FeedItem[] }) {
   const latestKey = latest ? `${latest.type}-${latest.id}` : '';
   const ownNote = latest?.type === 'note' && latest.mine;
   const lastShown = useRef('');
+  const selectTab = (value: typeof tab) => {
+    if (value === tab) return;
+    followLatest.current = true;
+    prependHeight.current = null;
+    setAway(false);
+    setTab(value);
+  };
   useLayoutEffect(() => {
     const el = history.current;
     if (!el) return;
@@ -72,31 +99,51 @@ export function Activity({ items }: { items: FeedItem[] }) {
   return (
     <>
       <div
-        className="flex shrink-0 items-center gap-4 overflow-x-auto border-b border-line px-3 [scrollbar-width:none] sm:gap-4 sm:px-4"
+        ref={tabList}
+        className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line px-2 py-1.5 [scrollbar-width:none] sm:px-3"
         role="tablist"
         aria-label="Faoliyat filtri"
+        onKeyDown={(e) => {
+          const i = TABS.findIndex(([id]) => id === tab);
+          const next =
+            e.key === 'ArrowRight'
+              ? (i + 1) % TABS.length
+              : e.key === 'ArrowLeft'
+                ? (i + TABS.length - 1) % TABS.length
+                : e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? TABS.length - 1
+                    : -1;
+          if (next < 0) return;
+          e.preventDefault();
+          tabList.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+          selectTab(TABS[next]![0]);
+        }}
       >
         {TABS.map(([k, l]) => (
           <button
             key={k}
+            id={`${panel}-${k}`}
             type="button"
             role="tab"
             aria-selected={tab === k}
-            onClick={() => {
-              if (tab === k) return;
-              followLatest.current = true;
-              prependHeight.current = null;
-              setTab(k);
-            }}
+            aria-controls={panel}
+            tabIndex={tab === k ? 0 : -1}
+            onClick={() => selectTab(k)}
             className={cx(
-              'min-h-11 shrink-0 border-b-2 py-2.5 text-[13px] whitespace-nowrap',
-              tab === k ? 'border-fg font-semibold text-fg' : 'border-transparent text-subtle hover:text-fg',
+              'flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold whitespace-nowrap focus-visible:outline focus-visible:outline-primary sm:px-2.5',
+              tab === k ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted hover:text-fg',
             )}
           >
-            {l} {k !== 'all' && items.some((i) => i.tab === k) && <span className="text-subtle">· {items.filter((i) => i.tab === k).length}</span>}
+            {l}
+            {k !== 'all' && counts[k] > 0 && (
+              <span className="rounded bg-muted px-1 text-[11px] tabular-nums text-subtle">{counts[k]}</span>
+            )}
           </button>
         ))}
       </div>
+      {nextAction}
 
       {pinned && (
         <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
@@ -116,92 +163,145 @@ export function Activity({ items }: { items: FeedItem[] }) {
       )}
 
       <div
-        ref={history}
-        role="region"
-        aria-label="Mijoz tarixi"
-        tabIndex={0}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-        }}
-        className="crm-pane-scroll crm-history flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5"
+        className="relative flex min-h-0 flex-1 flex-col"
+        id={panel}
+        role="tabpanel"
+        aria-labelledby={`${panel}-${tab}`}
       >
-        {shown.length > limit && (
-          <Button size="sm" variant="outline" className="shrink-0 self-center" onClick={() => {
-            prependHeight.current = history.current?.scrollHeight ?? null;
-            setLimit((n) => n + 40);
-          }}>
-            Oldingi yozuvlarni ko‘rsatish
+        <div
+          ref={history}
+          role="region"
+          aria-label="Mijoz tarixi"
+          tabIndex={0}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+            setAway(!followLatest.current);
+          }}
+          className="crm-pane-scroll crm-history flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 pb-7 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5"
+        >
+          {shown.length > limit && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 self-center"
+              onClick={() => {
+                prependHeight.current = history.current?.scrollHeight ?? null;
+                setLimit((n) => n + 40);
+              }}
+            >
+              Oldingi yozuvlarni ko‘rsatish
+            </Button>
+          )}
+          {shown.length === 0 && (
+            <div className="my-auto flex flex-col items-center gap-1 py-6 text-center">
+              <MessageSquare className="mb-1 size-5 text-subtle" aria-hidden />
+              <p className="text-sm font-semibold">Hozircha yozuv yo‘q</p>
+              <p className="text-xs text-subtle">
+                {tab === 'izoh'
+                  ? 'Birinchi ichki izohni pastda yozing.'
+                  : 'Bu bo‘limdagi harakatlar shu yerda ko‘rinadi.'}
+              </p>
+            </div>
+          )}
+          {recent.map((i, n) => {
+            const Icon =
+              i.tab === 'qongiroq'
+                ? Phone
+                : i.tab === 'buyurtma'
+                  ? ClipboardList
+                  : i.tab === 'etap'
+                    ? ArrowRightLeft
+                    : History;
+            const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
+            return (
+              <div key={`${i.type}-${i.id}`} className="flex flex-col gap-2">
+                {dayHead && (
+                  <div className="mt-1.5 mb-0.5 flex items-center gap-2.5 text-[11px] font-semibold text-subtle">
+                    <span className="h-px flex-1 bg-line" />
+                    {i.day}
+                    <span className="h-px flex-1 bg-line" />
+                  </div>
+                )}
+                {i.type === 'event' ? (
+                  <div className="grid grid-cols-[38px_24px_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle">
+                    <time className="text-xs leading-6 whitespace-nowrap tabular-nums">{i.time}</time>
+                    <span className="grid size-6 place-items-center rounded-md bg-muted text-primary-strong">
+                      <Icon className="size-3.5" aria-hidden />
+                    </span>
+                    <span className="leading-6 break-words">{i.text}</span>
+                    {i.audio && (
+                      <audio
+                        controls
+                        preload="none"
+                        src={i.audio}
+                        className="col-start-3 h-8 w-full max-w-[360px]"
+                        aria-label="Qo‘ng‘iroq yozuvi"
+                      />
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-1 flex gap-2.5">
+                    <Avatar name={i.author} size={32} />
+                    <div
+                      className={cx(
+                        'min-w-0 flex-1 rounded-[4px_14px_14px_14px] border px-3.5 py-2.5',
+                        i.mine ? 'border-primary/40 bg-own' : 'border-line bg-muted',
+                        i.pinned && 'border-warning/60',
+                      )}
+                    >
+                      <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
+                        <span className={cx('text-[13px] font-semibold', i.mine && 'text-primary-strong')}>
+                          {i.mine ? 'Siz' : i.author}
+                        </span>
+                        <span className="text-xs text-subtle">
+                          {i.role} · {i.time}
+                        </span>
+                        <span className="flex-1" />
+                        <button
+                          type="button"
+                          disabled={pending}
+                          aria-pressed={!!i.pinned}
+                          onClick={() => pin(i.id, !i.pinned)}
+                          className={cx(
+                            'text-xs',
+                            i.pinned ? 'font-semibold text-warning' : 'text-subtle hover:text-fg',
+                          )}
+                        >
+                          {i.pinned ? 'Pinlangan' : 'Pin'}
+                        </button>
+                      </div>
+                      <div className="break-words whitespace-pre-wrap">{i.text}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {away && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="absolute right-4 bottom-2 shadow-md"
+            onClick={() => {
+              const el = history.current;
+              if (!el) return;
+              followLatest.current = true;
+              el.scrollTop = el.scrollHeight;
+              setAway(false);
+              el.focus({ preventScroll: true });
+            }}
+          >
+            <ArrowDown className="size-4" aria-hidden /> Oxirgi yozuvga
           </Button>
         )}
-        {shown.length === 0 && <p className="py-6 text-center text-sm text-subtle">Hozircha yozuv yo‘q</p>}
-        {recent.map((i, n) => {
-          const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
-          return (
-            <div key={`${i.type}-${i.id}`} className="flex flex-col gap-2">
-              {dayHead && (
-                <div className="mt-1.5 mb-0.5 flex items-center gap-2.5 text-[11px] font-semibold text-subtle">
-                  <span className="h-px flex-1 bg-line" />
-                  {i.day}
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-              )}
-              {i.type === 'event' ? (
-                <div className="grid grid-cols-[44px_10px_minmax(0,1fr)] items-start gap-2 text-xs text-subtle/80">
-                  <span className="leading-5">{i.time}</span>
-                  <span className="mt-2 size-[5px] justify-self-center rounded-full bg-line" aria-hidden />
-                  <span className="leading-5 break-words">{i.text}</span>
-                  {i.audio && (
-                    <audio
-                      controls
-                      preload="none"
-                      src={i.audio}
-                      className="col-start-3 h-8 w-full max-w-[360px]"
-                      aria-label="Qo‘ng‘iroq yozuvi"
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="mt-1 flex gap-2.5">
-                  <Avatar name={i.author} size={32} />
-                  <div
-                    className={cx(
-                      'min-w-0 flex-1 rounded-[4px_14px_14px_14px] border px-3.5 py-2.5',
-                      i.mine ? 'border-primary/40 bg-own' : 'border-line bg-muted',
-                      i.pinned && 'border-warning/60',
-                    )}
-                  >
-                    <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
-                      <span className={cx('text-[13px] font-semibold', i.mine && 'text-primary-strong')}>
-                        {i.mine ? 'Siz' : i.author}
-                      </span>
-                      <span className="text-xs text-subtle">
-                        {i.role} · {i.time}
-                      </span>
-                      <span className="flex-1" />
-                      <button
-                        type="button"
-                        disabled={pending}
-                        aria-pressed={!!i.pinned}
-                        onClick={() => pin(i.id, !i.pinned)}
-                        className={cx('text-xs', i.pinned ? 'font-semibold text-warning' : 'text-subtle hover:text-fg')}
-                      >
-                        {i.pinned ? 'Pinlangan' : 'Pin'}
-                      </button>
-                    </div>
-                    <div className="break-words whitespace-pre-wrap">{i.text}</div>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
       </div>
     </>
   );
 }
 
-/** The open task right above the note box: reschedule or add one. */
+/** The next action stays visible above the scrollable history. */
 export function TaskLine({
   lead,
   task,
@@ -230,21 +330,28 @@ export function TaskLine({
   return (
     <>
       <div
-        className={cx(
-          'mx-3 mt-2 flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-line bg-muted px-3 py-2 text-[13px]',
-        )}
+        role="region"
+        aria-label="Keyingi qadam"
+        className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-muted/45 px-3 py-1.5"
       >
-        <Clock className="size-4 shrink-0 text-subtle" aria-hidden />
-        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-          {task ? (
-            <>
-              <b>Vazifa:</b> {task.label} — <b className={task.overdue ? 'text-danger' : ''}>{task.when}</b>
-            </>
-          ) : (
-            <span className="text-subtle">Ochiq vazifa yo‘q</span>
-          )}
-        </span>
-        <span className="ml-auto flex flex-wrap gap-2">
+        <Clock className={cx('size-4 shrink-0', task?.overdue ? 'text-danger' : 'text-subtle')} aria-hidden />
+        <div className="min-w-[9rem] flex-1">
+          <p className="text-[11px] font-semibold text-subtle">Keyingi qadam</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs [overflow-wrap:anywhere]">
+            <span className={task ? 'font-semibold' : 'text-subtle'}>{task?.label ?? 'Vazifa belgilanmagan'}</span>
+            {task && (
+              <time
+                className={cx(
+                  'rounded-md px-1.5 py-0.5 font-semibold',
+                  task.overdue ? 'bg-danger/10 text-danger' : 'bg-primary-soft text-primary-strong',
+                )}
+              >
+                {task.when}
+              </time>
+            )}
+          </p>
+        </div>
+        <span className="ml-auto flex flex-wrap gap-1.5">
           {task?.canComplete && (
             <Button
               size="sm"
@@ -279,7 +386,7 @@ export function TaskLine({
             className="min-h-8 text-xs"
             onClick={() => (setError(null), setMode('new'))}
           >
-            + Vazifa
+            <Plus className="size-3.5" aria-hidden /> Vazifa
           </Button>
         </span>
       </div>
@@ -368,7 +475,7 @@ export function NoteBox({ lead }: { lead: string }) {
 
   return (
     <form
-      className="@container m-2 mt-2 flex shrink-0 flex-col gap-1.5 rounded-xl border border-line bg-muted p-2 sm:mx-3 sm:mb-3"
+      className="@container flex shrink-0 flex-col gap-1.5 border-t border-line bg-muted/45 p-2 sm:px-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
@@ -382,7 +489,12 @@ export function NoteBox({ lead }: { lead: string }) {
         });
       }}
     >
-      <label htmlFor="note-box" className="sr-only">Ichki izoh · faqat xodimlar ko‘radi</label>
+      <div className="flex items-center justify-between gap-2 px-0.5 text-[11px]">
+        <label htmlFor="note-box" className="font-semibold text-fg">
+          Ichki izoh <span className="sr-only">· faqat xodimlar ko‘radi</span>
+        </label>
+        <span className="text-subtle">Faqat xodimlar ko‘radi</span>
+      </div>
       <div className="flex flex-col gap-1.5 @min-[390px]:flex-row @min-[390px]:items-center">
         <textarea
           ref={box}
@@ -392,7 +504,10 @@ export function NoteBox({ lead }: { lead: string }) {
           placeholder="Ichki izoh yozing…"
           aria-keyshortcuts="Control+Enter Meta+Enter"
           title="Faqat xodimlar ko‘radi. Ctrl + Enter bilan saqlash."
-          className={cx(inputClass, "crm-pane-scroll h-12 min-w-0 flex-1 resize-none overscroll-y-contain py-1.5 leading-5")}
+          className={cx(
+            inputClass,
+            'crm-pane-scroll h-11 min-w-0 flex-1 resize-none overscroll-y-contain py-1.5 leading-5',
+          )}
           onChange={(e) => change(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
@@ -403,13 +518,19 @@ export function NoteBox({ lead }: { lead: string }) {
         />
         <div className="flex shrink-0 items-center justify-end gap-1.5">
           <Templates onPick={addTemplate} />
-          <Button type="submit" size="sm" disabled={pending}>Saqlash</Button>
+          <Button type="submit" size="sm" disabled={pending}>
+            Saqlash
+          </Button>
         </div>
       </div>
       {error ? (
-        <p role="alert" className="px-1 text-xs font-semibold text-danger">{error}</p>
+        <p role="alert" className="px-1 text-xs font-semibold text-danger">
+          {error}
+        </p>
       ) : restored ? (
-        <p role="status" className="px-1 text-xs text-subtle">Yozilmay qolgan izoh tiklandi</p>
+        <p role="status" className="px-1 text-xs text-subtle">
+          Yozilmay qolgan izoh tiklandi
+        </p>
       ) : null}
     </form>
   );
