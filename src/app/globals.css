@@ -21,6 +21,7 @@
   --success: #15803d;
   --warning: #b45309;
   --own-note: #e6edff;
+  --pane-scroll-thumb: #7888a9;
   --st-new-dot: #16a34a; --st-new-bg: #dcfce7; --st-new-fg: #166534;
   --st-na-dot: #e11d48; --st-na-bg: #ffe4e6; --st-na-fg: #9f1239;
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
@@ -51,6 +52,7 @@
   --success: #4ade80;
   --warning: #f2c14e;
   --own-note: #1f3a80;
+  --pane-scroll-thumb: #667fae;
   --st-new-dot: #34c38f; --st-new-bg: #12302a; --st-new-fg: #7ee2b8;
   --st-na-dot: #ff6b8a; --st-na-bg: #3a1f2c; --st-na-fg: #ffb3c7;
   --st-cons-dot: #f5a524; --st-cons-bg: #3a2a12; --st-cons-fg: #fcd34d;
@@ -135,4 +137,21 @@ body.kanban-dragging,
 body.kanban-dragging * {
   cursor: grabbing !important;
   user-select: none !important;
+}
+
+/* Independent workspace panes keep a visible, theme-matched scroll affordance. */
+.crm-pane-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pane-scroll-thumb) transparent;
+}
+
+.crm-history {
+  overflow-anchor: none;
+}
+
+@media (forced-colors: active) {
+  .crm-pane-scroll {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
 }

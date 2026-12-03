@@ -220,7 +220,7 @@ export default async function LeadCardPage({
 
       <div className="grid min-w-0 gap-3.5 lg:h-[max(24rem,calc(100dvh-165px))] lg:grid-cols-[minmax(16rem,31.5%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
-        <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
+        <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
           <section
             aria-label="Mijozning asosiy ma’lumotlari"
             className="order-1 flex min-w-0 shrink-0 flex-col gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4 lg:order-none"
