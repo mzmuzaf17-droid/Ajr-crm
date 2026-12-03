@@ -38,7 +38,7 @@ export type ProductOption = { id: string; name: string; price: number };
 export type SourceOption = { id: string; name: string };
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: { n: number; tone: 'primary' | 'danger'; title: string } };
 
-const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha'];
+const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'navbat'];
 
 export function AppShell({
   me,

@@ -7,7 +7,7 @@ import { Kanban } from '@/features/leads/kanban';
 import { collapsedCookie, parseCollapsed } from '@/features/leads/board-prefs';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { AllCheck, BulkProvider, RowCheck } from '@/features/leads/bulk';
-import { filterOptions, kanbanLeads, listLeads, parseFilter, reasonCounts, type Pipeline } from '@/features/leads/queries';
+import { filterOptions, kanbanLeads, listLeads, parseFilter, QUEUE_LABELS, queueCounts, reasonCounts, type LeadQueue, type Pipeline } from '@/features/leads/queries';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, when } from '@/lib/format';
@@ -25,8 +25,8 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   const f = { ...parseFilter(sp), pipeline };
   const page = typeof sp.sahifa === 'string' && /^[1-9]\d{0,5}$/.test(sp.sahifa) ? Number(sp.sahifa) : 1;
   const selecting = view === 'list' && sp.tanlash === '1';
-  const { sources, products, operators, by, list, reasons, dial } = await db(me, async (tx) => {
-    const [opts, by, list, reasons, [tel]] = await Promise.all([
+  const { sources, products, operators, by, list, reasons, dial, queues } = await db(me, async (tx) => {
+    const [opts, by, list, reasons, [tel], queues] = await Promise.all([
       filterOptions(tx),
       view === 'kanban' ? kanbanLeads(tx, f) : null,
       view === 'list' ? listLeads(tx, f, page) : null,
@@ -34,8 +34,9 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
       view === 'kanban'
         ? tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`)
         : Promise.resolve([] as { v: DialSettings | null }[]),
+      queueCounts(tx, f),
     ]);
-    return { ...opts, by, list, reasons, dial: tel?.v ?? DEFAULT_DIAL };
+    return { ...opts, by, list, reasons, queues, dial: tel?.v ?? DEFAULT_DIAL };
   });
   const canAssign = me.role !== 'operator';
   const now = new Date();
@@ -44,14 +45,17 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp))
       if (typeof v === 'string' && !['lid', 'do', 'dubl', 'sahifa', 'view'].includes(k)) p.set(k, v);
-    for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
+    for (const [k, v] of Object.entries(extra)) {
+      if (v === '') p.delete(k);
+      else p.set(k, String(v));
+    }
     return `${boardPath}?${p}`;
   };
 
   const cardHref = (id: string) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp))
-      if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa'].includes(k))
+      if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'].includes(k))
         p.set(k, v);
     return `/lid/${id}${p.size ? `?${p}` : ''}`;
   };
@@ -240,6 +244,31 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
           </div>
         }
       />
+      <nav aria-label="Ish navbati" className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs font-semibold text-subtle">Ish navbati</span>
+        <Link
+          href={qs({ navbat: '', view })}
+          aria-current={!f.queue ? 'page' : undefined}
+          className={cx('inline-flex min-h-9 items-center rounded-lg border px-2.5 text-sm font-semibold',
+            !f.queue ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted')}
+        >
+          Hammasi
+        </Link>
+        {(Object.keys(QUEUE_LABELS) as LeadQueue[]).filter((key) => canAssign || key !== 'biriktirilmagan').map((key) => (
+          <Link
+            key={key}
+            href={qs({ navbat: key, view: 'list', tanlash: '' })}
+            aria-current={f.queue === key ? 'page' : undefined}
+            className={cx('inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold',
+              f.queue === key ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted')}
+          >
+            {QUEUE_LABELS[key]}
+            <span className={cx('text-xs tabular-nums', key === 'kechikkan' && queues[key] > 0 ? 'text-danger' : 'text-subtle')}>
+              {number(queues[key])}
+            </span>
+          </Link>
+        ))}
+      </nav>
       <LeadFilters
         sources={sources}
         products={products}

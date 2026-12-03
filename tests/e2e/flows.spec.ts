@@ -800,3 +800,31 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   await expect(note).toHaveValue('');
   await expect(page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Ixcham panelda klaviatura sinovi')).toBeVisible();
 });
+
+test('Ish navbati keeps Baza and new leads separate and preserves the working list on return', async ({ page }) => {
+  await login(page);
+  const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
+  await menu.locator('a[href="/lidlar"]').click();
+  const nav = page.getByRole('navigation', { name: 'Ish navbati' });
+  await expect(nav.getByRole('link', { name: /^Biriktirilmagan/ })).toHaveCount(0);
+  await nav.getByRole('link', { name: /^Kechikkan/ }).click();
+  await expect(page).toHaveURL(/navbat=kechikkan/);
+  await expect(nav.getByRole('link', { name: /^Kechikkan/ })).toHaveAttribute('aria-current', 'page');
+  const table = page.getByRole('table');
+  await table.locator('tbody tr').first().getByRole('link').click();
+  const cardNav = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
+  await cardNav.getByRole('link', { name: 'Lidlar' }).click();
+  await expect(page).toHaveURL(/navbat=kechikkan/);
+  await expect(table).toBeVisible();
+
+  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  await nav.getByRole('link', { name: /^Kechikkan/ }).click();
+  await expect(page).toHaveURL(/\/baza\?[^#]*navbat=kechikkan/);
+  await expect(page.getByText(/Jami:\s*0 ta/)).toBeVisible();
+
+  await login(page, 'rop');
+  await menu.locator('a[href="/lidlar"]').click();
+  await nav.getByRole('link', { name: /^Biriktirilmagan/ }).click();
+  await expect(page).toHaveURL(/navbat=biriktirilmagan/);
+  await expect(nav.getByRole('link', { name: /^Biriktirilmagan/ })).toHaveAttribute('aria-current', 'page');
+});
