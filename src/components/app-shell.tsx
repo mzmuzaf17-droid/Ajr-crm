@@ -20,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { WorkspaceToolbarTarget } from '@/components/workspace-toolbar';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -78,6 +79,7 @@ export function AppShell({
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const cardPage = pathname.startsWith('/lid/');
   const boardPage = pathname === '/lidlar' || pathname === '/baza';
@@ -149,10 +151,12 @@ export function AppShell({
         </div>
       )}
 
-      <TopBar me={me} demo={demo} products={products} sources={sources} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} />
+      <TopBar me={me} demo={demo} products={products} sources={sources} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} workspace={cardPage ? "card" : boardPage ? "board" : null} toolbarRef={setToolbar} />
 
       <main className={cx("mx-auto flex max-w-[1500px] flex-col gap-5 px-4 lg:px-8", cardPage ? "pt-2 pb-4" : boardPage ? "py-2 lg:px-6" : "py-5 lg:py-6")}>
-        {children}
+        <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
+          {children}
+        </WorkspaceToolbarTarget.Provider>
       </main>
       <CommandSearch />
     </div>
@@ -292,6 +296,8 @@ function TopBar({
   sipExt,
   notifications,
   onMenu,
+  workspace,
+  toolbarRef,
 }: {
   me: Me;
   demo: boolean;
@@ -300,12 +306,14 @@ function TopBar({
   sipExt: string | null;
   notifications: Notifications;
   onMenu: () => void;
+  workspace: "card" | "board" | null;
+  toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg">
-      <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-2 px-4 lg:gap-3 lg:px-8">
+      <div className={cx("mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6", workspace ? "min-h-14 flex-wrap py-2" : "h-16 lg:px-8")}>
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
           <Menu className="size-5" aria-hidden />
         </button>
@@ -313,13 +321,21 @@ function TopBar({
           type="button"
           onClick={() => window.dispatchEvent(new Event('ajr:search'))}
           aria-label="Qidirish (Ctrl K)"
-          className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"
+          title="Umumiy qidiruv (Ctrl K)"
+          className={workspace ? iconBtn : "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"}
         >
           <Search className="size-4 shrink-0" aria-hidden />
-          <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
-          <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+          {!workspace && <>
+            <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
+            <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+          </>}
         </button>
-        <span className="hidden flex-1 sm:block" />
+        {workspace ? (
+          <div ref={toolbarRef} className={cx("min-w-0 flex-1", workspace === "board"
+            ? "order-last basis-full xl:order-none xl:basis-0"
+            : "order-last basis-full sm:order-none sm:basis-0")} />
+        ) : null}
+        <span className={workspace ? "flex-1 xl:hidden" : "hidden flex-1 sm:block"} />
         {demo && (
           <span
             className="hidden h-7 items-center rounded-full border border-dashed border-warning/60 px-2.5 text-xs font-semibold text-warning md:flex"

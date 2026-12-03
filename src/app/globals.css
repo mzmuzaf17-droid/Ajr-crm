@@ -156,6 +156,12 @@ body.kanban-dragging * {
   }
 }
 
+[data-kanban-board][data-panning],
+[data-kanban-board][data-panning] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
 /* AJR lead workspace: color belongs to stages, not to every control. */
 .ajr-kanban-column-header {
   background: linear-gradient(

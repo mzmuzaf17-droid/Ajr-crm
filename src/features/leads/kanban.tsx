@@ -1,21 +1,17 @@
 'use client';
 import {
   Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Copy,
-  FoldHorizontal,
   GripVertical,
   Loader2,
   Phone,
   PhoneMissed,
   RotateCcw,
-  UnfoldHorizontal,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState, useTransition } from 'react';
+import { type CSSProperties, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Avatar, cx } from '@/components/ui';
@@ -24,7 +20,6 @@ import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 import { changeStage, logPhoneCopy } from './actions';
-import { saveCollapsed } from './board-prefs';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
 
@@ -81,18 +76,9 @@ interface Ghost {
   width: number;
 }
 
-/** Scrolls the board so the column of `stage` is at its left edge. */
-function scrollToStage(board: HTMLElement | null, stage: Stage, smooth = true) {
-  const el = board?.querySelector<HTMLElement>(`[data-stage="${stage}"]`);
-  if (!board || !el) return;
-  // The board is `relative`, so offsetLeft is measured from the board's own start.
-  board.scrollTo({ left: el.offsetLeft, behavior: smooth ? 'smooth' : 'auto' });
-}
-
-/** Drop target under the pointer: a column, or its chip in the bar above the board. */
 const stageAt = (x: number, y: number): Stage | null => {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-stage],[data-jump]');
-  return ((el?.dataset.stage ?? el?.dataset.jump) as Stage | undefined) ?? null;
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-stage]');
+  return (el?.dataset.stage as Stage | undefined) ?? null;
 };
 
 export function Kanban({
@@ -100,14 +86,11 @@ export function Kanban({
   columns,
   isAdmin,
   products,
-  collapsed: initialCollapsed = [],
 }: {
   boardPath: '/lidlar' | '/baza';
   columns: Column[];
   isAdmin: boolean;
   products: ProductOption[];
-  /** columns folded to a narrow strip (cookie) */
-  collapsed?: Stage[];
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -129,20 +112,10 @@ export function Kanban({
     setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => saving.has(id))));
   }
 
-  const [folded, setFolded] = useState<Stage[]>(initialCollapsed);
-  const fold = (stage: Stage, on: boolean) => {
-    const next = on ? [...folded.filter((x) => x !== stage), stage] : folded.filter((x) => x !== stage);
-    setFolded(next);
-    saveCollapsed(next, boardPath);
-  };
   const board = useRef<HTMLDivElement>(null);
-  const area = useRef<HTMLDivElement>(null);
-  /** Which columns are on screen and whether the board can scroll further (bar above the board). */
-  const [seen, setSeen] = useState<{ visible: Stage[]; start: boolean; end: boolean }>({
-    visible: [],
-    start: true,
-    end: true,
-  });
+  const panHelpId = useId();
+  const pan = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const suppressPanMenu = useRef(false);
   const session = useRef<Session | null>(null);
   /** Starts a press (set by the effect below, which owns the drag listeners). */
   const begin = useRef<(s: Session) => void>(() => {});
@@ -239,95 +212,36 @@ export function Kanban({
     }
   });
 
-  // Board position for the bar; a vertical mouse wheel outside the card lists scrolls the board sideways.
-  const colCount = view.length;
+  // Right-button drag pans the board only. On an overflowing board the right button is reserved for panning.
   useEffect(() => {
     const b = board.current;
-    const a = area.current;
-    if (!b || !a) return;
-    let raf = 0;
-    const measure = () => {
-      raf = 0;
-      const r = b.getBoundingClientRect();
-      const visible = [...b.querySelectorAll<HTMLElement>('[data-stage]')]
-        .filter((el) => {
-          const c = el.getBoundingClientRect();
-          return Math.min(c.right, r.right) - Math.max(c.left, r.left) > c.width / 2;
-        })
-        .map((el) => el.dataset.stage as Stage);
-      const start = b.scrollLeft <= 2;
-      const end = b.scrollLeft >= b.scrollWidth - b.clientWidth - 2;
-      setSeen((p) =>
-        p.start === start && p.end === end && p.visible.join() === visible.join() ? p : { visible, start, end },
-      );
+    if (!b) return;
+    const end = () => {
+      pan.current = null;
+      b.removeAttribute('data-panning');
     };
-    const later = () => {
-      if (!raf) raf = requestAnimationFrame(measure);
+    const move = (event: MouseEvent) => {
+      const p = pan.current;
+      if (!p) return;
+      if (!(event.buttons & 2)) return end();
+      const dx = event.clientX - p.x;
+      if (!p.moved && Math.abs(dx) < 5) return;
+      p.moved = true;
+      suppressPanMenu.current = true;
+      b.dataset.panning = '';
+      b.scrollLeft = p.left - dx;
     };
-    const onWheel = (e: WheelEvent) => {
-      if (e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-      if ((e.target as Element).closest('[data-stage-list]')) return;
-      const atStart = b.scrollLeft <= 0;
-      const atEnd = b.scrollLeft >= b.scrollWidth - b.clientWidth - 1;
-      if ((e.deltaY < 0 && atStart) || (e.deltaY > 0 && atEnd)) return;
-      e.preventDefault();
-      b.scrollLeft += e.deltaY;
-    };
-    measure();
-    // Folding a column changes the board width without a scroll event.
-    const ro = new ResizeObserver(later);
-    for (const el of b.children) ro.observe(el);
-    ro.observe(b);
-    b.addEventListener('scroll', later, { passive: true });
-    a.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('resize', later);
+    const up = (event: MouseEvent) => { if (event.button === 2) end(); };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+    window.addEventListener('blur', end);
     return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      b.removeEventListener('scroll', later);
-      a.removeEventListener('wheel', onWheel);
-      window.removeEventListener('resize', later);
+      end();
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      window.removeEventListener('blur', end);
     };
-  }, [colCount, folded]);
-
-  /** ‹ › : about one screen of columns at a time. */
-  const step = (dir: 1 | -1) => {
-    const b = board.current;
-    const col = b?.querySelector<HTMLElement>('[data-stage]');
-    if (!b || !col) return;
-    const w = col.offsetWidth + 12;
-    b.scrollBy({ left: dir * Math.max(w, Math.floor(b.clientWidth / w) * w), behavior: 'smooth' });
-  };
-
-  /** Mouse: press on an empty part of the board and pull it sideways (touch pans natively). */
-  function panStart(e: React.PointerEvent<HTMLDivElement>) {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
-    const t = e.target as HTMLElement;
-    if (t.closest('[data-lead], a, button, input, select, textarea')) return;
-    // A press on a native scrollbar keeps working as before.
-    if (e.nativeEvent.offsetX > t.clientWidth || e.nativeEvent.offsetY > t.clientHeight) return;
-    const b = board.current!;
-    const x0 = e.clientX;
-    const left0 = b.scrollLeft;
-    let panning = false;
-    e.preventDefault();
-    const move = (ev: PointerEvent) => {
-      const dx = ev.clientX - x0;
-      if (!panning && Math.abs(dx) < 4) return;
-      panning = true;
-      document.body.classList.add('kanban-dragging');
-      b.scrollLeft = left0 - dx;
-    };
-    const up = () => {
-      document.body.classList.remove('kanban-dragging');
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-  }
+  }, []);
 
   // Window listeners for the whole drag: pointer moves, drop, Esc, no page scroll on touch, edge scrolling.
   useEffect(() => {
@@ -496,76 +410,31 @@ export function Kanban({
           {notice}
         </p>
       )}
-      <div ref={area} className="flex min-w-0 flex-col gap-1.5">
-        {view.length > 1 && (
-          <div className="sticky top-16 z-20 -mx-1 flex items-center gap-1.5 bg-bg px-1">
-            <button
-              type="button"
-              aria-label="Chapdagi ustunlar"
-              title="Chapdagi ustunlar"
-              disabled={seen.start}
-              onClick={() => step(-1)}
-              className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
-            >
-              <ChevronLeft className="size-4" aria-hidden />
-            </button>
-            <nav
-              aria-label="Ustunlar"
-              className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {view.map((col) => {
-                const st = stageStyle(col.stage);
-                const on = seen.visible.includes(col.stage);
-                const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
-                const hot = dragging && over === col.stage && mode && mode.kind !== 'same';
-                return (
-                  <button
-                    key={col.stage}
-                    type="button"
-                    data-jump={col.stage}
-                    aria-current={on ? 'true' : undefined}
-                    title={
-                      dragging
-                        ? `“${STAGE_LABEL[col.stage]}” ga qo‘yish`
-                        : `“${STAGE_LABEL[col.stage]}” ustuniga o‘tish`
-                    }
-                    onClick={() => {
-                      if (folded.includes(col.stage)) fold(col.stage, false);
-                      requestAnimationFrame(() => scrollToStage(board.current, col.stage));
-                    }}
-                    className={cx(
-                      'flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold whitespace-nowrap transition-colors',
-                      on ? 'border-primary/50 bg-card text-fg' : 'border-line text-subtle hover:bg-muted hover:text-fg',
-                      hot && mode.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
-                      hot && mode.kind !== 'blocked' && 'border-primary bg-primary-soft ring-2 ring-primary/40',
-                      dragging && mode?.kind === 'blocked' && 'opacity-45',
-                    )}
-                  >
-                    <span aria-hidden className="size-2 rounded-full" style={{ background: st.dot }} />
-                    {STAGE_LABEL[col.stage]}
-                    <span className="rounded-full px-1.5 text-[11px]" style={{ background: st.bg, color: st.fg }}>
-                      {col.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-            <button
-              type="button"
-              aria-label="O‘ngdagi ustunlar"
-              title="O‘ngdagi ustunlar"
-              disabled={seen.end}
-              onClick={() => step(1)}
-              className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-line bg-card hover:bg-muted disabled:opacity-35"
-            >
-              <ChevronRight className="size-4" aria-hidden />
-            </button>
-          </div>
-        )}
+      <div className="min-w-0">
+        <p id={panHelpId} className="sr-only">Yon tomonga surish: sichqonchaning o‘ng tugmasini bosib torting yoki yo‘nalish tugmalaridan foydalaning.</p>
         <div
           ref={board}
-          onPointerDown={panStart}
-          className="crm-pane-scroll relative flex cursor-grab gap-2.5 overflow-x-auto overscroll-x-contain px-0.5 pb-2"
+          role="region"
+          aria-label="Kanban ustunlari"
+          tabIndex={0}
+          aria-describedby={panHelpId}
+          onMouseDown={(e) => {
+            if (e.button !== 2 || session.current) return;
+            suppressPanMenu.current = false;
+            if (e.currentTarget.scrollWidth > e.currentTarget.clientWidth)
+              pan.current = { x: e.clientX, left: e.currentTarget.scrollLeft, moved: false };
+          }}
+          onContextMenu={(e) => {
+            if (e.button !== 2 || (!pan.current && !suppressPanMenu.current)) return;
+            e.preventDefault();
+            suppressPanMenu.current = false;
+          }}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+            e.preventDefault();
+            e.currentTarget.scrollBy({ left: e.key === 'ArrowLeft' ? -268 : 268 });
+          }}
+          className="crm-pane-scroll relative flex gap-2.5 overflow-x-auto overscroll-x-contain px-0.5 pb-2"
           data-kanban-board
         >
           {view.map((col) => {
@@ -573,41 +442,6 @@ export function Kanban({
             const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
             const can = mode?.kind === 'direct' || mode?.kind === 'form';
             const isOver = over === col.stage;
-            if (folded.includes(col.stage))
-              return (
-                <section
-                  key={col.stage}
-                  aria-label={STAGE_LABEL[col.stage]}
-                  data-stage={col.stage}
-                  className={cx(
-                    'flex w-14 shrink-0 flex-col items-center gap-3 rounded-2xl border border-t-[3px] bg-muted/60 py-3 transition-[opacity,box-shadow] duration-150',
-                    isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
-                    isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
-                    !isOver && 'border-line',
-                    dragging && mode?.kind === 'blocked' && 'opacity-45',
-                  )}
-                  style={{ "--ajr-stage-accent": st.dot, ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }) } as CSSProperties}
-                >
-                  <button
-                    type="button"
-                    onClick={() => fold(col.stage, false)}
-                    aria-label={`“${STAGE_LABEL[col.stage]}” ustunini ochish`}
-                    title="Ustunni ochish"
-                    className="flex size-8 items-center justify-center rounded-lg text-subtle hover:bg-card hover:text-fg"
-                  >
-                    <UnfoldHorizontal className="size-4" aria-hidden />
-                  </button>
-                  <span
-                    className="min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs font-bold"
-                    style={{ background: st.bg, color: st.fg }}
-                  >
-                    {col.count}
-                  </span>
-                  <span className="text-sm font-bold whitespace-nowrap [writing-mode:vertical-rl]">
-                    {STAGE_LABEL[col.stage]}
-                  </span>
-                </section>
-              );
             return (
               <section
                 key={col.stage}
@@ -634,20 +468,11 @@ export function Kanban({
                     >
                       {col.count}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => fold(col.stage, true)}
-                      aria-label={`“${STAGE_LABEL[col.stage]}” ustunini yig‘ish`}
-                      title="Ustunni yig‘ish"
-                      className="flex size-6 items-center justify-center rounded-lg text-subtle hover:bg-card hover:text-fg"
-                    >
-                      <FoldHorizontal className="size-4" aria-hidden />
-                    </button>
                   </span>
                 </header>
                 <ul
                   data-stage-list
-                  className="crm-pane-scroll flex max-h-[max(12rem,calc(100dvh-250px))] min-h-14 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
+                  className="crm-pane-scroll flex max-h-[max(12rem,calc(100dvh-190px))] xl:max-h-[max(12rem,calc(100dvh-119px))] min-h-14 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
                 >
                   {isOver && can && dragging?.stage !== col.stage && (
                     <li

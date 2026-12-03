@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Avatar, cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
-import { STAGE_HINT, STAGE_LABEL, STAGE_MARK, stageStyle, type Stage } from '@/lib/labels';
+import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
@@ -194,19 +194,14 @@ export function StagePicker({
           onClick={() => allowed.length && setOpen((o) => !o)}
           aria-haspopup="listbox"
           aria-expanded={open}
-          className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-line bg-muted px-2.5 py-1.5 text-left enabled:hover:border-primary"
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg lg:min-h-9 border border-line bg-muted px-2.5 py-1.5 text-left enabled:hover:border-primary"
           disabled={!allowed.length}
         >
-          <span
-            className="flex size-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold"
-            style={{ background: s.bg, color: s.dot }}
-          >
-            {STAGE_MARK[lead.stage]}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
+          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: s.dot }} />
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
             <span className="sr-only">Etap</span>
             <span className="text-sm leading-tight font-semibold">{STAGE_LABEL[lead.stage]}</span>
-            <span className="text-xs leading-tight text-subtle">{meta}</span>
+            <span className="text-xs text-subtle">{meta}</span>
           </span>
           {allowed.length > 0 && (
             <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary-strong">
@@ -293,14 +288,13 @@ export function OwnerLine({
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 border-t border-line px-1 pt-2.5">
-        <Avatar name={name ?? '?'} size={26} />
-        <div className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="text-[11px] text-subtle">Mas’ul operator</span>
-          <span className={cx('truncate text-[13px] font-semibold', !name && 'text-warning')}>
+      <div className="flex min-h-8 items-center gap-1.5 text-xs" title={since ?? undefined}>
+        <Avatar name={name ?? '?'} size={21} />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
+          <span className="text-subtle">Mas’ul:</span>
+          <span className={cx('truncate font-semibold', !name && 'text-warning')}>
             {name ?? 'Biriktirilmagan'}
           </span>
-          {since && <span className="text-[11px] text-subtle">{since}</span>}
         </div>
         {operators && (
           <button
