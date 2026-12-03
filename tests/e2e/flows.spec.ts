@@ -690,3 +690,41 @@ test('desktop stale lead tab cannot overwrite a newer callback', async ({ page, 
   await expect(page.getByText(/Yangi lead → Qayta aloqa/)).toBeVisible();
   await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toHaveCount(0);
 });
+
+test('desktop short viewport keeps Save visible and scrolls the two card panes independently', async ({ page }) => {
+  // The reported browser window is 1360×728 including its address bar.
+  await page.setViewportSize({ width: 1360, height: 648 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Ish oynasi');
+  await dialog.getByLabel('Telefon').fill('97 555 48 24');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Ish oynasi' })).toBeVisible();
+
+  const save = page.getByRole('button', { name: 'Saqlash', exact: true }).last();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  const position = (await save.boundingBox())!.y;
+  const scrollY = await page.evaluate(() => window.scrollY);
+  const left = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
+  await left.focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => left.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  expect(Math.abs((await save.boundingBox())!.y - position)).toBeLessThan(2);
+
+  const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  const note = page.getByLabel('Ichki izoh');
+  for (let n = 1; n <= 6; n++) {
+    await note.fill(`Izoh ${n}\n` + 'uzun sinov matni '.repeat(42));
+    await save.click();
+    await expect(note).toHaveValue('');
+    await expect(history.getByText(new RegExp(`Izoh ${n}`))).toHaveCount(1);
+  }
+  await history.focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => history.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  expect(Math.abs((await save.boundingBox())!.y - position)).toBeLessThan(2);
+  await expect(save).toBeInViewport({ ratio: 1 });
+});

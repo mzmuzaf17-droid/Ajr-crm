@@ -110,3 +110,11 @@ Avvalgi kartalar va buyurtmalar Lidlar bo‘limida o‘z holicha qoladi. Bazada
 mijozni qo‘lda qo‘shish yoki **Eski xaridorlar** tarixidan **Qayta sotuvni boshlash**
 orqali yangi karta ochiladi. Har bir savdo oqimida bir mijozga bittadan ochiq karta
 bo‘lishi mumkin. Buyurtma tarixini bu jarayon ko‘chirmaydi yoki o‘chirmaydi.
+
+### 3-dekabr relizi: Baza, operator himoyasi, kompyuter kartasi
+
+Vercel Production build aynan shu relizning ikki migratsiyasini bitta
+tranzaksiyada, ilova ishlatadigan `DATABASE_URL` orqali qo‘llaydi. Oldingi
+migratsiyalar qayta ishlatilmaydi; kerakli eski yozuvlar yo‘q bo‘lsa build
+to‘xtaydi. Bu reliz demo ma’lumot yozmaydi. Preview build bazaga yozmaydi.
+`/api/health` yangi relizda `"release":"ajr-2026-12-03"` qaytaradi.
