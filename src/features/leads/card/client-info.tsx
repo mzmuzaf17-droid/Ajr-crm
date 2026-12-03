@@ -1,4 +1,5 @@
 'use client';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
@@ -58,7 +59,8 @@ export function ClientInfo({
     ['Viloyat', base.region],
     ['Manzil', base.address],
     ['Mahsulot', base.product_name],
-    ['Manba', [base.source_name, base.created].filter(Boolean).join(' · ') || null],
+    ['Manba', base.source_name ?? null],
+    ['Kelgan', base.created ?? null],
     ['Ariza izohi', base.note ?? null],
   ];
   const profileRows: [string, string | null][] = [
@@ -73,41 +75,55 @@ export function ClientInfo({
     ['Homiladorlik', p?.pregnancy ?? null],
     ['Allergiya', p?.allergy ?? null],
   ];
-  // Only filled rows are listed; the empty ones are named in one quiet line (no wall of dashes).
+  // Keep filled values visible; reveal missing field names on request.
   const missing = [...baseRows, ...profileRows]
-    .filter(([k, v]) => !v && k !== 'Ariza izohi')
-    .map(([k]) => k.toLowerCase());
+    .filter(([k, v]) => !v && !['Ariza izohi', 'Manba', 'Kelgan'].includes(k))
+    .map(([k]) => k);
   const list = (rows: [string, string | null][]) =>
     rows
       .filter(([, v]) => v)
       .map(([k, v]) => (
         <div key={k} className="contents">
-          <dt className="py-1 text-xs leading-5 text-subtle">{k}</dt>
-          <dd className="min-w-0 py-1 text-sm leading-5 break-words whitespace-pre-wrap">{v}</dd>
+          <dt className="text-xs leading-5 text-subtle">{k}</dt>
+          <dd className="min-w-0 text-[13px] leading-5 break-words whitespace-pre-wrap">{v}</dd>
         </div>
       ));
   const anyProfile = profileRows.some(([, v]) => v);
   return (
-    <section className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
+    <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Mijoz ma’lumoti</h2>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(true)} className="min-h-7 px-2 text-xs">
-          Tahrirlash
+        <Button size="sm" variant="ghost" onClick={() => setOpen(true)} className="min-h-8 px-2 text-xs">
+          <Pencil className="size-3.5" aria-hidden /> Tahrirlash
         </Button>
       </div>
-      <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3">{list(baseRows)}</dl>
+      <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">{list(baseRows)}</dl>
       <div className="flex items-center justify-between border-t border-line pt-2">
         <h3 className="text-xs font-semibold text-subtle">Anketa</h3>
-        <span className="text-xs text-subtle">{filled} / 8</span>
+        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums text-subtle">{filled} / 8</span>
       </div>
-      {anyProfile && <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3">{list(profileRows)}</dl>}
+      {anyProfile && <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">{list(profileRows)}</dl>}
       {missing.length > 0 && (
-        <p className="text-xs text-subtle">
-          Kiritilmagan: {missing.join(', ')} ·{' '}
-          <button type="button" onClick={() => setOpen(true)} className="font-semibold text-primary hover:underline">
-            to‘ldirish
+        <div className="flex flex-wrap items-start gap-x-2 border-t border-line pt-1.5 text-xs">
+          <details className="group min-w-0 flex-1">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 font-semibold text-subtle hover:text-fg [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="size-3.5 shrink-0 -rotate-90 group-open:rotate-0" aria-hidden />
+              Kiritilmagan ma’lumotlar
+            </summary>
+            <ul className="list-inside list-disc py-1 pl-4 text-xs leading-5 text-subtle">
+              {missing.map((label) => (
+                <li key={label}>{label}</li>
+              ))}
+            </ul>
+          </details>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="min-h-8 shrink-0 rounded px-1 font-semibold text-primary-strong hover:underline"
+          >
+            To‘ldirish
           </button>
-        </p>
+        </div>
       )}
       {open && (
         <EditDialog lead={lead} base={base} profile={profile} products={products} onClose={() => setOpen(false)} />

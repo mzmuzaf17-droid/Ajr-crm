@@ -707,7 +707,8 @@ describe('best call time (D5)', () => {
         `select count(*)::int as calls, count(*) filter (where to_stage = 'confirmed')::int as sold from public.lead_events
          where kind in ('stage', 'order') and actor_id is not null and to_stage is distinct from 'new'
            and coalesce(data->>'reason', '') <> 'duplicate'
-           and created_at >= (((now() at time zone 'Asia/Tashkent')::date - 90)::timestamp at time zone 'Asia/Tashkent')`,
+           and created_at >= (((now() at time zone 'Asia/Tashkent')::date - 90)::timestamp at time zone 'Asia/Tashkent')
+           and created_at < (((now() at time zone 'Asia/Tashkent')::date + 1)::timestamp at time zone 'Asia/Tashkent')`,
       );
       const sum = (k: 'calls' | 'sold') => r.cells.reduce((s, c) => s + c[k], 0);
       expect(sum('calls')).toBe(e!.calls);
