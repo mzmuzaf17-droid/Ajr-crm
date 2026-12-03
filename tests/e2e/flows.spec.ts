@@ -74,7 +74,7 @@ test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', 
   await page.getByLabel('Ichki izoh').fill('Muhim: faqat kechqurun qo‘ng‘iroq qiling');
   await page.getByRole('button', { name: 'Saqlash', exact: true }).last().click();
   await expect(page.getByText('Muhim: faqat kechqurun qo‘ng‘iroq qiling')).toBeVisible();
-  await page.getByRole('button', { name: 'Pin', exact: true }).click();
+  await page.getByRole('button', { name: 'Izohni ajratib qo‘yish', exact: true }).click();
   await expect(page.getByLabel('Pinlangan')).toBeVisible();
 
   await page.getByRole('button', { name: 'Tahrirlash' }).click();
@@ -800,9 +800,11 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   const note = page.getByLabel('Ichki izoh');
   const save = page.getByRole('button', { name: 'Saqlash', exact: true }).last();
   await expect(top.locator('xpath=ancestor::header')).toHaveCount(1);
-  expect((await top.boundingBox())!.y).toBeLessThanOrEqual(25);
+  expect((await top.boundingBox())!.y).toBeLessThanOrEqual(20);
+  expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(50);
   expect((await tabs.boundingBox())!.y).toBeLessThanOrEqual(84);
   expect((await stage.boundingBox())!.height).toBeLessThanOrEqual(40);
+  expect(await stage.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('3px');
   expect((await note.boundingBox())!.height).toBeLessThanOrEqual(56);
   expect(Math.abs((await save.boundingBox())!.y - (await note.boundingBox())!.y)).toBeLessThan(10);
   expect((await task.boundingBox())!.y).toBeLessThan((await history.boundingBox())!.y);
@@ -826,9 +828,23 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   await stage.click();
   await expect(page.getByRole('option', { name: /Qo‘ng‘iroq|Qayta aloqa/ }).first()).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(save).toBeDisabled();
+  const templates = page.getByRole('button', { name: 'Tayyor izoh' });
+  await templates.click();
+  const menu = page.getByRole('menu', { name: 'Tayyor izohlar' });
+  const choices = menu.getByRole('menuitem');
+  await expect(choices.first()).toBeFocused();
+  await choices.first().press('ArrowDown');
+  await expect(choices.nth(1)).toBeFocused();
+  await choices.nth(1).press('Escape');
+  await expect(templates).toBeFocused();
+  await expect(menu).toHaveCount(0);
   await note.fill('Ixcham panelda klaviatura sinovi');
   await note.press('Control+Enter');
   await expect(note).toHaveValue('');
+  await expect(page.getByRole('status').filter({ hasText: 'Izoh saqlandi' })).toBeVisible();
+  await expect(note).toBeFocused();
+  await expect(save).toBeDisabled();
   await expect(page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Ixcham panelda klaviatura sinovi')).toBeVisible();
 });
 

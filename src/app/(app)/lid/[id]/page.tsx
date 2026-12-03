@@ -187,28 +187,28 @@ export default async function LeadCardPage({
                 <Link
                   href={navHref(nav.prev)}
                   aria-label="Ro‘yxatda oldingi"
-                  className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
+                  className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 hover:bg-muted"
                 >
                   <ChevronLeft className="size-4" aria-hidden />
                 </Link>
               ) : (
-                <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
+                <span className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 opacity-30">
                   <ChevronLeft className="size-4" aria-hidden />
                 </span>
               )}
-              <span className="border-x border-line px-2.5 leading-8 text-subtle">
+              <span className="border-x border-line px-2.5 leading-8 text-subtle tabular-nums lg:leading-7">
                 {nav.index + 1} / {nav.total}
               </span>
               {nav.next ? (
                 <Link
                   href={navHref(nav.next)}
                   aria-label="Ro‘yxatda keyingi"
-                  className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 hover:bg-muted"
+                  className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 hover:bg-muted"
                 >
                   <ChevronRight className="size-4" aria-hidden />
                 </Link>
               ) : (
-                <span className="flex h-11 w-10 items-center justify-center lg:h-8 lg:w-9 opacity-30">
+                <span className="flex h-11 w-10 items-center justify-center lg:h-7 lg:w-8 opacity-30">
                   <ChevronRight className="size-4" aria-hidden />
                 </span>
               )}
@@ -217,12 +217,12 @@ export default async function LeadCardPage({
         </nav>
       </WorkspaceToolbar>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-82px))] lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-74px))] lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* left: client */}
         <div role="region" aria-label="Mijoz tafsilotlari" tabIndex={0} className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1">
           <section
             aria-label="Mijozning asosiy ma’lumotlari"
-            className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5 lg:order-none"
+            className="order-1 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3 lg:order-none"
           >
             <div className="flex items-center gap-3">
               <Avatar name={lead.full_name} size={34} />

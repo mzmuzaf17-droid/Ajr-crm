@@ -197,18 +197,20 @@ export function StagePicker({
           onClick={() => allowed.length && setOpen((o) => !o)}
           aria-haspopup="listbox"
           aria-expanded={open}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg lg:min-h-9 border border-line bg-muted px-2.5 py-1.5 text-left enabled:hover:border-primary"
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-line border-l-[3px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:bg-primary-soft lg:min-h-9"
+          style={{ borderLeftColor: s.dot, backgroundColor: s.bg }}
           disabled={!allowed.length}
         >
-          <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: s.dot }} />
-          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-            <span className="sr-only">Etap</span>
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="sr-only">Joriy etap</span>
             <span className="text-sm leading-tight font-semibold">{STAGE_LABEL[lead.stage]}</span>
-            <span className="text-xs text-subtle">{meta}</span>
+            <span className="rounded-md bg-bg/45 px-1.5 text-xs leading-5 text-subtle">{meta}</span>
           </span>
           {allowed.length > 0 && (
             <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary-strong">
-              O‘zgartirish <ChevronDown className="size-3.5" aria-hidden />
+              <span className="hidden min-[375px]:inline">O‘zgartirish</span>
+              <span className="sr-only min-[375px]:hidden">O‘zgartirish</span>
+              <ChevronDown className={cx('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
             </span>
           )}
         </button>
@@ -291,7 +293,7 @@ export function OwnerLine({
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex min-h-8 items-center gap-1.5 text-xs" title={since ?? undefined}>
+      <div className="flex min-h-8 items-center gap-2 px-0.5 text-xs" title={since ?? undefined}>
         <Avatar name={name ?? '?'} size={21} />
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
           <span className="text-subtle">Mas’ul:</span>
