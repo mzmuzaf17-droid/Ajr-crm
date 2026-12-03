@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardTitle, cx, EmptyState, Kpi, PageHeader, Stat } from '@/components/ui';
+import { NEW_INBOX_LINK, newInboxStats } from '@/features/leads/queries';
 import { loadRating, type RatingPeriod } from '@/features/rating/queries';
 import { RatingTable } from '@/features/rating/rating-table';
 import { db, requireMe, type Me } from '@/lib/auth';
@@ -33,8 +34,6 @@ interface Dash {
   tasks_today: number;
   leads_month: number;
   confirmed_of_month_leads: number;
-  new_uncalled: number;
-  oldest_new_at: string | null;
   pay: {
     sales: number;
     commission: number;
@@ -61,8 +60,6 @@ interface Plan {
 interface Counts {
   customers: number;
   leads: number;
-  new_leads: number;
-  new_today: number;
 }
 
 const firstName = (me: Me) => me.full_name.split(' ')[0];
@@ -139,8 +136,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const me = await requireMe();
   const sp = await searchParams;
   if (sp.tab === 'reyting') return <RatingView me={me} period={sp.davr === 'oy' ? 'month' : 'day'} />;
-  const { d, tasks, plan, counts } = await db(me, async (tx) => {
-    const [[r], tasks, [p], [c]] = await Promise.all([
+  const { d, tasks, plan, counts, inbox } = await db(me, async (tx) => {
+    const [[r], tasks, [p], [c], inbox] = await Promise.all([
       tx.q<{ d: Dash }>('select public.dashboard() as d'),
       tx.q<{
         id: string;
@@ -167,13 +164,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
          from ps`,
       ),
       tx.q<Counts>(
-        `select count(distinct customer_id)::int as customers, count(*)::int as leads,
-           count(*) filter (where stage = 'new')::int as new_leads,
-           count(*) filter (where created_at >= (date_trunc('day', now() at time zone 'Asia/Tashkent') at time zone 'Asia/Tashkent'))::int as new_today
-         from public.v_leads`,
+        'select count(distinct customer_id)::int as customers, count(*)::int as leads from public.v_leads',
       ),
+      newInboxStats(tx),
     ]);
-    return { d: r!.d, tasks, plan: p!, counts: c! };
+    return { d: r!.d, tasks, plan: p!, counts: c!, inbox };
   });
   const now = new Date();
   const monthStart = new Date(d.month_start);
@@ -266,7 +261,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Mijozlar" value={number(counts.customers)} hint="Jami mijozlar" />
         <Kpi label="Lidlar" value={number(counts.leads)} hint={`Bu oy: +${number(d.leads_month)}`} />
-        <Kpi label="Yangi lidlar" value={number(counts.new_leads)} hint={`Bugun: +${number(counts.new_today)}`} />
+        <Kpi label="Yangi lidlar" value={number(inbox.waiting)} hint={`Bugun: +${number(inbox.today)}`} />
         <Kpi
           label="Bugungi eslatmalar"
           value={number(d.tasks_today + d.tasks_overdue)}
@@ -330,22 +325,22 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Card>
           <CardTitle>Yangi lidlar</CardTitle>
           <div className="flex flex-col gap-3 px-5 pb-5">
-            <div className="text-sm text-subtle">Hali qo‘ng‘iroq qilinmagan</div>
-            <div className={cx('text-4xl font-bold', d.new_uncalled > 0 && 'text-primary')}>
-              {number(d.new_uncalled)} ta
+            <div className="text-sm text-subtle">Yangi etapda kutayotganlar</div>
+            <div data-new-inbox-total className={cx('text-4xl font-bold', inbox.waiting > 0 && 'text-primary')}>
+              {number(inbox.waiting)} ta
             </div>
-            {d.oldest_new_at && (
+            {inbox.oldest && (
               <div
                 className={cx(
                   'text-sm',
-                  minutesSince(d.oldest_new_at, now) > 15 ? 'font-semibold text-danger' : 'text-subtle',
+                  minutesSince(inbox.oldest, now) > 15 ? 'font-semibold text-danger' : 'text-subtle',
                 )}
               >
-                Eng eskisi {duration(minutesSince(d.oldest_new_at, now))} kutyapti
+                Eng eskisi {duration(minutesSince(inbox.oldest, now))} kutyapti
               </div>
             )}
             <Link
-              href="/lidlar?view=list&etap=new"
+              href={NEW_INBOX_LINK}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
             >
               Qo‘ng‘iroqni boshlash <ArrowRight className="size-4" aria-hidden />

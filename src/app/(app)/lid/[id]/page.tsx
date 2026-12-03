@@ -165,7 +165,7 @@ export default async function LeadCardPage({
   const now = new Date();
 
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q','etap','manba','mahsulot','masul','sabab','dan','gacha','view','sahifa','navbat'].includes(k)) qs.set(k, v);
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && ['q','etap','manba','mahsulot','masul','sabab','dan','gacha','view','sahifa','navbat','tartib'].includes(k)) qs.set(k, v);
   const baseParams = new URLSearchParams({ mijoz: lead.customer_id });
   if (typeof sp.bq === 'string' && sp.bq) baseParams.set('q', sp.bq);
   if (typeof sp.bo === 'string' && ['5', '6', '12'].includes(sp.bo)) baseParams.set('oy', sp.bo);

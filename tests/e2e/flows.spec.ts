@@ -1079,3 +1079,17 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   expect((await nav.boundingBox())!.width).toBeLessThan(195);
   expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(46);
 });
+
+
+test('Dashboard new leads and oldest-first inbox show the same count', async ({ page }) => {
+  await login(page);
+  const waiting = await page.locator('[data-new-inbox-total]').textContent();
+  await page.getByRole('link', { name: 'Qo‘ng‘iroqni boshlash' }).click();
+  await expect(page).toHaveURL(/\/lidlar\?[^#]*etap=new[^#]*tartib=oldest/);
+  await expect(page.locator('[data-board-total]')).toHaveText(waiting?.trim() ?? '');
+  const first = page.getByRole('table').locator('tbody tr').first().getByRole('link');
+  await first.click();
+  await expect(page).toHaveURL(/\/lid\/[^?]+\?[^#]*tartib=oldest/);
+  await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Lidlar' }).click();
+  await expect(page).toHaveURL(/\/lidlar\?[^#]*tartib=oldest/);
+});

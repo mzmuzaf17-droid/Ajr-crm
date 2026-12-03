@@ -24,7 +24,7 @@ const QUEUE_RULE: Record<LeadQueue, string> = {
 };
 const leadOrder = (f: LeadFilter) => f.queue
   ? 'next_due asc nulls last, created_at asc, id asc'
-  : 'created_at desc, id desc';
+  : f.oldestFirst ? 'created_at asc, id asc' : 'created_at desc, id desc';
 
 export interface LeadRow {
   pipeline: Pipeline;
@@ -57,6 +57,7 @@ export interface LeadRow {
 export interface LeadFilter {
   pipeline?: Pipeline;
   queue?: LeadQueue;
+  oldestFirst?: boolean;
   q?: string;
   stage?: Stage;
   source?: string;
@@ -78,6 +79,7 @@ export function parseFilter(sp: Record<string, string | string[] | undefined>): 
   const s = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string).trim() : '');
   const f: LeadFilter = {};
   const queue = s('navbat');
+  if (s('tartib') === 'oldest') f.oldestFirst = true;
   if (Object.hasOwn(QUEUE_LABELS, queue)) f.queue = queue as LeadQueue;
   if (s('q')) f.q = s('q').slice(0, 60);
   if ((STAGES as string[]).includes(s('etap'))) f.stage = s('etap') as Stage;
@@ -114,6 +116,17 @@ export function where(f: LeadFilter, params: unknown[]): string {
   if (f.from) w.push(`created_at >= (${p(f.from)}::date::timestamp at time zone 'Asia/Tashkent')`);
   if (f.to) w.push(`created_at < ((${p(f.to)}::date + 1)::timestamp at time zone 'Asia/Tashkent')`);
   return w.length ? `where ${w.join(' and ')}` : '';
+}
+
+export const NEW_INBOX_LINK = '/lidlar?view=list&etap=new&tartib=oldest';
+export async function newInboxStats(tx: Tx) {
+  const params: unknown[] = [];
+  const condition = where({ pipeline: 'lidlar', ...parseFilter({ etap: 'new', tartib: 'oldest' }) }, params);
+  const [row] = await tx.q<{ waiting: number; today: number; oldest: Date | null }>(
+    `select count(*)::int as waiting, min(created_at) as oldest,
+       count(*) filter (where created_at >= date_trunc('day', now() at time zone 'Asia/Tashkent') at time zone 'Asia/Tashkent')::int as today
+     from public.v_leads ${condition}`, params);
+  return row ?? { waiting: 0, today: 0, oldest: null };
 }
 
 export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
