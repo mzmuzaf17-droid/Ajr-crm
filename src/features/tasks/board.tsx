@@ -10,6 +10,8 @@ import { fromLocal, localDateISO, time, when } from '@/lib/format';
 import { OPEN_STAGES, TASK_LABEL, type Stage, type TaskKind } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 import { completeTask, createTask, rescheduleTask } from './actions';
+import type { TaskLead } from './lead-options';
+import { TaskLeadPicker } from './task-lead-picker';
 
 export type Bucket = 'overdue' | 'today' | 'later';
 export interface TaskCard {
@@ -30,7 +32,6 @@ const COLS: { bucket: Bucket; label: string; hint: string }[] = [
   { bucket: 'today', label: 'Bugun', hint: 'Vaqt bo‘yicha' },
   { bucket: 'later', label: 'Keyingi', hint: 'Ertadan boshlab' },
 ];
-
 
 /** New due time when a card is dropped on "Bugun" (same time today if still ahead, else in 15 min) or "Keyingi" (tomorrow, same time). */
 export function dueForDrop(bucket: Bucket, current: string, now = new Date()): string | null {
@@ -114,9 +115,7 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
               }}
               className={cx(
                 'flex flex-col rounded-2xl border',
-                col.bucket === 'overdue'
-                  ? 'border-line border-t-4 border-t-danger bg-muted'
-                  : 'border-line bg-muted',
+                col.bucket === 'overdue' ? 'border-line border-t-4 border-t-danger bg-muted' : 'border-line bg-muted',
                 over === col.bucket && 'ring-2 ring-primary/40',
               )}
             >
@@ -205,6 +204,8 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
 function NewTask({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [title, setTitle] = useState('');
+  const [mode, setMode] = useState<'personal' | 'lead'>('personal');
+  const [lead, setLead] = useState<TaskLead | null>(null);
   const [due, setDue] = useState(() => quickDue('1h'));
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -215,16 +216,49 @@ function NewTask({ onClose }: { onClose: () => void }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!title.trim()) return setError('Vazifa nomini yozing');
+          if (mode === 'lead' && !lead) return setError('Lid yoki Baza kartasini tanlang');
           if (!due) return setError('Sana va vaqtni tanlang');
           start(async () => {
-            const r = await createTask({ title, due_at: due });
+            const r = await createTask({ title, due_at: due, lead_id: mode === 'lead' ? lead?.id : undefined });
             if (!r.ok) return setError(r.error);
             onClose();
             router.refresh();
           });
         }}
       >
-        <Field label="Nima qilish kerak?" htmlFor="task-title" error={error}>
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="mb-1 text-xs font-semibold text-subtle">Vazifa turi</legend>
+          {(['personal', 'lead'] as const).map((type) => (
+            <label
+              key={type}
+              className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-line px-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
+            >
+              <input
+                type="radio"
+                name="task-mode"
+                checked={mode === type}
+                disabled={pending}
+                onChange={() => {
+                  setMode(type);
+                  if (type === 'personal') setLead(null);
+                  setError(null);
+                }}
+              />
+              {type === 'personal' ? 'Shaxsiy' : 'Lidga bog‘langan'}
+            </label>
+          ))}
+        </fieldset>
+        {mode === 'lead' && (
+          <TaskLeadPicker
+            selected={lead}
+            disabled={pending}
+            onChange={(next) => {
+              setLead(next);
+              setError(null);
+            }}
+          />
+        )}
+        <Field label="Nima qilish kerak?" htmlFor="task-title">
           <Input
             id="task-title"
             value={title}
@@ -235,7 +269,19 @@ function NewTask({ onClose }: { onClose: () => void }) {
             }}
           />
         </Field>
-        <DuePicker value={due} onChange={setDue} label="Qachon?" />
+        <DuePicker
+          value={due}
+          onChange={(next) => {
+            setDue(next);
+            setError(null);
+          }}
+          label="Qachon?"
+        />
+        {error && (
+          <p role="alert" className="text-sm font-semibold text-danger">
+            {error}
+          </p>
+        )}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
             Bekor qilish

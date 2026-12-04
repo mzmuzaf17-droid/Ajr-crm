@@ -199,7 +199,7 @@ export async function leadCard(tx: Tx, id: string) {
     items: { name: string; qty: number }[];
     order: Order | null;
     previous: { n: number; sum: number };
-    task: { id: string; kind: string; title: string | null; due_at: Date } | null;
+    tasks: { id: string; kind: string; title: string | null; due_at: Date }[];
   };
   // One request to the database on the authenticated transaction instead of
   // a lead lookup followed by six round trips for its related rows.
@@ -220,20 +220,21 @@ export async function leadCard(tx: Tx, id: string) {
          (select total, address, delivery_date::text, note from public.orders where id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
-       (select to_jsonb(t) from (select id, kind, title, due_at from public.tasks
-          where lead_id = c.id and done_at is null and canceled_at is null order by due_at, id limit 1) t) as task
+       (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id), '[]'::jsonb)
+          from (select id, kind, title, due_at from public.tasks
+          where lead_id = c.id and done_at is null and canceled_at is null) t) as tasks
       from card c`,
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, task, ...lead } = row;
+  const { events, profile, items, order, previous, tasks, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
     if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
   }
-  if (task) task.due_at = new Date(task.due_at);
-  return { lead, events, profile, items, order, previous, task };
+  for (const task of tasks) task.due_at = new Date(task.due_at);
+  return { lead, events, profile, items, order, previous, tasks, task: tasks[0] ?? null };
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

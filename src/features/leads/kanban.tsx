@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type CSSProperties, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useTransition } from 'react';
+import { type CSSProperties, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Avatar, cx } from '@/components/ui';
@@ -119,7 +120,18 @@ export function Kanban({
   const session = useRef<Session | null>(null);
   /** Starts a press (set by the effect below, which owns the drag listeners). */
   const begin = useRef<(s: Session) => void>(() => {});
-  const suppressClick = useRef(false);
+  const suppressUntil = useRef(0);
+  const ghostNode = useRef<HTMLDivElement>(null);
+  const activeTarget = useRef<Stage | null>(null);
+  const justMoved = useRef(new Map<string, Stage>());
+  const writing = useRef(new Set<string>());
+
+  const setDropStage = (s: Stage | null) => {
+    if (activeTarget.current !== s) {
+      activeTarget.current = s;
+      setOver(s);
+    }
+  };
 
   const view = useMemo(() => {
     const ids = Object.keys(moved);
@@ -142,6 +154,19 @@ export function Kanban({
     return cols;
   }, [columns, moved]);
 
+  // A moved card mounts in the destination column immediately, without manipulating the board's scroll.
+  useLayoutEffect(() => {
+    for (const [id, target] of justMoved.current) {
+      const card = board.current?.querySelector<HTMLElement>(`[data-stage="${target}"] [data-lead="${id}"]`);
+      justMoved.current.delete(id);
+      if (!card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+      card.animate(
+        [{ transform: 'translateY(-5px)', boxShadow: '0 0 0 2px var(--primary)' }, { transform: 'translateY(0)', boxShadow: 'none' }],
+        { duration: 230, easing: 'cubic-bezier(.2,.68,.27,1)' },
+      );
+    }
+  }, [view]);
+
   const open = (id: string) => {
     const p = new URLSearchParams(sp.toString());
     p.delete('view');
@@ -157,6 +182,11 @@ export function Kanban({
 
   /** Saves the new stage; the card is already in its new column, it goes back if the server refuses. */
   function move(card: KanbanCard, stage: Action, payload: Record<string, unknown> = {}) {
+    if (writing.current.has(card.id)) return;
+    writing.current.add(card.id);
+    const fromForm = form?.card.id === card.id;
+    if (fromForm) setFormError(null);
+    if (card.stage !== stage) justMoved.current.set(card.id, stage);
     setError(null);
     setNotice(null);
     setMoved((m) => ({ ...m, [card.id]: stage }));
@@ -167,6 +197,7 @@ export function Kanban({
         code: 'NETWORK',
         error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
       }));
+      writing.current.delete(card.id);
       setSaving((s) => {
         const n = new Set(s);
         n.delete(card.id);
@@ -182,7 +213,7 @@ export function Kanban({
           setForm(null);
           setError(`${card.full_name}: ${r.error}`);
           router.refresh();
-        } else if (form) setFormError(r.error);
+        } else if (fromForm) setFormError(r.error);
         else setError(`${card.full_name}: ${r.error}`);
         return;
       }
@@ -254,18 +285,18 @@ export function Kanban({
       raf = 0;
       document.body.classList.remove('kanban-dragging');
       setGhost(null);
-      setOver(null);
+      setDropStage(null);
     };
     const activate = (s: Session) => {
       s.active = true;
-      suppressClick.current = true;
+      suppressUntil.current = Infinity;
       // The pressed card keeps focus otherwise; a dialog returning focus to it would scroll the board back.
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       document.body.classList.add('kanban-dragging');
       if (s.touch) navigator.vibrate?.(15);
       setError(null);
       setGhost({ card: s.card, x: s.x, y: s.y, dx: s.dx, dy: s.dy, width: s.width });
-      setOver(stageAt(s.x, s.y));
+      setDropStage(stageAt(s.x, s.y));
       if (!raf) raf = requestAnimationFrame(tick);
     };
     // Scrolls the board (and the column under the finger) when the pointer is near an edge.
@@ -275,17 +306,22 @@ export function Kanban({
         raf = 0;
         return;
       }
-      const speed = (d: number) => Math.ceil(((EDGE - Math.max(0, d)) / EDGE) * 22);
+      // Only the ghost's transform changes each frame. The Kanban rerenders when crossing a column.
+      if (ghostNode.current)
+        ghostNode.current.style.transform = `translate3d(${s.x - s.dx}px,${s.y - s.dy}px,0) rotate(2deg)`;
+      const speed = (d: number) => Math.ceil(((EDGE - Math.max(0, d)) / EDGE) * 16);
       let moved = false;
       const b = board.current;
       if (b) {
         const r = b.getBoundingClientRect();
-        if (s.x < r.left + EDGE && b.scrollLeft > 0) {
-          b.scrollLeft -= speed(s.x - r.left);
-          moved = true;
-        } else if (s.x > r.right - EDGE && b.scrollLeft < b.scrollWidth - b.clientWidth) {
-          b.scrollLeft += speed(r.right - s.x);
-          moved = true;
+        if (s.y >= r.top && s.y <= r.bottom && s.x >= r.left - 8 && s.x <= r.right + 8) {
+          if (s.x < r.left + EDGE && b.scrollLeft > 0) {
+            b.scrollLeft -= speed(s.x - r.left);
+            moved = true;
+          } else if (s.x > r.right - EDGE && b.scrollLeft < b.scrollWidth - b.clientWidth) {
+            b.scrollLeft += speed(r.right - s.x);
+            moved = true;
+          }
         }
       }
       const list = document.elementFromPoint(s.x, s.y)?.closest<HTMLElement>('[data-stage-list]');
@@ -301,7 +337,7 @@ export function Kanban({
       }
       if (s.y > window.innerHeight - 40) window.scrollBy(0, 12);
       else if (s.y < 40) window.scrollBy(0, -12);
-      if (moved) setOver(stageAt(s.x, s.y));
+      if (moved) setDropStage(stageAt(s.x, s.y));
       raf = requestAnimationFrame(tick);
     };
     const onMove = (e: PointerEvent) => {
@@ -320,8 +356,7 @@ export function Kanban({
         activate(s);
         return;
       }
-      setGhost((g) => (g ? { ...g, x: s.x, y: s.y } : g));
-      setOver(stageAt(s.x, s.y));
+      setDropStage(stageAt(s.x, s.y));
     };
     const onUp = (e: PointerEvent) => {
       const s = session.current;
@@ -332,18 +367,20 @@ export function Kanban({
       end();
       if (wasActive) {
         // The click that follows a drag must not open the card.
-        window.setTimeout(() => (suppressClick.current = false), 0);
+        suppressUntil.current = performance.now() + 280;
         drop(card, target);
       }
     };
+    const cancel = () => {
+      if (!session.current) return;
+      end();
+      suppressUntil.current = performance.now() + 280;
+    };
     const onCancel = (e: PointerEvent) => {
-      if (session.current && e.pointerId === session.current.pointerId) end();
+      if (session.current?.pointerId === e.pointerId) cancel();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && session.current?.active) {
-        end();
-        window.setTimeout(() => (suppressClick.current = false), 0);
-      }
+      if (e.key === 'Escape' && session.current?.active) cancel();
     };
     const onTouchMove = (e: TouchEvent) => {
       if (session.current?.active) e.preventDefault();
@@ -356,6 +393,7 @@ export function Kanban({
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('blur', cancel);
     window.addEventListener('touchmove', onTouchMove, { passive: false });
     return () => {
       end();
@@ -363,12 +401,16 @@ export function Kanban({
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onCancel);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', cancel);
       window.removeEventListener('touchmove', onTouchMove);
     };
   }, []);
 
   function pointerDown(e: React.PointerEvent<HTMLElement>, card: KanbanCard) {
-    if (e.button !== 0 || session.current || saving.has(card.id)) return;
+    if (e.button !== 0 || session.current) return;
+    // A fresh press should never inherit a suppressed synthetic click from the previous gesture.
+    suppressUntil.current = 0;
+    if (writing.current.has(card.id) || saving.has(card.id) || moved[card.id]) return;
     // The small buttons on the card (call, copy, Ko‘tarmadi) are pressed, not dragged.
     if ((e.target as Element).closest('[data-action]')) return;
     if (!allowedActions(card.stage, isAdmin).length) return;
@@ -447,11 +489,12 @@ export function Kanban({
                 key={col.stage}
                 aria-label={STAGE_LABEL[col.stage]}
                 data-stage={col.stage}
+                data-drop-state={isOver && mode?.kind !== 'same' ? mode?.kind : undefined}
                 className={cx(
-                  'ajr-kanban-column flex w-[min(258px,82vw)] shrink-0 flex-col rounded-xl border border-t-2 bg-muted/65 transition-[opacity,box-shadow,background-color] duration-150',
-                  isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
-                  isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
-                  !isOver && 'border-line',
+                  'ajr-kanban-column relative flex w-[min(258px,82vw)] shrink-0 flex-col rounded-xl border border-t-2 bg-muted/65 transition-[opacity,box-shadow,background-color] duration-150',
+                  isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-inset ring-primary/40',
+                  isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-inset ring-danger/40',
+                  (!isOver || mode?.kind === 'same') && 'border-line',
                   dragging && mode?.kind === 'blocked' && 'opacity-45',
                 )}
                 style={{ "--ajr-stage-accent": st.dot, ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }) } as CSSProperties}
@@ -474,14 +517,7 @@ export function Kanban({
                   data-stage-list
                   className="crm-pane-scroll flex max-h-[max(12rem,calc(100dvh-190px))] xl:max-h-[max(12rem,calc(100dvh-119px))] min-h-14 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
                 >
-                  {isOver && can && dragging?.stage !== col.stage && (
-                    <li
-                      aria-hidden
-                      className="flex h-14 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-primary/60 text-xs font-semibold text-primary"
-                    >
-                      Shu yerga qo‘yish
-                    </li>
-                  )}
+
                   {col.cards.map((c) => (
                     <li key={c.id} className="shrink-0">
                       <CardButton
@@ -494,11 +530,11 @@ export function Kanban({
                         // A long press on a phone starts a drag, not the browser menu.
                         onContextMenu={(e) => session.current?.touch && e.preventDefault()}
                         onOpen={() => {
-                          if (suppressClick.current) return;
+                          if (suppressUntil.current > performance.now()) return;
                           open(c.id);
                         }}
                         onNoAnswer={
-                          dropMode(c.stage, 'no_answer', isAdmin).kind === 'direct' && !saving.has(c.id)
+                          dropMode(c.stage, 'no_answer', isAdmin).kind === 'direct' && !saving.has(c.id) && !moved[c.id]
                             ? () => move(c, 'no_answer')
                             : undefined
                         }
@@ -512,29 +548,42 @@ export function Kanban({
                       </Link>
                     </li>
                   )}
-                  {col.count === 0 && !(isOver && can) && (
+                  {col.count === 0 && (
                     <li className="px-2 py-4 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
                   )}
                 </ul>
+                {isOver && mode && mode.kind !== 'same' && (
+                  <span
+                    aria-hidden
+                    data-drop-preview
+                    className={cx(
+                      'pointer-events-none absolute inset-x-2 top-11 z-10 rounded-lg border px-2 py-1.5 text-center text-xs font-semibold shadow-sm',
+                      can ? 'border-primary/50 bg-primary-soft text-primary-strong' : 'border-danger/40 bg-card text-danger',
+                    )}
+                  >
+                    {mode.kind === 'direct' ? 'Shu bosqichga o‘tkazish' : mode.kind === 'form' ? 'Tafsilotlarni kiritish' : 'Bu bosqichga o‘tib bo‘lmaydi'}
+                  </span>
+                )}
               </section>
             );
           })}
         </div>
       </div>
       <p className="sr-only">
-        Kartochkani boshqa ustunga yoki tepadagi ustun nomiga sudrang (telefonda — bosib turib suring), bosib oching.
-        Doskani yonga surish: tepadagi ustun nomlari, ‹ › tugmalari, sarlavha ustida g‘ildirak yoki bo‘sh joydan ushlab
-        torting.
+        Kartochkani boshqa ustunga sudrang (telefonda bosib turib suring) yoki ochib bosqichini o‘zgartiring.
+        Doskani yonga surish uchun sichqonchaning o‘ng tugmasini bosib torting.
         {pending && <span className="ml-2 font-semibold">Saqlanmoqda…</span>}
       </p>
 
-      {ghost && (
+      {ghost && createPortal(
         <div
           aria-hidden
-          className="pointer-events-none fixed top-0 left-0 z-[60] rounded-xl border border-primary bg-card p-3 shadow-2xl"
+          ref={ghostNode}
+          data-ghost
+          className="pointer-events-none fixed top-0 left-0 z-[60] rounded-xl border border-primary bg-card p-3 shadow-2xl will-change-transform"
           style={{
             width: ghost.width,
-            transform: `translate(${ghost.x - ghost.dx}px, ${ghost.y - ghost.dy}px) rotate(2deg)`,
+            transform: `translate3d(${ghost.x - ghost.dx}px,${ghost.y - ghost.dy}px,0) rotate(2deg)`,
           }}
         >
           <span className="flex items-center gap-2.5">
@@ -545,7 +594,7 @@ export function Kanban({
             </span>
           </span>
           {over && <span className="mt-2 block text-xs font-semibold text-primary">→ {STAGE_LABEL[over]}</span>}
-        </div>
+        </div>, document.body
       )}
 
       {form && (
@@ -572,7 +621,7 @@ export function Kanban({
               </p>
             )}
             <div className="flex items-center justify-between gap-2 text-xs">
-              <button type="button" className="text-subtle hover:text-fg" onClick={() => setForm(null)}>
+              <button type="button" className="text-subtle hover:text-fg" disabled={pending} onClick={() => setForm(null)}>
                 Bekor qilish
               </button>
               <button

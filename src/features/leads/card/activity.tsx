@@ -330,18 +330,36 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
 /** The next action stays visible above the scrollable history. */
 export function TaskLine({
   lead,
-  task,
+  tasks,
 }: {
   lead: string;
-  /** canComplete: only a hand-made task; a call task closes with the call result (stage). */
-  task: { id: string; label: string; when: string; overdue: boolean; canComplete: boolean } | null;
+  /** Open-lead call tasks close by recording a result; other tasks can close directly. */
+  tasks: { id: string; label: string; when: string; overdue: boolean; canComplete: boolean }[];
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<'move' | 'new' | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState('');
+  const remaining = tasks.filter((t) => !completedIds.includes(t.id));
+  const task = remaining.find((t) => t.id === selectedId) ?? remaining[0];
   const [due, setDue] = useState(() => quickDue('1h'));
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const stageTriggerId = `lead-stage-trigger-${lead}`;
+  function openResult() {
+    const trigger = document.getElementById(stageTriggerId);
+    if (!(trigger instanceof HTMLButtonElement) || trigger.disabled) {
+      setError('Qo‘ng‘iroq natijasini belgilash uchun mas’ul bilan bog‘laning.');
+      return;
+    }
+    setError(null);
+    trigger.scrollIntoView({ block: 'nearest' });
+    trigger.focus({ preventScroll: true });
+    if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
+  }
+
   const save = () =>
     start(async () => {
       const r =
@@ -387,14 +405,27 @@ export function TaskLine({
               disabled={pending}
               onClick={() =>
                 start(async () => {
-                  const r = await completeTask(task.id);
-                  if (!r.ok) return setError(r.error);
+                  setFeedback('');
                   setError(null);
-                  router.refresh();
+                  try {
+                    const r = await completeTask(task.id);
+                    if (!r.ok) return setError(r.error);
+                    setCompletedIds((ids) => [...ids, task.id]);
+                    setSelectedId(null);
+                    setFeedback('Vazifa bajarildi.');
+                    router.refresh();
+                  } catch {
+                    setError('Vazifa yopilmadi. Qayta urinib ko‘ring.');
+                  }
                 })
               }
             >
               <Check className="size-3.5" aria-hidden /> Bajarildi
+            </Button>
+          )}
+          {task && !task.canComplete && (
+            <Button size="sm" variant="outline" className="min-h-8 text-xs" onClick={openResult}>
+              Natijani belgilash
             </Button>
           )}
           {task && (
@@ -402,6 +433,7 @@ export function TaskLine({
               size="sm"
               variant="outline"
               className="min-h-8 text-xs"
+              disabled={pending}
               onClick={() => (setError(null), setMode('move'))}
             >
               Vaqtini o‘zgartirish
@@ -416,6 +448,28 @@ export function TaskLine({
             <Plus className="size-3.5" aria-hidden /> Vazifa
           </Button>
         </span>
+        {task && remaining.length > 1 && (
+          <select
+            aria-label="Ochiq vazifani tanlash"
+            className="min-h-8 w-full rounded-lg border border-line bg-card px-2 text-xs"
+            value={task.id}
+            disabled={pending}
+            onChange={(e) => {
+              setSelectedId(e.target.value);
+              setFeedback('');
+              setError(null);
+            }}
+          >
+            {remaining.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label} · {t.when}
+              </option>
+            ))}
+          </select>
+        )}
+        <p role="status" className={cx('w-full text-xs font-semibold text-success', !feedback && 'sr-only')}>
+          {feedback}
+        </p>
       </div>
       {error && !mode && (
         <p role="alert" className="mx-3 mt-1.5 text-xs font-semibold text-danger">

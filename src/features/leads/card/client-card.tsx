@@ -195,6 +195,7 @@ export function StagePicker({
         <button
           type="button"
           onClick={() => allowed.length && setOpen((o) => !o)}
+          id={`lead-stage-trigger-${lead.id}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-line border-l-[3px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:bg-primary-soft lg:min-h-9"
