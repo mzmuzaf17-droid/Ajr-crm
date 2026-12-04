@@ -1,6 +1,7 @@
 import { Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { Avatar, Card, CardTitle, Notice, Stat } from '@/components/ui';
+import { Card, CardTitle, Notice, Stat } from '@/components/ui';
+import { AvatarEditor } from '@/features/profile/avatar-editor';
 import { loadRating } from '@/features/rating/queries';
 import { PlaceBadge } from '@/features/rating/rating-table';
 import { db, requireMe } from '@/lib/auth';
@@ -16,6 +17,7 @@ interface Info {
   created_at: Date;
   room_name: string | null;
   rop_name: string | null;
+  image_base64: string | null;
 }
 interface Results {
   plan: number;
@@ -40,10 +42,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { info, results, places, products } = await db(me, async (tx) => {
     const [[info], products] = await Promise.all([
       tx.q<Info>(
-        `select u.login, u.sip_ext, u.created_at, r.name as room_name,
+        `select u.login, u.sip_ext, u.created_at, r.name as room_name, a.image_base64,
            (select string_agg(x.full_name, ', ' order by x.full_name) from public.users x
             where x.room_id = u.room_id and x.role = 'rop' and x.is_active) as rop_name
-         from public.users u left join public.rooms r on r.id = u.room_id where u.id = $1`,
+         from public.users u left join public.rooms r on r.id = u.room_id
+         left join public.profile_avatars a on a.user_id = u.id where u.id = $1`,
         [me.id],
       ),
       tx.q<{ id: string; name: string; price: number }>(
@@ -74,8 +77,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {parol === 'ok' && <Notice tone="success">Parol almashtirildi.</Notice>}
 
       <Card className="flex flex-wrap items-center gap-4 p-5">
-        <Avatar name={me.full_name} size={64} />
-        <div className="min-w-0 flex-1">
+        <AvatarEditor name={me.full_name} initial={info.image_base64} />
+        <div className="min-w-40 flex-1">
           <h1 className="text-[22px] leading-tight font-bold">{me.full_name}</h1>
           <p className="text-sm text-subtle">
             {ROLE_LABEL[me.role]}

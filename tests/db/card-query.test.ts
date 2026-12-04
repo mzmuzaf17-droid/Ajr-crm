@@ -27,6 +27,24 @@ describe('customer card data and filtered navigation', () => {
     });
   });
 
+  it('lists a linked manual task beside the call task and removes only the completed task', async () => {
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      const { rows } = await listLeads(tx, { stage: 'new' }, 1);
+      const lead = rows[0]!.id;
+      const initial = await leadCard(tx, lead);
+      expect(initial?.tasks[0]?.kind).toBe('call');
+      const [manual] = await tx.q<{ id: string }>('select public.create_task($1) as id', [
+        { lead_id: lead, title: 'Kartadagi vazifa', due_at: new Date(Date.now() + 3600_000).toISOString() },
+      ]);
+      const withManual = await leadCard(tx, lead);
+      expect(withManual?.tasks.map((row) => row.id)).toEqual([initial?.tasks[0]?.id, manual?.id]);
+      await tx.q('select public.complete_task($1)', [manual!.id]);
+      const after = await leadCard(tx, lead);
+      expect(after?.tasks.map((row) => row.id)).toEqual([initial?.tasks[0]?.id]);
+      expect(after?.events.some((row) => row.kind === 'task_done' && row.note === 'Kartadagi vazifa')).toBe(true);
+    });
+  });
+
   it('keeps the list order and filter when retrieving previous and next', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       const f = { stage: 'new' } as const;

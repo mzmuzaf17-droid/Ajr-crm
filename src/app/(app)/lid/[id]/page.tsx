@@ -15,6 +15,7 @@ import {
   ROLE_LABEL,
   STAGE_LABEL,
   TASK_LABEL,
+  OPEN_STAGES,
   type LostReason,
   type Stage,
   type TaskKind,
@@ -155,7 +156,7 @@ export default async function LeadCardPage({
   });
   if (!data) notFound();
   const { card, nav, products, operators, dial } = data;
-  const { lead, events, profile, items, order, previous, task } = card;
+  const { lead, events, profile, items, order, previous, tasks } = card;
   const now = new Date();
 
   const qs = new URLSearchParams();
@@ -342,17 +343,13 @@ export default async function LeadCardPage({
             nextAction={
               <TaskLine
                 lead={lead.id}
-                task={
-                  task
-                    ? {
-                        id: task.id,
-                        label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
-                        when: when(task.due_at, now),
-                        overdue: new Date(task.due_at) < now,
-                        canComplete: task.kind === 'other',
-                      }
-                    : null
-                }
+                tasks={tasks.map((task) => ({
+                  id: task.id,
+                  label: task.kind === 'other' ? (task.title ?? TASK_LABEL.other) : TASK_LABEL[task.kind as TaskKind],
+                  when: when(task.due_at, now),
+                  overdue: new Date(task.due_at) < now,
+                  canComplete: task.kind === 'other' || !OPEN_STAGES.includes(lead.stage),
+                }))}
               />
             }
           />

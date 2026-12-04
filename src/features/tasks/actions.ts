@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
+import { findTaskLeads } from './lead-options';
 
 const PAGES = ['/', '/vazifalar', '/lidlar', '/baza'];
 
@@ -28,5 +29,15 @@ export async function createTask(input: z.input<typeof taskSchema>) {
   const me = await requireMe();
   const parsed = taskSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
-  return run(() => db(me, (tx) => tx.q('select public.create_task($1)', [parsed.data])), PAGES);
+  if (Date.parse(parsed.data.due_at) < Date.now() - 60_000)
+    return { ok: false as const, error: 'Vaqt o‘tib ketgan. Kelajakdagi vaqtni tanlang' };
+  const paths = parsed.data.lead_id ? [...PAGES, `/lid/${parsed.data.lead_id}`] : PAGES;
+  return run(() => db(me, (tx) => tx.q('select public.create_task($1)', [parsed.data])), paths);
+}
+
+export async function searchTaskLeads(value: unknown) {
+  const me = await requireMe();
+  const term = z.string().trim().min(2).max(60).safeParse(value);
+  if (!term.success) return [];
+  return db(me, (tx) => findTaskLeads(tx, term.data));
 }

@@ -6,6 +6,7 @@ import postgres from 'postgres';
 const pending = [
   '20261207000000_separate_baza.sql',
   '20261208000000_core_workflow_guards.sql',
+  '20261210000000_profile_avatar.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
@@ -30,6 +31,7 @@ try {
     }
     // Validate app-facing schema before transaction commit.
     await tx`select pipeline, stage_version from public.v_leads limit 0`;
+    await tx`select user_id, image_base64 from public.profile_avatars limit 0`;
     console.log(missing.length ? `AJR upgrade staged: ${missing.join(', ')}` : 'AJR release migrations already applied');
   });
   console.log('AJR production schema verified');
