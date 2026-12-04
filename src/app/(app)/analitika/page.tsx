@@ -1,33 +1,25 @@
 import Link from 'next/link';
 import { Card, CardTitle, cx, Kpi, PageHeader } from '@/components/ui';
-import { CallTimes, type CallCell } from '@/features/analytics/call-times';
+import { CallTimes } from '@/features/analytics/call-times';
+import { readCallTimes, readReport, type ReportPipeline, type Row } from '@/features/analytics/queries';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, localDateISO, money, number, pct } from '@/lib/format';
-import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
+import { REASON_LABEL, STAGE_LABEL, STAGES } from '@/lib/labels';
 
 export const metadata = { title: 'Analitika' };
 
-interface Row {
-  name: string;
-  leads: number;
-  contacted: number;
-  confirmed: number;
-  sum: number;
-}
-interface A {
-  funnel: { leads: number; called: number; contacted: number; confirmed: number; confirmed_sum: number };
-  stages: Partial<Record<Stage, number>>;
-  by_source: Row[];
-  by_product: Row[];
-  reasons: { reason: LostReason; count: number }[];
-  no_answer_now: number;
-  avg_first_call_min: number | null;
-  avg_confirm_days: number | null;
-  orders_in_period: { count: number; sum: number };
-  daily: { day: string; leads: number; orders: number }[];
-}
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const SCOPES = [
+  ['hammasi', 'Hammasi'],
+  ['lidlar', 'Lidlar'],
+  ['baza', 'Baza'],
+] as const;
+const dateValue = (v: string) => {
+  if (!DAY.test(v) || v.startsWith('0000')) return Number.NaN;
+  const t = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v ? t.getTime() : Number.NaN;
+};
 const PERIODS = [
   ['bugun', 'Bugun'],
   ['hafta', '7 kun'],
@@ -38,8 +30,11 @@ const PERIODS = [
 function range(sp: Record<string, string | undefined>): { from: string; to: string; key: string } {
   const today = localDateISO();
   const back = (n: number) => localDateISO(new Date(Date.now() - n * 86400_000));
-  if (sp.dan && DAY.test(sp.dan) && sp.gacha && DAY.test(sp.gacha) && sp.dan <= sp.gacha)
-    return { from: sp.dan, to: sp.gacha, key: 'tanlov' };
+  if (sp.dan && sp.gacha) {
+    const from = dateValue(sp.dan),
+      to = dateValue(sp.gacha);
+    if (from <= to && to - from < 366 * 86400_000) return { from: sp.dan, to: sp.gacha, key: 'tanlov' };
+  }
   switch (sp.davr) {
     case 'bugun':
       return { from: today, to: today, key: 'bugun' };
@@ -60,45 +55,69 @@ export default async function AnalyticsPage({
   const me = await requireMe();
   const sp = await searchParams;
   const r = range(sp);
-  const source = sp.manba && /^[0-9a-f-]{36}$/i.test(sp.manba) ? sp.manba : null;
-  const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
+  const badRange = Boolean((sp.dan || sp.gacha) && r.key !== 'tanlov');
+  const pipeline: ReportPipeline = sp.bolim === 'lidlar' || sp.bolim === 'baza' ? sp.bolim : null;
+  const scope = pipeline ?? 'hammasi';
+  const scopeLabel = SCOPES.find(([key]) => key === scope)![1];
+  const source = sp.manba && UUID.test(sp.manba) ? sp.manba : null;
+  const product = sp.mahsulot && UUID.test(sp.mahsulot) ? sp.mahsulot : null;
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
   const { a, sources, products, cells } = await db(me, async (tx) => {
-    const [[x], sources, products, [ct]] = await Promise.all([
-      tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
+    const [a, sources, products, cells] = await Promise.all([
+      readReport(tx, r.from, r.to, source, product, pipeline),
       tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
       tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
-      tx.q<{ r: { cells: CallCell[] } }>(
-        `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
-      ),
+      readCallTimes(tx, source, product, pipeline),
     ]);
-    return { a: x!.a, sources, products, cells: ct!.r.cells };
+    return { a, sources, products, cells };
   });
   const f = a.funnel;
   const steps = [
-    { label: 'Lid keldi', n: f.leads },
+    { label: pipeline === 'lidlar' ? 'Lid keldi' : 'Karta ochildi', n: f.leads },
     { label: 'Qo‘ng‘iroq qilindi', n: f.called },
     { label: 'Bog‘lanildi (gaplashdik)', n: f.contacted },
     { label: 'Buyurtma tasdiqlandi', n: f.confirmed },
   ];
-  const link = (extra: Record<string, string>) => {
+  const link = (extra: Record<string, string>, keepRange = false) => {
     const p = new URLSearchParams();
+    if (pipeline) p.set('bolim', pipeline);
+    if (metric === 'sotuv') p.set('vaqt', metric);
+    if (keepRange) {
+      if (r.key === 'tanlov') {
+        p.set('dan', r.from);
+        p.set('gacha', r.to);
+      } else p.set('davr', r.key);
+    }
     if (source) p.set('manba', source);
     if (product) p.set('mahsulot', product);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    if (p.get('bolim') === 'hammasi') p.delete('bolim');
     return `/analitika?${p}`;
   };
-  const maxDaily = Math.max(1, ...a.daily.map((d) => d.leads));
+  const maxDaily = Math.max(1, ...a.daily.map((d) => Math.max(d.leads, d.orders)));
   const lostTotal = a.reasons.reduce((s, x) => s + x.count, 0);
 
   return (
     <>
-      <PageHeader
-        title="Analitika"
-        subtitle={`${date(r.from)} — ${date(r.to)}: shu davrda kelgan lidlar qayergacha yetdi`}
-      />
+      <PageHeader title="Analitika" subtitle={`${scopeLabel} · ${date(r.from)} – ${date(r.to)}`} />
 
       <div className="flex flex-wrap items-end gap-2">
+        <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Hisobot bo‘limi">
+          {SCOPES.map(([k, label]) => (
+            <Link
+              key={k}
+              href={link({ bolim: k }, true)}
+              scroll={false}
+              aria-current={scope === k ? 'page' : undefined}
+              className={cx(
+                'flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold',
+                scope === k ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
         <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Davr">
           {PERIODS.map(([k, l]) => (
             <Link
@@ -114,7 +133,13 @@ export default async function AnalyticsPage({
             </Link>
           ))}
         </div>
-        <form className="flex flex-wrap items-end gap-2" action="/analitika">
+        <form
+          className="flex flex-wrap items-end gap-2"
+          action="/analitika"
+          key={`${r.from}:${r.to}:${source}:${product}`}
+        >
+          {pipeline && <input name="bolim" type="hidden" value={pipeline} />}
+          {metric === 'sotuv' && <input name="vaqt" type="hidden" value={metric} />}
           <input
             type="date"
             name="dan"
@@ -164,10 +189,15 @@ export default async function AnalyticsPage({
         </form>
       </div>
 
+      {badRange && (
+        <p role="status" className="text-sm text-danger">
+          Sana oralig‘i noto‘g‘ri yoki 366 kundan uzun. Standart davr ko‘rsatildi.
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        <Kpi label="Kelgan lidlar" value={number(f.leads)} />
+        <Kpi label={pipeline === 'lidlar' ? 'Kelgan lidlar' : 'Ochilgan kartalar'} value={number(f.leads)} />
         <Kpi
-          label="Lid → buyurtma"
+          label="Kartadan buyurtmagacha"
           value={pct(f.confirmed, f.leads)}
           hint={`${f.confirmed} ta, ${money(f.confirmed_sum)}`}
         />
@@ -190,14 +220,21 @@ export default async function AnalyticsPage({
                 <span className="text-right">
                   <b>{number(s.n)}</b>
                   <span className="ml-2 text-subtle">
-                    {i === 0 ? '100%' : `${pct(s.n, f.leads)} · oldingi qadamdan ${pct(s.n, steps[i - 1]!.n)}`}
+                    {i === 0
+                      ? f.leads
+                        ? '100%'
+                        : '0%'
+                      : `${pct(s.n, f.leads)} · oldingi qadamdan ${pct(s.n, steps[i - 1]!.n)}`}
                   </span>
                 </span>
               </div>
               <div className="h-7 overflow-hidden rounded-lg bg-muted">
                 <div
                   className="h-full rounded-lg bg-primary"
-                  style={{ width: f.leads ? `${Math.max(1, (100 * s.n) / f.leads)}%` : '0%', opacity: 1 - i * 0.15 }}
+                  style={{
+                    width: f.leads && s.n ? `${Math.max(1, (100 * s.n) / f.leads)}%` : '0%',
+                    opacity: 1 - i * 0.15,
+                  }}
                 />
               </div>
             </li>
@@ -224,7 +261,7 @@ export default async function AnalyticsPage({
           <ul className="flex flex-col gap-2 px-5 pb-5 text-sm">
             {a.reasons.length === 0 && (
               <li className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-subtle">
-                Shu davrda rad etilgan lid yo‘q
+                Shu davrda ochilgan kartalarda rad etish yo‘q
               </li>
             )}
             {a.reasons.map((x) => (
@@ -250,14 +287,18 @@ export default async function AnalyticsPage({
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardTitle>Kunlik: kelgan lid va tasdiqlangan buyurtma</CardTitle>
+          <CardTitle>Kunlik: ochilgan kartalar va tasdiqlangan buyurtmalar</CardTitle>
           <div className="px-5 pb-5">
-            <div className="flex h-40 items-end justify-around gap-1" role="img" aria-label="Kunlik lid va buyurtma grafigi">
+            <div
+              className="flex h-40 items-end justify-around gap-1"
+              role="img"
+              aria-label="Kunlik kartalar va buyurtmalar grafigi"
+            >
               {a.daily.map((d) => (
                 <div
                   key={d.day}
                   className="flex h-full max-w-14 flex-1 items-end gap-px"
-                  title={`${date(d.day)}: ${d.leads} lid, ${d.orders} buyurtma`}
+                  title={`${date(d.day)}: ${d.leads} karta, ${d.orders} buyurtma`}
                 >
                   <div
                     className="flex-1 rounded-t-sm bg-primary/35"
@@ -274,7 +315,7 @@ export default async function AnalyticsPage({
               <span>{a.daily[0] ? date(a.daily[0].day) : ''}</span>
               <span className="flex gap-3">
                 <span className="flex items-center gap-1">
-                  <span className="size-2 rounded-sm bg-primary/35" aria-hidden /> Lid
+                  <span className="size-2 rounded-sm bg-primary/35" aria-hidden /> Karta
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="size-2 rounded-sm bg-success" aria-hidden /> Buyurtma
@@ -283,23 +324,13 @@ export default async function AnalyticsPage({
               <span>{a.daily.length ? date(a.daily[a.daily.length - 1]!.day) : ''}</span>
             </div>
             <p className="mt-3 text-sm">
-              Shu davrda tasdiqlangan barcha buyurtmalar: <b>{a.orders_in_period.count}</b> ta,{' '}
+              Shu davrda tasdiqlangan buyurtmalar: <b>{a.orders_in_period.count}</b> ta,{' '}
               <b>{money(a.orders_in_period.sum)}</b>
             </p>
           </div>
         </Card>
 
-        <CallTimes
-          cells={cells}
-          metric={metric}
-          hrefFor={(m) => {
-            const p = new URLSearchParams(
-              Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string'),
-            );
-            p.set('vaqt', m);
-            return `/analitika?${p}`;
-          }}
-        />
+        <CallTimes cells={cells} metric={metric} hrefFor={(m) => link({ vaqt: m }, true)} />
       </div>
     </>
   );
@@ -314,7 +345,7 @@ function BreakdownTable({ title, rows }: { title: string; rows: Row[] }) {
           <thead className="border-y border-line bg-muted text-left text-xs text-subtle">
             <tr>
               <th className="px-4 py-2 font-semibold">Nomi</th>
-              <th className="px-4 py-2 text-right font-semibold">Lid</th>
+              <th className="px-4 py-2 text-right font-semibold">Karta</th>
               <th className="px-4 py-2 text-right font-semibold">Bog‘lanildi</th>
               <th className="px-4 py-2 text-right font-semibold">Buyurtma</th>
               <th className="px-4 py-2 text-right font-semibold">Konversiya</th>

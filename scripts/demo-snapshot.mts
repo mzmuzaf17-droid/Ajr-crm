@@ -10,6 +10,13 @@ const t = Date.now();
 const driver = await createPgliteDriver();
 await driver.tx(async (tx) => tx.exec(await readFile(path.join('supabase', 'seed.sql'), 'utf8')));
 await seedDemo(driver);
+if (process.env.VERCEL_ENV === 'preview') {
+  // Give the isolated demo real-looking comparison data without using production.
+  await driver.tx((tx) => tx.q(`update public.leads set pipeline = 'baza', is_repeat = true where id in (
+    select id from public.leads where owner_id is not null and stage = 'confirmed'
+    order by confirmed_at desc, id limit 6
+  )`));
+}
 const blob = await driver.dump!();
 await mkdir('.demo', { recursive: true });
 await writeFile(path.join('.demo', 'pglite.tar.gz'), Buffer.from(await blob.arrayBuffer()));
