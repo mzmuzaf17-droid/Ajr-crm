@@ -1,9 +1,11 @@
 import { jwtVerify, SignJWT } from 'jose';
 
-export const SESSION_COOKIE = 'ajr_session';
+const demoPreview = process.env.VERCEL_ENV === 'preview';
+export const SESSION_COOKIE = demoPreview ? 'ajr_preview_session' : 'ajr_session';
 export const SESSION_HOURS = 12;
 
 function secret(): Uint8Array {
+  if (demoPreview) return new TextEncoder().encode('ajr-demo-only-session-secret-change-me-000');
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 32) return new TextEncoder().encode(s);
   if (process.env.DATABASE_URL) throw new Error('SESSION_SECRET (32+ belgi) o‘rnatilmagan');

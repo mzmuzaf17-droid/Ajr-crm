@@ -1,5 +1,6 @@
 'use client';
-import { Check, Clock, Plus } from 'lucide-react';
+import { CalendarClock, Check, Clock, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
@@ -11,7 +12,7 @@ import { OPEN_STAGES, TASK_LABEL, type Stage, type TaskKind } from '@/lib/labels
 import { useNow } from '@/lib/use-now';
 import { completeTask, createTask, rescheduleTask } from './actions';
 
-export type Bucket = 'overdue' | 'today' | 'later';
+import { TASK_BUCKETS, TASK_PAGE_SIZE, taskDue, type Bucket } from './schedule';
 export interface TaskCard {
   id: string;
   lead_id: string | null;
@@ -31,7 +32,6 @@ const COLS: { bucket: Bucket; label: string; hint: string }[] = [
   { bucket: 'later', label: 'Keyingi', hint: 'Ertadan boshlab' },
 ];
 
-
 /** New due time when a card is dropped on "Bugun" (same time today if still ahead, else in 15 min) or "Keyingi" (tomorrow, same time). */
 export function dueForDrop(bucket: Bucket, current: string, now = new Date()): string | null {
   const hm = time(current);
@@ -43,7 +43,15 @@ export function dueForDrop(bucket: Bucket, current: string, now = new Date()): s
   return null;
 }
 
-export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record<Bucket, number> }) {
+export function TaskBoard({
+  tasks,
+  counts,
+  pages,
+}: {
+  tasks: TaskCard[];
+  counts: Record<Bucket, number>;
+  pages: Record<Bucket, number>;
+}) {
   const router = useRouter();
   const now = useNow();
   const [drag, setDrag] = useState<TaskCard | null>(null);
@@ -51,6 +59,17 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<TaskCard | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+
+  function pageLink(bucket: Bucket, page: number) {
+    const query = new URLSearchParams();
+    for (const key of TASK_BUCKETS) {
+      const value = bucket === key ? page : pages[key];
+      if (value > 1) query.set(key, String(value));
+    }
+    return query.size ? `/vazifalar?${query}` : '/vazifalar';
+  }
 
   const openLead = (id: string) => router.push(`/lid/${id}`);
 
@@ -87,14 +106,15 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
             {error}
           </p>
         ) : (
-          <p className="text-xs text-subtle">
-            Kartochkani “Bugun” yoki “Keyingi” ustuniga sudrab vaqtini o‘zgartiring.
-          </p>
+          <p className="text-xs text-subtle">Aniq sana va vaqtni kartadagi taqvim belgisi orqali tanlang.</p>
         )}
         <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
           <Plus className="size-4" aria-hidden /> Vazifa qo‘shish
         </Button>
       </div>
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
       <div className={cx('grid gap-3 md:grid-cols-3', pending && 'opacity-70')}>
         {COLS.map((col) => {
           const list = tasks.filter((t) => t.bucket === col.bucket);
@@ -114,9 +134,7 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
               }}
               className={cx(
                 'flex flex-col rounded-2xl border',
-                col.bucket === 'overdue'
-                  ? 'border-line border-t-4 border-t-danger bg-muted'
-                  : 'border-line bg-muted',
+                col.bucket === 'overdue' ? 'border-line border-t-4 border-t-danger bg-muted' : 'border-line bg-muted',
                 over === col.bucket && 'ring-2 ring-primary/40',
               )}
             >
@@ -158,16 +176,31 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
                             </button>
                           )}
                         </div>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`Bajarildi: ${t.full_name ?? t.title ?? ''}`}
-                          onClick={() => done(t)}
-                          disabled={pending}
-                          title="Bajarildi"
-                        >
-                          <Check className="size-4" aria-hidden />
-                        </Button>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Vaqtni o‘zgartirish: ${t.full_name ?? t.title ?? TASK_LABEL[t.kind]}`}
+                            title="Vaqtni o‘zgartirish"
+                            onClick={() => {
+                              setAnnouncement('');
+                              setEditing(t);
+                            }}
+                            disabled={pending}
+                          >
+                            <CalendarClock className="size-4" aria-hidden />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            aria-label={`Bajarildi: ${t.full_name ?? t.title ?? ''}`}
+                            onClick={() => done(t)}
+                            disabled={pending}
+                            title="Bajarildi"
+                          >
+                            <Check className="size-4" aria-hidden />
+                          </Button>
+                        </div>
                       </div>
                       {t.product_name && <div className="text-xs text-subtle">{t.product_name}</div>}
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -184,21 +217,141 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
                     </article>
                   </li>
                 ))}
-                {counts[col.bucket] > list.length && (
-                  <li className="px-2 text-xs text-subtle">yana {counts[col.bucket] - list.length} ta</li>
-                )}
                 {list.length === 0 && (
                   <li className="px-2 py-6 text-center text-xs text-subtle">
                     {col.bucket === 'overdue' ? 'Kechikkan vazifa yo‘q' : 'Vazifa yo‘q'}
                   </li>
                 )}
               </ul>
+              {counts[col.bucket] > TASK_PAGE_SIZE && (
+                <nav
+                  aria-label={`${col.label}: sahifalar`}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-line p-2 text-xs"
+                >
+                  <span>
+                    {(pages[col.bucket] - 1) * TASK_PAGE_SIZE + 1}–
+                    {Math.min(pages[col.bucket] * TASK_PAGE_SIZE, counts[col.bucket])} / {counts[col.bucket]}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {pages[col.bucket] > 1 && (
+                      <Link
+                        prefetch={false}
+                        scroll={false}
+                        className="rounded px-2 py-1 font-semibold text-primary-strong underline"
+                        href={pageLink(col.bucket, pages[col.bucket] - 1)}
+                      >
+                        Oldingi
+                      </Link>
+                    )}
+                    {pages[col.bucket] * TASK_PAGE_SIZE < counts[col.bucket] && (
+                      <Link
+                        prefetch={false}
+                        scroll={false}
+                        className="rounded px-2 py-1 font-semibold text-primary-strong underline"
+                        href={pageLink(col.bucket, pages[col.bucket] + 1)}
+                      >
+                        Keyingi
+                      </Link>
+                    )}
+                  </span>
+                </nav>
+              )}
             </section>
           );
         })}
       </div>
+      {editing && (
+        <EditTask
+          key={editing.id}
+          task={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            setAnnouncement('Vazifa vaqti saqlandi');
+            router.refresh();
+          }}
+        />
+      )}
       {adding && <NewTask onClose={() => setAdding(false)} />}
     </div>
+  );
+}
+
+function EditTask({ task, onClose, onSaved }: { task: TaskCard; onClose: () => void; onSaved: () => void }) {
+  const [day, setDay] = useState(() => localDateISO(task.due_at));
+  const [hm, setHm] = useState(() => time(task.due_at));
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const close = () => {
+    if (!pending) onClose();
+  };
+  return (
+    <Overlay title="Vazifa vaqtini o‘zgartirish" onClose={close}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const at = taskDue(day, hm);
+          if (!at) return setError('Kelajakdagi sana va vaqtni tanlang');
+          if (day === localDateISO(task.due_at) && hm === time(task.due_at)) return onClose();
+          setError(null);
+          start(async () => {
+            try {
+              const result = await rescheduleTask(task.id, at);
+              if (!result.ok) return setError(result.error);
+              onSaved();
+            } catch {
+              setError('Vaqt saqlanmadi. Yana urinib ko‘ring.');
+            }
+          });
+        }}
+      >
+        <p className="text-sm text-subtle">
+          {task.full_name ?? task.title ?? TASK_LABEL[task.kind]} · Toshkent vaqti (UTC+5)
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Sana" htmlFor="reschedule-day">
+            <Input
+              id="reschedule-day"
+              type="date"
+              required
+              value={day}
+              disabled={pending}
+              onChange={(e) => {
+                setDay(e.target.value);
+                setError(null);
+              }}
+            />
+          </Field>
+          <Field label="Vaqt" htmlFor="reschedule-time">
+            <Input
+              id="reschedule-time"
+              type="time"
+              required
+              value={hm}
+              disabled={pending}
+              onChange={(e) => {
+                setHm(e.target.value);
+                setError(null);
+              }}
+            />
+          </Field>
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={close} disabled={pending}>
+            Bekor qilish
+          </Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Saqlanmoqda…' : 'Saqlash'}
+          </Button>
+        </div>
+      </form>
+    </Overlay>
   );
 }
 
