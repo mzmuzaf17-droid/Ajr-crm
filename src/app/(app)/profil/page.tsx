@@ -5,6 +5,7 @@ import { AvatarEditor } from '@/features/profile/avatar-editor';
 import { loadRating } from '@/features/rating/queries';
 import { PlaceBadge } from '@/features/rating/rating-table';
 import { db, requireMe } from '@/lib/auth';
+import { isDemo } from '@/lib/db';
 import { date, money, number, pct } from '@/lib/format';
 import { PRICE_HINT, ROLE_LABEL } from '@/lib/labels';
 import { ProfileSettings } from './profile-settings';
@@ -77,7 +78,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {parol === 'ok' && <Notice tone="success">Parol almashtirildi.</Notice>}
 
       <Card className="flex flex-wrap items-center gap-4 p-5">
-        <AvatarEditor name={me.full_name} initial={info.image_base64} />
+        <AvatarEditor
+          name={me.full_name}
+          initial={isDemo ? null : info.image_base64}
+          demoKey={isDemo ? me.id : undefined}
+        />
         <div className="min-w-40 flex-1">
           <h1 className="text-[22px] leading-tight font-bold">{me.full_name}</h1>
           <p className="text-sm text-subtle">

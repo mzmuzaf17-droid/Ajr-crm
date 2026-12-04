@@ -2,6 +2,7 @@
 
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
+import { isDemo } from '@/lib/db';
 import { AVATAR_MAX_BYTES, normalizeAvatar } from './avatar-image';
 
 const PATHS = ['/profil'];
@@ -14,6 +15,7 @@ export async function saveProfileAvatar(form: FormData) {
   }
   const photo = await normalizeAvatar(Buffer.from(await file.arrayBuffer()));
   if (!photo) return { ok: false as const, error: 'Rasmni ochib bo‘lmadi. JPG, PNG yoki WebP fayl tanlang.' };
+  if (isDemo) return { ok: true as const, data: photo };
   return run(async () => {
     await db(me, (tx) =>
       tx.q(
@@ -27,5 +29,6 @@ export async function saveProfileAvatar(form: FormData) {
 
 export async function removeProfileAvatar() {
   const me = await requireMe();
+  if (isDemo) return { ok: true as const };
   return run(() => db(me, (tx) => tx.q('delete from public.profile_avatars where user_id = $1', [me.id])), PATHS);
 }

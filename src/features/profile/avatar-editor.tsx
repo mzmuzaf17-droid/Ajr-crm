@@ -2,12 +2,49 @@
 
 import { Camera, Trash2 } from 'lucide-react';
 import Image from 'next/image';
-import { useRef, useState, useTransition } from 'react';
+import { useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { Avatar, Button } from '@/components/ui';
 import { removeProfileAvatar, saveProfileAvatar } from './avatar-actions';
 
-export function AvatarEditor({ name, initial }: { name: string; initial: string | null }) {
-  const [photo, setPhoto] = useState(initial);
+const AVATAR_EVENT = 'ajr-demo-avatar';
+const listenDemoAvatar = (listener: () => void) => {
+  window.addEventListener(AVATAR_EVENT, listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener(AVATAR_EVENT, listener);
+    window.removeEventListener('storage', listener);
+  };
+};
+const emptyAvatar = () => null;
+
+export function AvatarEditor({ name, initial, demoKey }: { name: string; initial: string | null; demoKey?: string }) {
+  const [savedPhoto, setSavedPhoto] = useState(initial);
+  const key = demoKey ? `ajr-demo-avatar:${demoKey}` : null;
+  // Demo server instances do not share a database. Its fake-login photo stays in this browser.
+  const demoPhoto = useSyncExternalStore(
+    listenDemoAvatar,
+    () => {
+      if (!key) return null;
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return undefined;
+      }
+    },
+    emptyAvatar,
+  );
+  const photo = key && demoPhoto !== undefined ? demoPhoto : savedPhoto;
+  function setPhoto(value: string | null) {
+    setSavedPhoto(value);
+    if (!key) return;
+    try {
+      if (value) window.localStorage.setItem(key, value);
+      else window.localStorage.removeItem(key);
+      window.dispatchEvent(new Event(AVATAR_EVENT));
+    } catch {
+      /* When browser storage is disabled the current screen still updates. */
+    }
+  }
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [pending, start] = useTransition();
@@ -91,7 +128,9 @@ export function AvatarEditor({ name, initial }: { name: string; initial: string 
           </p>
         ) : (
           <p role="status" className="text-xs text-subtle">
-            {pending ? 'Saqlanmoqda…' : message || 'JPG, PNG yoki WebP · 3 MB gacha'}
+            {pending
+              ? 'Saqlanmoqda…'
+              : message || (key ? 'Demo: rasm shu brauzerda saqlanadi.' : 'JPG, PNG yoki WebP · 3 MB gacha')}
           </p>
         )}
       </div>
