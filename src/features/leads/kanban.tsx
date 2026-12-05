@@ -2,15 +2,26 @@
 import { Check, Copy, Loader2, MessageSquareText, Phone, PhoneMissed } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type CSSProperties, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useTransition } from 'react';
+import {
+  type CSSProperties,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Avatar, cx } from '@/components/ui';
-import { date, dueTone, money, shortWhen, time, when } from '@/lib/format';
+import { date, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
-import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
+import { STAGE_LABEL, stageStyle, type LostReason, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
 import { changeStage, logPhoneCopy } from './actions';
+import { cardStatus } from './kanban-status';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
 
@@ -29,6 +40,7 @@ export interface KanbanCard {
   order_total: number | null;
   is_repeat: boolean;
   owner_name: string | null;
+  lost_reason: LostReason | null;
   created_at: string;
   /** latest note in one line (or the intake note) */
   last_note: string | null;
@@ -79,11 +91,14 @@ export function Kanban({
   columns,
   isAdmin,
   products,
+  showOwner,
 }: {
   boardPath: '/lidlar' | '/baza';
   columns: Column[];
   isAdmin: boolean;
   products: ProductOption[];
+  /** ROP / admin see who is responsible; an operator's board is all theirs. */
+  showOwner: boolean;
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -206,6 +221,23 @@ export function Kanban({
       setForm({ card, stage: stage as Action });
     }
   });
+
+  // The board fills the window below the toolbar, so its scroll bar is always on screen (no page scroll).
+  useLayoutEffect(() => {
+    const b = board.current;
+    if (!b) return;
+    const fit = () => b.style.setProperty('--board-top', `${Math.ceil(b.getBoundingClientRect().top + window.scrollY)}px`);
+    fit();
+    const watch = new ResizeObserver(fit);
+    const header = document.querySelector('[data-workspace-header]');
+    if (header) watch.observe(header);
+    if (b.parentElement?.parentElement) watch.observe(b.parentElement.parentElement);
+    window.addEventListener('resize', fit);
+    return () => {
+      watch.disconnect();
+      window.removeEventListener('resize', fit);
+    };
+  }, []);
 
   // Right-button drag pans the board only. On an overflowing board the right button is reserved for panning.
   useEffect(() => {
@@ -433,7 +465,7 @@ export function Kanban({
             e.preventDefault();
             e.currentTarget.scrollBy({ left: e.key === 'ArrowLeft' ? -268 : 268 });
           }}
-          className="crm-pane-scroll relative flex gap-2.5 overflow-x-auto overscroll-x-contain px-0.5 pb-2"
+          className="ajr-board-scroll relative flex h-[max(20rem,calc(100dvh-var(--board-top,7rem)-0.5rem))] gap-2.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-0.5 pb-1.5"
           data-kanban-board
         >
           {view.map((col) => {
@@ -447,7 +479,7 @@ export function Kanban({
                 aria-label={STAGE_LABEL[col.stage]}
                 data-stage={col.stage}
                 className={cx(
-                  'ajr-kanban-column flex w-[min(258px,82vw)] shrink-0 flex-col rounded-xl border border-t-2 bg-muted/65 transition-[opacity,box-shadow,background-color] duration-150',
+                  'ajr-kanban-column flex min-h-0 w-[min(258px,82vw)] shrink-0 flex-col rounded-xl border border-t-2 bg-muted/65 transition-[opacity,box-shadow,background-color] duration-150',
                   isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
                   isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
                   !isOver && 'border-line',
@@ -467,6 +499,7 @@ export function Kanban({
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <span
+                      data-count
                       className="min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-bold"
                       style={{ background: st.bg, color: st.fg }}
                     >
@@ -476,7 +509,7 @@ export function Kanban({
                 </header>
                 <ul
                   data-stage-list
-                  className="crm-pane-scroll flex max-h-[max(12rem,calc(100dvh-190px))] xl:max-h-[max(12rem,calc(100dvh-119px))] min-h-14 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
+                  className="crm-pane-scroll flex min-h-14 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
                 >
                   {isOver && can && dragging?.stage !== col.stage && (
                     <li
@@ -491,6 +524,7 @@ export function Kanban({
                       <CardButton
                         card={c}
                         now={now}
+                        showOwner={showOwner}
                         draggable={allowedActions(c.stage, isAdmin).length > 0}
                         lifted={dragging?.id === c.id}
                         saving={saving.has(c.id)}
@@ -509,17 +543,20 @@ export function Kanban({
                       />
                     </li>
                   ))}
-                  {col.count > col.cards.length && (
-                    <li className="px-2 py-1 text-xs">
-                      <Link href={listHref(col.stage)} className="font-semibold text-primary hover:underline">
-                        yana {col.count - col.cards.length} ta — ro‘yxatda ko‘rish
-                      </Link>
-                    </li>
-                  )}
                   {col.count === 0 && !(isOver && can) && (
                     <li className="px-2 py-4 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
                   )}
                 </ul>
+                {/* The board shows the first cards only; the rest of the column is one click away. */}
+                {col.count > col.cards.length && (
+                  <Link
+                    data-more
+                    href={listHref(col.stage)}
+                    className="mx-1.5 mb-1.5 flex min-h-8 shrink-0 items-center justify-center rounded-lg border border-dashed border-line bg-card px-2 text-xs font-semibold text-primary hover:border-primary hover:underline"
+                  >
+                    yana {col.count - col.cards.length} ta — ro‘yxatda ko‘rish
+                  </Link>
+                )}
               </section>
             );
           })}
@@ -604,9 +641,11 @@ function CardButton({
   onContextMenu,
   onOpen,
   onNoAnswer,
+  showOwner,
 }: {
   card: KanbanCard;
   now: number;
+  showOwner: boolean;
   draggable: boolean;
   lifted: boolean;
   saving: boolean;
@@ -617,13 +656,13 @@ function CardButton({
   onNoAnswer?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const tone = dueTone(c.next_due, new Date(now));
+  const status = cardStatus(c, new Date(now));
   const avatarAccent = ['violet', 'blue', 'teal', 'rose'][c.id.charCodeAt(0) % 4];
   // Product, source and attempts are kept off the card face (operators asked for a calm card); they show on hover.
   const hint = [
     c.product_name && `Mahsulot: ${c.product_name}`,
     `Manba: ${c.source_name}`,
-    c.next_due && `Keyingi qo‘ng‘iroq: ${when(c.next_due, new Date(now))}`,
+    status.kind === 'due' && status.title,
     c.stage === 'no_answer' && c.attempts > 0 && `Urinish: ${c.attempts}/5`,
     `Kelgan: ${date(c.created_at)}, ${time(c.created_at)}`,
   ]
@@ -631,6 +670,7 @@ function CardButton({
     .join(' · ');
   const action =
     'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong';
+  const chip = 'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap';
   return (
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
     <div
@@ -669,26 +709,9 @@ function CardButton({
                 </span>
               )}
             </span>
-            <span className="flex min-w-0 items-center justify-between gap-2">
-              <span className="text-[13px] tabular-nums whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
-              {c.order_total ? (
-                <span className="shrink-0 rounded-md bg-success/15 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-success">
-                  {money(c.order_total)}
-                </span>
-              ) : c.next_due ? (
-                <span
-                  data-due={tone}
-                  className={cx(
-                    'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums',
-                    tone === 'overdue' && 'bg-danger/15 text-danger',
-                    tone === 'today' && 'bg-warning/15 text-warning',
-                    tone === 'later' && 'bg-muted text-subtle',
-                  )}
-                  title={`${tone === 'overdue' ? 'Muddati o‘tgan' : 'Keyingi qo‘ng‘iroq'}: ${when(c.next_due, new Date(now))}`}
-                >
-                  {shortWhen(c.next_due, new Date(now))}
-                </span>
-              ) : null}
+            {/* The phone has the whole row: it is never cut. */}
+            <span data-phone className="block text-[13px] tabular-nums whitespace-nowrap text-subtle">
+              {formatPhone(c.phone)}
             </span>
           </span>
           {saving && <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />}
@@ -701,13 +724,40 @@ function CardButton({
             </span>
           </span>
         )}
+        {/* Bottom row: when to call next (or the sum / reason of a closed lead), who is responsible (ROP / admin),
+            and the quick buttons. */}
         <span className="relative flex min-h-8 min-w-0 items-center gap-1.5 border-t border-line/70 pt-1.5">
-          <Avatar name={c.owner_name ?? '?'} size={20} />
-          <span className={cx('min-w-0 flex-1 truncate text-xs font-medium', !c.owner_name && 'text-warning')}>
-            {c.owner_name ?? 'Biriktirilmagan'}
-          </span>
+          {status.kind === 'due' ? (
+            <span
+              data-due={status.tone}
+              className={cx(
+                chip,
+                'tabular-nums',
+                status.tone === 'overdue' && 'bg-danger/15 text-danger',
+                status.tone === 'today' && 'bg-warning/15 text-warning',
+                status.tone === 'later' && 'bg-muted text-subtle',
+              )}
+              title={status.title}
+            >
+              {status.label}
+            </span>
+          ) : status.kind === 'money' ? (
+            <span data-sum className={cx(chip, 'bg-success/15 text-success')}>
+              {status.label}
+            </span>
+          ) : status.label ? (
+            <span className={cx(chip, 'min-w-0 truncate bg-muted text-subtle')}>{status.label}</span>
+          ) : null}
+          {showOwner && (
+            <span data-owner className="flex min-w-0 flex-1 items-center gap-1.5">
+              <Avatar name={c.owner_name ?? '?'} size={20} />
+              <span className={cx('min-w-0 truncate text-xs font-medium', !c.owner_name && 'text-warning')}>
+                {c.owner_name ?? 'Biriktirilmagan'}
+              </span>
+            </span>
+          )}
           {/* Quick buttons appear on hover or keyboard focus; on touch screens they are always shown. */}
-          <span className="flex shrink-0 items-center gap-0.5 rounded-md bg-card [@media(hover:hover)]:invisible [@media(hover:hover)]:absolute [@media(hover:hover)]:right-0 [@media(hover:hover)]:bottom-0 [@media(hover:hover)]:pl-1 [@media(hover:hover)]:group-focus-within:visible [@media(hover:hover)]:group-hover:visible">
+          <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-card [@media(hover:hover)]:invisible [@media(hover:hover)]:absolute [@media(hover:hover)]:right-0 [@media(hover:hover)]:-bottom-1 [@media(hover:hover)]:pl-1 [@media(hover:hover)]:group-focus-within:visible [@media(hover:hover)]:group-hover:visible">
             <a
               data-action
               href={c.dial}

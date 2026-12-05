@@ -31,6 +31,9 @@
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #dcf3f6;
   --pane-scroll-thumb: #7d93a8;
+  /* Kanban board: the horizontal scroll bar is a real control, always shown. */
+  --board-scroll-thumb: #5b738c;
+  --board-scroll-track: #d3dee9;
   /* Dashboard plan card: the one deep-navy card, the same in both themes. */
   --hero-from: #123a5c;
   --hero-to: #0b2640;
@@ -79,6 +82,8 @@
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #134055;
   --pane-scroll-thumb: #4f7d9c;
+  --board-scroll-thumb: #6f9bbb;
+  --board-scroll-track: #14334c;
   --st-new-dot: #34c38f; --st-new-bg: #10352e; --st-new-fg: #7ee2b8;
   --st-na-dot: #ff6b8a; --st-na-bg: #3a1d2e; --st-na-fg: #ffb3c7;
   --st-cons-dot: #f5a524; --st-cons-bg: #382b17; --st-cons-fg: #fcd34d;
@@ -218,6 +223,38 @@ body.kanban-dragging * {
 @media (forced-colors: active) {
   .crm-pane-scroll {
     scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
+
+/* Kanban board: a thick, always visible horizontal scroll bar at the bottom of the screen.
+   Chromium / Safari draw it from the ::-webkit-scrollbar rules (they are ignored once scrollbar-color is set),
+   Firefox from scrollbar-color. */
+.ajr-board-scroll::-webkit-scrollbar {
+  height: 12px;
+}
+.ajr-board-scroll::-webkit-scrollbar-track {
+  background: var(--board-scroll-track);
+  border-radius: 999px;
+}
+.ajr-board-scroll::-webkit-scrollbar-thumb {
+  min-width: 48px;
+  border: 2px solid var(--board-scroll-track);
+  border-radius: 999px;
+  background: var(--board-scroll-thumb);
+}
+.ajr-board-scroll::-webkit-scrollbar-thumb:hover,
+.ajr-board-scroll::-webkit-scrollbar-thumb:active {
+  background: var(--primary);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .ajr-board-scroll {
+    scrollbar-width: auto;
+    scrollbar-color: var(--board-scroll-thumb) var(--board-scroll-track);
+  }
+}
+@media (forced-colors: active) {
+  .ajr-board-scroll {
     scrollbar-color: auto;
   }
 }

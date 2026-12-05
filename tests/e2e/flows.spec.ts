@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import { expect, login, PASSWORD, test } from './helpers';
+import { expect, login, PASSWORD, settle, test } from './helpers';
 
 test('login: wrong password is refused, then the dashboard opens', async ({ page }) => {
   await page.goto('/');
@@ -207,6 +207,10 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   // The card shows the latest note in one line and the due time; product and source are in the hover hint.
   await expect(card.locator('[data-last-note]')).toHaveText('Qimmat dedi — o‘ylab ko‘radi');
   await expect(card.locator('[data-due]')).toHaveAttribute('data-due', /overdue|today|later/);
+  // The operator's board is all theirs: no "responsible person" on the cards.
+  await expect(card.locator('[data-owner]')).toHaveCount(0);
+  await expect(page.locator('[data-kanban-board] [data-owner]')).toHaveCount(0);
+  await expect(page.locator('[data-kanban-board]')).not.toContainText('Dilnoza Karimova');
   // Quick buttons stay out of the way until the mouse is over the card.
   await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toBeHidden();
   await card.hover();
@@ -1237,4 +1241,90 @@ test('lead card opens full screen: no sidebar or top bar, only the way back', as
   await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Lidlar', exact: true }).click();
   await expect(page).toHaveURL(/\/lidlar/);
   await expect(page.getByRole('complementary', { name: 'Yon panel' })).toBeVisible();
+});
+
+test('Kanban column counts match the cards; ROP still sees who is responsible', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar');
+  const columns = page.locator('[data-kanban-board] [data-stage]');
+  await expect(columns).toHaveCount(8);
+  let total = 0;
+  for (const col of await columns.all()) {
+    const count = Number(await col.locator('[data-count]').innerText());
+    const cards = await col.locator('[data-lead]').count();
+    const more = col.locator('[data-more]');
+    expect(cards).toBeLessThanOrEqual(count);
+    if (cards < count) {
+      await expect(more).toHaveText(`yana ${count - cards} ta — ro‘yxatda ko‘rish`);
+      await expect(more).toHaveAttribute('href', new RegExp(`view=list.*etap=${await col.getAttribute('data-stage')}`));
+    } else await expect(more).toHaveCount(0);
+    total += count;
+  }
+  await expect(page.locator('[data-board-total]')).toHaveText(`${total} ta`);
+
+  await login(page, 'rop');
+  await page.goto('/lidlar');
+  const owned = page.locator('[data-kanban-board] [data-lead] [data-owner]');
+  await expect(owned.first()).toBeVisible();
+  expect(await owned.count()).toBe(await page.locator('[data-kanban-board] [data-lead]').count());
+});
+
+test('Kanban cards show the full phone with the due time on its own row; the board scroll bar stays on screen', async ({
+  playwright,
+  baseURL,
+}) => {
+  // Headless Chromium hides scroll bars by default; this browser shows them, so the board's bar can be measured.
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  try {
+    const context = await browser.newContext({ baseURL, locale: 'uz-UZ', timezoneId: 'Asia/Tashkent' });
+    const page = await context.newPage();
+    await login(page);
+    for (const [width, height] of [
+      [1366, 768],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/lidlar');
+      await settle(page);
+      const board = page.locator('[data-kanban-board]');
+      await expect(board.locator('[data-lead]').first()).toBeVisible();
+      const m = await board.evaluate((el: HTMLElement) => {
+        const r = el.getBoundingClientRect();
+        return {
+          bottom: r.bottom,
+          bar: el.offsetHeight - el.clientHeight,
+          overflow: el.scrollWidth > el.clientWidth,
+          page: document.documentElement.scrollHeight,
+        };
+      });
+      expect(m.overflow).toBe(true);
+      // A thick bar at the very bottom of the board, inside the window (no page scroll needed to reach it).
+      expect(m.bar).toBeGreaterThanOrEqual(10);
+      expect(m.bottom).toBeLessThanOrEqual(height);
+      expect(m.page).toBeLessThanOrEqual(height);
+
+      const cards = await board.locator('[data-lead]').evaluateAll((els) =>
+        els.map((card) => {
+          const c = card.getBoundingClientRect();
+          const phone = card.querySelector<HTMLElement>('[data-phone]')!;
+          const p = phone.getBoundingClientRect();
+          const due = card.querySelector<HTMLElement>('[data-due]')?.getBoundingClientRect();
+          return {
+            text: phone.textContent,
+            clipped: phone.scrollWidth > phone.clientWidth,
+            phoneInside: p.right <= c.right - 8,
+            dueInside: !due || due.right <= c.right - 6,
+            dueBelowPhone: !due || due.top >= p.bottom,
+          };
+        }),
+      );
+      expect(cards.length).toBeGreaterThan(5);
+      for (const c of cards) {
+        expect(c.text).toMatch(/^\+998 \d\d \d{3} \d\d \d\d$/);
+        expect(c).toMatchObject({ clipped: false, phoneInside: true, dueInside: true, dueBelowPhone: true });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
 });

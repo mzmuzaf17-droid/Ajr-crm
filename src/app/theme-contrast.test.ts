@@ -69,6 +69,10 @@ const pairs: [fg: string, bg: string, min: number][] = [
   ['--success-fg', '--success-bg', AA],
   ['--success-solid-fg', '--success-solid', AA],
   ['--sidebar-foreground', '--sidebar', 3],
+  // Kanban board scroll bar (a control): thumb on its track and on the page, and the hover thumb.
+  ['--board-scroll-thumb', '--board-scroll-track', 3],
+  ['--board-scroll-thumb', '--background', 3],
+  ['--primary', '--board-scroll-track', 3],
 ];
 const stages = Object.keys(root)
   .filter((k) => /^--st-[a-z]+-fg$/.test(k))

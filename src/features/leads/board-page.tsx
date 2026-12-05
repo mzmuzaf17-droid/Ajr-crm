@@ -89,6 +89,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         product_id: r.product_id,
         address: r.address,
         owner_name: r.owner_name,
+        lost_reason: r.lost_reason,
         created_at: new Date(r.created_at).toISOString(),
         product_name: r.product_name,
         source_name: r.source_name,
@@ -100,7 +101,15 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         dial: dialHref(r.phone_e164, dial),
       })),
     }));
-    body = <Kanban boardPath={boardPath} columns={columns} isAdmin={me.role === 'admin'} products={products} />;
+    body = (
+      <Kanban
+        boardPath={boardPath}
+        columns={columns}
+        isAdmin={me.role === 'admin'}
+        products={products}
+        showOwner={me.role !== 'operator'}
+      />
+    );
   } else {
     const { total: n, rows } = list!;
     total = n;
