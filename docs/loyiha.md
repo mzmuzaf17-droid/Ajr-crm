@@ -265,8 +265,8 @@ Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6�
 | V1 | Kanban kartochkasi | Faqat: ism, telefon, operator, oxirgi izoh (2 qatorgacha), muddat (kechikkan — qizil, bugun — sariq, keyin — kulrang; qisqa: "10:32", "kecha", "7-dek"). Mahsulot, manba, urinish, to'liq vaqt — sichqoncha ustida. Tez tugmalar faqat sichqoncha kelganda (telefonda doim) | ✅ |
 | V2 | Rejim | Birinchi ochilishda kompyuter sozlamasi; tanlov eslab qolinadi; Profilda "Kunduzgi / Tungi / Avto" | ✅ |
 | V3 | Dashboard eslatmalari | Faqat vaqt yorlig'i rangli (butun qator qizil emas) | ✅ |
-| V4 | Lid kartasi | Bir bosishda natija (Ko'tarmadi; Qayta qo'ng'iroq: 1 soat / ertaga 10:00 / tanlash; Maslahatlashadi; Most zakaz; Zakaz; Atkaz), pastda "Izoh \| Vazifa" yozuv qatori, klaviatura tugmalari | ◐ |
-| V5 | 3 dizayn varianti | Oq va qora; logo (eski va yangi) kelgach; alohida ko'rish sahifasida tanlanadi | ☐ logo kutilmoqda |
+| V4 | Lid kartasi | Bir bosishda natija (Ko'tarmadi; Qayta qo'ng'iroq: 1 soat / ertaga 10:00 / tanlash; Maslahatlashadi; Most zakaz; Zakaz; Atkaz), pastda "Izoh \| Vazifa" yozuv qatori, klaviatura tugmalari; karta to'liq ekranda (yon menyu va tepa qatorsiz, faqat "← orqaga") | ✅ |
+| V5 | 3 dizayn varianti | Oq va qora; 3 variant (A Oltin tun, B Kosmos, C Firuza shisha) ko'rsatildi; C tanlandi va qo'llandi. Ranglar `globals.css` tokenlarida, kontrast testi `src/app/theme-contrast.test.ts` (WCAG AA) | ✅ C |
 | V6 | AI agent | CRM ichidagi vazifa va izohlarni o'qib savollarga javob beradi. Xizmat sozlamada (OpenAI / Gemini / Grok); ism va telefon "Mijoz #N" bilan almashtiriladi, anketa yuborilmaydi; har kim faqat o'z ko'radigan ma'lumotini so'raydi | ☐ |
 | — | Telegram/Instagram chatlari | Keyingi bosqich | ☐ |
 

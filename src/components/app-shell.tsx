@@ -291,8 +291,8 @@ function SideNav({
           <span
             title={`${n.badge.n} ta ${n.badge.title}`}
             className={cx(
-              'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold text-white',
-              n.badge.tone === 'danger' ? 'bg-danger' : 'bg-primary',
+              'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold',
+              n.badge.tone === 'danger' ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
               collapsed && 'absolute top-0.5 right-1 min-w-4 px-1 text-[10px] leading-4',
             )}
           >
@@ -518,8 +518,8 @@ function NotificationBell({ initial }: { initial: Notifications }) {
           <span
             aria-hidden
             className={cx(
-              'absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold text-white',
-              data.overdue ? 'bg-[#dc2626]' : 'bg-primary',
+              'absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold',
+              data.overdue ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
             )}
           >
             {total > 99 ? '99+' : total}

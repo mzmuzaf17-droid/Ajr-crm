@@ -720,7 +720,7 @@ function CardButton({
             <button
               type="button"
               data-action
-              className={cx(action, copied && 'bg-success text-white hover:bg-success hover:text-white')}
+              className={cx(action, copied && 'bg-success-solid text-success-solid-fg hover:bg-success-solid hover:text-success-solid-fg')}
               aria-label={copied ? 'Nusxalandi' : `${c.full_name} raqamini nusxalash`}
               title="Raqamni nusxalash"
               onClick={async () => {
