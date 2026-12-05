@@ -6,6 +6,7 @@ import postgres from 'postgres';
 const pending = [
   '20261207000000_separate_baza.sql',
   '20261208000000_core_workflow_guards.sql',
+  '20261209000000_note_templates.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.

@@ -192,3 +192,20 @@ export async function searchLeads(q: string) {
   if (!term.success) return [];
   return db(me, (tx) => quickSearch(tx, term.data));
 }
+
+/** "Tayyor izoh" phrases of my own (V7-7): only the author sees them (RLS), at most 50 (add_note_template). */
+export async function addNoteTemplate(input: string) {
+  const me = await requireMe();
+  const t = z.string().trim().min(1, 'Matnni yozing').max(300, 'Ko‘pi bilan 300 belgi').safeParse(input);
+  if (!t.success) return { ok: false as const, error: t.error.issues[0]!.message };
+  return run(async () => {
+    const [r] = await db(me, (tx) => tx.q<{ id: string }>('select public.add_note_template($1) as id', [t.data]));
+    return { id: r!.id, text: t.data };
+  });
+}
+
+export async function deleteNoteTemplate(id: string) {
+  const me = await requireMe();
+  const tid = uuid.parse(id);
+  return run(() => db(me, (tx) => tx.q('delete from public.note_templates where id = $1', [tid])));
+}

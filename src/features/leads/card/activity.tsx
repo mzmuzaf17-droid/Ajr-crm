@@ -7,12 +7,14 @@ import {
   ClipboardList,
   Clock,
   History,
-  MessageSquare,
   ListPlus,
-  Send,
+  ListTodo,
+  MessageSquare,
   Phone,
   Pin,
   Plus,
+  Send,
+  X,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
@@ -22,9 +24,9 @@ import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actio
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { fromLocal, localDateISO, minutesSince, time, when } from '@/lib/format';
 import { NOTE_TEMPLATES } from '@/lib/labels';
-import { addNote, pinNote } from '../actions';
+import { addNote, addNoteTemplate, deleteNoteTemplate, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
-import { Kbd, useCardShortcut } from './card-keys';
+import { useCardShortcut } from './card-keys';
 import { noteContinuations } from './note-groups';
 import { TASK_TYPES, taskTitle, type TaskType } from './task-types';
 
@@ -54,7 +56,7 @@ const TABS = [
 ] as const;
 
 /** One chronological stream (design B2): lead changes small and grey on the left, conversation as tidy messages. */
-export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction: React.ReactNode }) {
+export function Activity({ items }: { items: FeedItem[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('all');
   const [pending, start] = useTransition();
@@ -152,7 +154,6 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
           </button>
         ))}
       </div>
-      {nextAction}
 
       {pinned && (
         <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
@@ -330,126 +331,144 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
   );
 }
 
-/** The next action stays visible above the scrollable history. */
-export function TaskLine({
-  lead,
-  task,
-}: {
-  lead: string;
-  /** canComplete: only a hand-made task; a call task closes with the call result (stage). */
-  task: { id: string; label: string; when: string; overdue: boolean; canComplete: boolean } | null;
-}) {
+export type DueTone = 'overdue' | 'today' | 'later';
+
+export interface CardTask {
+  id: string;
+  label: string;
+  when: string;
+  due: DueTone;
+  /** false: a call task of an open lead, it closes with the call result (complete_task: NEED_RESULT) */
+  canComplete: boolean;
+}
+
+/** Due chip colours, same as the Kanban card: overdue red, today orange, later grey. */
+const DUE_CHIP: Record<DueTone, string> = {
+  overdue: 'bg-danger/15 text-danger',
+  today: 'bg-warning/15 text-warning',
+  later: 'bg-muted text-subtle',
+};
+const DUE_ICON: Record<DueTone, string> = {
+  overdue: 'text-danger',
+  today: 'text-warning',
+  later: 'text-subtle',
+};
+
+/** Open tasks of the lead: compact lines right above the note box (V7-4, V7-5). */
+export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
   const router = useRouter();
-  const [mode, setMode] = useState<'move' | 'new' | null>(null);
-  const [due, setDue] = useState(() => quickDue('1h'));
-  const [title, setTitle] = useState('');
+  const [moving, setMoving] = useState<CardTask | null>(null);
+  const [due, setDue] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const save = () =>
+  if (tasks.length === 0) return null;
+
+  const done = (t: CardTask) => {
+    setError(null);
+    if (!t.canComplete) {
+      setHint('Qo‘ng‘iroq natijasini tanlang — vazifa o‘zi yopiladi');
+      document.querySelector<HTMLButtonElement>('[data-result-group] button:not(:disabled)')?.focus();
+      return;
+    }
+    setHint(null);
+    setBusy(t.id);
     start(async () => {
-      const r =
-        mode === 'move' && task
-          ? await rescheduleTask(task.id, due)
-          : await createTask({ lead_id: lead, title, due_at: due });
+      const r = await completeTask(t.id).catch(() => ({ ok: false as const, error: NETWORK }));
+      setBusy(null);
       if (!r.ok) return setError(r.error);
-      setMode(null);
-      setTitle('');
       router.refresh();
     });
+  };
+
+  const move = () =>
+    start(async () => {
+      if (!moving) return;
+      if (!due) return setError('Sana va vaqtni tanlang');
+      const r = await rescheduleTask(moving.id, due).catch(() => ({ ok: false as const, error: NETWORK }));
+      if (!r.ok) return setError(r.error);
+      setMoving(null);
+      setError(null);
+      router.refresh();
+    });
+
+  const small =
+    'inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
   return (
-    <>
-      <div
-        role="region"
-        aria-label="Keyingi qadam"
-        className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-muted/45 px-3 py-1.5"
-      >
-        <Clock className={cx('size-4 shrink-0', task?.overdue ? 'text-danger' : 'text-subtle')} aria-hidden />
-        <div className="min-w-[9rem] flex-1">
-          <p className="text-xs font-semibold text-subtle">Keyingi qadam</p>
-          <p className="flex flex-wrap items-center gap-x-2 text-xs [overflow-wrap:anywhere]">
-            <span className={task ? 'font-semibold' : 'text-subtle'}>{task?.label ?? 'Vazifa belgilanmagan'}</span>
-            {task && (
-              <time
-                className={cx(
-                  'rounded-md px-1.5 py-0.5 font-semibold',
-                  task.overdue ? 'bg-danger/10 text-danger' : 'bg-primary-soft text-primary-strong',
-                )}
-              >
-                {task.overdue && <span>Kechikkan: </span>}
-                {task.when}
-              </time>
-            )}
-          </p>
-        </div>
-        <span className="ml-auto flex flex-wrap gap-1.5">
-          {task?.canComplete && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="min-h-8 text-xs"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  const r = await completeTask(task.id);
-                  if (!r.ok) return setError(r.error);
-                  setError(null);
-                  router.refresh();
-                })
-              }
-            >
-              <Check className="size-3.5" aria-hidden /> Bajarildi
-            </Button>
-          )}
-          {task && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="min-h-8 text-xs"
-              onClick={() => (setError(null), setMode('move'))}
-            >
-              Vaqtini o‘zgartirish
-            </Button>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            className="min-h-8 text-xs"
-            onClick={() => (setError(null), setMode('new'))}
+    <div role="region" aria-label="Vazifalar" className="shrink-0 border-t border-line px-2 py-1 sm:px-3">
+      <ul className="flex flex-col">
+        {tasks.map((t) => (
+          <li
+            key={t.id}
+            data-task
+            data-due={t.due}
+            className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5 py-0.5 text-xs"
           >
-            <Plus className="size-3.5" aria-hidden /> Vazifa
-          </Button>
-        </span>
-      </div>
-      {error && !mode && (
-        <p role="alert" className="mx-3 mt-1.5 text-xs font-semibold text-danger">
+            <Clock className={cx('size-3.5 shrink-0', DUE_ICON[t.due])} aria-hidden />
+            <span className="min-w-0 truncate font-semibold" title={t.label}>
+              {t.label}
+            </span>
+            <time
+              className={cx(
+                'shrink-0 rounded-md px-1.5 py-0.5 font-semibold whitespace-nowrap tabular-nums',
+                DUE_CHIP[t.due],
+              )}
+            >
+              {t.due === 'overdue' && <span>Kechikkan: </span>}
+              {t.when}
+            </time>
+            <span className="ml-auto flex shrink-0 gap-1">
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => done(t)}
+                title={t.canComplete ? 'Vazifa bajarildi' : 'Qo‘ng‘iroq vazifasi natija tugmasi bilan yopiladi'}
+                className={cx(small, 'border border-line bg-card text-fg hover:bg-muted')}
+              >
+                <Check className="size-3.5 text-success" aria-hidden />
+                {busy === t.id ? 'Saqlanmoqda…' : 'Bajarildi'}
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => {
+                  setError(null);
+                  setHint(null);
+                  setDue(quickDue('1h'));
+                  setMoving(t);
+                }}
+                className={cx(small, 'text-subtle hover:bg-muted hover:text-fg')}
+              >
+                Vaqtini o‘zgartirish
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {more > 0 && (
+        <a href="/vazifalar" className="text-xs font-semibold text-primary-strong hover:underline">
+          Yana {more} ta vazifa
+        </a>
+      )}
+      <p role="status" className={cx('text-xs font-semibold text-warning', !hint && 'sr-only')}>
+        {hint ?? ''}
+      </p>
+      {error && !moving && (
+        <p role="alert" className="text-xs font-semibold text-danger">
           {error}
         </p>
       )}
-      {mode && (
-        <Overlay title={mode === 'move' ? 'Vazifa vaqti' : 'Yangi vazifa'} onClose={() => setMode(null)}>
+      {moving && (
+        <Overlay title="Vazifa vaqti" onClose={() => setMoving(null)}>
           <form
             className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              if (mode === 'new' && !title.trim()) return setError('Vazifa nomini yozing');
-              if (!due) return setError('Sana va vaqtni tanlang');
-              save();
+              move();
             }}
           >
-            {mode === 'new' && (
-              <label className="flex flex-col gap-1 text-xs font-semibold text-subtle">
-                Nima qilish kerak?
-                <input
-                  className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm text-fg"
-                  value={title}
-                  autoFocus
-                  onChange={(e) => {
-                    setTitle(e.target.value);
-                    setError(null);
-                  }}
-                />
-              </label>
-            )}
+            <p className="text-sm font-semibold">{moving.label}</p>
             <DuePicker value={due} onChange={setDue} label="Qachon?" />
             {error && (
               <p role="alert" className="text-sm font-semibold text-danger">
@@ -457,7 +476,7 @@ export function TaskLine({
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setMode(null)}>
+              <Button variant="outline" onClick={() => setMoving(null)}>
                 Bekor qilish
               </Button>
               <Button type="submit" disabled={pending}>
@@ -467,7 +486,7 @@ export function TaskLine({
           </form>
         </Overlay>
       )}
-    </>
+    </div>
   );
 }
 
@@ -483,17 +502,19 @@ const DUE_CHIPS: [Exclude<DueChoice, 'custom'>, string][] = [
   ['evening', 'Bugun 18:00'],
   ['tomorrow', 'Ertaga 10:00'],
 ];
-const MODES: [Mode, string, string][] = [
-  ['izoh', 'Izoh', 'N'],
-  ['vazifa', 'Vazifa', 'T'],
-];
 const NETWORK = 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.';
 
+export interface MyTemplate {
+  id: string;
+  text: string;
+}
+
 /**
- * amoCRM-style composer at the bottom of the card: "Izoh" saves an internal note, "Vazifa" adds a task
- * with a type and a quick time. Ctrl/Cmd + Enter saves in both. Render with key={lead}: the draft belongs to one lead.
+ * amoCRM-style composer at the bottom of the card. The box is for an internal note; "Vazifa qo‘yish" (T) above it
+ * turns it into a task (type, quick time, text) right there. Ctrl/Cmd + Enter saves in both.
+ * Render with key={lead}: the draft belongs to one lead.
  */
-export function Composer({ lead }: { lead: string }) {
+export function Composer({ lead, templates = [] }: { lead: string; templates?: MyTemplate[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('izoh');
   // An unsent note left in this browser comes back; the server renders an empty box, the browser fills it in.
@@ -515,9 +536,7 @@ export function Composer({ lead }: { lead: string }) {
   const [pending, start] = useTransition();
   const noteBox = useRef<HTMLTextAreaElement>(null);
   const taskBox = useRef<HTMLTextAreaElement>(null);
-  const tabs = useRef<HTMLDivElement>(null);
   const wantFocus = useRef(false);
-  const ids = useId();
 
   useEffect(() => {
     if (!wantFocus.current) return;
@@ -606,6 +625,7 @@ export function Composer({ lead }: { lead: string }) {
 
   return (
     <form
+      aria-label="Izoh va vazifa"
       className="@container flex shrink-0 flex-col gap-1 border-t border-line bg-muted/35 px-2 py-1.5 sm:px-3"
       aria-busy={pending}
       onSubmit={(e) => {
@@ -615,17 +635,33 @@ export function Composer({ lead }: { lead: string }) {
         else saveTask();
       }}
     >
-      <div className="flex min-h-5 items-center justify-between gap-2 px-0.5 text-xs">
+      <div className="flex min-h-7 items-center justify-between gap-2 text-xs">
         {mode === 'izoh' ? (
-          <label htmlFor={`${ids}-note`} className="font-semibold text-fg">
-            Ichki izoh <span className="sr-only">· faqat xodimlar ko‘radi</span>
-          </label>
+          <button
+            type="button"
+            onClick={() => switchTo('vazifa', true)}
+            aria-keyshortcuts="T"
+            title="Vazifa qo‘yish (T)"
+            className="inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 font-semibold text-primary-strong hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <Plus className="size-3.5" aria-hidden /> Vazifa qo‘yish
+          </button>
         ) : (
-          <label htmlFor={`${ids}-task`} className="font-semibold text-fg">
-            Vazifa matni <span className="font-normal text-subtle">(ixtiyoriy)</span>
-          </label>
+          <span className="flex items-center gap-1.5 px-0.5">
+            <ListTodo className="size-3.5 text-primary-strong" aria-hidden />
+            <span className="font-semibold text-fg">Yangi vazifa</span>
+            <button
+              type="button"
+              onClick={() => switchTo('izoh', true)}
+              aria-keyshortcuts="N"
+              title="Izohga qaytish (N)"
+              className="inline-flex min-h-7 items-center rounded-md px-1.5 font-semibold text-subtle hover:bg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              Bekor qilish
+            </button>
+          </span>
         )}
-        <span role="status" className={saved ? 'font-semibold text-success' : 'text-subtle'}>
+        <span role="status" className={cx('truncate', saved ? 'font-semibold text-success' : 'text-subtle')}>
           {pending
             ? 'Saqlanmoqda…'
             : saved
@@ -700,48 +736,13 @@ export function Composer({ lead }: { lead: string }) {
       )}
 
       <div className="flex flex-col gap-1 rounded-xl border border-line bg-card px-1.5 py-1 @min-[390px]:flex-row @min-[390px]:items-center">
-        <div
-          ref={tabs}
-          role="tablist"
-          aria-label="Yozuv turi"
-          className="flex shrink-0 self-start rounded-lg bg-muted p-0.5 @min-[390px]:self-center"
-          onKeyDown={(e) => {
-            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
-            e.preventDefault();
-            const next: Mode =
-              e.key === 'Home' ? 'izoh' : e.key === 'End' ? 'vazifa' : mode === 'izoh' ? 'vazifa' : 'izoh';
-            switchTo(next, false);
-            tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next === 'izoh' ? 0 : 1]?.focus();
-          }}
-        >
-          {MODES.map(([m, label, key]) => (
-            <button
-              key={m}
-              type="button"
-              role="tab"
-              aria-selected={mode === m}
-              aria-controls={`${ids}-${m === 'izoh' ? 'note' : 'task'}`}
-              aria-keyshortcuts={key}
-              tabIndex={mode === m ? 0 : -1}
-              title={`${label} (${key})`}
-              onClick={() => mode !== m && switchTo(m, true)}
-              className={cx(
-                'flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary',
-                mode === m ? 'bg-card text-fg shadow-sm' : 'text-subtle hover:text-fg',
-              )}
-            >
-              {label}
-              <Kbd className="hidden @min-[640px]:inline-flex">{key}</Kbd>
-            </button>
-          ))}
-        </div>
         {mode === 'izoh' ? (
           <textarea
             ref={noteBox}
-            id={`${ids}-note`}
             rows={2}
             readOnly={pending}
             value={note}
+            aria-label="Ichki izoh"
             placeholder="Ichki izoh yozing…"
             aria-keyshortcuts="Control+Enter Meta+Enter"
             title="Faqat xodimlar ko‘radi. Ctrl + Enter bilan saqlash."
@@ -752,11 +753,11 @@ export function Composer({ lead }: { lead: string }) {
         ) : (
           <textarea
             ref={taskBox}
-            id={`${ids}-task`}
             rows={2}
             readOnly={pending}
             value={taskText}
             maxLength={180}
+            aria-label="Vazifa matni"
             placeholder={type === 'other' ? 'Nima qilish kerak?' : 'Nima qilish kerak? (ixtiyoriy)'}
             aria-keyshortcuts="Control+Enter Meta+Enter"
             title="Ctrl + Enter bilan saqlash."
@@ -770,7 +771,7 @@ export function Composer({ lead }: { lead: string }) {
           />
         )}
         <div className="flex shrink-0 items-center justify-end gap-1.5">
-          {mode === 'izoh' && <Templates onPick={addTemplate} disabled={pending} />}
+          {mode === 'izoh' && <Templates onPick={addTemplate} disabled={pending} initial={templates} />}
           <Button
             type="submit"
             size="sm"
@@ -795,29 +796,111 @@ export function Composer({ lead }: { lead: string }) {
   );
 }
 
-/** "Tayyor izoh": a short menu of ready phrases next to Saqlash (one press puts the text in the box). */
-function Templates({ onPick, disabled }: { onPick: (t: string) => void; disabled: boolean }) {
+/**
+ * "Tayyor izoh": ready phrases next to Saqlash (one press puts the text in the box). The button opens and closes
+ * the menu (Esc and a click outside close it too). "+ Qo‘shish" keeps the operator's own phrases (V7-7).
+ * It lives inside the composer form, so the add box is not a nested <form>: Enter is handled here.
+ */
+function Templates({
+  onPick,
+  disabled,
+  initial,
+}: {
+  onPick: (t: string) => void;
+  disabled: boolean;
+  initial: MyTemplate[];
+}) {
   const [open, setOpen] = useState(false);
+  const [items, setItems] = useState(initial);
+  const [adding, setAdding] = useState(false);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const inputId = useId();
+
+  const close = (focusTrigger: boolean) => {
+    setOpen(false);
+    setAdding(false);
+    setError(null);
+    if (focusTrigger) trigger.current?.focus();
+  };
+
   useEffect(() => {
     if (!open) return;
-    const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    box.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    menu.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const outside = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) {
+        setOpen(false);
+        setAdding(false);
+      }
+    };
     const esc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (box.current?.contains(document.activeElement)) trigger.current?.focus();
+      e.preventDefault();
+      const inside = !!box.current?.contains(document.activeElement);
       setOpen(false);
+      setAdding(false);
+      if (inside) trigger.current?.focus();
     };
-    document.addEventListener('pointerdown', close);
+    document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', esc);
     return () => {
-      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
+
+  const focusItem = (selector: string) =>
+    requestAnimationFrame(() => menu.current?.querySelector<HTMLElement>(selector)?.focus());
+
+  const save = () => {
+    const t = text.trim();
+    if (!t) return setError('Matnni yozing');
+    if (t.length > 300) return setError('Ko‘pi bilan 300 belgi');
+    start(async () => {
+      const r = await addNoteTemplate(t).catch(() => ({ ok: false as const, error: NETWORK }));
+      if (!r.ok || !r.data) return setError(r.ok ? NETWORK : r.error);
+      const added = r.data;
+      setItems((list) => (list.some((x) => x.id === added.id) ? list : [...list, added]));
+      setText('');
+      setError(null);
+      // Keep the focus inside the menu while the add box goes away, then move it to the new phrase.
+      menu.current?.querySelector<HTMLElement>('[data-template-add]')?.focus();
+      setAdding(false);
+      focusItem(`[data-template="${added.id}"]`);
+    });
+  };
+
+  const remove = (it: MyTemplate) => {
+    // Move focus first: the removed button must not take the focus out of the menu (that would close it).
+    menu.current?.querySelector<HTMLElement>('[data-template-add]')?.focus();
+    setItems((list) => list.filter((x) => x.id !== it.id));
+    start(async () => {
+      const r = await deleteNoteTemplate(it.id).catch(() => ({ ok: false as const, error: NETWORK }));
+      if (!r.ok) {
+        setItems((list) => [...list, it]);
+        setError(r.error);
+      }
+    });
+  };
+
+  const item =
+    'rounded-lg px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none';
   return (
-    <div ref={box} className="relative">
+    <div
+      ref={box}
+      className="relative"
+      onBlur={(e) => {
+        // Focus moving to the trigger (a second click) is handled by its onClick: no close-then-reopen.
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setOpen(false);
+          setAdding(false);
+        }
+      }}
+    >
       <Button
         ref={trigger}
         size="sm"
@@ -825,52 +908,160 @@ function Templates({ onPick, disabled }: { onPick: (t: string) => void; disabled
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? close(false) : (setError(null), setOpen(true)))}
         className="min-h-9 px-2 text-xs"
       >
-        <ListPlus className="size-3.5" aria-hidden /> Tayyor izoh <ChevronDown className="size-3.5" aria-hidden />
+        <ListPlus className="size-3.5" aria-hidden /> Tayyor izoh{' '}
+        <ChevronDown className={cx('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
       </Button>
       {open && (
-        <div
-          role="menu"
-          aria-label="Tayyor izohlar"
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
-          }}
-          onKeyDown={(e) => {
-            const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-            const i = items.indexOf(document.activeElement as HTMLButtonElement);
-            const next =
-              e.key === 'ArrowDown'
-                ? (i + 1) % items.length
-                : e.key === 'ArrowUp'
-                  ? (i + items.length - 1) % items.length
-                  : e.key === 'Home'
-                    ? 0
-                    : e.key === 'End'
-                      ? items.length - 1
-                      : -1;
-            if (next < 0) return;
-            e.preventDefault();
-            items[next]?.focus();
-          }}
-          className="absolute right-0 bottom-[calc(100%+6px)] z-20 flex w-56 max-w-[calc(100vw-6rem)] flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
-        >
-          {NOTE_TEMPLATES.map((t) => (
+        <div className="absolute right-0 bottom-[calc(100%+6px)] z-20 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line bg-card p-1 shadow-xl">
+          <div
+            ref={menu}
+            role="menu"
+            aria-label="Tayyor izohlar"
+            onKeyDown={(e) => {
+              const list = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+              const i = list.indexOf(document.activeElement as HTMLButtonElement);
+              const next =
+                e.key === 'ArrowDown'
+                  ? (i + 1) % list.length
+                  : e.key === 'ArrowUp'
+                    ? (i + list.length - 1) % list.length
+                    : e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? list.length - 1
+                        : -1;
+              if (next < 0) return;
+              e.preventDefault();
+              list[next]?.focus();
+            }}
+            className="crm-pane-scroll flex max-h-[min(55dvh,24rem)] flex-col overflow-y-auto overscroll-contain"
+          >
+            {NOTE_TEMPLATES.map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="menuitem"
+                tabIndex={-1}
+                onClick={() => {
+                  onPick(t);
+                  setOpen(false);
+                }}
+                className={item}
+              >
+                {t}
+              </button>
+            ))}
+            {items.length > 0 && (
+              <>
+                <span role="separator" className="mx-2 my-1 h-px bg-line" />
+                <span role="presentation" className="px-3 pt-0.5 pb-1 text-xs font-semibold text-subtle">
+                  Mening izohlarim
+                </span>
+                {items.map((it) => (
+                  <span key={it.id} role="none" className="flex items-start gap-0.5">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      data-template={it.id}
+                      onClick={() => {
+                        onPick(it.text);
+                        setOpen(false);
+                      }}
+                      className={cx(item, 'min-w-0 flex-1 break-words')}
+                    >
+                      {it.text}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      aria-label={`O‘chirish: ${it.text}`}
+                      title="O‘chirish"
+                      onClick={() => remove(it)}
+                      className="grid size-9 shrink-0 place-items-center rounded-lg text-subtle hover:bg-danger/10 hover:text-danger focus-visible:bg-muted focus-visible:outline-none"
+                    >
+                      <X className="size-3.5" aria-hidden />
+                    </button>
+                  </span>
+                ))}
+              </>
+            )}
+            <span role="separator" className="mx-2 my-1 h-px bg-line" />
             <button
-              key={t}
               type="button"
               role="menuitem"
               tabIndex={-1}
+              data-template-add
+              aria-expanded={adding}
               onClick={() => {
-                onPick(t);
-                setOpen(false);
+                setError(null);
+                setAdding(true);
               }}
-              className="rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
+              className={cx(item, 'flex items-center gap-1.5 font-semibold text-primary-strong')}
             >
-              {t}
+              <Plus className="size-3.5" aria-hidden /> Qo‘shish
             </button>
-          ))}
+          </div>
+          {adding && (
+            <div className="flex flex-col gap-1.5 border-t border-line p-2">
+              <label htmlFor={inputId} className="text-xs font-semibold text-subtle">
+                Yangi tayyor izoh
+              </label>
+              <input
+                id={inputId}
+                autoFocus
+                value={text}
+                maxLength={300}
+                readOnly={pending}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  // Not the composer's submit: this box only adds a phrase.
+                  e.preventDefault();
+                  if (!pending) save();
+                }}
+                className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-sm text-fg focus-visible:outline-2 focus-visible:outline-primary"
+              />
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-xs text-subtle tabular-nums">{text.trim().length} / 300</span>
+                <span className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="min-h-8 px-2 text-xs"
+                    onClick={() => {
+                      setAdding(false);
+                      setText('');
+                      setError(null);
+                      menu.current?.querySelector<HTMLElement>('[data-template-add]')?.focus();
+                    }}
+                  >
+                    Bekor qilish
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="min-h-8 px-2.5 text-xs"
+                    disabled={!text.trim()}
+                    onClick={() => !pending && save()}
+                  >
+                    Qo‘shish
+                  </Button>
+                </span>
+              </span>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="px-2 pb-1 text-xs font-semibold text-danger">
+              {error}
+            </p>
+          )}
         </div>
       )}
     </div>
