@@ -692,6 +692,8 @@ test('desktop manual Baza card is not listed under new Lidlar', async ({ page })
   await dialog.getByLabel('Telefon').fill('97 555 30 20');
   await dialog.getByRole('button', { name: 'Bazaga qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'Eski mijoz E2E' })).toBeVisible();
+  // The card is full screen (no sidebar): go back first.
+  await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Baza', exact: true }).click();
   await menu.locator('a[href="/lidlar"]').click();
   const search = page.getByPlaceholder('Ism yoki telefon');
   await search.fill('Eski mijoz E2E');
@@ -1208,4 +1210,31 @@ test('lead card: J and K move through the working list', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Ro‘yxatda oldingi' })).toBeVisible();
   await page.keyboard.press('k');
   await expect.poll(() => new URL(page.url()).pathname).toBe(first);
+});
+
+test('lead card opens full screen: no sidebar or top bar, only the way back', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Toliq ekran');
+  await dialog.getByLabel('Telefon').fill('97 555 91 92');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Toliq ekran' })).toBeVisible();
+
+  await expect(page.getByRole('complementary', { name: 'Yon panel' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Bildirishnomalar/ })).toHaveCount(0);
+  const header = page.locator('[data-workspace-header="card"]');
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(46);
+  const client = (await page.getByRole('region', { name: 'Mijoz tafsilotlari' }).boundingBox())!;
+  const history = (await page.getByRole('region', { name: 'Mijoz tarixi' }).boundingBox())!;
+  expect(client.x).toBeLessThan(24);
+  // The browser keeps room for the scrollbar on the right (scrollbar-gutter: stable).
+  expect(1920 - (history.x + history.width)).toBeLessThan(40);
+  const note = (await page.getByLabel('Ichki izoh').boundingBox())!;
+  expect(note.y + note.height).toBeGreaterThan(1080 - 80);
+
+  await page.getByRole('navigation', { name: 'Lid navigatsiyasi' }).getByRole('link', { name: 'Lidlar', exact: true }).click();
+  await expect(page).toHaveURL(/\/lidlar/);
+  await expect(page.getByRole('complementary', { name: 'Yon panel' })).toBeVisible();
 });

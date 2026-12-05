@@ -37,7 +37,12 @@ import { Avatar, cx } from './ui';
 
 export type ProductOption = { id: string; name: string; price: number };
 export type SourceOption = { id: string; name: string };
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: { n: number; tone: 'primary' | 'danger'; title: string } };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: { n: number; tone: 'primary' | 'danger'; title: string };
+};
 
 const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'navbat'];
 
@@ -84,46 +89,56 @@ export function AppShell({
   const cardPage = pathname.startsWith('/lid/');
   const boardPage = pathname === '/lidlar' || pathname === '/baza';
   return (
-    <div className={cx('min-h-screen transition-[padding] duration-200', pinned ? 'lg:pl-64' : 'lg:pl-[76px]')}>
-      {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
-      <aside
-        aria-label="Yon panel"
-        onMouseEnter={() => {
-          // Not while a kanban card is being dragged past it.
-          if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
-        }}
-        onMouseLeave={() => !pinned && later(false, 220)}
-        onFocus={() => !pinned && later(true, 0)}
-        onBlur={(e) => {
-          if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
-        }}
-        className={cx(
-          'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
-          expanded ? 'w-64' : 'w-[76px]',
-          hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
-        )}
-      >
-        <div className="flex items-center gap-1">
-          <ProfileLink me={me} collapsed={!expanded} />
-          {expanded && (
-            <button
-              type="button"
-              onClick={togglePin}
-              aria-pressed={pinned}
-              title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-              aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10 hover:text-white"
-            >
-              {pinned ? (
-                <PanelLeftClose className="size-[18px]" aria-hidden />
-              ) : (
-                <PanelLeftOpen className="size-[18px]" aria-hidden />
+    // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only the way back (docs/loyiha.md 16, V4).
+    <div
+      className={cx(
+        'min-h-screen transition-[padding] duration-200',
+        !cardPage && (pinned ? 'lg:pl-64' : 'lg:pl-[76px]'),
+      )}
+    >
+      {!cardPage && (
+        <>
+          {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
+          <aside
+            aria-label="Yon panel"
+            onMouseEnter={() => {
+              // Not while a kanban card is being dragged past it.
+              if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
+            }}
+            onMouseLeave={() => !pinned && later(false, 220)}
+            onFocus={() => !pinned && later(true, 0)}
+            onBlur={(e) => {
+              if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
+            }}
+            className={cx(
+              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
+              expanded ? 'w-64' : 'w-[76px]',
+              hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
+            )}
+          >
+            <div className="flex items-center gap-1">
+              <ProfileLink me={me} collapsed={!expanded} />
+              {expanded && (
+                <button
+                  type="button"
+                  onClick={togglePin}
+                  aria-pressed={pinned}
+                  title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
+                  aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10 hover:text-white"
+                >
+                  {pinned ? (
+                    <PanelLeftClose className="size-[18px]" aria-hidden />
+                  ) : (
+                    <PanelLeftOpen className="size-[18px]" aria-hidden />
+                  )}
+                </button>
               )}
-            </button>
-          )}
-        </div>
-        <SideNav me={me} collapsed={!expanded} counts={notifications} />
-      </aside>
+            </div>
+            <SideNav me={me} collapsed={!expanded} counts={notifications} />
+          </aside>
+        </>
+      )}
 
       {/* Mobile drawer */}
       {open && (
@@ -151,9 +166,32 @@ export function AppShell({
         </div>
       )}
 
-      <TopBar me={me} demo={demo} products={products} sources={sources} sipExt={sipExt} notifications={notifications} onMenu={() => setOpen(true)} workspace={cardPage ? "card" : boardPage ? "board" : null} toolbarRef={setToolbar} />
+      {cardPage ? (
+        <header data-workspace-header="card" className="sticky top-0 z-30 border-b border-line bg-bg">
+          <div ref={setToolbar} className="flex min-h-11 min-w-0 items-center gap-2 px-3 py-1 lg:px-4" />
+        </header>
+      ) : (
+        <TopBar
+          me={me}
+          demo={demo}
+          products={products}
+          sources={sources}
+          sipExt={sipExt}
+          notifications={notifications}
+          onMenu={() => setOpen(true)}
+          workspace={boardPage ? 'board' : null}
+          toolbarRef={setToolbar}
+        />
+      )}
 
-      <main className={cx("mx-auto flex max-w-[1500px] flex-col gap-5 px-4 lg:px-8", cardPage ? "pt-2 pb-4" : boardPage ? "py-2 lg:px-6" : "py-5 lg:py-6")}>
+      <main
+        className={cx(
+          'flex flex-col gap-5',
+          cardPage
+            ? 'w-full px-3 pt-2 pb-3 lg:px-4'
+            : cx('mx-auto max-w-[1500px] px-4 lg:px-8', boardPage ? 'py-2 lg:px-6' : 'py-5 lg:py-6'),
+        )}
+      >
         <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
           {children}
         </WorkspaceToolbarTarget.Provider>
@@ -306,14 +344,23 @@ function TopBar({
   sipExt: string | null;
   notifications: Notifications;
   onMenu: () => void;
-  workspace: "card" | "board" | null;
+  workspace: 'card' | 'board' | null;
   toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
     <header data-workspace-header={workspace ?? undefined} className="sticky top-0 z-30 border-b border-line bg-bg">
-      <div className={cx("mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6", workspace === "card" ? "min-h-14 flex-wrap py-2 lg:min-h-11 lg:flex-nowrap lg:py-0.5" : workspace === "board" ? "min-h-14 flex-wrap py-2" : "h-16 lg:px-8")}>
+      <div
+        className={cx(
+          'mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
+          workspace === 'card'
+            ? 'min-h-14 flex-wrap py-2 lg:min-h-11 lg:flex-nowrap lg:py-0.5'
+            : workspace === 'board'
+              ? 'min-h-14 flex-wrap py-2'
+              : 'h-16 lg:px-8',
+        )}
+      >
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
           <Menu className="size-5" aria-hidden />
         </button>
@@ -322,20 +369,32 @@ function TopBar({
           onClick={() => window.dispatchEvent(new Event('ajr:search'))}
           aria-label="Qidirish (Ctrl K)"
           title="Umumiy qidiruv (Ctrl K)"
-          className={workspace ? iconBtn : "flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"}
+          className={
+            workspace
+              ? iconBtn
+              : 'flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md'
+          }
         >
           <Search className="size-4 shrink-0" aria-hidden />
-          {!workspace && <>
-            <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
-            <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
-          </>}
+          {!workspace && (
+            <>
+              <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
+              <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+            </>
+          )}
         </button>
         {workspace ? (
-          <div ref={toolbarRef} className={cx("min-w-0 flex-1", workspace === "board"
-            ? "order-last basis-full xl:order-none xl:basis-0"
-            : "order-last basis-full sm:order-none sm:basis-0")} />
+          <div
+            ref={toolbarRef}
+            className={cx(
+              'min-w-0 flex-1',
+              workspace === 'board'
+                ? 'order-last basis-full xl:order-none xl:basis-0'
+                : 'order-last basis-full sm:order-none sm:basis-0',
+            )}
+          />
         ) : null}
-        <span className={workspace ? "flex-1 xl:hidden" : "hidden flex-1 sm:block"} />
+        <span className={workspace ? 'flex-1 xl:hidden' : 'hidden flex-1 sm:block'} />
         {demo && (
           <span
             className="hidden h-7 items-center rounded-full border border-dashed border-warning/60 px-2.5 text-xs font-semibold text-warning md:flex"
@@ -379,7 +438,12 @@ function ExportButton() {
   const qs = new URLSearchParams();
   if (pathname === '/baza') qs.set('oqim', 'baza');
   if (pathname === '/lidlar' || pathname === '/baza') for (const k of EXPORT_KEYS) if (sp.get(k)) qs.set(k, sp.get(k)!);
-  const label = pathname === '/baza' ? 'Baza Excel eksporti' : pathname === '/lidlar' && qs.size ? 'Excel eksport (filtr bo‘yicha)' : 'Excel eksport';
+  const label =
+    pathname === '/baza'
+      ? 'Baza Excel eksporti'
+      : pathname === '/lidlar' && qs.size
+        ? 'Excel eksport (filtr bo‘yicha)'
+        : 'Excel eksport';
   return (
     <a
       href={`/api/eksport${qs.size ? `?${qs}` : ''}`}
