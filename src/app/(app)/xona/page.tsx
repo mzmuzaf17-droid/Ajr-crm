@@ -96,7 +96,7 @@ export default async function RoomPage({
                   key={r.id}
                   href={`/xona?xona=${r.id}`}
                   aria-current={r.id === room.id ? 'page' : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${r.id === room.id ? 'bg-primary text-white' : 'border border-line hover:bg-muted'}`}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${r.id === room.id ? 'bg-primary text-primary-fg' : 'border border-line hover:bg-muted'}`}
                 >
                   {r.name}
                 </Link>

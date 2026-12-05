@@ -74,7 +74,7 @@ function Tabs({ active }: { active: 'umumiy' | 'reyting' }) {
       aria-current={active === key ? 'page' : undefined}
       className={cx(
         'flex min-h-9 items-center rounded-lg px-4 text-sm font-semibold',
-        active === key ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+        active === key ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
       )}
     >
       {label}
@@ -201,7 +201,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         actions={<Tabs active="umumiy" />}
       />
 
-      <section className="rounded-2xl border border-line bg-card p-5" aria-labelledby="plan-title">
+      <section className="ajr-hero rounded-card p-5" aria-labelledby="plan-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="plan-title" className="text-[15px] font-bold">
             {isOperator ? 'Mening rejam' : me.role === 'rop' ? `Xona rejasi${me.room_name ? ` · ${me.room_name}` : ''}` : 'Barcha xonalar rejasi'}
@@ -238,7 +238,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </b>
             </div>
             <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-              <div className={cx('h-full rounded-full', slow ? 'bg-warning' : 'bg-success')} style={{ width: `${progress}%` }} />
+              <div className={cx('h-full rounded-full', slow ? 'bg-warning' : 'ajr-hero-bar')} style={{ width: `${progress}%` }} />
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               <Stat label="Qolgan summa" value={money(Math.max(plan.plan - plan.sold, 0))} />
@@ -348,7 +348,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             )}
             <Link
               href="/lidlar?view=list&etap=new"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[12px] bg-primary px-4 text-sm font-semibold text-primary-fg hover:bg-primary-hover"
             >
               Qo‘ng‘iroqni boshlash <ArrowRight className="size-4" aria-hidden />
             </Link>

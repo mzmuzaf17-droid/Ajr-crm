@@ -50,7 +50,7 @@ function Pop({
       >
         {icon}
         {label}
-        {count ? <span className="rounded-full bg-primary px-1.5 text-[11px] text-white">{count}</span> : null}
+        {count ? <span className="rounded-full bg-primary px-1.5 text-[11px] text-primary-fg">{count}</span> : null}
         <ChevronDown className="size-3.5" aria-hidden />
       </button>
       {open && (
@@ -339,7 +339,7 @@ export function LeadFilters({
             }}
             className={cx(
               'flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold',
-              selecting ? 'border-primary bg-primary text-white' : 'border-line bg-card hover:bg-muted',
+              selecting ? 'border-primary bg-primary text-primary-fg' : 'border-line bg-card hover:bg-muted',
             )}
           >
             <CheckSquare className="size-4" aria-hidden /> <span className="hidden min-[480px]:inline">Tanlash</span>

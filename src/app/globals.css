@@ -2,66 +2,112 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens: docs/ui.md 3 */
+/* Tokens: design C "Firuza shisha" (turquoise glass). Light = :root, dark = .dark.
+   Contrast is checked by src/app/theme-contrast.test.ts. */
 :root {
-  --background: #f4f6fb;
+  --background: #e8eef5;
+  --background-end: #dfe7f0;
   --card: #ffffff;
-  --muted: #f7f8fc;
-  --border: #e1e6f0;
-  --foreground: #14213d;
-  --muted-foreground: #5b6785;
-  --primary: #3b6cf6;
-  --primary-hover: #2f5ae0;
+  --card-shadow: 0 6px 20px rgb(20 40 70 / 0.06);
+  --muted: #f1f5f9;
+  --border: #d7e1eb;
+  --foreground: #10243a;
+  --muted-foreground: #526b85;
+  --primary: #0a7d8f;
+  --primary-hover: #086a7a;
   --primary-foreground: #ffffff;
-  --primary-strong: #1e3fb0;
-  --primary-soft: #e6edff;
-  --sidebar: #0b1730;
-  --sidebar-foreground: #b9c6e4;
-  --destructive: #c42b2b;
-  --success: #15803d;
-  --warning: #b45309;
-  --own-note: #e6edff;
-  --pane-scroll-thumb: #7888a9;
+  --primary-strong: #075866;
+  --primary-soft: #dcf3f6;
+  --sidebar: #0e2a44;
+  --sidebar-foreground: #b7c3d6;
+  --destructive: #b42323;
+  --success: #12703a;
+  --warning: #9a4708;
+  /* Soft notices and solid buttons for the three status tones. */
+  --danger-bg: #fdecec; --danger-fg: #9f1d1d; --danger-border: #f3b4b4;
+  --danger-solid: #b91c1c; --danger-solid-hover: #991b1b; --danger-solid-fg: #ffffff;
+  --warning-bg: #fff4dc; --warning-fg: #8a4a06; --warning-border: #f1d08a;
+  --success-bg: #e3f6ea; --success-fg: #146534; --success-border: #9fd9b4;
+  --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
+  --own-note: #dcf3f6;
+  --pane-scroll-thumb: #7d93a8;
+  /* Dashboard plan card: the one deep-navy card, the same in both themes. */
+  --hero-from: #123a5c;
+  --hero-to: #0b2640;
+  --hero-foreground: #f2f9fd;
+  --hero-muted: #a9c6da;
+  --hero-tile: #1a4870;
+  --hero-border: #24557d;
+  --hero-primary: #5fd6e6;
+  --hero-success: #5ee49a;
+  --hero-warning: #f5c862;
+  --hero-bar: linear-gradient(90deg, #2cc7da, #3d8bff);
   --st-new-dot: #16a34a; --st-new-bg: #dcfce7; --st-new-fg: #166534;
   --st-na-dot: #e11d48; --st-na-bg: #ffe4e6; --st-na-fg: #9f1239;
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
   --st-cb-dot: #2563eb; --st-cb-bg: #dbeafe; --st-cb-fg: #1e40af;
   --st-alm-dot: #ca8a04; --st-alm-bg: #fef9c3; --st-alm-fg: #854d0e;
-  --st-ord-dot: #059669; --st-ord-bg: #d1fae5; --st-ord-fg: #065f46;
+  --st-ord-dot: #0d9488; --st-ord-bg: #ccfbf1; --st-ord-fg: #115e59;
   --st-lost-dot: #dc2626; --st-lost-bg: #fee2e2; --st-lost-fg: #991b1b;
-  --st-inv-dot: #78839a; --st-inv-bg: #eef0f4; --st-inv-fg: #4b5568;
+  --st-inv-dot: #7d8ea1; --st-inv-bg: #e6edf3; --st-inv-fg: #4b5d70;
   color-scheme: light;
 }
 
-/* Dark navy — the default theme (docs/loyiha.md 11.5) */
 .dark {
-  --background: #0d1b34;
-  --card: #13244a;
-  --muted: #0f1d3d;
-  --border: #22365f;
-  --foreground: #e6ecf8;
-  --muted-foreground: #9fb0cf;
-  --primary: #4c7dff;
-  --primary-hover: #6690ff;
-  --primary-foreground: #ffffff;
-  --primary-strong: #c3d3ff;
-  --primary-soft: #1a2f5c;
-  --sidebar: #0a1428;
-  --sidebar-foreground: #b9c6e4;
-  --destructive: #ff8080;
+  --background: #071a2b;
+  --background-end: #061424;
+  --card: #0f2a40;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --muted: #0c2236;
+  --border: #1d4664;
+  --foreground: #e3f3fb;
+  --muted-foreground: #8fb6cb;
+  --primary: #2cc7da;
+  --primary-hover: #4fd3e3;
+  --primary-foreground: #032029;
+  --primary-strong: #9fe8f2;
+  --primary-soft: #123a4c;
+  --sidebar: #06131f;
+  --sidebar-foreground: #a9bdd0;
+  --destructive: #ff8a8a;
   --success: #4ade80;
   --warning: #f2c14e;
-  --own-note: #1f3a80;
-  --pane-scroll-thumb: #667fae;
-  --st-new-dot: #34c38f; --st-new-bg: #12302a; --st-new-fg: #7ee2b8;
-  --st-na-dot: #ff6b8a; --st-na-bg: #3a1f2c; --st-na-fg: #ffb3c7;
-  --st-cons-dot: #f5a524; --st-cons-bg: #3a2a12; --st-cons-fg: #fcd34d;
-  --st-cb-dot: #4c9dff; --st-cb-bg: #132d52; --st-cb-fg: #a8cbff;
-  --st-alm-dot: #f2c14e; --st-alm-bg: #3a3216; --st-alm-fg: #f7dc8a;
-  --st-ord-dot: #22c55e; --st-ord-bg: #12302a; --st-ord-fg: #86efac;
-  --st-lost-dot: #ef4444; --st-lost-bg: #3a1717; --st-lost-fg: #fca5a5;
-  --st-inv-dot: #8b95a8; --st-inv-bg: #222b3d; --st-inv-fg: #c2c9d6;
+  --danger-bg: #3a1a24; --danger-fg: #fecaca; --danger-border: #7a2a3a;
+  --danger-solid: #dc2626; --danger-solid-hover: #b91c1c; --danger-solid-fg: #ffffff;
+  --warning-bg: #3a2c12; --warning-fg: #fde68a; --warning-border: #7a5a1a;
+  --success-bg: #0f3328; --success-fg: #bbf7d0; --success-border: #1d6b45;
+  --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
+  --own-note: #134055;
+  --pane-scroll-thumb: #4f7d9c;
+  --st-new-dot: #34c38f; --st-new-bg: #10352e; --st-new-fg: #7ee2b8;
+  --st-na-dot: #ff6b8a; --st-na-bg: #3a1d2e; --st-na-fg: #ffb3c7;
+  --st-cons-dot: #f5a524; --st-cons-bg: #382b17; --st-cons-fg: #fcd34d;
+  --st-cb-dot: #4c9dff; --st-cb-bg: #13325a; --st-cb-fg: #a8cbff;
+  --st-alm-dot: #f2c14e; --st-alm-bg: #36321a; --st-alm-fg: #f7dc8a;
+  --st-ord-dot: #2dd4bf; --st-ord-bg: #0e3a3c; --st-ord-fg: #8ef0de;
+  --st-lost-dot: #ef4444; --st-lost-bg: #3a1a22; --st-lost-fg: #fca5a5;
+  --st-inv-dot: #7f97ab; --st-inv-bg: #1a3247; --st-inv-fg: #bfd0dd;
   color-scheme: dark;
+}
+
+/* Dashboard plan card. It re-points the base tokens, so text-subtle, bg-muted, text-success etc. inside it
+   read on navy without per-element overrides. */
+.ajr-hero {
+  --card: var(--hero-from);
+  --muted: var(--hero-tile);
+  --border: var(--hero-border);
+  --foreground: var(--hero-foreground);
+  --muted-foreground: var(--hero-muted);
+  --primary: var(--hero-primary);
+  --success: var(--hero-success);
+  --warning: var(--hero-warning);
+  background: linear-gradient(150deg, var(--hero-from), var(--hero-to));
+  border: 1px solid var(--hero-border);
+  color: var(--foreground);
+  box-shadow: 0 12px 32px rgb(8 28 50 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+.ajr-hero-bar {
+  background: var(--hero-bar);
 }
 
 @theme inline {
@@ -81,18 +127,38 @@
   --color-danger: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-danger-soft: var(--danger-bg);
+  --color-danger-strong: var(--danger-fg);
+  --color-danger-line: var(--danger-border);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-danger-solid-fg: var(--danger-solid-fg);
+  --color-warning-soft: var(--warning-bg);
+  --color-warning-strong: var(--warning-fg);
+  --color-warning-line: var(--warning-border);
+  --color-success-soft: var(--success-bg);
+  --color-success-strong: var(--success-fg);
+  --color-success-line: var(--success-border);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-success-solid-fg: var(--success-solid-fg);
   --color-own: var(--own-note);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 20px;
+  --radius-card: 16px;
+  --shadow-card: var(--card-shadow);
 }
 
 html {
   scrollbar-gutter: stable;
 }
 
-html,
+html {
+  background: var(--background-end);
+  color: var(--foreground);
+}
+
 body {
-  background: var(--background);
+  background: linear-gradient(180deg, var(--background), var(--background-end)) fixed;
   color: var(--foreground);
 }
 
@@ -107,7 +173,7 @@ body {
 }
 
 dialog::backdrop {
-  background: rgb(18 14 31 / 0.45);
+  background: rgb(4 16 28 / 0.55);
 }
 
 .stage-seg {

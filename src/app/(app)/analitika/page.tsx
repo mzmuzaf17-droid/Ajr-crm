@@ -107,7 +107,7 @@ export default async function AnalyticsPage({
               aria-current={r.key === k ? 'page' : undefined}
               className={cx(
                 'flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold',
-                r.key === k ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+                r.key === k ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
               )}
             >
               {l}

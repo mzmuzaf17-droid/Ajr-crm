@@ -211,7 +211,7 @@ function Users({ data }: { data: SettingsData }) {
               {u.sip_ext && <span className="font-mono text-xs text-subtle">☎ {u.sip_ext}</span>}
               {u.room_name && <span className="text-xs text-subtle">{u.room_name}</span>}
               <Badge className="bg-muted text-subtle">{ROLE_LABEL[u.role]}</Badge>
-              {!u.is_active && <Badge className="bg-[#FEF2F2] text-danger">O‘chirilgan</Badge>}
+              {!u.is_active && <Badge className="bg-danger-soft text-danger-strong">O‘chirilgan</Badge>}
               <Button size="sm" variant="ghost" onClick={() => setEdit(u)}>
                 Tahrirlash
               </Button>
