@@ -8,9 +8,8 @@ import { formatPhone } from '@/lib/phone';
 import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
-import { quickDue } from '../due-times';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
-import { Kbd, useCardShortcut } from './card-keys';
+import { useCardShortcut } from './card-keys';
 
 const FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
 
@@ -162,6 +161,9 @@ export function StagePicker({
   useCardShortcut(['no_answer'], () => {
     if (!pending && allowed.includes('no_answer')) pick('no_answer');
   });
+  useCardShortcut(['callback'], () => {
+    if (!pending && allowed.includes('callback')) pick('callback');
+  });
 
   const option = (st: Stage) => {
     const o = stageStyle(st);
@@ -202,7 +204,7 @@ export function StagePicker({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {/* V7-10: the stage and the call results are one block. */}
+      {/* The stage and its picker; the picker holds every result (no separate result buttons). */}
       <div
         data-stage-block
         className="flex flex-col rounded-xl border border-line border-l-[3px] bg-card"
@@ -214,8 +216,10 @@ export function StagePicker({
             onClick={() => allowed.length && setOpen((o) => !o)}
             aria-haspopup="listbox"
             aria-expanded={open}
-            title={STAGE_HINT[lead.stage]}
-            className="flex min-h-11 w-full items-center gap-2 rounded-tr-[11px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:brightness-[0.97] lg:min-h-9"
+            aria-keyshortcuts="1 2"
+            data-stage-trigger
+            title={`${STAGE_HINT[lead.stage]}. Tugmalar: 1 — Ko‘tarmadi, 2 — Qayta qo‘ng‘iroq`}
+            className="flex min-h-11 w-full items-center gap-2 rounded-r-[11px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:brightness-[0.97] lg:min-h-9"
             style={{ backgroundColor: s.bg }}
             disabled={!allowed.length}
           >
@@ -245,21 +249,6 @@ export function StagePicker({
             </div>
           )}
         </div>
-        <ResultBar
-          stage={lead.stage}
-          allowed={allowed}
-          active={action}
-          pending={pending}
-          onPick={(st) => {
-            if (st !== 'no_answer' && st === action) return setAction(null);
-            pick(st);
-          }}
-          onCallback={(due) => {
-            setOpen(false);
-            setNotice(null);
-            send('callback', { due_at: due });
-          }}
-        />
       </div>
       {lead.stage === 'confirmed' && !isAdmin && (
         <p className="text-xs text-subtle">Zakaz tasdiqlangan. Uni faqat admin qaytara oladi.</p>
@@ -305,217 +294,6 @@ export function StagePicker({
           {notice}
         </p>
       )}
-    </div>
-  );
-}
-
-/** The call-result buttons after the two main ones (Ko‘tarmadi, Qayta qo‘ng‘iroq). */
-const BAR_SECONDARY: [Action, string][] = [
-  ['consulting', 'Maslahatlashadi'],
-  ['almost', 'Most zakaz'],
-  ['confirmed', 'Zakaz'],
-  ['refused', 'Atkaz'],
-];
-
-const CALLBACK_TIMES = [
-  ['1h', '1 soatdan keyin'],
-  ['tomorrow', 'Ertaga 10:00'],
-] as const;
-
-/**
- * One-click call results under the stage, one 2-column grid with full labels (V7-10): "Ko‘tarmadi" saves at
- * once (the database plans the retries), "Qayta qo‘ng‘iroq" saves with a quick time; the others open the
- * stage's own form. The button of the current stage is marked (data-current). Very narrow: one column.
- */
-function ResultBar({
-  stage,
-  allowed,
-  active,
-  pending,
-  onPick,
-  onCallback,
-}: {
-  stage: Stage;
-  allowed: Action[];
-  active: Action | null;
-  pending: boolean;
-  onPick: (st: Action) => void;
-  onCallback: (due: string) => void;
-}) {
-  const [menu, setMenu] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const heading = useId();
-  const canNoAnswer = allowed.includes('no_answer');
-  const canCallback = allowed.includes('callback');
-  const secondary = BAR_SECONDARY.filter(([st]) => allowed.includes(st));
-
-  useCardShortcut(['callback'], () => {
-    if (canCallback && !pending) setMenu(true);
-  });
-
-  useEffect(() => {
-    if (!menu) return;
-    list.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
-    const close = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setMenu(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setMenu(false);
-      trigger.current?.focus();
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [menu]);
-
-  if (!canNoAnswer && !canCallback && secondary.length === 0) return null;
-  const choose = (fn: () => void) => {
-    setMenu(false);
-    trigger.current?.focus();
-    fn();
-  };
-  const button = (st: Action, on: boolean) => {
-    const current = st === stage;
-    return {
-      'data-current': current ? 'true' : undefined,
-      'aria-current': current ? ('true' as const) : undefined,
-      className: cx(
-        'flex min-h-9 w-full min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-[13px] leading-tight font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50 @max-[20rem]:gap-1 @max-[20rem]:text-xs @max-[18rem]:px-1.5',
-        on
-          ? 'border-primary bg-primary-soft text-primary-strong'
-          : current
-            ? 'border-transparent'
-            : 'border-line bg-card text-fg enabled:hover:bg-muted',
-      ),
-      style:
-        current && !on
-          ? { background: stageStyle(st).bg, color: stageStyle(st).fg, borderColor: stageStyle(st).dot }
-          : undefined,
-    };
-  };
-  const dot = (st: Stage) => (
-    <span
-      aria-hidden
-      className="size-2 shrink-0 rounded-full @min-[14rem]:@max-[18rem]:hidden"
-      style={{ background: stageStyle(st).dot }}
-    />
-  );
-  const label = 'min-w-0 flex-1 [overflow-wrap:normal] break-normal';
-
-  return (
-    <div className="@container border-t border-line p-1.5">
-      <span id={heading} className="mb-1 block px-0.5 text-xs font-semibold text-subtle">
-        Qo‘ng‘iroq natijasi
-      </span>
-      <div
-        role="group"
-        aria-labelledby={heading}
-        data-result-group
-        className="grid grid-cols-1 gap-1.5 @min-[14rem]:grid-cols-2"
-      >
-        {canNoAnswer && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => onPick('no_answer')}
-            aria-keyshortcuts="1"
-            title="Ko‘tarmadi: qayta urinish avtomatik (+1 soat, +3 soat, ertaga 10:00). Tugma: 1"
-            {...button('no_answer', false)}
-          >
-            {dot('no_answer')}
-            <span className={label}>Ko‘tarmadi</span>
-            <Kbd className="h-4 min-w-4 border-0 bg-transparent px-0 opacity-70 @max-[23rem]:hidden">1</Kbd>
-          </button>
-        )}
-        {canCallback && (
-          <div ref={box} className="relative flex min-w-0">
-            <button
-              ref={trigger}
-              type="button"
-              disabled={pending}
-              onClick={() => setMenu((m) => !m)}
-              aria-haspopup="menu"
-              aria-expanded={menu}
-              aria-keyshortcuts="2"
-              title="Qayta qo‘ng‘iroq vaqtini tanlash. Tugma: 2"
-              {...button('callback', false)}
-            >
-              {dot('callback')}
-              <span className={label}>Qayta qo‘ng‘iroq</span>
-              <ChevronDown className={cx('size-3.5 shrink-0 transition-transform', menu && 'rotate-180')} aria-hidden />
-              <Kbd className="h-4 min-w-4 border-0 bg-transparent px-0 opacity-70 @max-[23rem]:hidden">2</Kbd>
-            </button>
-            {menu && (
-              <div
-                ref={list}
-                role="menu"
-                aria-label="Qayta qo‘ng‘iroq vaqti"
-                onKeyDown={(e) => {
-                  const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-                  const i = items.indexOf(document.activeElement as HTMLButtonElement);
-                  const next =
-                    e.key === 'ArrowDown'
-                      ? (i + 1) % items.length
-                      : e.key === 'ArrowUp'
-                        ? (i + items.length - 1) % items.length
-                        : e.key === 'Home'
-                          ? 0
-                          : e.key === 'End'
-                            ? items.length - 1
-                            : -1;
-                  if (next < 0) return;
-                  e.preventDefault();
-                  items[next]?.focus();
-                }}
-                className="absolute top-[calc(100%+4px)] right-0 z-20 flex w-full min-w-48 flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
-              >
-                {CALLBACK_TIMES.map(([k, l]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    onClick={() => choose(() => onCallback(quickDue(k)))}
-                    className="min-h-9 rounded-lg px-3 text-left text-sm font-semibold hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                  >
-                    {l}
-                  </button>
-                ))}
-                <span className="mx-2 my-1 h-px bg-line" aria-hidden />
-                <button
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  onClick={() => choose(() => onPick('callback'))}
-                  className="min-h-9 rounded-lg px-3 text-left text-sm text-subtle hover:bg-muted hover:text-fg focus-visible:bg-muted focus-visible:text-fg focus-visible:outline-none"
-                >
-                  Vaqt tanlash…
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-        {secondary.map(([st, l]) => (
-          <button
-            key={st}
-            type="button"
-            disabled={pending}
-            aria-pressed={active === st}
-            title={STAGE_HINT[st]}
-            onClick={() => onPick(st)}
-            {...button(st, active === st)}
-          >
-            {dot(st)}
-            <span className={label}>{l}</span>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

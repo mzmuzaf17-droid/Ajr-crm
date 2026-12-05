@@ -1143,7 +1143,7 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(46);
 });
 
-test('lead card: one-click call results, quick callback, shortcuts and a task from the composer', async ({ page }) => {
+test('lead card: results from the stage picker, keys 1 and 2, and a task from the composer', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
@@ -1152,45 +1152,46 @@ test('lead card: one-click call results, quick callback, shortcuts and a task fr
   await dialog.getByLabel('Telefon').fill('97 555 81 82');
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Tez natija' })).toBeVisible();
-  const bar = page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' });
+  const stage = page.locator('[data-stage-trigger]');
   const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  // V7 follow-up: no separate "Qo‘ng‘iroq natijasi" buttons — the stage picker is the only place.
+  await expect(page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' })).toHaveCount(0);
   for (const [width, height] of [
     [1920, 1080],
     [1366, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect(bar).toBeInViewport({ ratio: 1 });
+    await expect(stage).toBeInViewport({ ratio: 1 });
   }
 
   // C copies the number and the copy is written to the history.
   await page.keyboard.press('c');
   await expect(history.getByText(/Raqam nusxalandi/)).toBeVisible();
 
-  // One click: Ko‘tarmadi.
-  await bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true }).click();
+  // Ko‘tarmadi from the picker: saved at once.
+  await stage.click();
+  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Ko‘tarmadi/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
   await expect(history.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
+  await expect(stage).toContainText('1/5 urinish');
 
-  // Qayta qo‘ng‘iroq → Ertaga 10:00 (two clicks, no form).
-  await bar.getByRole('button', { name: /Qayta qo‘ng‘iroq/ }).click();
-  await page
-    .getByRole('menu', { name: 'Qayta qo‘ng‘iroq vaqti' })
-    .getByRole('menuitem', { name: 'Ertaga 10:00' })
-    .click();
+  // Key 2 opens the Qayta aloqa form (default: ertaga 10:00).
+  await page.keyboard.press('2');
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
   await expect(history.getByText(/Ko‘tarmadi → Qayta aloqa · keyingi: ertaga 10:00/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Vazifalar' })).toContainText('ertaga 10:00');
-  await expect(bar.getByRole('button', { name: /Qayta qo‘ng‘iroq/ })).toHaveAttribute('data-current', 'true');
+  await expect(stage).toContainText('Qayta aloqa');
 
   // V7-6: no shortcut window and no "?" button; the keys still work and are named in the button hints.
   await expect(page.getByRole('button', { name: 'Tezkor tugmalar' })).toHaveCount(0);
   await page.keyboard.press('?');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true })).toHaveAttribute('aria-keyshortcuts', '1');
-  await expect(bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true })).toHaveAttribute('title', /1/);
+  await expect(stage).toHaveAttribute('aria-keyshortcuts', '1 2');
+  await expect(stage).toHaveAttribute('title', /1 — Ko‘tarmadi/);
   await page.keyboard.press('1');
   await expect(history.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true })).toHaveAttribute('data-current', 'true');
+  await expect(stage).toContainText('Ko‘tarmadi');
 
   // T opens the composer in "Vazifa": type, quick time, text, Ctrl+Enter.
   await page.keyboard.press('t');
@@ -1395,10 +1396,10 @@ test('V7 lead card: a task line above the note box, coloured by due time, closes
   await page.reload();
   await expect(tasks.locator('[data-task]').filter({ hasText: 'Hujjatni yuborish' })).toHaveCount(0);
 
-  // A call task closes with the call result: "Bajarildi" points to the result buttons.
+  // A call task closes with the call result: "Bajarildi" points to the stage picker.
   await tasks.locator('[data-task]').first().getByRole('button', { name: 'Bajarildi' }).click();
   await expect(tasks.getByRole('status')).toContainText('natija');
-  await expect(page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' }).getByRole('button').first()).toBeFocused();
+  await expect(page.locator('[data-stage-trigger]')).toBeFocused();
 });
 
 test('V7 lead card: "Tayyor izoh" toggles closed, and an operator keeps own ready notes', async ({ page }) => {
@@ -1539,41 +1540,37 @@ test('V7 lead card: owner tag instead of the "Mas’ul" row; admin reassigns fro
   await expect(page.getByText('Mas’ul:', { exact: true })).toHaveCount(0);
 });
 
-test('V7 lead card: stage and call results are one block; labels are never cut at 1366×768', async ({ page }) => {
+test('V7 lead card: one stage block with the picker; nothing cut at 1366×768', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await newLeadCard(page, 'E2E Natija bloki', '97 555 93 06');
   const block = page.locator('[data-stage-block]');
-  const bar = page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' });
+  const stage = block.locator('[data-stage-trigger]');
   await expect(block).toHaveCount(1);
   await expect(block.getByRole('button', { name: /Yangi lead.*O‘zgartirish/ })).toBeVisible();
-  await expect(block.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' })).toBeVisible();
-  for (const label of ['Ko‘tarmadi', 'Qayta qo‘ng‘iroq', 'Maslahatlashadi', 'Most zakaz', 'Zakaz', 'Atkaz'])
-    await expect(bar.getByRole('button', { name: new RegExp(`^${label}`) })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' })).toHaveCount(0);
 
-  // Ko‘tarmadi: the header shows the attempts, the matching button is marked as current.
-  await bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true }).click();
+  // Every result is in the picker.
+  await stage.click();
+  const list = page.getByRole('listbox', { name: 'Etapni tanlash' });
+  for (const label of ['Ko‘tarmadi', 'Maslahatlashadi', 'Qayta aloqa', 'Most zakaz', 'Zakaz', 'Atkaz', 'Spam'])
+    await expect(list.getByRole('option', { name: new RegExp(label) })).toBeVisible();
+  await list.getByRole('option', { name: /Ko‘tarmadi/ }).click();
   await expect(block.getByRole('button', { name: /Ko‘tarmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true })).toHaveAttribute('data-current', 'true');
 
-  // Nothing cut at any pane width; two columns from the default width up, one column only at the 20% edge.
+  // The header is not cut at any pane width.
   const split = page.getByRole('separator', { name: 'Panel kengligi' });
-  const columns = () =>
-    bar.locator('button').evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().x))).size);
-  expect(await columns()).toBe(2);
   for (const key of ['Home', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'End'] as const) {
     await split.focus();
     await page.keyboard.press(key);
     const now = Number(await split.getAttribute('aria-valuenow'));
-    const cut = await bar.locator('button').evaluateAll((els) =>
-      els
-        .flatMap((el) => [el, ...Array.from(el.querySelectorAll('span'))])
-        .filter((el) => el.scrollWidth > el.clientWidth + 1)
-        .map((el) => el.textContent),
+    const cut = await stage.evaluate((el) =>
+      [el, ...Array.from(el.querySelectorAll('span'))]
+        .filter((e) => e.scrollWidth > e.clientWidth + 1)
+        .map((e) => e.textContent),
     );
     expect(cut, `cut at ${now}%`).toEqual([]);
-    if (now > 20) expect(await columns(), `columns at ${now}%`).toBe(2);
-    await expect(bar).toBeInViewport({ ratio: 1 });
+    await expect(stage).toBeInViewport({ ratio: 1 });
   }
   await expect(split).toHaveAttribute('aria-valuenow', '30');
 });

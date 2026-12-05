@@ -369,7 +369,7 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
     setError(null);
     if (!t.canComplete) {
       setHint('Qo‘ng‘iroq natijasini tanlang — vazifa o‘zi yopiladi');
-      document.querySelector<HTMLButtonElement>('[data-result-group] button:not(:disabled)')?.focus();
+      document.querySelector<HTMLButtonElement>('[data-stage-trigger]:not(:disabled)')?.focus();
       return;
     }
     setHint(null);
