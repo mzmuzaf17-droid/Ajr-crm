@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Avatar, Badge } from '@/components/ui';
 import { WorkspaceToolbar } from '@/components/workspace-toolbar';
-import { Activity, NoteBox, TaskLine, type FeedItem } from '@/features/leads/card/activity';
+import { Activity, Composer, TaskLine, type FeedItem } from '@/features/leads/card/activity';
+import { CardShortcuts } from '@/features/leads/card/card-keys';
 import { OwnerLine, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
 import { leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
@@ -174,48 +175,55 @@ export default async function LeadCardPage({
   return (
     <div className="flex min-w-0 flex-col gap-2 max-lg:overflow-x-clip">
       <WorkspaceToolbar>
-        <nav
-          aria-label="Lid navigatsiyasi"
-          className="inline-flex max-w-full w-fit min-w-0 items-center rounded-lg border border-line text-xs"
-        >
-          <Link href={backHref} className="inline-flex min-h-10 min-w-0 items-center gap-1 rounded-l-lg px-2 font-semibold text-subtle hover:bg-muted hover:text-fg lg:min-h-7">
-            <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
-            {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
-          </Link>
-          {nav.index >= 0 && (
-            <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
-              {nav.prev ? (
-                <Link
-                  href={navHref(nav.prev)}
-                  aria-label="Ro‘yxatda oldingi"
-                  className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
-                >
-                  <ChevronLeft className="size-4" aria-hidden />
-                </Link>
-              ) : (
-                <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
-                  <ChevronLeft className="size-4" aria-hidden />
+        <div className="flex min-w-0 items-center gap-2">
+          <nav
+            aria-label="Lid navigatsiyasi"
+            className="inline-flex max-w-full w-fit min-w-0 items-center rounded-lg border border-line text-xs"
+          >
+            <Link href={backHref} className="inline-flex min-h-10 min-w-0 items-center gap-1 rounded-l-lg px-2 font-semibold text-subtle hover:bg-muted hover:text-fg lg:min-h-7">
+              <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
+              {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
+            </Link>
+            {nav.index >= 0 && (
+              <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
+                {nav.prev ? (
+                  <Link
+                    href={navHref(nav.prev)}
+                    aria-label="Ro‘yxatda oldingi"
+                    aria-keyshortcuts="K"
+                    title="Oldingi lid (K)"
+                    className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
+                  >
+                    <ChevronLeft className="size-4" aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
+                    <ChevronLeft className="size-4" aria-hidden />
+                  </span>
+                )}
+                <span className="inline-flex h-10 items-center px-1.5 whitespace-nowrap text-subtle tabular-nums lg:h-7">
+                  {nav.index + 1} / {nav.total}
                 </span>
-              )}
-              <span className="inline-flex h-10 items-center px-1.5 whitespace-nowrap text-subtle tabular-nums lg:h-7">
-                {nav.index + 1} / {nav.total}
+                {nav.next ? (
+                  <Link
+                    href={navHref(nav.next)}
+                    aria-label="Ro‘yxatda keyingi"
+                    aria-keyshortcuts="J"
+                    title="Keyingi lid (J)"
+                    className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
+                  >
+                    <ChevronRight className="size-4" aria-hidden />
+                  </Link>
+                ) : (
+                  <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
+                    <ChevronRight className="size-4" aria-hidden />
+                  </span>
+                )}
               </span>
-              {nav.next ? (
-                <Link
-                  href={navHref(nav.next)}
-                  aria-label="Ro‘yxatda keyingi"
-                  className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
-                >
-                  <ChevronRight className="size-4" aria-hidden />
-                </Link>
-              ) : (
-                <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
-                  <ChevronRight className="size-4" aria-hidden />
-                </span>
-              )}
-            </span>
-          )}
-        </nav>
+            )}
+          </nav>
+          <CardShortcuts prev={nav.prev ? navHref(nav.prev) : null} next={nav.next ? navHref(nav.next) : null} />
+        </div>
       </WorkspaceToolbar>
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-70px))] lg:grid-cols-[minmax(17rem,30%)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
@@ -356,7 +364,7 @@ export default async function LeadCardPage({
               />
             }
           />
-          <NoteBox key={lead.id} lead={lead.id} />
+          <Composer key={lead.id} lead={lead.id} />
         </section>
       </div>
     </div>

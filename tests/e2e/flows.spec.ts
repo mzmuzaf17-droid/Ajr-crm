@@ -1117,3 +1117,95 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   expect((await nav.boundingBox())!.width).toBeLessThan(195);
   expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(46);
 });
+
+test('lead card: one-click call results, quick callback, shortcuts and a task from the composer', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Tez natija');
+  await dialog.getByLabel('Telefon').fill('97 555 81 82');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Tez natija' })).toBeVisible();
+  const bar = page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' });
+  const history = page.getByRole('region', { name: 'Mijoz tarixi' });
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(bar).toBeInViewport({ ratio: 1 });
+  }
+
+  // C copies the number and the copy is written to the history.
+  await page.keyboard.press('c');
+  await expect(history.getByText(/Raqam nusxalandi/)).toBeVisible();
+
+  // One click: Ko‘tarmadi.
+  await bar.getByRole('button', { name: 'Ko‘tarmadi', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(history.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
+
+  // Qayta qo‘ng‘iroq → Ertaga 10:00 (two clicks, no form).
+  await bar.getByRole('button', { name: /Qayta qo‘ng‘iroq/ }).click();
+  await page
+    .getByRole('menu', { name: 'Qayta qo‘ng‘iroq vaqti' })
+    .getByRole('menuitem', { name: 'Ertaga 10:00' })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
+  await expect(history.getByText(/Ko‘tarmadi → Qayta aloqa · keyingi: ertaga 10:00/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Keyingi qadam' })).toContainText('ertaga 10:00');
+
+  // ? lists the shortcuts and blocks them while open; 1 is Ko‘tarmadi.
+  await page.keyboard.press('?');
+  const help = page.getByRole('dialog', { name: 'Tezkor tugmalar' });
+  await expect(help.getByText('Raqamni nusxalash')).toBeVisible();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Escape');
+  await expect(help).toHaveCount(0);
+  await expect(history.getByText(/Qayta aloqa → Ko‘tarmadi/)).toHaveCount(0);
+  await page.keyboard.press('1');
+  await expect(history.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
+
+  // T opens the composer in "Vazifa": type, quick time, text, Ctrl+Enter.
+  await page.keyboard.press('t');
+  const taskText = page.getByLabel('Vazifa matni');
+  await expect(taskText).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Vazifa', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.getByLabel('Vazifa turi').selectOption({ label: 'Xabar yozish' });
+  await page.getByRole('group', { name: 'Vazifa vaqti' }).getByRole('button', { name: 'Ertaga 10:00' }).click();
+  await taskText.fill('Narx ro‘yxatini yuborish');
+  await taskText.press('Control+Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Vazifa qo‘shildi' })).toBeVisible();
+  await expect(taskText).toHaveValue('');
+  await expect(history.getByText(/Vazifa: Xabar yozish — Narx ro‘yxatini yuborish · ertaga 10:00/)).toBeVisible();
+
+  // "Boshqa" needs text; the Izoh tab brings the note box back.
+  await page.getByLabel('Vazifa turi').selectOption({ label: 'Boshqa' });
+  await expect(page.getByRole('button', { name: 'Saqlash', exact: true }).last()).toBeDisabled();
+  await page.getByRole('tab', { name: 'Izoh', exact: true }).click();
+  const note = page.getByLabel('Ichki izoh');
+  await expect(note).toBeFocused();
+  await note.fill('Tez natija izohi');
+  await note.press('Control+Enter');
+  await expect(history.getByText('Tez natija izohi')).toBeVisible();
+});
+
+test('lead card: J and K move through the working list', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar');
+  await page
+    .getByRole('button', { name: /kartani ochish/ })
+    .first()
+    .click();
+  await expect(page.getByRole('region', { name: 'Mijoz faoliyati' })).toBeVisible();
+  const first = new URL(page.url()).pathname;
+  const next = page.getByRole('link', { name: 'Ro‘yxatda keyingi' });
+  await expect(next).toHaveAttribute('aria-keyshortcuts', 'J');
+  const href = (await next.getAttribute('href'))!;
+  await page.keyboard.press('j');
+  await expect.poll(() => new URL(page.url()).pathname).toBe(href.split('?')[0]);
+  await expect(page.getByRole('link', { name: 'Ro‘yxatda oldingi' })).toBeVisible();
+  await page.keyboard.press('k');
+  await expect.poll(() => new URL(page.url()).pathname).toBe(first);
+});
