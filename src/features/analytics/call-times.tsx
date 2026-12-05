@@ -74,7 +74,7 @@ export function CallTimes({
                 aria-current={metric === k ? 'true' : undefined}
                 className={cx(
                   'rounded-md px-2.5 py-1',
-                  metric === k ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+                  metric === k ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
                 )}
               >
                 {label}
@@ -145,7 +145,7 @@ export function CallTimes({
                             aria-label={tip}
                             className={cx(
                               'h-8 rounded-[4px] text-center font-semibold',
-                              share > 0.55 ? 'text-white' : 'text-fg',
+                              share > 0.55 ? 'text-primary-fg' : 'text-fg',
                               !enough && 'text-subtle',
                             )}
                             style={{

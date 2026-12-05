@@ -8,7 +8,7 @@ export default async function PasswordPage() {
   const me = await getMe();
   if (!me) redirect('/kirish');
   return (
-    <div className="rounded-[20px] border border-line bg-card p-6">
+    <div className="rounded-card border border-line bg-card p-6 shadow-card">
       <h1 className="text-lg font-bold">Yangi parol o‘rnating</h1>
       <p className="mb-5 text-sm text-subtle">
         {me.must_change_password

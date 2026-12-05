@@ -10,8 +10,8 @@ const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-primary-fg hover:bg-primary-hover border border-transparent',
   outline: 'bg-card text-fg border border-line hover:bg-muted',
   ghost: 'bg-transparent text-fg border border-transparent hover:bg-muted',
-  danger: 'bg-[#B91C1C] text-white border border-transparent hover:bg-[#991B1B]',
-  success: 'bg-[#15803D] text-white border border-transparent hover:bg-[#166534]',
+  danger: 'bg-danger-solid text-danger-solid-fg border border-transparent hover:bg-danger-solid-hover',
+  success: 'bg-success-solid text-success-solid-fg border border-transparent hover:bg-success-solid-hover',
   soft: 'bg-primary-soft text-primary-strong border border-transparent hover:brightness-95',
 };
 const SIZES = {
@@ -49,7 +49,7 @@ export function LinkButton({
 }
 
 export function Card({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cx('rounded-[20px] border border-line bg-card', className)} {...props} />;
+  return <section className={cx('rounded-card border border-line bg-card shadow-card', className)} {...props} />;
 }
 
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -129,7 +129,7 @@ export function Kpi({
     <div
       className={cx(
         'min-w-0 rounded-2xl border px-4 py-3',
-        tone === 'dark' ? 'border-sidebar bg-sidebar text-white' : 'border-line bg-card',
+        tone === 'dark' ? 'border-sidebar bg-sidebar text-white' : 'border-line bg-card shadow-card',
       )}
     >
       <div className={cx('text-xs', tone === 'dark' ? 'text-sidebar-fg' : 'text-subtle')}>{label}</div>
@@ -208,9 +208,9 @@ export function Notice({
 }) {
   const tones = {
     info: 'border-line bg-muted text-fg',
-    warn: 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:bg-[#3a2a08] dark:text-[#fde68a] dark:border-[#78350f]',
-    danger: 'border-[#FCA5A5] bg-[#FEF2F2] text-[#991B1B] dark:bg-[#3b1111] dark:text-[#fecaca] dark:border-[#7f1d1d]',
-    success: 'border-[#86EFAC] bg-[#F0FDF4] text-[#166534] dark:bg-[#0f2a18] dark:text-[#bbf7d0] dark:border-[#166534]',
+    warn: 'border-warning-line bg-warning-soft text-warning-strong',
+    danger: 'border-danger-line bg-danger-soft text-danger-strong',
+    success: 'border-success-line bg-success-soft text-success-strong',
   };
   return <div className={cx('rounded-2xl border px-4 py-3 text-sm', tones[tone])}>{children}</div>;
 }

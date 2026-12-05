@@ -11,9 +11,9 @@ export default async function LoginPage() {
   if (me) redirect(me.must_change_password ? '/parol' : '/');
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-[20px] border border-line bg-card p-6 shadow-sm">
+      <div className="rounded-card border border-line bg-card p-6 shadow-card">
         <div className="mb-5 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-primary-fg">
             AJR
           </span>
           <div>
@@ -24,7 +24,7 @@ export default async function LoginPage() {
         <LoginForm />
       </div>
       {isDemo && (
-        <div className="rounded-[20px] border border-line bg-card p-5 text-sm">
+        <div className="rounded-card border border-line bg-card p-5 text-sm shadow-card">
           <p className="mb-2 font-semibold">Demo: soxta ma’lumotlar bilan sinov</p>
           <ul className="flex flex-col gap-1">
             <li className="flex justify-between gap-3">
