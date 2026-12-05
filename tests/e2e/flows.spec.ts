@@ -1565,7 +1565,7 @@ test('V7 lead card: one stage block with the picker; nothing cut at 1366×768', 
     await page.keyboard.press(key);
     const now = Number(await split.getAttribute('aria-valuenow'));
     const cut = await stage.evaluate((el) =>
-      [el, ...Array.from(el.querySelectorAll('span'))]
+      [el, ...Array.from(el.querySelectorAll('span:not(.sr-only)'))]
         .filter((e) => e.scrollWidth > e.clientWidth + 1)
         .map((e) => e.textContent),
     );
