@@ -20,10 +20,13 @@ import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
+import { fromLocal, localDateISO, minutesSince, time, when } from '@/lib/format';
 import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
+import { Kbd, useCardShortcut } from './card-keys';
 import { noteContinuations } from './note-groups';
+import { TASK_TYPES, taskTitle, type TaskType } from './task-types';
 
 export interface FeedItem {
   id: number;
@@ -144,7 +147,7 @@ export function Activity({ items, nextAction }: { items: FeedItem[]; nextAction:
           >
             {l}
             {k !== 'all' && counts[k] > 0 && (
-              <span className="rounded bg-muted px-1 text-[11px] tabular-nums text-subtle">{counts[k]}</span>
+              <span className="rounded bg-muted px-1 text-xs tabular-nums text-subtle">{counts[k]}</span>
             )}
           </button>
         ))}
@@ -362,7 +365,7 @@ export function TaskLine({
       >
         <Clock className={cx('size-4 shrink-0', task?.overdue ? 'text-danger' : 'text-subtle')} aria-hidden />
         <div className="min-w-[9rem] flex-1">
-          <p className="text-[11px] font-semibold text-subtle">Keyingi qadam</p>
+          <p className="text-xs font-semibold text-subtle">Keyingi qadam</p>
           <p className="flex flex-wrap items-center gap-x-2 text-xs [overflow-wrap:anywhere]">
             <span className={task ? 'font-semibold' : 'text-subtle'}>{task?.label ?? 'Vazifa belgilanmagan'}</span>
             {task && (
@@ -473,9 +476,26 @@ const subscribeStorage = (cb: () => void) => {
   return () => window.removeEventListener('storage', cb);
 };
 
-/** Render with key={lead}: the draft belongs to one lead. */
-export function NoteBox({ lead }: { lead: string }) {
+type Mode = 'izoh' | 'vazifa';
+type DueChoice = '1h' | 'evening' | 'tomorrow' | 'custom';
+const DUE_CHIPS: [Exclude<DueChoice, 'custom'>, string][] = [
+  ['1h', '1 soat'],
+  ['evening', 'Bugun 18:00'],
+  ['tomorrow', 'Ertaga 10:00'],
+];
+const MODES: [Mode, string, string][] = [
+  ['izoh', 'Izoh', 'N'],
+  ['vazifa', 'Vazifa', 'T'],
+];
+const NETWORK = 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.';
+
+/**
+ * amoCRM-style composer at the bottom of the card: "Izoh" saves an internal note, "Vazifa" adds a task
+ * with a type and a quick time. Ctrl/Cmd + Enter saves in both. Render with key={lead}: the draft belongs to one lead.
+ */
+export function Composer({ lead }: { lead: string }) {
   const router = useRouter();
+  const [mode, setMode] = useState<Mode>('izoh');
   // An unsent note left in this browser comes back; the server renders an empty box, the browser fills it in.
   const stored = useSyncExternalStore(
     subscribeStorage,
@@ -485,14 +505,37 @@ export function NoteBox({ lead }: { lead: string }) {
   const [typed, setTyped] = useState<string | null>(null);
   const note = typed ?? stored;
   const restored = typed === null && stored !== '';
+  const [type, setType] = useState<TaskType>('call');
+  const [taskText, setTaskText] = useState('');
+  const [dueChoice, setDueChoice] = useState<DueChoice>('1h');
+  const [day, setDay] = useState('');
+  const [hm, setHm] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const box = useRef<HTMLTextAreaElement>(null);
+  const noteBox = useRef<HTMLTextAreaElement>(null);
+  const taskBox = useRef<HTMLTextAreaElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const wantFocus = useRef(false);
+  const ids = useId();
+
+  useEffect(() => {
+    if (!wantFocus.current) return;
+    wantFocus.current = false;
+    (mode === 'izoh' ? noteBox : taskBox).current?.focus();
+  });
+
+  const switchTo = (m: Mode, focusText: boolean) => {
+    setMode(m);
+    setError(null);
+    setSaved(null);
+    wantFocus.current = focusText;
+  };
+  useCardShortcut(['note', 'task'], (a) => switchTo(a === 'note' ? 'izoh' : 'vazifa', true));
 
   const change = (text: string) => {
     setTyped(text);
-    setSaved(false);
+    setSaved(null);
     setError(null);
     writeDraft(browserStore(), lead, text);
   };
@@ -500,8 +543,66 @@ export function NoteBox({ lead }: { lead: string }) {
   const addTemplate = (t: string) => {
     if (pending) return;
     change(note.trim() ? `${note.trimEnd()}\n${t}` : t);
-    box.current?.focus();
+    noteBox.current?.focus();
   };
+
+  const customDue = day && /^\d{2}:\d{2}$/.test(hm) ? fromLocal(day, hm).toISOString() : '';
+  const due = dueChoice === 'custom' ? customDue : quickDue(dueChoice);
+  const pickDue = (c: DueChoice) => {
+    setDueChoice(c);
+    setError(null);
+    if (c === 'custom' && !day) {
+      const t = quickDue('tomorrow');
+      setDay(localDateISO(t));
+      setHm(time(t));
+    }
+  };
+
+  const saveNote = () => {
+    if (!note.trim()) return setError('Izoh bo‘sh');
+    start(async () => {
+      const r = await addNote(lead, note).catch(() => ({ ok: false as const, error: NETWORK }));
+      if (!r.ok) return setError(r.error);
+      clearDraft(browserStore(), lead);
+      setTyped('');
+      setSaved('Izoh saqlandi');
+      router.refresh();
+    });
+  };
+
+  const saveTask = () => {
+    const title = taskTitle(type, taskText);
+    if (!title.ok) return setError(title.error);
+    // "1 soat" counts from the moment of saving, not from when the chip was pressed.
+    const at = dueChoice === 'custom' ? customDue : quickDue(dueChoice);
+    if (!at) return setError('Sana va vaqtni tanlang');
+    if (minutesSince(at) > 1) return setError('Vaqt o‘tib ketgan. Kelajakdagi vaqtni tanlang');
+    start(async () => {
+      const r = await createTask({ lead_id: lead, title: title.title, due_at: at }).catch(() => ({
+        ok: false as const,
+        error: NETWORK,
+      }));
+      if (!r.ok) return setError(r.error);
+      setTaskText('');
+      setSaved(`Vazifa qo‘shildi · ${when(at)}`);
+      router.refresh();
+    });
+  };
+
+  const empty = mode === 'izoh' ? !note.trim() : type === 'other' && !taskText.trim();
+  const onCtrlEnter = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (!e.repeat && !pending) e.currentTarget.form?.requestSubmit();
+    }
+  };
+  const field =
+    'crm-pane-scroll h-11 min-w-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-fg outline-none placeholder:text-subtle overscroll-y-contain';
+  const chip = (on: boolean) =>
+    cx(
+      'min-h-8 rounded-full border px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
+      on ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card text-fg hover:bg-muted',
+    );
 
   return (
     <form
@@ -510,50 +611,170 @@ export function NoteBox({ lead }: { lead: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (pending) return;
-        if (!note.trim()) return setError('Izoh bo‘sh');
-        start(async () => {
-          const r = await addNote(lead, note);
-          if (!r.ok) return setError(r.error);
-          clearDraft(browserStore(), lead);
-          setTyped('');
-          setSaved(true);
-          router.refresh();
-        });
+        if (mode === 'izoh') saveNote();
+        else saveTask();
       }}
     >
       <div className="flex min-h-5 items-center justify-between gap-2 px-0.5 text-xs">
-        <label htmlFor="note-box" className="font-semibold text-fg">
-          Ichki izoh <span className="sr-only">· faqat xodimlar ko‘radi</span>
-        </label>
+        {mode === 'izoh' ? (
+          <label htmlFor={`${ids}-note`} className="font-semibold text-fg">
+            Ichki izoh <span className="sr-only">· faqat xodimlar ko‘radi</span>
+          </label>
+        ) : (
+          <label htmlFor={`${ids}-task`} className="font-semibold text-fg">
+            Vazifa matni <span className="font-normal text-subtle">(ixtiyoriy)</span>
+          </label>
+        )}
         <span role="status" className={saved ? 'font-semibold text-success' : 'text-subtle'}>
-          {pending ? 'Saqlanmoqda…' : saved ? 'Izoh saqlandi' : 'Faqat xodimlar ko‘radi'}
+          {pending
+            ? 'Saqlanmoqda…'
+            : saved
+              ? saved
+              : mode === 'izoh'
+                ? 'Faqat xodimlar ko‘radi'
+                : due
+                  ? `Muddat: ${when(due)}`
+                  : 'Vaqtni tanlang'}
         </span>
       </div>
+
+      {mode === 'vazifa' && (
+        <div className="flex flex-wrap items-center gap-1.5 px-0.5">
+          <select
+            aria-label="Vazifa turi"
+            value={type}
+            disabled={pending}
+            onChange={(e) => {
+              setType(e.target.value as TaskType);
+              setError(null);
+            }}
+            className="min-h-8 rounded-lg border border-line bg-card px-2 text-[13px] font-semibold text-fg focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {TASK_TYPES.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <div role="group" aria-label="Vazifa vaqti" className="flex flex-wrap gap-1.5">
+            {DUE_CHIPS.map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={dueChoice === k}
+                onClick={() => pickDue(k)}
+                className={chip(dueChoice === k)}
+              >
+                {l}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={dueChoice === 'custom'}
+              onClick={() => pickDue('custom')}
+              className={chip(dueChoice === 'custom')}
+            >
+              Boshqa vaqt
+            </button>
+          </div>
+          {dueChoice === 'custom' && (
+            <span className="flex gap-1.5">
+              <input
+                type="date"
+                aria-label="Vazifa sanasi"
+                value={day}
+                min={localDateISO()}
+                onChange={(e) => (setDay(e.target.value), setError(null))}
+                className="min-h-8 rounded-lg border border-line bg-card px-2 text-[13px] text-fg"
+              />
+              <input
+                type="time"
+                aria-label="Vazifa vaqti (soat)"
+                value={hm}
+                onChange={(e) => (setHm(e.target.value), setError(null))}
+                className="min-h-8 rounded-lg border border-line bg-card px-2 text-[13px] text-fg"
+              />
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-1 rounded-xl border border-line bg-card px-1.5 py-1 @min-[390px]:flex-row @min-[390px]:items-center">
-        <textarea
-          ref={box}
-          id="note-box"
-          rows={2}
-          readOnly={pending}
-          value={note}
-          placeholder="Ichki izoh yozing…"
-          aria-keyshortcuts="Control+Enter Meta+Enter"
-          title="Faqat xodimlar ko‘radi. Ctrl + Enter bilan saqlash."
-          className="crm-pane-scroll h-10 min-w-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-fg outline-none placeholder:text-subtle/90 overscroll-y-contain"
-          onChange={(e) => change(e.target.value)}
+        <div
+          ref={tabs}
+          role="tablist"
+          aria-label="Yozuv turi"
+          className="flex shrink-0 self-start rounded-lg bg-muted p-0.5 @min-[390px]:self-center"
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              if (!e.repeat && !pending) e.currentTarget.form?.requestSubmit();
-            }
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();
+            const next: Mode =
+              e.key === 'Home' ? 'izoh' : e.key === 'End' ? 'vazifa' : mode === 'izoh' ? 'vazifa' : 'izoh';
+            switchTo(next, false);
+            tabs.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next === 'izoh' ? 0 : 1]?.focus();
           }}
-        />
+        >
+          {MODES.map(([m, label, key]) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              aria-controls={`${ids}-${m === 'izoh' ? 'note' : 'task'}`}
+              aria-keyshortcuts={key}
+              tabIndex={mode === m ? 0 : -1}
+              title={`${label} (${key})`}
+              onClick={() => mode !== m && switchTo(m, true)}
+              className={cx(
+                'flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary',
+                mode === m ? 'bg-card text-fg shadow-sm' : 'text-subtle hover:text-fg',
+              )}
+            >
+              {label}
+              <Kbd className="hidden @min-[640px]:inline-flex">{key}</Kbd>
+            </button>
+          ))}
+        </div>
+        {mode === 'izoh' ? (
+          <textarea
+            ref={noteBox}
+            id={`${ids}-note`}
+            rows={2}
+            readOnly={pending}
+            value={note}
+            placeholder="Ichki izoh yozing…"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            title="Faqat xodimlar ko‘radi. Ctrl + Enter bilan saqlash."
+            className={field}
+            onChange={(e) => change(e.target.value)}
+            onKeyDown={onCtrlEnter}
+          />
+        ) : (
+          <textarea
+            ref={taskBox}
+            id={`${ids}-task`}
+            rows={2}
+            readOnly={pending}
+            value={taskText}
+            maxLength={180}
+            placeholder={type === 'other' ? 'Nima qilish kerak?' : 'Nima qilish kerak? (ixtiyoriy)'}
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            title="Ctrl + Enter bilan saqlash."
+            className={field}
+            onChange={(e) => {
+              setTaskText(e.target.value);
+              setSaved(null);
+              setError(null);
+            }}
+            onKeyDown={onCtrlEnter}
+          />
+        )}
         <div className="flex shrink-0 items-center justify-end gap-1.5">
-          <Templates onPick={addTemplate} disabled={pending} />
+          {mode === 'izoh' && <Templates onPick={addTemplate} disabled={pending} />}
           <Button
             type="submit"
             size="sm"
-            disabled={pending || !note.trim()}
+            disabled={pending || empty}
             title="Ctrl + Enter bilan saqlash"
             className="min-h-9 shrink-0 px-2.5 text-xs"
           >
@@ -565,7 +786,7 @@ export function NoteBox({ lead }: { lead: string }) {
         <p role="alert" className="px-1 text-xs font-semibold text-danger">
           {error}
         </p>
-      ) : restored ? (
+      ) : restored && mode === 'izoh' ? (
         <p role="status" className="px-1 text-xs text-subtle">
           Yozilmay qolgan izoh tiklandi
         </p>

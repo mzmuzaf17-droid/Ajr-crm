@@ -1,14 +1,16 @@
 'use client';
 import { Check, ChevronDown, Copy, Phone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Avatar, cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
+import { quickDue } from '../due-times';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
+import { Kbd, useCardShortcut } from './card-keys';
 
 const FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
 
@@ -24,6 +26,18 @@ export function PhoneCopy({
 }) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(phone);
+    } catch {
+      // Clipboard blocked: nothing was copied (the number is still selectable), so nothing to log.
+      return;
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+    void logPhoneCopy(lead).then(() => router.refresh());
+  };
+  useCardShortcut(['copy'], () => void copy());
   return (
     <div className="@container flex min-w-0 items-center gap-2 max-[360px]:grid max-[360px]:grid-cols-[minmax(0,1fr)_44px]">
       <div className="flex min-w-0 flex-1 items-center rounded-lg border border-line bg-muted pl-2.5">
@@ -33,22 +47,13 @@ export function PhoneCopy({
         <button
           type="button"
           aria-label="Raqamni nusxalash"
-          title="Nusxalash"
+          aria-keyshortcuts="C"
+          title="Nusxalash (C)"
           className={cx(
             'flex size-10 shrink-0 items-center justify-center rounded-r-lg focus-visible:outline focus-visible:outline-primary max-sm:size-11',
-            copied ? 'bg-success text-white' : 'text-subtle hover:bg-card hover:text-fg',
+            copied ? 'bg-success text-card' : 'text-subtle hover:bg-card hover:text-fg',
           )}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(phone);
-            } catch {
-              // Clipboard blocked: nothing was copied (the number is still selectable), so nothing to log.
-              return;
-            }
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-            void logPhoneCopy(lead).then(() => router.refresh());
-          }}
+          onClick={() => void copy()}
         >
           {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
         </button>
@@ -57,7 +62,7 @@ export function PhoneCopy({
         href={dial}
         aria-label="Qo‘ng‘iroq qilish"
         title="Qo‘ng‘iroq qilish"
-        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-white hover:bg-primary-hover"
+        className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
       >
         <Phone className="size-4" aria-hidden />
         <span className="hidden min-[361px]:@min-[305px]:inline">Qo‘ng‘iroq</span>
@@ -125,11 +130,13 @@ export function StagePicker({
   function send(stage: Action, payload: Record<string, unknown> = {}) {
     setError(null);
     start(async () => {
-      const r = await changeStage({ ...payload, lead: lead.id, stage, expected_version: lead.stage_version }).catch(() => ({
-        ok: false as const,
-        code: 'NETWORK',
-        error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
-      }));
+      const r = await changeStage({ ...payload, lead: lead.id, stage, expected_version: lead.stage_version }).catch(
+        () => ({
+          ok: false as const,
+          code: 'NETWORK',
+          error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
+        }),
+      );
       if (!r.ok) {
         if (r.code === 'STALE_STAGE') {
           setAction(null);
@@ -151,6 +158,10 @@ export function StagePicker({
     if (st === 'no_answer') return send('no_answer');
     setAction(st);
   }
+
+  useCardShortcut(['no_answer'], () => {
+    if (!pending && allowed.includes('no_answer')) pick('no_answer');
+  });
 
   const option = (st: Stage) => {
     const o = stageStyle(st);
@@ -227,6 +238,20 @@ export function StagePicker({
           </div>
         )}
       </div>
+      <ResultBar
+        allowed={allowed}
+        active={action}
+        pending={pending}
+        onPick={(st) => {
+          if (st !== 'no_answer' && st === action) return setAction(null);
+          pick(st);
+        }}
+        onCallback={(due) => {
+          setOpen(false);
+          setNotice(null);
+          send('callback', { due_at: due });
+        }}
+      />
       {lead.stage === 'confirmed' && !isAdmin && (
         <p className="text-xs text-subtle">Zakaz tasdiqlangan. Uni faqat admin qaytara oladi.</p>
       )}
@@ -275,6 +300,204 @@ export function StagePicker({
   );
 }
 
+/** Buttons of the call-result bar after the two main ones. */
+const BAR_SECONDARY: [Action, string][] = [
+  ['consulting', 'Maslahatlashadi'],
+  ['almost', 'Most zakaz'],
+  ['confirmed', 'Zakaz'],
+  ['refused', 'Atkaz'],
+];
+
+const CALLBACK_TIMES = [
+  ['1h', '1 soatdan keyin'],
+  ['tomorrow', 'Ertaga 10:00'],
+] as const;
+
+/**
+ * One-click call results under the stage: "Ko‘tarmadi" saves at once (the database plans the retries),
+ * "Qayta qo‘ng‘iroq" saves with a quick time; the others open the stage's own form.
+ */
+function ResultBar({
+  allowed,
+  active,
+  pending,
+  onPick,
+  onCallback,
+}: {
+  allowed: Action[];
+  active: Action | null;
+  pending: boolean;
+  onPick: (st: Action) => void;
+  onCallback: (due: string) => void;
+}) {
+  const [menu, setMenu] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const heading = useId();
+  const canNoAnswer = allowed.includes('no_answer');
+  const canCallback = allowed.includes('callback');
+  const secondary = BAR_SECONDARY.filter(([st]) => allowed.includes(st));
+
+  useCardShortcut(['callback'], () => {
+    if (canCallback && !pending) setMenu(true);
+  });
+
+  useEffect(() => {
+    if (!menu) return;
+    list.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const close = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setMenu(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMenu(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [menu]);
+
+  if (!canNoAnswer && !canCallback && secondary.length === 0) return null;
+  const choose = (fn: () => void) => {
+    setMenu(false);
+    trigger.current?.focus();
+    fn();
+  };
+  const na = stageStyle('no_answer');
+  const cb = stageStyle('callback');
+  const main =
+    'flex min-h-10 min-w-0 flex-auto items-center gap-1.5 rounded-lg border px-2 text-left text-[13px] font-semibold @max-[300px]:px-1.5 @max-[300px]:text-xs transition-[filter] enabled:hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50 lg:min-h-9';
+
+  return (
+    <div role="group" aria-labelledby={heading} className="@container flex flex-col gap-1.5">
+      <span id={heading} className="text-xs font-semibold text-subtle">
+        Qo‘ng‘iroq natijasi
+      </span>
+      {(canNoAnswer || canCallback) && (
+        <div className="flex gap-1.5">
+          {canNoAnswer && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => onPick('no_answer')}
+              aria-keyshortcuts="1"
+              title="Ko‘tarmadi: qayta urinish avtomatik (+1 soat, +3 soat, ertaga 10:00). Tugma: 1"
+              className={main}
+              style={{ background: na.bg, color: na.fg, borderColor: na.dot }}
+            >
+              <span className="min-w-0 flex-1 truncate">Ko‘tarmadi</span>
+              <Kbd className="@max-[300px]:hidden">1</Kbd>
+            </button>
+          )}
+          {canCallback && (
+            <div ref={box} className="relative flex min-w-0 flex-auto">
+              <button
+                ref={trigger}
+                type="button"
+                disabled={pending}
+                onClick={() => setMenu((m) => !m)}
+                aria-haspopup="menu"
+                aria-expanded={menu}
+                aria-keyshortcuts="2"
+                title="Qayta qo‘ng‘iroq vaqtini tanlash. Tugma: 2"
+                className={main}
+                style={{ background: cb.bg, color: cb.fg, borderColor: cb.dot }}
+              >
+                <span className="min-w-0 flex-1 truncate">Qayta qo‘ng‘iroq</span>
+                <ChevronDown
+                  className={cx('size-3.5 shrink-0 transition-transform', menu && 'rotate-180')}
+                  aria-hidden
+                />
+                <Kbd className="@max-[300px]:hidden">2</Kbd>
+              </button>
+              {menu && (
+                <div
+                  ref={list}
+                  role="menu"
+                  aria-label="Qayta qo‘ng‘iroq vaqti"
+                  onKeyDown={(e) => {
+                    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+                    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+                    const next =
+                      e.key === 'ArrowDown'
+                        ? (i + 1) % items.length
+                        : e.key === 'ArrowUp'
+                          ? (i + items.length - 1) % items.length
+                          : e.key === 'Home'
+                            ? 0
+                            : e.key === 'End'
+                              ? items.length - 1
+                              : -1;
+                    if (next < 0) return;
+                    e.preventDefault();
+                    items[next]?.focus();
+                  }}
+                  className="absolute top-[calc(100%+4px)] right-0 z-20 flex w-full min-w-48 flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
+                >
+                  {CALLBACK_TIMES.map(([k, l]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      role="menuitem"
+                      tabIndex={-1}
+                      onClick={() => choose(() => onCallback(quickDue(k)))}
+                      className="min-h-9 rounded-lg px-3 text-left text-sm font-semibold hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                    >
+                      {l}
+                    </button>
+                  ))}
+                  <span className="mx-2 my-1 h-px bg-line" aria-hidden />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    onClick={() => choose(() => onPick('callback'))}
+                    className="min-h-9 rounded-lg px-3 text-left text-sm text-subtle hover:bg-muted hover:text-fg focus-visible:bg-muted focus-visible:text-fg focus-visible:outline-none"
+                  >
+                    Vaqt tanlash…
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {secondary.length > 0 && (
+        <div className="grid grid-cols-2 gap-1.5 @min-[420px]:grid-cols-4">
+          {secondary.map(([st, label]) => {
+            const o = stageStyle(st);
+            const on = active === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                disabled={pending}
+                aria-pressed={on}
+                title={STAGE_HINT[st]}
+                onClick={() => onPick(st)}
+                className={cx(
+                  'flex min-h-9 min-w-0 items-center gap-1.5 rounded-lg border px-2 text-left text-[13px] font-semibold transition-colors @max-[300px]:px-1.5 @max-[300px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50',
+                  on
+                    ? 'border-primary bg-primary-soft text-primary-strong'
+                    : 'border-line bg-card text-fg enabled:hover:bg-muted',
+                )}
+              >
+                <span aria-hidden className="size-2 shrink-0 rounded-full @max-[300px]:hidden" style={{ background: o.dot }} />
+                <span className="min-w-0 truncate">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function OwnerLine({
   lead,
   name,
@@ -297,9 +520,7 @@ export function OwnerLine({
         <Avatar name={name ?? '?'} size={21} />
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
           <span className="text-subtle">Mas’ul:</span>
-          <span className={cx('truncate font-semibold', !name && 'text-warning')}>
-            {name ?? 'Biriktirilmagan'}
-          </span>
+          <span className={cx('truncate font-semibold', !name && 'text-warning')}>{name ?? 'Biriktirilmagan'}</span>
         </div>
         {operators && (
           <button
