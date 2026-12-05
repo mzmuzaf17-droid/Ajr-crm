@@ -272,6 +272,23 @@ Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6�
 
 Deploy: testlar o'tgach to'g'ridan `main` → Production (hozir haqiqiy operator ishlamayapti). Faqat qo'shuvchi migratsiyalar.
 
+### V7 reja — Kanban va karta tuzatishlari (2026-12-05, foydalanuvchi ro'yxati)
+
+| # | Muammo | Yechim |
+|---|---|---|
+| 1 | Kanban: telefon va sana yopishgan, deyarli hamma sana qizil, ustun sonlari kartalar bilan mos emas; mas'ul hamma kartada bir xil | Sana telefon qatoridan chiqadi (karta o'ng-yuqorisida yoki alohida qatorda, kesilmaydi). Qizil rang hisobini tekshirish: faqat ochiq vazifasi o'tganlar qizil. Ustun soni va ko'rsatilgan kartalar sonini solishtirish (ko'rsatilmaganlar uchun "yana N ta" qatori). Operatorga mas'ul qatori ko'rsatilmaydi (hammasi o'ziniki), ROP/admin uchun qoladi |
+| 2 | Pastdagi gorizontal surish chizig'i ko'rinmaydi | Doskaning pastida doim ko'rinadigan, qalinroq va rangli surish chizig'i |
+| 3 | To'liq ekran kartada ichki tartib buzilgan (natija tugmalari kesilgan, o'ngda bo'sh joy) | 8–10-bandlar bilan birga chap panel qayta tartiblanadi, 1366×768 va 1920×1080'da tekshiriladi |
+| 4 | Vazifani yopib bo'lmaydi | Vazifa qatorida "Bajarildi" tugmasi (`complete_task` bazada bor) |
+| 5 | Vazifa yozuv qatorida | Vazifa yozuv qatori ustida ixcham qator: matn, vaqt, "Bajarildi", "Vaqtini o'zgartirish". Rang: kechikkan — qizil, bugun — to'q sariq, keyin — kulrang. Yuqoridagi "Keyingi qadam" bandi olib tashlanadi; "Ichki izoh" yorlig'i o'rnida "+ Vazifa qo'yish" |
+| 6 | Tezkor tugmalar oynasi ortiqcha | Oyna va "⌨ ?" tugmasi olib tashlanadi; asosiy tugmalar (1, 2, N, T, C, J, K) ishlashda davom etadi, tugmalar ustidagi `title`da ko'rinadi |
+| 7 | "Tayyor izoh" menyusi qayta bosilganda yopilmaydi; o'z izohini qo'shib bo'lmaydi | Tugma ochadi/yopadi (Esc va tashqariga bosish ham). Menyuda "+ Qo'shish": operator o'zi uchun izoh qo'shadi/o'chiradi, faqat o'zi ko'radi. Yangi jadval `note_templates` (user_id, text ≤ 300, RLS — faqat o'ziniki), qo'shuvchi migratsiya |
+| 8 | Chap panel kengligini o'zgartirish | Ikki panel orasida tortiladigan ajratgich: 20% … 30%, klaviatura bilan ham (← →); tanlov brauzerda eslab qolinadi |
+| 9 | "Mas'ul" qatori | Qator olib tashlanadi. Operatorga ism yonida teg: "Siz yaratgan" yoki "Sizga biriktirilgan". ROP/admin uchun teg — operator ismi, bosilsa almashtirish menyusi |
+| 10 | "Ko'tarmadi" etap bloki va "Qo'ng'iroq natijasi" — ikki alohida narsadek | Bitta blok: tepada joriy etap + urinish (1/5) + vaqt, ostida natija tugmalari 2 ustunli to'r (nomlar kesilmaydi), joriy etap belgilangan |
+
+Tartib: avval testlar (e2e: vazifa yopish, tayyor izoh qo'shish/yopish, ajratgich chegaralari, operator kartasida mas'ul yo'qligi; db: `note_templates` RLS), keyin kod. Tekshiruv 1366×768 va 1920×1080, kunduzgi va tungi rejimda. Keyin `main`.
+
 ### V6 reja — "AI maslahat" (lid kartasida), 2026-12-05 qarorlari
 
 Qarorlar: 1-versiya faqat **lid uchun maslahat** (ma'lumotga savol va kunlik xulosa — keyin). Xizmat **OpenAI**; kalit va model faqat Vercel'da: `OPENAI_API_KEY`, `AI_MODEL` (ixtiyoriy `AI_BASE_URL` — keyin Gemini/Grok uchun, OpenAI bilan bir xil API). **Anketa yuborilmaydi.** Mahsulot ma'lumoti Sozlamada yoziladi (admin/ROP). Cheklov: **kuniga 20 ta / foydalanuvchi** (Toshkent vaqti bo'yicha kun).
