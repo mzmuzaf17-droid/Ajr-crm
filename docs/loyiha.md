@@ -267,7 +267,33 @@ Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6�
 | V3 | Dashboard eslatmalari | Faqat vaqt yorlig'i rangli (butun qator qizil emas) | ✅ |
 | V4 | Lid kartasi | Bir bosishda natija (Ko'tarmadi; Qayta qo'ng'iroq: 1 soat / ertaga 10:00 / tanlash; Maslahatlashadi; Most zakaz; Zakaz; Atkaz), pastda "Izoh \| Vazifa" yozuv qatori, klaviatura tugmalari; karta to'liq ekranda (yon menyu va tepa qatorsiz, faqat "← orqaga") | ✅ |
 | V5 | 3 dizayn varianti | Oq va qora; 3 variant (A Oltin tun, B Kosmos, C Firuza shisha) ko'rsatildi; C tanlandi va qo'llandi. Ranglar `globals.css` tokenlarida, kontrast testi `src/app/theme-contrast.test.ts` (WCAG AA) | ✅ C |
-| V6 | AI agent | CRM ichidagi vazifa va izohlarni o'qib savollarga javob beradi. Xizmat sozlamada (OpenAI / Gemini / Grok); ism va telefon "Mijoz #N" bilan almashtiriladi, anketa yuborilmaydi; har kim faqat o'z ko'radigan ma'lumotini so'raydi | ☐ |
+| V6 | AI agent | CRM ichidagi vazifa va izohlarni o'qib savollarga javob beradi. Xizmat sozlamada (OpenAI / Gemini / Grok); ism va telefon "Mijoz #N" bilan almashtiriladi, anketa yuborilmaydi; har kim faqat o'z ko'radigan ma'lumotini so'raydi | ☐ reja tayyor (pastda) |
 | — | Telegram/Instagram chatlari | Keyingi bosqich | ☐ |
 
 Deploy: testlar o'tgach to'g'ridan `main` → Production (hozir haqiqiy operator ishlamayapti). Faqat qo'shuvchi migratsiyalar.
+
+### V6 reja — "AI maslahat" (lid kartasida), 2026-12-05 qarorlari
+
+Qarorlar: 1-versiya faqat **lid uchun maslahat** (ma'lumotga savol va kunlik xulosa — keyin). Xizmat **OpenAI**; kalit va model faqat Vercel'da: `OPENAI_API_KEY`, `AI_MODEL` (ixtiyoriy `AI_BASE_URL` — keyin Gemini/Grok uchun, OpenAI bilan bir xil API). **Anketa yuborilmaydi.** Mahsulot ma'lumoti Sozlamada yoziladi (admin/ROP). Cheklov: **kuniga 20 ta / foydalanuvchi** (Toshkent vaqti bo'yicha kun).
+
+Baza (bitta yangi migratsiya `…_ai_advice.sql`, `scripts/db-release-20261203.mjs` `pending` ro'yxatiga qo'shiladi):
+- `products.ai_info text` (≤ 4000 belgi) — "AI uchun ma'lumot": nima uchun, qanday ichiladi, kurs, e'tirozlar va javoblar.
+- `public.save_product_ai_info(p_product uuid, p_info text)` — faqat admin yoki ROP; security definer, `search_path = ''`.
+- `public.ai_usage` (id, user_id, lead_id, created_at, status `pending|ok|failed`, tokens_in, tokens_out). RLS: o'zinikini ko'radi, admin — hammasini; to'g'ridan yozish yo'q.
+- `public.ai_take_quota(p_lead uuid) returns jsonb {usage_id, left}` — `can_see_lead` tekshiradi; bugungi `pending|ok` soni ≥ limit bo'lsa `AI_LIMIT: Bugungi 20 ta maslahat tugadi`; aks holda `pending` qator yozadi. Limit `settings.ai_daily_limit` (yo'q bo'lsa 20).
+- `public.ai_finish(p_usage uuid, p_ok boolean, p_in int, p_out int)` — faqat o'z qatori; xato bo'lsa `failed` → limitdan ayirilmaydi.
+
+Server (`src/features/ai/`):
+- `context.ts` — kontekst yig'ish (sof funksiya, unit test): etap, urinishlar, kelganiga necha kun, manba turi, mahsulot nomi + `ai_info`, oxirgi ~30 hodisa (izoh, etap, qo'ng'iroq natijasi, vazifa), buyurtma summasi. **Maskalash:** mijoz ismi → "Mijoz", har qanday telefon raqami (regex) → "[telefon]", xodim ismlari → "Operator"/"Hamkasb". `customer_profile` umuman o'qilmaydi.
+- `provider.ts` — `fetch` bilan OpenAI chat completions (`response_format: json_object`, `max_completion_tokens`, 45 s timeout, temperature yo'q); javob zod bilan tekshiriladi: `{next_step, say: string[], objections: {q, a}[], caution?}`. Kalit yo'q bo'lsa `AI_OFF: AI hali sozlanmagan`.
+- `actions.ts` `adviseLead(leadId)`: 1) tranzaksiya: `ai_take_quota` + kontekst o'qish → commit; 2) tranzaksiyasiz OpenAI chaqiruvi; 3) `ai_finish`. Maslahat bazaga saqlanmaydi, logga matn yozilmaydi.
+- Tizim ko'rsatmasi: o'zbek (lotin), qisqa; BAD dori emas — davolashni va'da qilmaydi, tashxis qo'ymaydi; jiddiy belgilar bo'lsa shifokorga yo'naltiradi; faqat berilgan mahsulot ma'lumotiga tayanadi.
+
+UI:
+- Kartada "AI maslahat" tugmasi ("Keyingi qadam" qatorida, tugma `A`): panelda Keyingi qadam / Nima deyish / E'tirozlarga javob / Ehtiyot bo'ling; "Nusxalash"; qolgan limit ("bugun 17 ta qoldi"). Kalit yo'q bo'lsa tugma o'chiq va sababi yozilgan.
+- Sozlamalar → Mahsulotlar: har mahsulotga "AI uchun ma'lumot" matn maydoni.
+- `/ai` sahifasi: holat (yoqilgan/yo'q, model nomi), mening bugungi sarfim.
+
+Testlar (avval test): db — limit (20-chi o'tadi, 21-chi `AI_LIMIT`), boshqa operatorning lidi `FORBIDDEN`, `failed` limitni yemaydi, ROP/admin `ai_info` saqlaydi, operator saqlay olmaydi; unit — maskalash (ism, telefonning turli yozilishi), anketa kontekstga tushmasligi, javob sxemasi, kalit yo'q holati (fetch mock); e2e — kalitsiz demo'da tugma o'chiq, Sozlamada `ai_info` saqlanadi.
+
+Ochiq savol (keyin): operatorlar izohga sog'liq haqida yozsa, u ham AI'ga ketadi (izoh anketa emas) — kerak bo'lsa izohdagi sog'liq so'zlarini ham yashirish.
