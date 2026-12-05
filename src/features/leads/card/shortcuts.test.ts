@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTypingTarget, SHORTCUTS, shortcutFor } from './shortcuts';
+import { isTypingTarget, shortcutFor } from './shortcuts';
 
 const free = { typing: false, dialog: false };
 
@@ -12,20 +12,22 @@ describe('lead card shortcuts', () => {
     expect(shortcutFor({ key: 'c', code: 'KeyC' }, free)).toBe('copy');
     expect(shortcutFor({ key: 'j', code: 'KeyJ' }, free)).toBe('next');
     expect(shortcutFor({ key: 'k', code: 'KeyK' }, free)).toBe('prev');
-    expect(shortcutFor({ key: '?', code: 'Slash', shiftKey: true }, free)).toBe('help');
+  });
+
+  it('has no help window key any more (V7-6): "?" does nothing', () => {
+    expect(shortcutFor({ key: '?', code: 'Slash', shiftKey: true }, free)).toBeNull();
+    expect(shortcutFor({ key: '?' }, free)).toBeNull();
   });
 
   it('works with the Cyrillic layout and the number pad', () => {
     expect(shortcutFor({ key: 'т', code: 'KeyN' }, free)).toBe('note');
     expect(shortcutFor({ key: 'е', code: 'KeyT' }, free)).toBe('task');
     expect(shortcutFor({ key: 'с', code: 'KeyC' }, free)).toBe('copy');
-    expect(shortcutFor({ key: ',', code: 'Slash', shiftKey: true }, free)).toBe('help');
     expect(shortcutFor({ key: '1', code: 'Numpad1' }, free)).toBe('no_answer');
   });
 
   it('falls back to the typed character when the key code is unknown', () => {
     expect(shortcutFor({ key: 'N' }, free)).toBe('note');
-    expect(shortcutFor({ key: '?' }, free)).toBe('help');
   });
 
   it('is ignored while typing, in a dialog, with modifiers or on key repeat', () => {
@@ -46,11 +48,5 @@ describe('lead card shortcuts', () => {
     expect(isTypingTarget({ tagName: 'DIV', isContentEditable: true })).toBe(true);
     expect(isTypingTarget({ tagName: 'BUTTON' })).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
-  });
-
-  it('the help list covers every shortcut once', () => {
-    const actions = SHORTCUTS.map((s) => s.action);
-    expect(new Set(actions).size).toBe(actions.length);
-    expect([...actions].sort()).toEqual(['callback', 'copy', 'help', 'next', 'no_answer', 'note', 'prev', 'task']);
   });
 });

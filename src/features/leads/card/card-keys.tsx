@@ -1,10 +1,8 @@
 'use client';
-import { Keyboard } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { Overlay } from '@/components/overlay';
+import { useEffect, useRef } from 'react';
 import { cx } from '@/components/ui';
-import { isTypingTarget, SHORTCUT_EVENT, SHORTCUTS, shortcutFor, type CardShortcut } from './shortcuts';
+import { isTypingTarget, SHORTCUT_EVENT, shortcutFor, type CardShortcut } from './shortcuts';
 
 /** Small key hint next to a button label (hidden from screen readers: aria-keyshortcuts carries it). */
 export function Kbd({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -39,11 +37,9 @@ export function useCardShortcut(actions: CardShortcut[], handler: (a: CardShortc
   }, [key]);
 }
 
-/** One listener for the whole card: J/K move in the list, "?" opens the help, the rest go to the card parts. */
+/** One listener for the whole card: J/K move in the list, the rest go to the card parts. Renders nothing. */
 export function CardShortcuts({ prev, next }: { prev: string | null; next: string | null }) {
   const router = useRouter();
-  const [help, setHelp] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -63,46 +59,11 @@ export function CardShortcuts({ prev, next }: { prev: string | null; next: strin
         return;
       }
       e.preventDefault();
-      if (a === 'help') return setHelp(true);
       window.dispatchEvent(new CustomEvent<CardShortcut>(SHORTCUT_EVENT, { detail: a }));
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [next, prev, router]);
 
-  return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        onClick={() => setHelp(true)}
-        aria-label="Tezkor tugmalar"
-        aria-keyshortcuts="Shift+?"
-        title="Tezkor tugmalar (?)"
-        className="hidden h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line px-2 text-xs font-semibold text-subtle hover:bg-muted hover:text-fg focus-visible:outline focus-visible:outline-primary lg:inline-flex"
-      >
-        <Keyboard className="size-3.5" aria-hidden />
-        <Kbd className="h-4 min-w-4 border-0 bg-transparent px-0">?</Kbd>
-      </button>
-      {help && (
-        <Overlay title="Tezkor tugmalar" onClose={() => setHelp(false)} returnFocus={trigger}>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">
-            {SHORTCUTS.map((s) => (
-              <div key={s.action} className="contents">
-                <dt>
-                  <kbd className="inline-flex h-7 min-w-7 items-center justify-center rounded-md border border-line bg-muted px-1.5 font-sans text-sm font-semibold">
-                    {s.key}
-                  </kbd>
-                </dt>
-                <dd>{s.label}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-xs text-subtle">
-            Matn yozayotganda tugmalar ishlamaydi. Izoh va vazifani Ctrl + Enter bilan saqlang.
-          </p>
-        </Overlay>
-      )}
-    </>
-  );
+  return null;
 }

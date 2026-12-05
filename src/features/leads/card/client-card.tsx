@@ -3,7 +3,7 @@ import { Check, ChevronDown, Copy, Phone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
-import { Avatar, cx, Notice } from '@/components/ui';
+import { cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { assignLeads } from '@/features/room/actions';
@@ -111,7 +111,7 @@ export function StagePicker({
   const box = useRef<HTMLDivElement>(null);
   const s = stageStyle(lead.stage);
   const idx = FUNNEL.indexOf(lead.stage);
-  const meta = lead.stage === 'no_answer' ? `${lead.attempts}/5 urinish` : lead.stageFor;
+  const meta = lead.stage === 'no_answer' ? `${lead.attempts}/5 urinish · ${lead.stageFor}` : lead.stageFor;
 
   useEffect(() => {
     if (!open) return;
@@ -201,57 +201,66 @@ export function StagePicker({
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div ref={box} className="relative">
-        <button
-          type="button"
-          onClick={() => allowed.length && setOpen((o) => !o)}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-line border-l-[3px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:bg-primary-soft lg:min-h-9"
-          style={{ borderLeftColor: s.dot, backgroundColor: s.bg }}
-          disabled={!allowed.length}
-        >
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="sr-only">Joriy etap</span>
-            <span className="text-sm leading-tight font-semibold">{STAGE_LABEL[lead.stage]}</span>
-            <span className="rounded-md bg-bg/45 px-1.5 text-xs leading-5 text-subtle">{meta}</span>
-          </span>
-          {allowed.length > 0 && (
-            <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary-strong">
-              <span className="hidden min-[375px]:inline">O‘zgartirish</span>
-              <span className="sr-only min-[375px]:hidden">O‘zgartirish</span>
-              <ChevronDown className={cx('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
-            </span>
-          )}
-        </button>
-        {open && (
-          <div
-            role="listbox"
-            aria-label="Etapni tanlash"
-            className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex max-h-[45dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
+    <div className="flex flex-col gap-2.5">
+      {/* V7-10: the stage and the call results are one block. */}
+      <div
+        data-stage-block
+        className="flex flex-col rounded-xl border border-line border-l-[3px] bg-card"
+        style={{ borderLeftColor: s.dot }}
+      >
+        <div ref={box} className="relative">
+          <button
+            type="button"
+            onClick={() => allowed.length && setOpen((o) => !o)}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            title={STAGE_HINT[lead.stage]}
+            className="flex min-h-11 w-full items-center gap-2 rounded-tr-[11px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:brightness-[0.97] lg:min-h-9"
+            style={{ backgroundColor: s.bg }}
+            disabled={!allowed.length}
           >
-            {FUNNEL.map((st) => option(st))}
-            <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
-            {option('refused')}
-            {option('invalid')}
-          </div>
-        )}
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="sr-only">Joriy etap</span>
+              <span className="text-sm leading-tight font-semibold">{STAGE_LABEL[lead.stage]}</span>
+              <span className="text-xs leading-5 whitespace-nowrap text-subtle">{meta}</span>
+            </span>
+            {allowed.length > 0 && (
+              <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-primary-strong">
+                <span className="hidden min-[375px]:inline">O‘zgartirish</span>
+                <span className="sr-only min-[375px]:hidden">O‘zgartirish</span>
+                <ChevronDown className={cx('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
+              </span>
+            )}
+          </button>
+          {open && (
+            <div
+              role="listbox"
+              aria-label="Etapni tanlash"
+              className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex max-h-[45dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
+            >
+              {FUNNEL.map((st) => option(st))}
+              <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
+              {option('refused')}
+              {option('invalid')}
+            </div>
+          )}
+        </div>
+        <ResultBar
+          stage={lead.stage}
+          allowed={allowed}
+          active={action}
+          pending={pending}
+          onPick={(st) => {
+            if (st !== 'no_answer' && st === action) return setAction(null);
+            pick(st);
+          }}
+          onCallback={(due) => {
+            setOpen(false);
+            setNotice(null);
+            send('callback', { due_at: due });
+          }}
+        />
       </div>
-      <ResultBar
-        allowed={allowed}
-        active={action}
-        pending={pending}
-        onPick={(st) => {
-          if (st !== 'no_answer' && st === action) return setAction(null);
-          pick(st);
-        }}
-        onCallback={(due) => {
-          setOpen(false);
-          setNotice(null);
-          send('callback', { due_at: due });
-        }}
-      />
       {lead.stage === 'confirmed' && !isAdmin && (
         <p className="text-xs text-subtle">Zakaz tasdiqlangan. Uni faqat admin qaytara oladi.</p>
       )}
@@ -300,7 +309,7 @@ export function StagePicker({
   );
 }
 
-/** Buttons of the call-result bar after the two main ones. */
+/** The call-result buttons after the two main ones (Ko‘tarmadi, Qayta qo‘ng‘iroq). */
 const BAR_SECONDARY: [Action, string][] = [
   ['consulting', 'Maslahatlashadi'],
   ['almost', 'Most zakaz'],
@@ -314,16 +323,19 @@ const CALLBACK_TIMES = [
 ] as const;
 
 /**
- * One-click call results under the stage: "Ko‘tarmadi" saves at once (the database plans the retries),
- * "Qayta qo‘ng‘iroq" saves with a quick time; the others open the stage's own form.
+ * One-click call results under the stage, one 2-column grid with full labels (V7-10): "Ko‘tarmadi" saves at
+ * once (the database plans the retries), "Qayta qo‘ng‘iroq" saves with a quick time; the others open the
+ * stage's own form. The button of the current stage is marked (data-current). Very narrow: one column.
  */
 function ResultBar({
+  stage,
   allowed,
   active,
   pending,
   onPick,
   onCallback,
 }: {
+  stage: Stage;
   allowed: Action[];
   active: Action | null;
   pending: boolean;
@@ -368,201 +380,274 @@ function ResultBar({
     trigger.current?.focus();
     fn();
   };
-  const na = stageStyle('no_answer');
-  const cb = stageStyle('callback');
-  const main =
-    'flex min-h-10 min-w-0 flex-auto items-center gap-1.5 rounded-lg border px-2 text-left text-[13px] font-semibold @max-[300px]:px-1.5 @max-[300px]:text-xs transition-[filter] enabled:hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50 lg:min-h-9';
+  const button = (st: Action, on: boolean) => {
+    const current = st === stage;
+    return {
+      'data-current': current ? 'true' : undefined,
+      'aria-current': current ? ('true' as const) : undefined,
+      className: cx(
+        'flex min-h-9 w-full min-w-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-[13px] leading-tight font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50 @max-[20rem]:gap-1 @max-[20rem]:text-xs @max-[18rem]:px-1.5',
+        on
+          ? 'border-primary bg-primary-soft text-primary-strong'
+          : current
+            ? 'border-transparent'
+            : 'border-line bg-card text-fg enabled:hover:bg-muted',
+      ),
+      style:
+        current && !on
+          ? { background: stageStyle(st).bg, color: stageStyle(st).fg, borderColor: stageStyle(st).dot }
+          : undefined,
+    };
+  };
+  const dot = (st: Stage) => (
+    <span
+      aria-hidden
+      className="size-2 shrink-0 rounded-full @min-[14rem]:@max-[18rem]:hidden"
+      style={{ background: stageStyle(st).dot }}
+    />
+  );
+  const label = 'min-w-0 flex-1 [overflow-wrap:normal] break-normal';
 
   return (
-    <div role="group" aria-labelledby={heading} className="@container flex flex-col gap-1.5">
-      <span id={heading} className="text-xs font-semibold text-subtle">
+    <div className="@container border-t border-line p-1.5">
+      <span id={heading} className="mb-1 block px-0.5 text-xs font-semibold text-subtle">
         Qo‘ng‘iroq natijasi
       </span>
-      {(canNoAnswer || canCallback) && (
-        <div className="flex gap-1.5">
-          {canNoAnswer && (
+      <div
+        role="group"
+        aria-labelledby={heading}
+        data-result-group
+        className="grid grid-cols-1 gap-1.5 @min-[14rem]:grid-cols-2"
+      >
+        {canNoAnswer && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => onPick('no_answer')}
+            aria-keyshortcuts="1"
+            title="Ko‘tarmadi: qayta urinish avtomatik (+1 soat, +3 soat, ertaga 10:00). Tugma: 1"
+            {...button('no_answer', false)}
+          >
+            {dot('no_answer')}
+            <span className={label}>Ko‘tarmadi</span>
+            <Kbd className="h-4 min-w-4 border-0 bg-transparent px-0 opacity-70 @max-[23rem]:hidden">1</Kbd>
+          </button>
+        )}
+        {canCallback && (
+          <div ref={box} className="relative flex min-w-0">
             <button
+              ref={trigger}
               type="button"
               disabled={pending}
-              onClick={() => onPick('no_answer')}
-              aria-keyshortcuts="1"
-              title="Ko‘tarmadi: qayta urinish avtomatik (+1 soat, +3 soat, ertaga 10:00). Tugma: 1"
-              className={main}
-              style={{ background: na.bg, color: na.fg, borderColor: na.dot }}
+              onClick={() => setMenu((m) => !m)}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-keyshortcuts="2"
+              title="Qayta qo‘ng‘iroq vaqtini tanlash. Tugma: 2"
+              {...button('callback', false)}
             >
-              <span className="min-w-0 flex-1 truncate">Ko‘tarmadi</span>
-              <Kbd className="@max-[300px]:hidden">1</Kbd>
+              {dot('callback')}
+              <span className={label}>Qayta qo‘ng‘iroq</span>
+              <ChevronDown className={cx('size-3.5 shrink-0 transition-transform', menu && 'rotate-180')} aria-hidden />
+              <Kbd className="h-4 min-w-4 border-0 bg-transparent px-0 opacity-70 @max-[23rem]:hidden">2</Kbd>
             </button>
-          )}
-          {canCallback && (
-            <div ref={box} className="relative flex min-w-0 flex-auto">
-              <button
-                ref={trigger}
-                type="button"
-                disabled={pending}
-                onClick={() => setMenu((m) => !m)}
-                aria-haspopup="menu"
-                aria-expanded={menu}
-                aria-keyshortcuts="2"
-                title="Qayta qo‘ng‘iroq vaqtini tanlash. Tugma: 2"
-                className={main}
-                style={{ background: cb.bg, color: cb.fg, borderColor: cb.dot }}
+            {menu && (
+              <div
+                ref={list}
+                role="menu"
+                aria-label="Qayta qo‘ng‘iroq vaqti"
+                onKeyDown={(e) => {
+                  const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
+                  const i = items.indexOf(document.activeElement as HTMLButtonElement);
+                  const next =
+                    e.key === 'ArrowDown'
+                      ? (i + 1) % items.length
+                      : e.key === 'ArrowUp'
+                        ? (i + items.length - 1) % items.length
+                        : e.key === 'Home'
+                          ? 0
+                          : e.key === 'End'
+                            ? items.length - 1
+                            : -1;
+                  if (next < 0) return;
+                  e.preventDefault();
+                  items[next]?.focus();
+                }}
+                className="absolute top-[calc(100%+4px)] right-0 z-20 flex w-full min-w-48 flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
               >
-                <span className="min-w-0 flex-1 truncate">Qayta qo‘ng‘iroq</span>
-                <ChevronDown
-                  className={cx('size-3.5 shrink-0 transition-transform', menu && 'rotate-180')}
-                  aria-hidden
-                />
-                <Kbd className="@max-[300px]:hidden">2</Kbd>
-              </button>
-              {menu && (
-                <div
-                  ref={list}
-                  role="menu"
-                  aria-label="Qayta qo‘ng‘iroq vaqti"
-                  onKeyDown={(e) => {
-                    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
-                    const i = items.indexOf(document.activeElement as HTMLButtonElement);
-                    const next =
-                      e.key === 'ArrowDown'
-                        ? (i + 1) % items.length
-                        : e.key === 'ArrowUp'
-                          ? (i + items.length - 1) % items.length
-                          : e.key === 'Home'
-                            ? 0
-                            : e.key === 'End'
-                              ? items.length - 1
-                              : -1;
-                    if (next < 0) return;
-                    e.preventDefault();
-                    items[next]?.focus();
-                  }}
-                  className="absolute top-[calc(100%+4px)] right-0 z-20 flex w-full min-w-48 flex-col rounded-xl border border-line bg-card p-1 shadow-xl"
-                >
-                  {CALLBACK_TIMES.map(([k, l]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="menuitem"
-                      tabIndex={-1}
-                      onClick={() => choose(() => onCallback(quickDue(k)))}
-                      className="min-h-9 rounded-lg px-3 text-left text-sm font-semibold hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                    >
-                      {l}
-                    </button>
-                  ))}
-                  <span className="mx-2 my-1 h-px bg-line" aria-hidden />
+                {CALLBACK_TIMES.map(([k, l]) => (
                   <button
+                    key={k}
                     type="button"
                     role="menuitem"
                     tabIndex={-1}
-                    onClick={() => choose(() => onPick('callback'))}
-                    className="min-h-9 rounded-lg px-3 text-left text-sm text-subtle hover:bg-muted hover:text-fg focus-visible:bg-muted focus-visible:text-fg focus-visible:outline-none"
+                    onClick={() => choose(() => onCallback(quickDue(k)))}
+                    className="min-h-9 rounded-lg px-3 text-left text-sm font-semibold hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
                   >
-                    Vaqt tanlash…
+                    {l}
                   </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      {secondary.length > 0 && (
-        <div className="grid grid-cols-2 gap-1.5 @min-[420px]:grid-cols-4">
-          {secondary.map(([st, label]) => {
-            const o = stageStyle(st);
-            const on = active === st;
-            return (
-              <button
-                key={st}
-                type="button"
-                disabled={pending}
-                aria-pressed={on}
-                title={STAGE_HINT[st]}
-                onClick={() => onPick(st)}
-                className={cx(
-                  'flex min-h-9 min-w-0 items-center gap-1.5 rounded-lg border px-2 text-left text-[13px] font-semibold transition-colors @max-[300px]:px-1.5 @max-[300px]:text-xs focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50',
-                  on
-                    ? 'border-primary bg-primary-soft text-primary-strong'
-                    : 'border-line bg-card text-fg enabled:hover:bg-muted',
-                )}
-              >
-                <span aria-hidden className="size-2 shrink-0 rounded-full @max-[300px]:hidden" style={{ background: o.dot }} />
-                <span className="min-w-0 truncate">{label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
+                ))}
+                <span className="mx-2 my-1 h-px bg-line" aria-hidden />
+                <button
+                  type="button"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={() => choose(() => onPick('callback'))}
+                  className="min-h-9 rounded-lg px-3 text-left text-sm text-subtle hover:bg-muted hover:text-fg focus-visible:bg-muted focus-visible:text-fg focus-visible:outline-none"
+                >
+                  Vaqt tanlash…
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {secondary.map(([st, l]) => (
+          <button
+            key={st}
+            type="button"
+            disabled={pending}
+            aria-pressed={active === st}
+            title={STAGE_HINT[st]}
+            onClick={() => onPick(st)}
+            {...button(st, active === st)}
+          >
+            {dot(st)}
+            <span className={label}>{l}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-export function OwnerLine({
+/**
+ * V7-9: a tag next to the client name instead of the "Mas’ul" row. An operator sees how the lead is theirs
+ * ("Siz yaratgan" / "Sizga biriktirilgan"); ROP / admin see the owner's name and change it from the tag.
+ */
+export function OwnerTag({
   lead,
+  mine,
   name,
   since,
   operators,
 }: {
   lead: string;
+  /** operator view: created by me, given to me, or nobody's yet */
+  mine?: 'created' | 'assigned' | 'none';
   name: string | null;
   since: string | null;
   /** ROP / admin: operators this lead can be given to */
   operators?: { id: string; name: string }[];
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex min-h-8 items-center gap-2 px-0.5 text-xs" title={since ?? undefined}>
-        <Avatar name={name ?? '?'} size={21} />
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5">
-          <span className="text-subtle">Mas’ul:</span>
-          <span className={cx('truncate font-semibold', !name && 'text-warning')}>{name ?? 'Biriktirilmagan'}</span>
-        </div>
-        {operators && (
-          <button
-            type="button"
-            onClick={() => setEditing((e) => !e)}
-            className="rounded-lg bg-primary-soft px-2.5 py-1.5 text-xs font-semibold text-primary-strong"
-          >
-            {name ? 'Almashtirish' : 'Biriktirish'}
-          </button>
+  const box = useRef<HTMLSpanElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const selectId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  const pill =
+    'inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2 text-xs font-semibold whitespace-nowrap';
+  if (!operators) {
+    const text = mine === 'created' ? 'Siz yaratgan' : mine === 'assigned' ? 'Sizga biriktirilgan' : 'Biriktirilmagan';
+    return (
+      <span
+        data-owner-tag
+        title={since ?? undefined}
+        className={cx(
+          pill,
+          mine === 'created'
+            ? 'bg-primary-soft text-primary-strong'
+            : mine === 'assigned'
+              ? 'bg-muted text-subtle'
+              : 'bg-warning/15 text-warning',
         )}
-      </div>
-      {editing && operators && (
-        <select
-          aria-label="Operatorni tanlang"
-          defaultValue=""
-          disabled={pending}
-          className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
-          onChange={(e) => {
-            const op = e.target.value;
-            if (!op) return;
-            setError(null);
-            start(async () => {
-              const r = await assignLeads([lead], op);
-              if (!r.ok) return setError(r.error);
-              setEditing(false);
-              router.refresh();
-            });
-          }}
+      >
+        {text}
+      </span>
+    );
+  }
+  return (
+    <span ref={box} data-owner-tag className="relative inline-flex max-w-full">
+      <button
+        ref={trigger}
+        type="button"
+        aria-label={`Mas’ul: ${name ?? 'yo‘q'} — almashtirish`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        title={since ? `Mas’ul · ${since}` : 'Mas’ulni tanlash'}
+        onClick={() => (setError(null), setOpen((o) => !o))}
+        className={cx(
+          pill,
+          'border focus-visible:outline-2 focus-visible:outline-primary',
+          name
+            ? 'border-line bg-muted text-fg hover:bg-primary-soft'
+            : 'border-warning/40 bg-warning/15 text-warning hover:brightness-95',
+        )}
+      >
+        <span className="truncate">{name ?? 'Mas’ul yo‘q'}</span>
+        <ChevronDown className={cx('size-3 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <span
+          role="dialog"
+          aria-label="Mas’ulni almashtirish"
+          className="absolute top-[calc(100%+4px)] left-0 z-30 flex w-60 max-w-[calc(100vw-2rem)] flex-col gap-1.5 rounded-xl border border-line bg-card p-2 shadow-xl"
         >
-          <option value="">Operatorni tanlang…</option>
-          {operators.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.name}
-            </option>
-          ))}
-        </select>
+          <label htmlFor={selectId} className="text-xs font-semibold text-subtle">
+            Operatorni tanlang
+          </label>
+          <select
+            id={selectId}
+            autoFocus
+            defaultValue=""
+            disabled={pending}
+            className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+            onChange={(e) => {
+              const op = e.target.value;
+              if (!op) return;
+              setError(null);
+              start(async () => {
+                const r = await assignLeads([lead], op);
+                if (!r.ok) return setError(r.error);
+                setOpen(false);
+                router.refresh();
+              });
+            }}
+          >
+            <option value="">Operatorni tanlang…</option>
+            {operators.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+          {error && (
+            <span role="alert" className="text-xs font-semibold text-danger">
+              {error}
+            </span>
+          )}
+        </span>
       )}
-      {error && (
-        <p role="alert" className="text-xs font-semibold text-danger">
-          {error}
-        </p>
-      )}
-    </div>
+    </span>
   );
 }
