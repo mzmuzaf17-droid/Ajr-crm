@@ -287,6 +287,8 @@ Deploy: testlar o'tgach to'g'ridan `main` → Production (hozir haqiqiy operator
 | 9 | "Mas'ul" qatori | Qator olib tashlanadi. Operatorga ism yonida teg: "Siz yaratgan" yoki "Sizga biriktirilgan". ROP/admin uchun teg — operator ismi, bosilsa almashtirish menyusi |
 | 10 | "Ko'tarmadi" etap bloki va "Qo'ng'iroq natijasi" — ikki alohida narsadek | Bitta blok: tepada joriy etap + urinish (1/5) + vaqt, ostida natija tugmalari 2 ustunli to'r (nomlar kesilmaydi), joriy etap belgilangan |
 
+Holat: ✅ hammasi bajarildi (2026-12-05). Qizil sanalar: yangi lidga darhol "hozir qo'ng'iroq" vazifasi qo'yiladi, shuning uchun qo'ng'iroq qilinmagan lid haqiqatan kechikkan; yopilgan lidda sana endi chiqmaydi. Ustun sonlari to'g'ri edi — 60 tadan ortig'i uchun ustun pastida "yana N ta". Qo'ng'iroq vazifasini "Bajarildi" bilan yopib bo'lmaydi (baza `NEED_RESULT`) — natija tanlanganda o'zi yopiladi. Migratsiya: `20261209000000_note_templates.sql`.
+
 Tartib: avval testlar (e2e: vazifa yopish, tayyor izoh qo'shish/yopish, ajratgich chegaralari, operator kartasida mas'ul yo'qligi; db: `note_templates` RLS), keyin kod. Tekshiruv 1366×768 va 1920×1080, kunduzgi va tungi rejimda. Keyin `main`.
 
 ### V6 reja — "AI maslahat" (lid kartasida), 2026-12-05 qarorlari
