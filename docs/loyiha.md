@@ -255,3 +255,19 @@ U11 Kanban kartochkasida tez tugmalar: qo'ng'iroq (MicroSIP), raqamni nusxalash 
 U16 Lid kartasi tartibli va ixcham: hamma bloklar bir xil (neytral chegara, bir xil bo'shliq, rangli ramkalar yo'q); "Mijoz ma'lumoti"da faqat to'ldirilgan qatorlar, bo'shlari bitta qatorda ("Kiritilmagan: …"), "Asosiy" va "Anketa" alohida; tayyor izohlar — "Tayyor izoh" menyusida.
 U17 Yon panel — ingichka tasma (faqat belgilar); sichqoncha yaqinlashganda sahifa ustidan ochiladi, sahifa siljimaydi, chiqib ketganda yig'iladi (lidlar, lid kartasi — hamma sahifada). "Panelni ochiq qoldirish" tugmasi uni doim ochiq qiladi (cookie'da eslab qolinadi). Telefonda — avvalgidek menyu tugmasi.
 U18 Tuzatishlar: internet uzilsa kartochka "saqlanmoqda"da qotib qolmaydi (joyiga qaytadi, xabar chiqadi); boshqa karta saqlanayotganda yangilanish uni orqaga sakratmaydi; nusxalash ishlamasa "Nusxalandi" chiqmaydi va tarixga yozilmaydi; ustun yig'ilganda ‹ › tugmalari darhol yangilanadi; "Chiqish"da shu kompyuterdagi yozilmay qolgan izohlar o'chiriladi; xonadagi "ochiq lidlar" soni doskaga olib boradi.
+
+## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
+
+Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).
+
+| # | Bo'lak | Qisqacha | Holat |
+|---|---|---|---|
+| V1 | Kanban kartochkasi | Faqat: ism, telefon, operator, oxirgi izoh (2 qatorgacha), muddat (kechikkan — qizil, bugun — sariq, keyin — kulrang; qisqa: "10:32", "kecha", "7-dek"). Mahsulot, manba, urinish, to'liq vaqt — sichqoncha ustida. Tez tugmalar faqat sichqoncha kelganda (telefonda doim) | ✅ |
+| V2 | Rejim | Birinchi ochilishda kompyuter sozlamasi; tanlov eslab qolinadi; Profilda "Kunduzgi / Tungi / Avto" | ✅ |
+| V3 | Dashboard eslatmalari | Faqat vaqt yorlig'i rangli (butun qator qizil emas) | ✅ |
+| V4 | Lid kartasi | Bir bosishda natija (Ko'tarmadi; Qayta qo'ng'iroq: 1 soat / ertaga 10:00 / tanlash; Maslahatlashadi; Most zakaz; Zakaz; Atkaz), pastda "Izoh \| Vazifa" yozuv qatori, klaviatura tugmalari | ◐ |
+| V5 | 3 dizayn varianti | Oq va qora; logo (eski va yangi) kelgach; alohida ko'rish sahifasida tanlanadi | ☐ logo kutilmoqda |
+| V6 | AI agent | CRM ichidagi vazifa va izohlarni o'qib savollarga javob beradi. Xizmat sozlamada (OpenAI / Gemini / Grok); ism va telefon "Mijoz #N" bilan almashtiriladi, anketa yuborilmaydi; har kim faqat o'z ko'radigan ma'lumotini so'raydi | ☐ |
+| — | Telegram/Instagram chatlari | Keyingi bosqich | ☐ |
+
+Deploy: testlar o'tgach to'g'ridan `main` → Production (hozir haqiqiy operator ishlamayapti). Faqat qo'shuvchi migratsiyalar.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { date, duration, fromLocal, groupDigits, localDateISO, money, pct, when } from './format';
+import { date, dueTone, duration, fromLocal, groupDigits, localDateISO, money, oneLine, pct, shortWhen, when } from './format';
 
 describe('format (docs/ui.md 7)', () => {
   it('money uses spaces and so‘m', () => expect(money(760000)).toBe('760 000 so‘m'));
@@ -27,4 +27,28 @@ describe('groupDigits (money inputs)', () => {
     expect(groupDigits('007')).toBe('7');
     expect(groupDigits('')).toBe('');
   });
+});
+
+describe('dueTone (kanban due chip)', () => {
+  const now = new Date('2026-11-29T07:00:00Z'); // 12:00 Tashkent
+  it('past → overdue', () => expect(dueTone('2026-11-29T06:59:00Z', now)).toBe('overdue'));
+  it('later today (Tashkent) → today', () => expect(dueTone('2026-11-29T18:59:00Z', now)).toBe('today'));
+  it('after local midnight → later', () => expect(dueTone('2026-11-29T19:00:00Z', now)).toBe('later'));
+  it('no due → none', () => expect(dueTone(null, now)).toBe('none'));
+});
+
+describe('oneLine (card note preview)', () => {
+  it('joins lines and trims', () => expect(oneLine('  Qimmat dedi\n\nertaga  qayta ')).toBe('Qimmat dedi ertaga qayta'));
+  it('cuts long text with an ellipsis', () => expect(oneLine('a'.repeat(200), 10)).toBe('aaaaaaaaa…'));
+  it('empty → null', () => expect(oneLine('  \n ')).toBeNull());
+});
+
+describe('shortWhen (kanban chip)', () => {
+  const now = new Date('2026-11-29T07:00:00Z'); // 12:00 Tashkent
+  it('today → time only', () => expect(shortWhen('2026-11-29T09:30:00Z', now)).toBe('14:30'));
+  it('yesterday / tomorrow → word', () => {
+    expect(shortWhen('2026-11-28T09:30:00Z', now)).toBe('kecha');
+    expect(shortWhen('2026-11-30T05:00:00Z', now)).toBe('ertaga');
+  });
+  it('other days → short date', () => expect(shortWhen('2026-12-07T05:00:00Z', now)).toBe('7-dek'));
 });

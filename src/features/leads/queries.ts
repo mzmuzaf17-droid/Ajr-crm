@@ -138,18 +138,24 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const scope = w;
   const [counts, rows] = await Promise.all([
     tx.q<{ stage: Stage; n: number }>(`select stage, count(*)::int as n from public.v_leads ${scope} group by stage`, params),
-    tx.q<LeadRow>(
-    `select * from (
+    tx.q<LeadRow & { last_note: string | null }>(
+    `select x.*, coalesce(n.note, x.note) as last_note from (
        select ${LEAD_COLS}, row_number() over (partition by stage order by
          case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
        from public.v_leads ${scope}
-     ) x where rn <= ${perColumn}`,
+     ) x
+     left join lateral (
+       select e.note from public.v_lead_events e
+       where e.lead_id = x.id and e.kind = 'note' and e.note is not null
+       order by e.created_at desc, e.id desc limit 1
+     ) n on true
+     where x.rn <= ${perColumn}`,
       params,
     ),
   ]);
-  const byStage = Object.fromEntries(STAGES.map((s) => [s, { count: 0, rows: [] as LeadRow[] }])) as Record<
+  const byStage = Object.fromEntries(STAGES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }])) as Record<
     Stage,
-    { count: number; rows: LeadRow[] }
+    { count: number; rows: (LeadRow & { last_note: string | null })[] }
   >;
   for (const c of counts) byStage[c.stage].count = c.n;
   for (const r of rows) byStage[r.stage].rows.push(r);

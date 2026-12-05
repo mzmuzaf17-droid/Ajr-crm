@@ -6,10 +6,20 @@ import { LeadFilters } from '@/features/leads/filters';
 import { Kanban } from '@/features/leads/kanban';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { AllCheck, BulkProvider, RowCheck } from '@/features/leads/bulk';
-import { filterOptions, kanbanLeads, listLeads, parseFilter, QUEUE_LABELS, queueCounts, reasonCounts, type LeadQueue, type Pipeline } from '@/features/leads/queries';
+import {
+  filterOptions,
+  kanbanLeads,
+  listLeads,
+  parseFilter,
+  QUEUE_LABELS,
+  queueCounts,
+  reasonCounts,
+  type LeadQueue,
+  type Pipeline,
+} from '@/features/leads/queries';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
-import { date, money, number, when } from '@/lib/format';
+import { date, money, number, oneLine, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGES } from '@/lib/labels';
 
@@ -54,7 +64,10 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   const cardHref = (id: string) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(sp))
-      if (typeof v === 'string' && ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'].includes(k))
+      if (
+        typeof v === 'string' &&
+        ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'].includes(k)
+      )
         p.set(k, v);
     return `/lid/${id}${p.size ? `?${p}` : ''}`;
   };
@@ -83,6 +96,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         next_due: r.next_due ? new Date(r.next_due).toISOString() : null,
         order_total: r.order_total,
         is_repeat: r.is_repeat,
+        last_note: oneLine(r.last_note),
         dial: dialHref(r.phone_e164, dial),
       })),
     }));
@@ -95,8 +109,10 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
     body = (
       <BulkProvider ids={rows.map((r) => r.id)} operators={canAssign ? operators : undefined}>
         {rows.length === 0 ? (
-          <EmptyState title={baza ? "Bazadan karta topilmadi" : "Lid topilmadi"}>
-            {baza ? "Filtrni o‘zgartiring yoki eski xaridor bilan qayta sotuvni boshlang." : "Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing."}
+          <EmptyState title={baza ? 'Bazadan karta topilmadi' : 'Lid topilmadi'}>
+            {baza
+              ? 'Filtrni o‘zgartiring yoki eski xaridor bilan qayta sotuvni boshlang.'
+              : 'Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.'}
           </EmptyState>
         ) : (
           <Card className="overflow-hidden">
@@ -133,7 +149,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                             {r.full_name}
                           </Link>
                           {r.is_repeat && (
-                            <span className="ml-2 rounded bg-primary-soft px-1.5 text-[11px] font-semibold text-primary-strong">
+                            <span className="ml-2 rounded bg-primary-soft px-1.5 text-xs font-semibold text-primary-strong">
                               eski
                             </span>
                           )}

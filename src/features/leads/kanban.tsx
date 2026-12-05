@@ -1,21 +1,12 @@
 'use client';
-import {
-  Check,
-  Clock,
-  Copy,
-  GripVertical,
-  Loader2,
-  Phone,
-  PhoneMissed,
-  RotateCcw,
-} from 'lucide-react';
+import { Check, Copy, Loader2, MessageSquareText, Phone, PhoneMissed } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { type CSSProperties, useEffect, useEffectEvent, useId, useMemo, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Avatar, cx } from '@/components/ui';
-import { date, money, time, when } from '@/lib/format';
+import { date, dueTone, money, shortWhen, time, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
@@ -39,6 +30,8 @@ export interface KanbanCard {
   is_repeat: boolean;
   owner_name: string | null;
   created_at: string;
+  /** latest note in one line (or the intake note) */
+  last_note: string | null;
   /** MicroSIP / tel: link for the call button */
   dial: string;
 }
@@ -162,11 +155,13 @@ export function Kanban({
     setMoved((m) => ({ ...m, [card.id]: stage }));
     setSaving((s) => new Set(s).add(card.id));
     start(async () => {
-      const r = await changeStage({ ...payload, lead: card.id, stage, expected_version: card.stage_version }).catch(() => ({
-        ok: false as const,
-        code: 'NETWORK',
-        error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
-      }));
+      const r = await changeStage({ ...payload, lead: card.id, stage, expected_version: card.stage_version }).catch(
+        () => ({
+          ok: false as const,
+          code: 'NETWORK',
+          error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
+        }),
+      );
       setSaving((s) => {
         const n = new Set(s);
         n.delete(card.id);
@@ -231,7 +226,9 @@ export function Kanban({
       b.dataset.panning = '';
       b.scrollLeft = p.left - dx;
     };
-    const up = (event: MouseEvent) => { if (event.button === 2) end(); };
+    const up = (event: MouseEvent) => {
+      if (event.button === 2) end();
+    };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
     window.addEventListener('blur', end);
@@ -411,7 +408,9 @@ export function Kanban({
         </p>
       )}
       <div className="min-w-0">
-        <p id={panHelpId} className="sr-only">Yon tomonga surish: sichqonchaning o‘ng tugmasini bosib torting yoki yo‘nalish tugmalaridan foydalaning.</p>
+        <p id={panHelpId} className="sr-only">
+          Yon tomonga surish: sichqonchaning o‘ng tugmasini bosib torting yoki yo‘nalish tugmalaridan foydalaning.
+        </p>
         <div
           ref={board}
           role="region"
@@ -454,7 +453,12 @@ export function Kanban({
                   !isOver && 'border-line',
                   dragging && mode?.kind === 'blocked' && 'opacity-45',
                 )}
-                style={{ "--ajr-stage-accent": st.dot, ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }) } as CSSProperties}
+                style={
+                  {
+                    '--ajr-stage-accent': st.dot,
+                    ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }),
+                  } as CSSProperties
+                }
               >
                 <header className="ajr-kanban-column-header flex min-h-10 items-center justify-between gap-1.5 rounded-t-xl px-2.5 py-1.5">
                   <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
@@ -613,10 +617,20 @@ function CardButton({
   onNoAnswer?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const overdue = !!c.next_due && new Date(c.next_due).getTime() < now;
+  const tone = dueTone(c.next_due, new Date(now));
   const avatarAccent = ['violet', 'blue', 'teal', 'rose'][c.id.charCodeAt(0) % 4];
+  // Product, source and attempts are kept off the card face (operators asked for a calm card); they show on hover.
+  const hint = [
+    c.product_name && `Mahsulot: ${c.product_name}`,
+    `Manba: ${c.source_name}`,
+    c.next_due && `Keyingi qo‘ng‘iroq: ${when(c.next_due, new Date(now))}`,
+    c.stage === 'no_answer' && c.attempts > 0 && `Urinish: ${c.attempts}/5`,
+    `Kelgan: ${date(c.created_at)}, ${time(c.created_at)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const action =
-    'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong lg:size-7';
+    'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong';
   return (
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
     <div
@@ -624,6 +638,7 @@ function CardButton({
       onPointerDown={onPointerDown}
       onContextMenu={onContextMenu}
       aria-busy={saving || undefined}
+      title={hint}
       className={cx(
         'ajr-kanban-card group relative rounded-lg border border-line bg-card transition-[opacity,border-color,box-shadow] select-none [-webkit-touch-callout:none] hover:border-primary/60',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
@@ -634,110 +649,107 @@ function CardButton({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${c.full_name} — kartani ochish`}
+        aria-label={`${c.full_name} — kartani ochish. ${hint}`}
         className={cx(
-          'absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-primary',
+          'absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary',
           draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         )}
       />
-      <div className="pointer-events-none relative flex flex-col gap-1 px-2 py-1.5">
-        <span className="flex items-center gap-2">
-          <span data-kanban-avatar={avatarAccent}><Avatar name={c.full_name} size={30} /></span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="pointer-events-none relative flex flex-col gap-1.5 px-2.5 py-2">
+        <span className="flex items-start gap-2">
+          <span data-kanban-avatar={avatarAccent} className="mt-0.5">
+            <Avatar name={c.full_name} size={30} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-start gap-1.5">
-              <span className="min-w-0 truncate text-[13px] leading-snug font-semibold">{c.full_name}</span>
+              <span className="line-clamp-2 min-w-0 text-sm leading-snug font-semibold break-words">{c.full_name}</span>
               {c.is_repeat && (
-                <span className="mt-0.5 shrink-0 rounded bg-primary-soft px-1.5 text-[10px] font-semibold text-primary-strong">
+                <span className="mt-0.5 shrink-0 rounded bg-primary-soft px-1.5 text-xs font-semibold text-primary-strong">
                   eski
                 </span>
               )}
             </span>
-            <span className="text-[11px] tabular-nums whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
+            <span className="flex min-w-0 items-center justify-between gap-2">
+              <span className="text-[13px] tabular-nums whitespace-nowrap text-subtle">{formatPhone(c.phone)}</span>
+              {c.order_total ? (
+                <span className="shrink-0 rounded-md bg-success/15 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-success">
+                  {money(c.order_total)}
+                </span>
+              ) : c.next_due ? (
+                <span
+                  data-due={tone}
+                  className={cx(
+                    'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums',
+                    tone === 'overdue' && 'bg-danger/15 text-danger',
+                    tone === 'today' && 'bg-warning/15 text-warning',
+                    tone === 'later' && 'bg-muted text-subtle',
+                  )}
+                  title={`${tone === 'overdue' ? 'Muddati o‘tgan' : 'Keyingi qo‘ng‘iroq'}: ${when(c.next_due, new Date(now))}`}
+                >
+                  {shortWhen(c.next_due, new Date(now))}
+                </span>
+              ) : null}
+            </span>
           </span>
-          {saving ? (
-            <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />
-          ) : (
-            draggable && <GripVertical className="size-4 shrink-0 text-subtle/50 group-hover:text-subtle" aria-hidden />
-          )}
+          {saving && <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />}
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-subtle">
-          <span className="min-w-0 truncate">{c.product_name ?? c.source_name}</span>
-          {c.product_name && <span className="min-w-0 truncate text-subtle/80">· {c.source_name}</span>}
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-subtle">
-          {!c.next_due && !c.order_total && (
-            <span className="flex min-w-0 items-center gap-1">
-              <Clock className="size-3 shrink-0" aria-hidden />
-              <span className="truncate">{date(c.created_at)}, {time(c.created_at)}</span>
+        {c.last_note && (
+          <span className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-subtle">
+            <MessageSquareText className="mt-px size-3.5 shrink-0 opacity-70" aria-hidden />
+            <span data-last-note className="line-clamp-2 min-w-0 break-words">
+              {c.last_note}
             </span>
-          )}
-          {c.stage === 'no_answer' && c.attempts > 0 && (
-            <span className="flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] whitespace-nowrap text-subtle">
-              <RotateCcw className="size-3" aria-hidden /> {c.attempts}/5
-            </span>
-          )}
-          {c.next_due && (
-            <span
-              className={cx(
-                'rounded-md px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
-                overdue ? 'bg-danger/15 text-danger' : 'bg-muted text-subtle',
-              )}
-            >
-              {when(c.next_due, new Date(now))}
-            </span>
-          )}
-          {c.order_total ? (
-            <span className="rounded-md bg-success/15 px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap text-success">
-              {money(c.order_total)}
-            </span>
-          ) : null}
-        </span>
-        <span className="flex min-w-0 items-center gap-1 border-t border-line/80 pt-1">
-          <Avatar name={c.owner_name ?? '?'} size={18} />
-          <span className={cx('min-w-0 flex-1 truncate text-[11px] font-medium', !c.owner_name && 'text-warning')}>
+          </span>
+        )}
+        <span className="relative flex min-h-8 min-w-0 items-center gap-1.5 border-t border-line/70 pt-1.5">
+          <Avatar name={c.owner_name ?? '?'} size={20} />
+          <span className={cx('min-w-0 flex-1 truncate text-xs font-medium', !c.owner_name && 'text-warning')}>
             {c.owner_name ?? 'Biriktirilmagan'}
           </span>
-          <a
-            data-action
-            href={c.dial}
-            className={action}
-            aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
-            title="Qo‘ng‘iroq qilish"
-          >
-            <Phone className="size-3.5" aria-hidden />
-          </a>
-          <button
-            type="button"
-            data-action
-            className={cx(action, copied && 'border-success bg-success text-white hover:text-white')}
-            aria-label={copied ? 'Nusxalandi' : `${c.full_name} raqamini nusxalash`}
-            title="Raqamni nusxalash"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(c.phone);
-              } catch {
-                // Clipboard blocked: nothing was copied (the number is on the card), so nothing to log.
-                return;
-              }
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-              void logPhoneCopy(c.id);
-            }}
-          >
-            {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          </button>
-          {onNoAnswer && (
+          {/* Quick buttons appear on hover or keyboard focus; on touch screens they are always shown. */}
+          <span className="flex shrink-0 items-center gap-0.5 rounded-md bg-card [@media(hover:hover)]:invisible [@media(hover:hover)]:absolute [@media(hover:hover)]:right-0 [@media(hover:hover)]:bottom-0 [@media(hover:hover)]:pl-1 [@media(hover:hover)]:group-focus-within:visible [@media(hover:hover)]:group-hover:visible">
+            <a
+              data-action
+              href={c.dial}
+              className={action}
+              aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
+              title="Qo‘ng‘iroq qilish"
+            >
+              <Phone className="size-4" aria-hidden />
+            </a>
             <button
               type="button"
               data-action
-              className={action}
-              aria-label={`${c.full_name}: Ko‘tarmadi`}
-              title="Ko‘tarmadi"
-              onClick={onNoAnswer}
+              className={cx(action, copied && 'bg-success text-white hover:bg-success hover:text-white')}
+              aria-label={copied ? 'Nusxalandi' : `${c.full_name} raqamini nusxalash`}
+              title="Raqamni nusxalash"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(c.phone);
+                } catch {
+                  // Clipboard blocked: nothing was copied (the number is on the card), so nothing to log.
+                  return;
+                }
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+                void logPhoneCopy(c.id);
+              }}
             >
-              <PhoneMissed className="size-3.5" aria-hidden />
+              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
             </button>
-          )}
+            {onNoAnswer && (
+              <button
+                type="button"
+                data-action
+                className={action}
+                aria-label={`${c.full_name}: Ko‘tarmadi`}
+                title="Ko‘tarmadi"
+                onClick={onNoAnswer}
+              >
+                <PhoneMissed className="size-4" aria-hidden />
+              </button>
+            )}
+          </span>
         </span>
       </div>
     </div>

@@ -111,7 +111,7 @@ export function CallTimes({
               />
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-[2px] text-[11px]">
+              <table className="w-full min-w-[640px] table-fixed border-separate border-spacing-[2px] text-xs">
                 <caption className="sr-only">
                   Hafta kuni va soat bo‘yicha: qo‘ng‘iroqlar va {metric === 'sotuv' ? 'zakaz' : 'ko‘tarish'} foizi
                 </caption>

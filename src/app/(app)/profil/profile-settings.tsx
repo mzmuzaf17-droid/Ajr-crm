@@ -1,5 +1,5 @@
 'use client';
-import { KeyRound, LogOut, Moon, Sun } from 'lucide-react';
+import { KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { PasswordForm } from '@/app/(auth)/parol/password-form';
@@ -13,9 +13,8 @@ const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm fon
 
 export function ProfileSettings() {
   const [pwd, setPwd] = useState(false);
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const mounted = useMounted();
-  const dark = mounted && resolvedTheme === 'dark';
   return (
     <Card>
       <CardTitle>Sozlamalar</CardTitle>
@@ -28,18 +27,20 @@ export function ProfileSettings() {
           <span className="flex rounded-xl border border-line p-1" role="group" aria-label="Ko‘rinish">
             {(
               [
-                ['dark', 'Tungi', Moon],
                 ['light', 'Kunduzgi', Sun],
+                ['dark', 'Tungi', Moon],
+                ['system', 'Avto', Monitor],
               ] as const
             ).map(([t, label, Icon]) => (
               <button
                 key={t}
                 type="button"
-                aria-pressed={mounted ? (t === 'dark') === dark : undefined}
+                aria-pressed={mounted ? theme === t : undefined}
+                title={t === 'system' ? 'Kompyuter sozlamasiga qarab' : undefined}
                 onClick={() => setTheme(t)}
                 className={cx(
                   'flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold',
-                  mounted && (t === 'dark') === dark ? 'bg-primary text-white' : 'text-subtle hover:bg-muted',
+                  mounted && theme === t ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
                 )}
               >
                 <Icon className="size-3.5" aria-hidden /> {label}

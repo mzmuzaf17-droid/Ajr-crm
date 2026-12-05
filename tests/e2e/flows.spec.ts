@@ -117,7 +117,7 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await dialog.getByLabel('Viloyat (ixtiyoriy)').fill('Farg‘ona');
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page).toHaveURL(/\/lid\//);
-  await expect(page.getByText('Instagram forma ·').first()).toBeVisible();
+  await expect(page.getByText(/Instagram forma/).first()).toBeVisible();
   // The note box remains readily usable without taking over the history.
   const note = page.getByLabel('Ichki izoh');
   await expect(note).toBeVisible();
@@ -134,7 +134,9 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
 
   // Back to "Yangi lead" is refused with a reason.
   await card.dragTo(column('Yangi lead'));
-  await expect(page.getByRole('alert').filter({ hasText: 'qaytarib' })).toContainText('"Yangi lead" ga qaytarib bo‘lmaydi');
+  await expect(page.getByRole('alert').filter({ hasText: 'qaytarib' })).toContainText(
+    '"Yangi lead" ga qaytarib bo‘lmaydi',
+  );
 
   // "Qayta aloqa" asks for the time first (form on the board, no page change).
   await card.dragTo(column('Qayta aloqa'));
@@ -181,7 +183,9 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   await expect(note).toHaveValue('Qimmat dedi — o‘ylab ko‘radi');
   await expect(page.getByText('Yozilmay qolgan izoh tiklandi')).toBeVisible();
   await note.press('Control+Enter');
-  const saved = page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Qimmat dedi — o‘ylab ko‘radi', { exact: true });
+  const saved = page
+    .getByRole('region', { name: 'Mijoz tarixi' })
+    .getByText('Qimmat dedi — o‘ylab ko‘radi', { exact: true });
   await expect(saved.last()).toBeVisible();
   await expect(note).toHaveValue('');
   await page.reload();
@@ -200,6 +204,12 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   await page.goto('/lidlar');
   const column = (name: string) => page.getByRole('region', { name, exact: true });
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Tugma Mijoz' });
+  // The card shows the latest note in one line and the due time; product and source are in the hover hint.
+  await expect(card.locator('[data-last-note]')).toHaveText('Qimmat dedi — o‘ylab ko‘radi');
+  await expect(card.locator('[data-due]')).toHaveAttribute('data-due', /overdue|today|later/);
+  // Quick buttons stay out of the way until the mouse is over the card.
+  await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toBeHidden();
+  await card.hover();
   await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /\+998975554422/);
   await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
   await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();
@@ -342,7 +352,10 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
   await expect(page.getByRole('dialog', { name: 'Bildirishnomalar' })).toHaveCount(0);
 
   // The name at the top of the sidebar opens the profile.
-  await page.getByRole('link', { name: /Dilnoza Karimova/ }).first().click();
+  await page
+    .getByRole('link', { name: /Dilnoza Karimova/ })
+    .first()
+    .click();
   await expect(page).toHaveURL(/\/profil$/);
   await expect(page.getByRole('heading', { name: 'Dilnoza Karimova' })).toBeVisible();
   for (const t of ['Asosiy ma’lumot', 'Shu oy natijam', 'Reytingdagi o‘rnim', 'Mahsulotlar va narxlar', 'Sozlamalar'])
@@ -473,7 +486,11 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   ws.addRow(['Excel Birinchi', '90 765 43 21', 'Kids', 'Buxoro', '', '15.11.2026', 'Yangi lead']);
   ws.addRow(['Excel Ikkinchi', '90 765 43 22', '', '', '', '', 'Atkaz']);
   ws.addRow(['Yomon', '12', '', '', '', '', '']);
-  const file = { name: 'lidlar.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.from(await wb.xlsx.writeBuffer()) };
+  const file = {
+    name: 'lidlar.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from(await wb.xlsx.writeBuffer()),
+  };
 
   await page.goto('/lidlar');
   await page.getByRole('button', { name: 'Filtr', exact: true }).click();
@@ -488,7 +505,10 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   await expect(page.locator('[data-board-total]')).toHaveText('2 ta');
 });
 
-test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({ page, request }) => {
+test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({
+  page,
+  request,
+}) => {
   await login(page, 'admin');
   await page.goto('/sozlamalar');
   const tel = page.locator('section').filter({ hasText: 'Telefoniya (MicroSIP' });
@@ -503,7 +523,9 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
   await expect(users.getByText('☎ 101')).toBeVisible();
 
-  expect((await request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status()).toBe(401);
+  expect(
+    (await request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status(),
+  ).toBe(401);
 
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
@@ -543,14 +565,24 @@ test('task cannot silently reuse an old time after the time input is cleared', a
 test('customer card fits a mobile viewport and keeps the activity before secondary details', async ({ page }) => {
   await login(page);
   await page.goto('/lidlar');
-  await page.getByRole('button', { name: /kartani ochish/ }).first().click();
+  await page
+    .getByRole('button', { name: /kartani ochish/ })
+    .first()
+    .click();
   await expect(page.getByRole('region', { name: 'Mijoz faoliyati' })).toBeVisible();
   for (const width of [390, 320, 1440]) {
     await page.setViewportSize({ width, height: 840 });
     const result = await page.evaluate(() => {
       const activity = document.querySelector('[aria-label="Mijoz faoliyati"]')!.getBoundingClientRect();
-      const order = Array.from(document.querySelectorAll('main h2')).find((e) => e.textContent === 'Buyurtma')!.getBoundingClientRect();
-      return { viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth, activity: activity.top, order: order.top };
+      const order = Array.from(document.querySelectorAll('main h2'))
+        .find((e) => e.textContent === 'Buyurtma')!
+        .getBoundingClientRect();
+      return {
+        viewport: document.documentElement.clientWidth,
+        page: document.documentElement.scrollWidth,
+        activity: activity.top,
+        order: order.top,
+      };
     });
     expect(result.page).toBeLessThanOrEqual(result.viewport + 1);
     if (width < 1000) expect(result.activity).toBeLessThan(result.order);
@@ -580,7 +612,9 @@ test('long message history scrolls independently without moving the note box', a
     await note.scrollIntoViewIfNeeded();
     const before = (await note.boundingBox())!.y;
     const pageBefore = await page.evaluate(() => window.scrollY);
-    await history.evaluate((el) => { el.scrollTop = 0; });
+    await history.evaluate((el) => {
+      el.scrollTop = 0;
+    });
     const latest = page.getByRole('button', { name: 'Oxirgi yozuvga' });
     await expect(latest).toBeVisible();
     await latest.click();
@@ -609,7 +643,9 @@ test('desktop dialog keeps keyboard focus and does not scroll the background', a
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).not.toBe('hidden');
 });
 
-test('desktop Baza has its own Kanban and reactivates old buyers without changing their original deal', async ({ page }) => {
+test('desktop Baza has its own Kanban and reactivates old buyers without changing their original deal', async ({
+  page,
+}) => {
   await login(page);
   const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
   const nav = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
@@ -683,7 +719,9 @@ test('desktop stale lead tab cannot overwrite a newer callback', async ({ page, 
   await stale.getByRole('button', { name: /O‘zgartirish/ }).click();
   await stale.getByRole('option', { name: /Ko‘tarmadi/ }).click();
   await expect(stale.getByRole('alert').filter({ hasText: 'Kartadagi etap o‘zgargan' })).toBeVisible();
-  await expect(stale.getByRole('button', { name: /Qayta aloqa.*O‘zgartirish|O‘zgartirish.*Qayta aloqa/ })).toBeVisible();
+  await expect(
+    stale.getByRole('button', { name: /Qayta aloqa.*O‘zgartirish|O‘zgartirish.*Qayta aloqa/ }),
+  ).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Yangi lead → Qayta aloqa/)).toBeVisible();
   await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toHaveCount(0);
@@ -768,7 +806,12 @@ test('desktop card keeps the latest note readable, with themed scrollbars at com
   const colors: string[] = [];
   for (const theme of ['dark', 'light']) {
     await page.evaluate((t) => localStorage.setItem('theme', t), theme);
-    for (const [width, height] of [[1024, 600], [1360, 648], [1440, 900], [1920, 1080]] as const) {
+    for (const [width, height] of [
+      [1024, 600],
+      [1360, 648],
+      [1440, 900],
+      [1920, 1080],
+    ] as const) {
       await page.setViewportSize({ width, height });
       await page.reload();
       await expect(page.locator('html')).toHaveClass(new RegExp(theme));
@@ -783,7 +826,9 @@ test('desktop card keeps the latest note readable, with themed scrollbars at com
   expect(new Set(colors).size).toBe(2);
 });
 
-test('desktop card puts controls high, keeps the composer inline and exposes the compact stage picker', async ({ page }) => {
+test('desktop card puts controls high, keeps the composer inline and exposes the compact stage picker', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1360, height: 648 });
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
@@ -845,7 +890,9 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   await expect(page.getByRole('status').filter({ hasText: 'Izoh saqlandi' })).toBeVisible();
   await expect(note).toBeFocused();
   await expect(save).toBeDisabled();
-  await expect(page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Ixcham panelda klaviatura sinovi')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Mijoz tarixi' }).getByText('Ixcham panelda klaviatura sinovi'),
+  ).toBeVisible();
 });
 
 test('Ish navbati keeps Baza and new leads separate and preserves the working list on return', async ({ page }) => {
@@ -881,7 +928,9 @@ test('Ish navbati keeps Baza and new leads separate and preserves the working li
   await nav.getByRole('link', { name: /^Kechikkan/ }).click();
   await expect(page).toHaveURL(/\/baza\?[^#]*navbat=kechikkan/);
   await expect(page.locator('[data-board-total]')).toBeVisible();
-  const bazaLinks = await table.locator('tbody tr a').evaluateAll((links) => links.map((link) => link.getAttribute('href')?.split('?')[0]));
+  const bazaLinks = await table
+    .locator('tbody tr a')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href')?.split('?')[0]));
   expect(bazaLinks).not.toContain(overdueHref);
 
   await login(page, 'rop');
@@ -893,7 +942,9 @@ test('Ish navbati keeps Baza and new leads separate and preserves the working li
   await expect(nav.getByRole('link', { name: /^Biriktirilmagan/ })).toHaveAttribute('aria-current', 'page');
 });
 
-test('compact Kanban shows more stages and cards in a short desktop window without losing actions', async ({ page }) => {
+test('compact Kanban shows more stages and cards in a short desktop window without losing actions', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1360, height: 648 });
   await login(page);
   await page.goto('/lidlar');
@@ -914,6 +965,7 @@ test('compact Kanban shows more stages and cards in a short desktop window witho
   expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(52);
   expect((await first.boundingBox())!.height).toBeLessThanOrEqual(138);
   await expect(stage.locator('[data-lead]').nth(2)).toBeInViewport({ ratio: 0.8 });
+  await first.hover();
   await expect(first.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toBeVisible();
   await expect(first.getByRole('button', { name: /raqamini nusxalash/ })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Ish navbati' })).toHaveCount(0);
@@ -1007,7 +1059,9 @@ test('customer card keeps short notes compact and reveals missing details on dem
   await expect(call.getByText('Qo‘ng‘iroq')).toBeVisible();
   for (const width of [1360, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 648 });
-    await expect.poll(() => phone.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `Phone fits at ${width}px` }).toBeLessThanOrEqual(1);
+    await expect
+      .poll(() => phone.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `Phone fits at ${width}px` })
+      .toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   }
 });

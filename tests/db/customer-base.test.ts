@@ -145,3 +145,18 @@ it('queues active cards by action time without mixing pipelines or exposing anot
     expect(await get('kechikkan', 'baza')).toEqual([bazaOverdue]);
   });
 });
+
+it('kanban cards carry the latest note (falling back to the intake note)', async () => {
+  const phone = '97 002 44 31';
+  await asUser(database, users.operator, async (tx) => {
+    const [lead] = await tx.q<{ r: { id: string } }>('select public.create_lead($1) as r', [
+      { full_name: 'Kanban izoh sinov', phone, note: 'Saytdan ariza' },
+    ]);
+    const id = lead!.r.id;
+    const card = async () => (await kanbanLeads(tx, { q: phone, pipeline: 'lidlar' })).new.rows.find((r) => r.id === id);
+    expect((await card())!.last_note).toBe('Saytdan ariza');
+    await tx.q('select public.add_note($1, $2)', [id, 'Birinchi izoh']);
+    await tx.q('select public.add_note($1, $2)', [id, 'Oxirgi izoh: ertaga qayta']);
+    expect((await card())!.last_note).toBe('Oxirgi izoh: ertaga qayta');
+  });
+});

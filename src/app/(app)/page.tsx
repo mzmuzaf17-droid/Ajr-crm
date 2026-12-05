@@ -1,10 +1,10 @@
-import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Card, CardTitle, cx, EmptyState, Kpi, PageHeader, Stat } from '@/components/ui';
 import { loadRating, type RatingPeriod } from '@/features/rating/queries';
 import { RatingTable } from '@/features/rating/rating-table';
 import { db, requireMe, type Me } from '@/lib/auth';
-import { date, duration, minutesSince, money, number, pct, when } from '@/lib/format';
+import { date, dueTone, duration, minutesSince, money, number, pct, when } from '@/lib/format';
 import { TASK_LABEL, type TaskKind } from '@/lib/labels';
 
 export const metadata = { title: 'Dashboard' };
@@ -299,26 +299,28 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     <Link
                       href={t.lead_id ? `/lid/${t.lead_id}` : '/vazifalar'}
                       scroll={false}
-                      className={cx(
-                        'flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted',
-                        t.bucket === 'overdue' && 'text-danger',
-                      )}
+                      className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-muted"
                     >
+                      {/* Only the time carries the colour: a fully red list hides what is really urgent. */}
                       <span
-                        aria-hidden
-                        className={cx('size-2 shrink-0 rounded-full', t.bucket === 'overdue' ? 'bg-danger' : 'bg-line')}
-                      />
-                      <span className="w-24 shrink-0 text-sm font-semibold">{when(t.due_at, now)}</span>
+                        data-due={dueTone(t.due_at, now)}
+                        aria-label={t.bucket === 'overdue' ? `Kechikkan: ${when(t.due_at, now)}` : undefined}
+                        className={cx(
+                          'w-28 shrink-0 rounded-md px-1.5 py-0.5 text-center text-[13px] font-semibold tabular-nums',
+                          dueTone(t.due_at, now) === 'overdue' && 'bg-danger/15 text-danger',
+                          dueTone(t.due_at, now) === 'today' && 'bg-warning/15 text-warning',
+                          dueTone(t.due_at, now) === 'later' && 'bg-muted text-subtle',
+                        )}
+                      >
+                        {when(t.due_at, now)}
+                      </span>
                       <span className="min-w-0 flex-1 truncate text-sm">
                         <span className="font-semibold">
                           {t.kind === 'other' ? (t.title ?? TASK_LABEL.other) : TASK_LABEL[t.kind]}
                         </span>
-                        {t.full_name && (
-                          <span className={t.bucket === 'overdue' ? '' : 'text-subtle'}> · {t.full_name}</span>
-                        )}
+                        {t.full_name && <span> · {t.full_name}</span>}
                         {t.product_name && <span className="text-subtle"> · {t.product_name}</span>}
                       </span>
-                      {t.bucket === 'overdue' && <AlertTriangle className="size-4 shrink-0" aria-label="Kechikkan" />}
                     </Link>
                   </li>
                 ))}
