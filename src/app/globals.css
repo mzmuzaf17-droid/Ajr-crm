@@ -314,3 +314,34 @@ body.kanban-dragging * {
 @media (forced-colors: active) {
   .ajr-kanban-column-header { background: Canvas; }
 }
+
+/* Dashboard-only styling. The customer workspace, global navigation and other routes stay as they are. */
+.ajr-report-dashboard {
+  --background: #f7f9fd;
+  --card: #ffffff;
+  --muted: #eff3fa;
+  --border: #dae2f1;
+  --foreground: #14203a;
+  --muted-foreground: #465774;
+  --primary: #1b49d0;
+  --primary-hover: #173cb0;
+  --primary-foreground: #ffffff;
+  --primary-strong: #1c3c9f;
+  --primary-soft: #e8eeff;
+  --danger-bg: #fcebee;
+  --danger-fg: #a52133;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+}
+.ajr-dashboard-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.ajr-dashboard-grid {
+  background: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 25%);
+}
+.ajr-dashboard-bar {
+  background: var(--primary);
+}

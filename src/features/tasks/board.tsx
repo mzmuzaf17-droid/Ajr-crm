@@ -133,7 +133,7 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
               </header>
               <ul className="flex max-h-[calc(100vh-240px)] min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2">
                 {list.map((t) => (
-                  <li key={t.id}>
+                  <li id={`vazifa-${t.id}`} key={t.id} className="scroll-mt-4 rounded-xl target:ring-2 target:ring-primary">
                     <article
                       draggable
                       onDragStart={() => setDrag(t)}

@@ -15,7 +15,7 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   await expect(page.getByRole('heading', { name: 'Mening rejam' })).toBeVisible();
   await expect(page.getByText('sotish kerak')).toBeVisible();
   await expect(page.getByText('Mening oyligim')).toBeVisible();
-  await expect(page.getByText('Bugungi eslatmalar').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Qo‘ng‘iroq vazifalari' })).toBeVisible();
   for (const item of ['Dashboard', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']) {
     await expect(
       page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: item }),
