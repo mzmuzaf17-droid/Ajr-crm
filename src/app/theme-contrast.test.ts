@@ -98,9 +98,12 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
   });
 
   // Due-time chips on the dashboard and kanban: `bg-danger/15 text-danger` and `bg-warning/15 text-warning` on a card.
-  it.each(['--destructive', '--warning', '--success'])('%s text on its own 15 percent tint over a card ≥ 4.5:1', (k) => {
-    expect(contrast(c(k), over(c(k), 0.15, c('--card')))).toBeGreaterThanOrEqual(AA);
-  });
+  it.each(['--destructive', '--warning', '--success'])(
+    '%s text on its own 15 percent tint over a card ≥ 4.5:1',
+    (k) => {
+      expect(contrast(c(k), over(c(k), 0.15, c('--card')))).toBeGreaterThanOrEqual(AA);
+    },
+  );
 });
 
 // The dashboard plan card (.ajr-hero) is navy in both themes and re-points the base tokens to these.
@@ -119,5 +122,25 @@ describe('plan card (.ajr-hero) contrast', () => {
     expect(hero['--foreground']).toBe('var(--hero-foreground)');
     expect(hero['--muted-foreground']).toBe('var(--hero-muted)');
     expect(hero['--muted']).toBe('var(--hero-tile)');
+  });
+});
+
+const workspaceSelector = '.ajr-dual-workspace';
+const workspaceLight = block(workspaceSelector);
+const workspaces = {
+  light: { ...themes.light, ...workspaceLight },
+  dark: { ...themes.dark, ...workspaceLight, ...block(`.dark ${workspaceSelector}`) },
+};
+const workspacePairs: [string, string, number][] = [
+  ...pairs,
+  ['--sidebar-foreground', '--sidebar', AA],
+  ['--sidebar-foreground', '--ajr-nav-hover', AA],
+  ['--ajr-nav-strong', '--ajr-nav-current', AA],
+  ['--primary', '--background', 3],
+];
+
+describe.each(Object.entries(workspaces))('%s work surface contrast', (_name, tokens) => {
+  it.each(workspacePairs)('%s on %s ≥ %s:1', (fg, bg, min) => {
+    expect(contrast(hex(tokens[fg]!), hex(tokens[bg]!))).toBeGreaterThanOrEqual(min);
   });
 });
