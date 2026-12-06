@@ -354,6 +354,8 @@ body.kanban-dragging * {
 
 /* On short desktop work screens, keep the first calls above the fold. */
 @media (min-width: 64rem) and (max-height: 800px) {
-  .ajr-sales-plot { height: 7.5rem; }
+  .ajr-report-dashboard { gap: 0.625rem; }
+  .ajr-sales-plot { height: 7.25rem; }
+  .ajr-dashboard-calls { padding-block: 0.625rem; }
   .ajr-dashboard-calls li a { min-height: 2.25rem; }
 }
