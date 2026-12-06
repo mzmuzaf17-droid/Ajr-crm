@@ -81,7 +81,7 @@ export function SalesTrend({
         )}
       </div>
       <div aria-hidden className="grid grid-cols-[2.9rem_minmax(0,1fr)] gap-x-1.5">
-        <div className="relative h-36 text-right text-[10px] tabular-nums text-subtle sm:h-40">
+        <div className="ajr-sales-plot relative h-36 text-right text-[10px] tabular-nums text-subtle sm:h-40">
           {Array.from({ length: LABELS + 1 }, (_, i) => {
             const label = (ceiling * (LABELS - i)) / LABELS;
             return (
@@ -95,7 +95,7 @@ export function SalesTrend({
           <svg
             aria-hidden="true"
             data-dashboard-trend
-            className="h-36 w-full overflow-visible sm:h-40"
+            className="ajr-sales-plot h-36 w-full overflow-visible sm:h-40"
             viewBox={`0 0 ${W} ${H}`}
             preserveAspectRatio="none"
           >

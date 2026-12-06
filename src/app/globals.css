@@ -351,3 +351,9 @@ body.kanban-dragging * {
 }
 @keyframes ajr-sales-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ajr-sales-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* On short desktop work screens, keep the first calls above the fold. */
+@media (min-width: 64rem) and (max-height: 800px) {
+  .ajr-sales-plot { height: 7.5rem; }
+  .ajr-dashboard-calls li a { min-height: 2.25rem; }
+}

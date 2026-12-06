@@ -133,7 +133,7 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
 
 export function CallQueue({ tasks, now }: { tasks: CallItem[]; now: Date }) {
   return (
-    <section className="ajr-dashboard-panel min-w-0 p-4" aria-labelledby="dashboard-calls-title">
+    <section className="ajr-dashboard-calls ajr-dashboard-panel min-w-0 p-4" aria-labelledby="dashboard-calls-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="dashboard-calls-title" className="text-base font-bold">
           Qo‘ng‘iroq vazifalari

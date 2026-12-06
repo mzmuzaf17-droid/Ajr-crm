@@ -41,7 +41,12 @@ test('Dashboard totals reconcile and a call shortcut opens the same task in Vazi
     'href',
     '/vazifalar?qongiroq=1',
   );
-  expect(await queue.locator('a[href*="#vazifa-"]').count()).toBeLessThanOrEqual(4);
+  const rows = queue.locator('a[href*="#vazifa-"]');
+  expect(await rows.count()).toBeLessThanOrEqual(4);
+  if ((await rows.count()) >= 3) {
+    const third = (await rows.nth(2).boundingBox())!;
+    expect(third.y + third.height).toBeLessThanOrEqual(768);
+  }
   const shortcut = queue.locator('a[href*="#vazifa-"]').first();
   const href = (await shortcut.getAttribute('href'))!;
   await shortcut.click();
