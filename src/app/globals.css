@@ -407,6 +407,28 @@ body.kanban-dragging * {
   --board-scroll-track: #24364b;
 }
 
+.dark .ajr-dual-workspace .ajr-report-dashboard {
+  --background: #162030;
+  --card: #1e2b3d;
+  --muted: #26364a;
+  --border: #3b4b62;
+  --foreground: #eef3fa;
+  --muted-foreground: #b1c0d4;
+  --primary: #8abaff;
+  --primary-hover: #acd0ff;
+  --primary-foreground: #032029;
+  --primary-strong: #c3ddff;
+  --primary-soft: #293f5c;
+  --danger-bg: #3a1a24;
+  --danger-fg: #fecaca;
+  --ajr-chart-placed: #8abaff;
+  --ajr-chart-kept: #56ddbb;
+  --ajr-chart-grid: #405471;
+  --ajr-chart-order: #ad99fc;
+  --ajr-chart-empty: #547190;
+  color-scheme: dark;
+}
+
 .ajr-dual-workspace [data-workspace-header] {
   background-color: var(--card);
 }

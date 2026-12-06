@@ -132,15 +132,19 @@ export function CommandSearch() {
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) return;
-          if (e.key === 'Escape') close();
-          else if (e.key === 'ArrowDown') {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+          } else if (e.key === 'ArrowDown') {
             e.preventDefault();
             if (count > 0) setActive((a) => Math.min(a + 1, count - 1));
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             if (count > 0) setActive((a) => Math.max(a - 1, 0));
-          } else if (e.key === 'Enter') pick(selected);
-          else if (e.key === 'Tab') e.preventDefault();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            pick(selected);
+          } else if (e.key === 'Tab') e.preventDefault();
         }}
       >
         <label className="flex items-center gap-2.5 border-b border-line px-4">

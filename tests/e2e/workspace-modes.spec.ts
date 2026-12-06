@@ -14,7 +14,12 @@ test('Desktop workspace changes theme without losing page or preference', async 
   await expect(menu).toHaveCSS('background-color', 'rgb(17, 27, 41)');
   await page.reload();
   await expect(workspace).toHaveCSS('background-color', 'rgb(22, 32, 48)');
+  await page.goto('/');
+  await expect(page.locator('.ajr-report-dashboard')).toHaveCSS('background-color', 'rgb(22, 32, 48)');
+  await expect(page.locator('.ajr-dashboard-panel').first()).toHaveCSS('background-color', 'rgb(30, 43, 61)');
+  await expect(page.locator('[data-dashboard-trend] circle').first()).toHaveCSS('stroke', 'rgb(138, 186, 255)');
   await page.getByRole('button', { name: 'Kunduzgi rejim' }).click();
+  await expect(page.locator('.ajr-dashboard-panel').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(workspace).toHaveCSS('background-color', 'rgb(245, 247, 250)');
 });
 
@@ -38,6 +43,8 @@ test('Global keyboard palette opens the existing overdue queue and returns focus
   await expect(dialog.getByRole('option', { name: /Kechikkan lidlar/ })).toHaveAttribute('aria-selected', 'true');
   await query.press('Enter');
   await expect(page).toHaveURL(/\/lidlar\?navbat=kechikkan&view=list$/);
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: 'Filtr', exact: true }).click();
   await expect(
     page.getByRole('navigation', { name: 'Ish navbati' }).getByRole('link', { name: /Kechikkan/ }),
   ).toHaveAttribute('aria-current', 'page');

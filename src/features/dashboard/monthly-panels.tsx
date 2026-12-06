@@ -34,7 +34,11 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
   const delivered = data.leads_delivered ?? 0;
   const remainingOrders = data.leads_ordered - delivered;
   const withoutOrder = data.leads - data.leads_ordered;
-  const colours = { kept: '#1b49d0', ordered: '#778bd4', none: '#dce3f2' };
+  const colours = {
+    kept: 'var(--ajr-chart-placed, #1b49d0)',
+    ordered: 'var(--ajr-chart-order, #778bd4)',
+    none: 'var(--ajr-chart-empty, #dce3f2)',
+  };
   const end = (n: number) => (data.leads === 0 ? 0 : (100 * n) / data.leads);
   const orderEnd = end(data.leads_ordered);
   const deliveredEnd = end(delivered);
