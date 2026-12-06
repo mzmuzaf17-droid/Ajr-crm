@@ -30,7 +30,11 @@ test('Global keyboard palette opens the existing overdue queue and returns focus
   await query.press('Escape');
   await expect(trigger).toBeFocused();
   await page.keyboard.press('Control+k');
-  for (let i = 0; i < 5; i++) await query.press('ArrowDown');
+  await expect(query).toBeFocused();
+  for (let i = 1; i <= 5; i++) {
+    await page.keyboard.press('ArrowDown');
+    await expect(query).toHaveAttribute('aria-activedescendant', `cmd-shortcut-${i}`);
+  }
   await expect(dialog.getByRole('option', { name: /Kechikkan lidlar/ })).toHaveAttribute('aria-selected', 'true');
   await query.press('Enter');
   await expect(page).toHaveURL(/\/lidlar\?navbat=kechikkan&view=list$/);

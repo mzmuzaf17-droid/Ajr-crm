@@ -135,10 +135,10 @@ export function CommandSearch() {
           if (e.key === 'Escape') close();
           else if (e.key === 'ArrowDown') {
             e.preventDefault();
-            if (count > 0) setActive(Math.min(selected + 1, count - 1));
+            if (count > 0) setActive((a) => Math.min(a + 1, count - 1));
           } else if (e.key === 'ArrowUp') {
             e.preventDefault();
-            if (count > 0) setActive(Math.max(selected - 1, 0));
+            if (count > 0) setActive((a) => Math.max(a - 1, 0));
           } else if (e.key === 'Enter') pick(selected);
           else if (e.key === 'Tab') e.preventDefault();
         }}
@@ -175,7 +175,7 @@ export function CommandSearch() {
                   key={href}
                   role="option"
                   aria-selected={i === selected}
-                  onMouseEnter={() => setActive(i)}
+                  onMouseMove={() => setActive(i)}
                   onClick={() => pick(i)}
                   className={cx(
                     'flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5',
@@ -211,7 +211,7 @@ export function CommandSearch() {
               id={`cmd-${h.id}`}
               role="option"
               aria-selected={i === selected}
-              onMouseEnter={() => setActive(i)}
+              onMouseMove={() => setActive(i)}
               onClick={() => pick(i)}
               className={cx(
                 'flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5',
