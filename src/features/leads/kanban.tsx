@@ -509,7 +509,7 @@ export function Kanban({
                 style={
                   {
                     '--ajr-stage-accent': st.dot,
-                    ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }),
+                    ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: 'var(--ajr-lane-line, var(--ajr-stage-accent))' }),
                   } as CSSProperties
                 }
               >
@@ -737,6 +737,11 @@ function CardButton({
           </span>
           {saving && <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />}
         </span>
+        {!c.last_note && (
+          <span className="ajr-workspace-card-meta hidden truncate text-xs text-subtle" title={[c.product_name, c.source_name].filter(Boolean).join(' · ')}>
+            {[c.product_name, c.source_name].filter(Boolean).join(' · ')}
+          </span>
+        )}
         {c.last_note && (
           <span className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-subtle">
             <MessageSquareText className="mt-px size-3.5 shrink-0 opacity-70" aria-hidden />

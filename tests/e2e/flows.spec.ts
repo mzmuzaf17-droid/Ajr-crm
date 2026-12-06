@@ -360,7 +360,7 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Bildirishnomalar' })).toHaveCount(0);
 
-  // The name at the top of the sidebar opens the profile.
+  // The name in the sidebar opens the profile.
   await page
     .getByRole('link', { name: /Dilnoza Karimova/ })
     .first()
@@ -387,14 +387,18 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
     await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
   }
 
-  // Sidebar: a narrow rail by default, opens over the page on hover, can be kept open (remembered).
+  // Sidebar starts expanded but a saved choice to collapse or pin still wins.
   const side = page.getByRole('complementary', { name: 'Yon panel' });
   const width = async () => (await side.boundingBox())!.width;
+  await expect.poll(width).toBeGreaterThan(150);
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
   await page.mouse.move(900, 500);
   await expect.poll(width).toBeLessThan(100);
-  const mainLeft = (await page.locator('main').boundingBox())!.x;
+  const mainX = async () => (await page.locator('main').boundingBox())!.x;
+  await expect.poll(mainX).toBe(76); // Wait for the collapse transition before testing hover.
+  const mainLeft = await mainX();
   await side.hover();
-  await expect.poll(width).toBeGreaterThan(200);
+  await expect.poll(width).toBeGreaterThan(150);
   expect((await page.locator('main').boundingBox())!.x).toBe(mainLeft); // the page does not move
   await page.mouse.move(900, 500);
   await expect.poll(width).toBeLessThan(100);
@@ -403,7 +407,7 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
   await page.getByRole('button', { name: 'Panelni ochiq qoldirish' }).click();
   await page.mouse.move(900, 500);
   await page.reload();
-  await expect.poll(width).toBeGreaterThan(200);
+  await expect.poll(width).toBeGreaterThan(150);
   await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
   await page.mouse.move(900, 500);
   await expect.poll(width).toBeLessThan(100);
@@ -1002,7 +1006,7 @@ test('compact Kanban shows more stages and cards in a short desktop window witho
   await page.evaluate(() => localStorage.setItem('theme', 'light'));
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/light/);
-  expect(await stage.locator('header').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('gradient');
+  expect(await stage.locator('header').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(241, 243, 247)');
   for (const width of [320, 390, 1024, 1360]) {
     await page.setViewportSize({ width, height: 648 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);

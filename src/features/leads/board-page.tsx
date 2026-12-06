@@ -276,7 +276,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
       <WorkspaceToolbar>
         <div className="ajr-kanban-toolbar flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="flex shrink-0 items-center gap-1.5">
-            <h1 className="text-base leading-tight font-bold">{baza ? 'Baza' : 'Lidlar'}</h1>
+            <h1 className="ajr-workspace-title text-base leading-tight font-bold">{baza ? 'Baza' : 'Lidlar'}</h1>
             <span data-board-total className="whitespace-nowrap text-xs text-subtle">
               {number(total)} ta
             </span>
@@ -284,7 +284,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
           <div
             role="group"
             aria-label="Ko‘rinish"
-            className="flex shrink-0 rounded-lg border border-line bg-card p-0.5"
+            className="ajr-workspace-view flex shrink-0 rounded-lg border border-line bg-card p-0.5"
           >
             <Link
               href={qs({ view: 'kanban' })}
