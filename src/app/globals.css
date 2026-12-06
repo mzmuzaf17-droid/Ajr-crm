@@ -359,3 +359,80 @@ body.kanban-dragging * {
   .ajr-dashboard-calls { padding-block: 0.625rem; }
   .ajr-dashboard-calls li a { min-height: 2.25rem; }
 }
+
+/* Crisp dual-mode workspaces. The login and focused customer card retain their own canvas. */
+.ajr-dual-workspace {
+  --background: #f5f7fa;
+  --background-end: #f5f7fa;
+  --card: #ffffff;
+  --card-shadow: 0 2px 4px rgb(24 39 66 / 0.045);
+  --muted: #eef2f7;
+  --border: #d9e1eb;
+  --foreground: #18273b;
+  --muted-foreground: #516177;
+  --primary: #1c57b0;
+  --primary-hover: #174892;
+  --primary-strong: #174892;
+  --primary-soft: #e8f0fd;
+  --sidebar: #fcfdff;
+  --sidebar-foreground: #495b72;
+  --ajr-nav-line: #d9e1eb;
+  --ajr-nav-strong: #1a334f;
+  --ajr-nav-hover: #eef2f7;
+  --ajr-nav-current: #e5eefd;
+  --board-scroll-track: #e6edf5;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .ajr-dual-workspace {
+  --background: #162030;
+  --background-end: #162030;
+  --card: #1e2b3d;
+  --card-shadow: 0 2px 4px rgb(2 8 23 / 0.16);
+  --muted: #26364a;
+  --border: #3b4b62;
+  --foreground: #eef3fa;
+  --muted-foreground: #b1c0d4;
+  --primary: #8abaff;
+  --primary-hover: #acd0ff;
+  --primary-strong: #c3ddff;
+  --primary-soft: #293f5c;
+  --sidebar: #111b29;
+  --sidebar-foreground: #b2c1d3;
+  --ajr-nav-line: #334256;
+  --ajr-nav-strong: #eef3fa;
+  --ajr-nav-hover: #253348;
+  --ajr-nav-current: #2d405b;
+  --board-scroll-track: #24364b;
+}
+
+.dark .ajr-dual-workspace .ajr-report-dashboard {
+  --background: #162030;
+  --card: #1e2b3d;
+  --muted: #26364a;
+  --border: #3b4b62;
+  --foreground: #eef3fa;
+  --muted-foreground: #b1c0d4;
+  --primary: #8abaff;
+  --primary-hover: #acd0ff;
+  --primary-foreground: #032029;
+  --primary-strong: #c3ddff;
+  --primary-soft: #293f5c;
+  --danger-bg: #3a1a24;
+  --danger-fg: #fecaca;
+  --ajr-chart-placed: #8abaff;
+  --ajr-chart-kept: #56ddbb;
+  --ajr-chart-grid: #405471;
+  --ajr-chart-order: #ad99fc;
+  --ajr-chart-empty: #547190;
+  color-scheme: dark;
+}
+
+.ajr-dual-workspace [data-workspace-header] {
+  background-color: var(--card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ajr-dual-workspace, .ajr-dual-workspace aside { transition: none; }
+}

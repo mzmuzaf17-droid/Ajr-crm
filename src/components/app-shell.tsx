@@ -93,7 +93,7 @@ export function AppShell({
     <div
       className={cx(
         'min-h-screen transition-[padding] duration-200',
-        !cardPage && (pinned ? 'lg:pl-64' : 'lg:pl-[76px]'),
+        !cardPage && (pinned ? 'ajr-dual-workspace lg:pl-64' : 'ajr-dual-workspace lg:pl-[76px]'),
       )}
     >
       {!cardPage && (
@@ -111,7 +111,7 @@ export function AppShell({
               if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
             }}
             className={cx(
-              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
+              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden border-r border-[var(--ajr-nav-line)] bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
               expanded ? 'w-64' : 'w-[76px]',
               hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
             )}
@@ -125,7 +125,7 @@ export function AppShell({
                   aria-pressed={pinned}
                   title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
                   aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10 hover:text-white"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-[var(--ajr-nav-hover)] hover:text-[var(--ajr-nav-strong)]"
                 >
                   {pinned ? (
                     <PanelLeftClose className="size-[18px]" aria-hidden />
@@ -155,7 +155,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/10"
+                className="flex size-10 shrink-0 items-center justify-center rounded-xl text-[var(--ajr-nav-strong)] hover:bg-[var(--ajr-nav-hover)]"
                 aria-label="Yopish"
               >
                 <X className="size-5" aria-hidden />
@@ -210,14 +210,14 @@ function ProfileLink({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean
       title={collapsed ? `${me.full_name} — profil` : undefined}
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 hover:bg-white/10',
-        active && 'bg-white/10',
+        'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 hover:bg-[var(--ajr-nav-hover)]',
+        active && 'bg-[var(--ajr-nav-current)]',
         collapsed && 'justify-center',
       )}
     >
       <Avatar name={me.full_name} size={36} />
       <span className={cx('min-w-0', collapsed && 'sr-only')}>
-        <span className="block truncate text-sm font-semibold text-white">{me.full_name}</span>
+        <span className="block truncate text-sm font-semibold text-[var(--ajr-nav-strong)]">{me.full_name}</span>
         <span className="block text-xs text-sidebar-fg">{ROLE_LABEL[me.role]}</span>
       </span>
     </Link>
@@ -281,7 +281,9 @@ function SideNav({
         className={cx(
           'relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
           collapsed && 'justify-center px-0',
-          active ? 'bg-white/10 text-white' : 'text-sidebar-fg hover:bg-white/5 hover:text-white',
+          active
+            ? 'bg-[var(--ajr-nav-current)] text-[var(--ajr-nav-strong)]'
+            : 'text-sidebar-fg hover:bg-[var(--ajr-nav-hover)] hover:text-[var(--ajr-nav-strong)]',
         )}
       >
         {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />}
@@ -310,12 +312,12 @@ function SideNav({
           <div className={cx('px-3 text-xs font-semibold text-sidebar-fg/70', collapsed && 'sr-only')} aria-hidden>
             {g.title}
           </div>
-          {collapsed && i > 0 && <div aria-hidden className="mx-3 mb-1 h-px bg-white/10" />}
+          {collapsed && i > 0 && <div aria-hidden className="mx-3 mb-1 h-px bg-[var(--ajr-nav-line)]" />}
           {g.items.map(link)}
         </div>
       ))}
       {me.role === 'admin' && (
-        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-3">
+        <div className="mt-auto flex flex-col gap-1 border-t border-[var(--ajr-nav-line)] pt-3">
           {link({ href: '/sozlamalar', label: 'Sozlamalar', icon: Settings })}
         </div>
       )}
@@ -350,7 +352,7 @@ function TopBar({
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
-    <header data-workspace-header={workspace ?? undefined} className="sticky top-0 z-30 border-b border-line bg-bg">
+    <header data-workspace-header={workspace ?? 'standard'} className="sticky top-0 z-30 border-b border-line bg-bg">
       <div
         className={cx(
           'mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
@@ -368,6 +370,7 @@ function TopBar({
           type="button"
           onClick={() => window.dispatchEvent(new Event('ajr:search'))}
           aria-label="Qidirish (Ctrl K)"
+          aria-keyshortcuts="Control+K Meta+K"
           title="Umumiy qidiruv (Ctrl K)"
           className={
             workspace
@@ -597,7 +600,8 @@ export function ThemeButton() {
     <button
       type="button"
       onClick={() => setTheme(dark ? 'light' : 'dark')}
-      className={cx(iconBtn, 'hidden sm:flex')}
+      disabled={!mounted}
+      className={cx(iconBtn, 'disabled:opacity-50')}
       aria-label={label}
       title={label}
     >
