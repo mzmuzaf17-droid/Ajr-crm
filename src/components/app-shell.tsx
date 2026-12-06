@@ -96,7 +96,7 @@ export function AppShell({
       data-ajr-skin={!cardPage && theme !== 'dark' ? 'sokin' : undefined}
       className={cx(
         'min-h-screen',
-        !cardPage && 'transition-[padding] duration-200 motion-reduce:transition-none',
+        !cardPage && 'lg:transition-[padding] duration-200 motion-reduce:transition-none',
         !cardPage && (pinned ? 'lg:pl-44' : 'lg:pl-[76px]'),
       )}
     >
