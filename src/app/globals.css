@@ -314,3 +314,48 @@ body.kanban-dragging * {
 @media (forced-colors: active) {
   .ajr-kanban-column-header { background: Canvas; }
 }
+
+/* Dashboard-only styling. The customer workspace, global navigation and other routes stay as they are. */
+.ajr-report-dashboard {
+  --background: #f7f9fd;
+  --card: #ffffff;
+  --muted: #eff3fa;
+  --border: #dae2f1;
+  --foreground: #14203a;
+  --muted-foreground: #465774;
+  --primary: #1b49d0;
+  --primary-hover: #173cb0;
+  --primary-foreground: #ffffff;
+  --primary-strong: #1c3c9f;
+  --primary-soft: #e8eeff;
+  --danger-bg: #fcebee;
+  --danger-fg: #a52133;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+}
+.ajr-dashboard-panel {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+/* Only animate the redraw, not the underlying layout or accessible values. */
+@media (prefers-reduced-motion: no-preference) {
+  .ajr-sales-line {
+    animation: ajr-sales-draw 760ms cubic-bezier(.21, .65, .3, 1) both;
+    stroke-dasharray: 1;
+  }
+  .ajr-sales-line-kept { animation-delay: 100ms; }
+  .ajr-sales-fill { animation: ajr-sales-fade 820ms ease-out both; }
+  .ajr-dashboard-donut { animation: ajr-sales-fade 460ms ease-out both; }
+}
+@keyframes ajr-sales-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ajr-sales-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* On short desktop work screens, keep the first calls above the fold. */
+@media (min-width: 64rem) and (max-height: 800px) {
+  .ajr-report-dashboard { gap: 0.625rem; }
+  .ajr-sales-plot { height: 7.25rem; }
+  .ajr-dashboard-calls { padding-block: 0.625rem; }
+  .ajr-dashboard-calls li a { min-height: 2.25rem; }
+}

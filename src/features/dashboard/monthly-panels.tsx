@@ -1,0 +1,177 @@
+import { ArrowUpRight, CircleCheck, ListFilter, Package, Phone, Users } from 'lucide-react';
+import Link from 'next/link';
+import { money, number, when } from '@/lib/format';
+import { TASK_LABEL, type TaskKind } from '@/lib/labels';
+import { retainedPercent, type MonthlyDashboard } from './monthly';
+import { SalesTrend } from './sales-trend';
+
+export type CallItem = {
+  id: string;
+  kind: TaskKind;
+  due_at: Date;
+  bucket: 'overdue' | 'today';
+  full_name: string | null;
+};
+
+const monthNames = [
+  'Yanvar',
+  'Fevral',
+  'Mart',
+  'Aprel',
+  'May',
+  'Iyun',
+  'Iyul',
+  'Avgust',
+  'Sentabr',
+  'Oktabr',
+  'Noyabr',
+  'Dekabr',
+];
+
+export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: boolean }) {
+  const month = monthNames[Number(data.month.slice(5, 7)) - 1];
+  const percent = retainedPercent(data.delivered_sum, data.placed_sum);
+  const delivered = data.leads_delivered ?? 0;
+  const remainingOrders = data.leads_ordered - delivered;
+  const withoutOrder = data.leads - data.leads_ordered;
+  const colours = { kept: '#1b49d0', ordered: '#778bd4', none: '#dce3f2' };
+  const end = (n: number) => (data.leads === 0 ? 0 : (100 * n) / data.leads);
+  const orderEnd = end(data.leads_ordered);
+  const deliveredEnd = end(delivered);
+  const segments = [
+    ...(data.leads_delivered === null ? [] : [{ colour: colours.kept, label: 'Mijoz olib qolgan', n: delivered }]),
+    {
+      colour: colours.ordered,
+      label: data.leads_delivered === null ? 'Buyurtma chiqqan' : 'Boshqa buyurtmali lidlar',
+      n: remainingOrders,
+    },
+    { colour: colours.none, label: 'Buyurtma chiqmagan', n: withoutOrder },
+  ];
+  const cards = [
+    {
+      label: 'Jami sotuv summasi',
+      value: money(data.placed_sum),
+      help: 'Davrda chiqarilgan barcha buyurtmalar',
+      icon: Package,
+    },
+    {
+      label: 'Yetkazilgan sotuv summasi',
+      value: data.delivered_sum === null ? '—' : money(data.delivered_sum),
+      help: demo ? 'Sinovda mijoz olib qolgan summa' : 'Yetkazilgan, qaytarilmagan buyurtmalar',
+      icon: CircleCheck,
+    },
+    { label: 'Yangi lidlar', value: number(data.leads), help: 'Shu davrda Lidlar bo‘limiga kelgan', icon: Users },
+    {
+      label: 'Buyurtma konversiyasi',
+      value: percent === null ? '—' : `${percent}%`,
+      help: 'Olib qolgan summa ÷ jami sotuv summasi',
+      icon: ListFilter,
+    },
+  ];
+
+  return (
+    <>
+      <section aria-label="Davr ko‘rsatkichlari" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {cards.map(({ label, value, help, icon: Icon }) => (
+          <article key={label} className="ajr-dashboard-panel flex min-w-0 flex-col gap-1 px-3 py-3 sm:px-4">
+            <div className="flex items-center justify-between gap-1.5">
+              <h2 className="text-xs font-semibold text-subtle sm:text-sm">{label}</h2>
+              <Icon className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
+            </div>
+            <div className="text-2xl font-bold tracking-tight tabular-nums sm:text-[1.7rem]" data-monthly-value={label}>
+              {value}
+            </div>
+            <p className="text-xs leading-snug text-subtle">{help}</p>
+          </article>
+        ))}
+      </section>
+      {data.delivered === null && (
+        <p className="text-xs text-subtle">
+          Yetkazish natijasi ulanmaguncha yetkazilgan summa va konversiya ko‘rsatilmaydi.
+        </p>
+      )}
+      {data.resolved !== null && data.orders > data.resolved && (
+        <p className="text-xs text-subtle">
+          {number(data.orders - data.resolved)} ta buyurtmaning yakuniy natijasi hali yo‘q.
+        </p>
+      )}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <SalesTrend days={data.daily} month={month ?? ''} deliveryAvailable={data.delivered_sum !== null} />
+        <section className="ajr-dashboard-panel min-w-0 p-4" aria-labelledby="monthly-flow-title">
+          <h2 id="monthly-flow-title" className="text-base font-bold">
+            Yangi lidlardan sotuv
+          </h2>
+          <p className="mt-0.5 text-xs text-subtle">Faqat shu oy kelgan yangi lidlar</p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-4 sm:flex-nowrap sm:justify-start">
+            <div
+              aria-hidden
+              className="ajr-dashboard-donut relative grid size-32 shrink-0 place-items-center rounded-full"
+              style={{
+                background: `conic-gradient(${colours.kept} 0 ${deliveredEnd}%, ${colours.ordered} ${deliveredEnd}% ${orderEnd}%, ${colours.none} ${orderEnd}% 100%)`,
+              }}
+            >
+              <div className="grid size-[90px] content-center rounded-full bg-card text-center">
+                <strong className="block text-xl tabular-nums">{number(data.leads)}</strong>
+                <span className="text-[11px] text-subtle">yangi lid</span>
+              </div>
+            </div>
+            <ul className="w-full min-w-0 flex-1 space-y-1 text-xs" aria-label="Yangi lidlar natijalari">
+              {segments.map(({ colour, label, n }) => (
+                <li key={label} className="flex items-center gap-2 rounded-md px-2 py-1.5 odd:bg-muted/65">
+                  <span className="mt-1 size-2 shrink-0 rounded-full" style={{ background: colour }} aria-hidden />
+                  <span className="min-w-0 flex-1">{label}</span>
+                  <b className="shrink-0 tabular-nums">{number(n)}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+export function CallQueue({ tasks, now }: { tasks: CallItem[]; now: Date }) {
+  return (
+    <section className="ajr-dashboard-calls ajr-dashboard-panel min-w-0 p-4" aria-labelledby="dashboard-calls-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="dashboard-calls-title" className="text-base font-bold">
+          Qo‘ng‘iroq vazifalari
+        </h2>
+        <Link
+          href="/vazifalar?qongiroq=1"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
+        >
+          Vazifalarga o‘tish <ArrowUpRight className="size-3.5" aria-hidden />
+        </Link>
+      </div>
+      {tasks.length === 0 ? (
+        <p className="mt-3 text-sm text-subtle">Bugun qo‘ng‘iroq vazifasi yo‘q.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {tasks.map((t) => (
+            <li key={t.id}>
+              <Link
+                href={`/vazifalar?qongiroq=1#vazifa-${t.id}`}
+                className="flex min-h-10 min-w-0 items-center gap-2 rounded-md py-1.5 hover:bg-muted"
+              >
+                <Phone className="size-3.5 shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.full_name ?? TASK_LABEL[t.kind]}</span>
+                <span
+                  className={
+                    t.bucket === 'overdue'
+                      ? 'shrink-0 rounded-md bg-danger-soft px-2 py-0.5 text-xs font-semibold text-danger-strong'
+                      : 'shrink-0 text-xs text-subtle'
+                  }
+                >
+                  {t.bucket === 'overdue' ? 'Kechikkan · ' : ''}
+                  {when(t.due_at, now)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
