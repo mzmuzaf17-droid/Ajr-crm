@@ -227,6 +227,32 @@ body.kanban-dragging * {
   }
 }
 
+/* Desktop board uses all available width without showing a sliver of a card.
+   Size by the board (rather than the window) to account for a pinned sidebar. */
+@media (min-width: 64rem) {
+  .ajr-board-scroll {
+    container: ajr-board / inline-size;
+    scroll-padding-inline: 0.125rem;
+  }
+  body:not(.kanban-dragging) .ajr-board-scroll:not([data-panning]) {
+    scroll-snap-type: x mandatory;
+  }
+  .ajr-kanban-column {
+    --ajr-visible-columns: 3;
+    width: calc((100% - (var(--ajr-visible-columns) - 1) * 0.625rem) / var(--ajr-visible-columns));
+    scroll-snap-align: start;
+  }
+}
+@container ajr-board (min-width: 56rem) {
+  .ajr-kanban-column { --ajr-visible-columns: 4; }
+}
+@container ajr-board (min-width: 69.5rem) {
+  .ajr-kanban-column { --ajr-visible-columns: 5; }
+}
+@container ajr-board (min-width: 83rem) {
+  .ajr-kanban-column { --ajr-visible-columns: 6; }
+}
+
 /* Kanban board: a thick, always visible horizontal scroll bar at the bottom of the screen.
    Chromium / Safari draw it from the ::-webkit-scrollbar rules (they are ignored once scrollbar-color is set),
    Firefox from scrollbar-color. */

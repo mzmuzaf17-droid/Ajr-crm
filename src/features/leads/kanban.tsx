@@ -48,6 +48,16 @@ export interface KanbanCard {
   dial: string;
 }
 
+/** Actual lane positions, both for responsive desktop columns and the narrower touch view. */
+function boardStops(board: HTMLElement): number[] {
+  const first = board.firstElementChild;
+  if (!(first instanceof HTMLElement)) return [0];
+  const max = Math.max(0, board.scrollWidth - board.clientWidth);
+  return Array.from(board.children, (col) =>
+    col instanceof HTMLElement ? Math.min(max, col.offsetLeft - first.offsetLeft) : 0,
+  );
+}
+
 type Column = { stage: Stage; count: number; cards: KanbanCard[] };
 
 /** Mouse: drag starts after a small move (a plain click still opens the card). Touch: press and hold. */
@@ -244,8 +254,14 @@ export function Kanban({
     const b = board.current;
     if (!b) return;
     const end = () => {
+      const moved = pan.current?.moved;
+      const from = b.scrollLeft;
+      const closest = moved && matchMedia('(min-width: 64rem)').matches
+        ? boardStops(b).reduce((best, x) => Math.abs(x - from) < Math.abs(best - from) ? x : best, 0)
+        : null;
       pan.current = null;
       b.removeAttribute('data-panning');
+      if (closest !== null) b.scrollLeft = closest;
     };
     const move = (event: MouseEvent) => {
       const p = pan.current;
@@ -463,7 +479,12 @@ export function Kanban({
           onKeyDown={(e) => {
             if (e.target !== e.currentTarget || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
             e.preventDefault();
-            e.currentTarget.scrollBy({ left: e.key === 'ArrowLeft' ? -268 : 268 });
+            const b = e.currentTarget;
+            const stops = boardStops(b);
+            const x = b.scrollLeft;
+            b.scrollLeft = e.key === 'ArrowLeft'
+              ? stops.findLast((stop) => stop < x - 2) ?? 0
+              : stops.find((stop) => stop > x + 2) ?? b.scrollWidth - b.clientWidth;
           }}
           className="ajr-board-scroll relative flex h-[max(20rem,calc(100dvh-var(--board-top,7rem)-0.5rem))] gap-2.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-0.5 pb-1.5"
           data-kanban-board
