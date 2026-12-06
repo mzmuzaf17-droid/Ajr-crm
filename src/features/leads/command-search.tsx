@@ -50,7 +50,8 @@ export function CommandSearch() {
   const shown = result?.term === term ? result.hits : [];
   const count = shortcutMode ? shortcuts.length : shown.length;
   const selected = count > 0 ? Math.min(active, count - 1) : 0;
-  const selectedId = count > 0 ? (shortcutMode ? `cmd-shortcut-${selected}` : `cmd-${shown[selected].id}`) : undefined;
+  const selectedHit = shown[selected];
+  const selectedId = shortcutMode ? `cmd-shortcut-${selected}` : selectedHit ? `cmd-${selectedHit.id}` : undefined;
   const input = useRef<HTMLInputElement>(null);
   const restore = useRef<HTMLElement | null>(null);
 
@@ -115,7 +116,10 @@ export function CommandSearch() {
     close();
     router.push(href);
   };
-  const pick = (i: number) => go(shortcutMode ? shortcuts[i]?.href : shown[i] ? `/lid/${shown[i].id}` : undefined);
+  const pick = (i: number) => {
+    const hit = shown[i];
+    go(shortcutMode ? shortcuts[i]?.href : hit ? `/lid/${hit.id}` : undefined);
+  };
 
   if (!open) return null;
   return (
