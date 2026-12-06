@@ -35,9 +35,11 @@ it('uses Tashkent month, order-based retention, distinct new leads, and signed-i
       leads: 3,
       orders: 0,
       delivered: null,
+      placed_sum: 0,
+      delivered_sum: null,
       leads_delivered: null,
     });
-    expect(await get(true)).toMatchObject({ orders: 0, delivered: 0, leads_delivered: 0 });
+    expect(await get(true)).toMatchObject({ orders: 0, delivered: 0, delivered_sum: 0, leads_delivered: 0 });
     expect(retainedPercent(null, 9)).toBeNull();
     expect(retainedPercent(0, 0)).toBeNull();
 
@@ -45,18 +47,18 @@ it('uses Tashkent month, order-based retention, distinct new leads, and signed-i
       // Simulate the optional recorded-delivery schema, without shipping a migration.
       await tx.exec('alter table public.orders add column delivery_state text');
       const cases = [
-        [a, 'canceled', 'delivered', '2039-12-31T19:15:00Z'],
-        [a, 'confirmed', 'delivered', '2040-01-01T19:00:00Z'],
-        [base, 'confirmed', 'returned', '2039-12-31T20:00:00Z'],
-        [c, 'confirmed', null, '2040-01-01T19:30:00Z'],
-        [hidden, 'confirmed', 'delivered', '2040-01-01T19:45:00Z'],
-        [b, 'canceled', null, '2039-12-31T18:59:59Z'],
-        [b, 'confirmed', 'delivered', '2040-01-01T21:00:01Z'],
+        [a, 'canceled', 'delivered', '2039-12-31T19:15:00Z', 10_000_000],
+        [a, 'confirmed', 'delivered', '2040-01-01T19:00:00Z', 80_000_000],
+        [base, 'confirmed', 'returned', '2039-12-31T20:00:00Z', 5_000_000],
+        [c, 'confirmed', null, '2040-01-01T19:30:00Z', 5_000_000],
+        [hidden, 'confirmed', 'delivered', '2040-01-01T19:45:00Z', 160_000_000],
+        [b, 'canceled', null, '2039-12-31T18:59:59Z', 170_000_000],
+        [b, 'confirmed', 'delivered', '2040-01-01T21:00:01Z', 180_000_000],
       ];
-      for (const [id, status, outcome, at] of cases) {
+      for (const [id, status, outcome, at, total] of cases) {
         await tx.q(
-          'insert into public.orders (lead_id,total,status,delivery_state,confirmed_at) values ($1,100000,$2,$3,$4)',
-          [id, status, outcome, at],
+          'insert into public.orders (lead_id,total,status,delivery_state,confirmed_at) values ($1,$5,$2,$3,$4)',
+          [id, status, outcome, at, total],
         );
       }
     });
@@ -65,16 +67,18 @@ it('uses Tashkent month, order-based retention, distinct new leads, and signed-i
       month: '2040-01-01',
       leads: 3,
       orders: 4,
+      placed_sum: 100_000_000,
+      delivered_sum: 80_000_000,
       delivered: 1,
       resolved: 3,
       leads_ordered: 2,
       leads_delivered: 1,
       daily: [
-        { day: '2040-01-01', orders: 2 },
-        { day: '2040-01-02', orders: 2 },
+        { day: '2040-01-01', orders: 2, placed_sum: 15_000_000, delivered_sum: 0 },
+        { day: '2040-01-02', orders: 2, placed_sum: 85_000_000, delivered_sum: 80_000_000 },
       ],
     });
-    expect(retainedPercent(data.delivered, data.orders)).toBe(25);
+    expect(retainedPercent(data.delivered_sum, data.placed_sum)).toBe(80);
     expect(retainedPercent(2, 3)).toBe(66.7);
   } finally {
     await db.close();

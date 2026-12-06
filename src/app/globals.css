@@ -339,9 +339,15 @@ body.kanban-dragging * {
   border-radius: 12px;
   background: var(--card);
 }
-.ajr-dashboard-grid {
-  background: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 25%);
+/* Only animate the redraw, not the underlying layout or accessible values. */
+@media (prefers-reduced-motion: no-preference) {
+  .ajr-sales-line {
+    animation: ajr-sales-draw 760ms cubic-bezier(.21, .65, .3, 1) both;
+    stroke-dasharray: 1;
+  }
+  .ajr-sales-line-kept { animation-delay: 100ms; }
+  .ajr-sales-fill { animation: ajr-sales-fade 820ms ease-out both; }
+  .ajr-dashboard-donut { animation: ajr-sales-fade 460ms ease-out both; }
 }
-.ajr-dashboard-bar {
-  background: var(--primary);
-}
+@keyframes ajr-sales-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ajr-sales-fade { from { opacity: 0; } to { opacity: 1; } }

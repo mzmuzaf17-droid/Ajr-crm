@@ -117,7 +117,7 @@ export default async function DashboardPage({
       tx.q<CallItem>(
         `select id, kind, due_at, bucket, full_name
          from public.v_tasks where bucket in ('overdue', 'today') and kind in ('call','retry','callback')
-         order by due_at, id limit 5`,
+         order by due_at, id limit 4`,
       ),
       tx.q<Plan>(
         `with ps as (select public.plan_status(u.id) as s from public.users u

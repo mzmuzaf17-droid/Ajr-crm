@@ -7,18 +7,41 @@ test('Dashboard totals reconcile and a call shortcut opens the same task in Vazi
     const value = await page.locator(`[data-monthly-value="${label}"]`).innerText();
     return +value.replace(/[^0-9.]/g, '');
   };
-  const orders = await get('Oylik jami buyurtmalar');
-  const kept = await get('Mijoz olib qolgan');
+  const orders = await get('Jami sotuv summasi');
+  const kept = await get('Yetkazilgan sotuv summasi');
   expect(orders).toBeGreaterThan(0);
   expect(kept).toBeLessThanOrEqual(orders);
   expect(await get('Buyurtma konversiyasi')).toBe(Math.round((1000 * kept) / orders) / 10);
-  const barSum = await page
-    .locator('[data-order-count]')
-    .evaluateAll((bars) => bars.reduce((sum, bar) => sum + Number(bar.getAttribute('data-order-count')), 0));
-  expect(barSum).toBe(orders);
+  const sums = await page.locator('[data-day-placed]').evaluateAll((rows) =>
+    rows.reduce(
+      (acc, row) => ({
+        placed: acc.placed + Number(row.getAttribute('data-day-placed')),
+        kept: acc.kept + Number(row.getAttribute('data-day-kept')),
+      }),
+      { placed: 0, kept: 0 },
+    ),
+  );
+  expect(sums).toEqual({ placed: orders, kept });
+  expect(await get('Yangi lidlar')).toBeGreaterThan(0);
+  const trend = page.locator('[data-dashboard-trend]');
+  await expect(trend).toBeVisible();
+  // On the first of the month the graph has a single marker, not a misleading trend line.
+  if ((await page.locator('[data-day-placed]').count()) > 1) {
+    const line = trend.locator('[data-trend-series="placed"]');
+    await expect(line).toBeVisible();
+    await expect(trend.locator('[data-trend-series="kept"]')).toBeVisible();
+    await expect(line).toHaveCSS('animation-name', 'ajr-sales-draw');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(line).toHaveCSS('animation-name', 'none');
+  }
   await expect(page.getByRole('heading', { name: 'Yangi lidlardan sotuv' })).toBeVisible();
 
   const queue = page.getByRole('region', { name: 'Qo‘ng‘iroq vazifalari' });
+  await expect(queue.getByRole('link', { name: 'Vazifalarga o‘tish' })).toHaveAttribute(
+    'href',
+    '/vazifalar?qongiroq=1',
+  );
+  expect(await queue.locator('a[href*="#vazifa-"]').count()).toBeLessThanOrEqual(4);
   const shortcut = queue.locator('a[href*="#vazifa-"]').first();
   const href = (await shortcut.getAttribute('href'))!;
   await shortcut.click();
