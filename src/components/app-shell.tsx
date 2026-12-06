@@ -66,6 +66,7 @@ export function AppShell({
   pinned: boolean;
   children: React.ReactNode;
 }) {
+  const { theme } = useTheme();
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(initialPinned);
   const [hover, setHover] = useState(false);
@@ -91,9 +92,12 @@ export function AppShell({
   return (
     // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only the way back (docs/loyiha.md 16, V4).
     <div
+      data-ajr-workspace={cardPage ? undefined : ''}
+      data-ajr-skin={!cardPage && theme !== 'dark' ? 'sokin' : undefined}
       className={cx(
-        'min-h-screen transition-[padding] duration-200',
-        !cardPage && (pinned ? 'lg:pl-64' : 'lg:pl-[76px]'),
+        'min-h-screen',
+        !cardPage && 'lg:transition-[padding] duration-200 motion-reduce:transition-none',
+        !cardPage && (pinned ? 'lg:pl-44' : 'lg:pl-[76px]'),
       )}
     >
       {!cardPage && (
@@ -111,13 +115,15 @@ export function AppShell({
               if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
             }}
             className={cx(
-              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
-              expanded ? 'w-64' : 'w-[76px]',
+              'ajr-workspace-sidebar fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden border-r border-line bg-sidebar p-2 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out motion-reduce:transition-none lg:flex',
+              expanded ? 'w-44' : 'w-[76px]',
               hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
             )}
           >
-            <div className="flex items-center gap-1">
-              <ProfileLink me={me} collapsed={!expanded} />
+            <div className={cx('flex min-h-11 items-center gap-0.5 px-2', !expanded && 'justify-center')}>
+              <Link href="/" aria-label="AJR CRM" className="ajr-workspace-brand min-w-0 flex-1 text-center text-lg font-bold tracking-tight text-white">
+                <span>AJR</span>{expanded && <span> CRM</span>}
+              </Link>
               {expanded && (
                 <button
                   type="button"
@@ -136,12 +142,15 @@ export function AppShell({
               )}
             </div>
             <SideNav me={me} collapsed={!expanded} counts={notifications} />
+            <div className="border-t border-line pt-2">
+              <ProfileLink me={me} collapsed={!expanded} />
+            </div>
           </aside>
         </>
       )}
 
       {/* Mobile drawer */}
-      {open && (
+      {!cardPage && open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menyu">
           <button
             type="button"
@@ -149,7 +158,7 @@ export function AppShell({
             aria-label="Menyuni yopish"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-4 bg-sidebar p-3">
+          <div className="ajr-workspace-drawer absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-4 bg-sidebar p-3">
             <div className="flex items-center gap-1">
               <ProfileLink me={me} collapsed={false} onNavigate={() => setOpen(false)} />
               <button
@@ -189,7 +198,7 @@ export function AppShell({
           'flex flex-col gap-5',
           cardPage
             ? 'w-full px-3 pt-2 pb-3 lg:px-4'
-            : cx('mx-auto max-w-[1500px] px-4 lg:px-8', boardPage ? 'py-2 lg:px-6' : 'py-5 lg:py-6'),
+            : cx('mx-auto max-w-[1600px] px-4 lg:px-6', boardPage ? 'py-2 lg:px-4' : 'py-5 lg:py-6'),
         )}
       >
         <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
@@ -210,7 +219,7 @@ function ProfileLink({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean
       title={collapsed ? `${me.full_name} — profil` : undefined}
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 hover:bg-white/10',
+        'ajr-workspace-profile flex min-w-0 flex-1 items-center gap-2 rounded-lg p-1.5 hover:bg-white/10',
         active && 'bg-white/10',
         collapsed && 'justify-center',
       )}
@@ -279,7 +288,7 @@ function SideNav({
         title={collapsed ? n.label : undefined}
         aria-current={active ? 'page' : undefined}
         className={cx(
-          'relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
+          'ajr-workspace-nav-link relative flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors',
           collapsed && 'justify-center px-0',
           active ? 'bg-white/10 text-white' : 'text-sidebar-fg hover:bg-white/5 hover:text-white',
         )}
@@ -304,10 +313,10 @@ function SideNav({
     );
   };
   return (
-    <nav aria-label="Asosiy menyu" className="flex flex-1 flex-col gap-4 overflow-y-auto">
+    <nav aria-label="Asosiy menyu" className="flex flex-1 flex-col gap-2 overflow-y-auto">
       {groups.map((g, i) => (
         <div key={g.title} className="flex flex-col gap-1">
-          <div className={cx('px-3 text-xs font-semibold text-sidebar-fg/70', collapsed && 'sr-only')} aria-hidden>
+          <div className="sr-only" aria-hidden>
             {g.title}
           </div>
           {collapsed && i > 0 && <div aria-hidden className="mx-3 mb-1 h-px bg-white/10" />}
@@ -350,10 +359,10 @@ function TopBar({
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
-    <header data-workspace-header={workspace ?? undefined} className="sticky top-0 z-30 border-b border-line bg-bg">
+    <header data-workspace-header={workspace ?? undefined} className="ajr-workspace-top sticky top-0 z-30 border-b border-line bg-bg">
       <div
         className={cx(
-          'mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
+          'mx-auto flex max-w-[1600px] items-center gap-2 px-4 lg:gap-2 lg:px-4',
           workspace === 'card'
             ? 'min-h-14 flex-wrap py-2 lg:min-h-11 lg:flex-nowrap lg:py-0.5'
             : workspace === 'board'
@@ -589,9 +598,10 @@ function NotificationBell({ initial }: { initial: Notifications }) {
 }
 
 export function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const mounted = useMounted();
-  const dark = mounted && resolvedTheme === 'dark';
+  // The shared workspace defaults to Sokin oq; only an explicit dark choice overrides it.
+  const dark = mounted && theme === 'dark';
   const label = dark ? 'Kunduzgi rejim' : 'Tungi rejim';
   return (
     <button

@@ -8,6 +8,7 @@ import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await requireMe();
   const store = await cookies();
+  const sidebarPreference = store.get(SIDEBAR_COOKIE)?.value;
   const { products, sources, sipExt, notifications } = await db(me, async (tx) => {
     const [products, sources, [u], notifications] = await Promise.all([
       tx.q<{ id: string; name: string; price: number }>(
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       sources={sources}
       sipExt={sipExt}
       notifications={notifications}
-      pinned={store.get(SIDEBAR_COOKIE)?.value === SIDEBAR_PINNED}
+      pinned={sidebarPreference === undefined || sidebarPreference === SIDEBAR_PINNED}
     >
       {children}
     </AppShell>

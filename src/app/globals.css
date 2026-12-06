@@ -314,3 +314,127 @@ body.kanban-dragging * {
 @media (forced-colors: active) {
   .ajr-kanban-column-header { background: Canvas; }
 }
+
+/* Sokin oq belongs to the shared work shell. Never put these tokens on html,
+   body, or the /lid/* workspace: it still renders with its original theme. */
+[data-ajr-skin='sokin'] {
+  --background: #fafbfc;
+  --background-end: #f6f7fa;
+  --card: #ffffff;
+  --card-shadow: 0 1px 2px rgb(19 32 61 / 0.035);
+  --muted: #f1f3f7;
+  --border: #dce2ec;
+  --foreground: #121a2b;
+  --muted-foreground: #46556d;
+  --primary: #1b49d0;
+  --primary-hover: #173cb0;
+  --primary-foreground: #ffffff;
+  --primary-strong: #193db0;
+  --primary-soft: #e6edff;
+  --sidebar: #f6f7fb;
+  --sidebar-foreground: #46556d;
+  --destructive: #aa222d;
+  --success: #10663d;
+  --warning: #824307;
+  --danger-bg: #fdebed; --danger-fg: #9f1c29; --danger-border: #f2b7bc;
+  --danger-solid: #b91c2d; --danger-solid-hover: #9b1926; --danger-solid-fg: #ffffff;
+  --warning-bg: #fff3dd; --warning-fg: #824307; --warning-border: #ecd09b;
+  --success-bg: #e8f7ee; --success-fg: #14653f; --success-border: #9fd9b4;
+  --success-solid: #147345; --success-solid-hover: #105e39; --success-solid-fg: #ffffff;
+  --own-note: #e6edff;
+  --pane-scroll-thumb: #7d8da6;
+  --board-scroll-thumb: #64758f;
+  --board-scroll-track: #e3e8f0;
+  --hero-from: #f0f4ff;
+  --hero-to: #edf2fd;
+  --hero-foreground: #151e32;
+  --hero-muted: #405272;
+  --hero-tile: #e4eafb;
+  --hero-border: #d3ddf4;
+  --hero-primary: #143fb9;
+  --hero-success: #10663d;
+  --hero-warning: #824307;
+  --hero-bar: #1b49d0;
+  --st-new-dot: #179669; --st-new-bg: #e2f6ed; --st-new-fg: #14603d;
+  --st-na-dot: #c64e67; --st-na-bg: #fae9ee; --st-na-fg: #922640;
+  --st-cons-dot: #ba791f; --st-cons-bg: #fff2db; --st-cons-fg: #804400;
+  --st-cb-dot: #3978d1; --st-cb-bg: #e7efff; --st-cb-fg: #1f4792;
+  --st-alm-dot: #838c24; --st-alm-bg: #f5f6df; --st-alm-fg: #555a13;
+  --st-ord-dot: #21998e; --st-ord-bg: #dff6f3; --st-ord-fg: #135e57;
+  --st-lost-dot: #c23246; --st-lost-bg: #fae7ea; --st-lost-fg: #982438;
+  --st-inv-dot: #667790; --st-inv-bg: #ecf0f7; --st-inv-fg: #445670;
+  color-scheme: light;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+[data-ajr-workspace] .ajr-workspace-title {
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+[data-ajr-skin='sokin'] .ajr-workspace-sidebar .text-white,
+[data-ajr-skin='sokin'] .ajr-workspace-drawer .text-white {
+  color: var(--foreground);
+}
+[data-ajr-skin='sokin'] .ajr-workspace-brand span:first-child {
+  color: var(--primary);
+}
+[data-ajr-skin='sokin'] .ajr-workspace-nav-link:hover,
+[data-ajr-skin='sokin'] .ajr-workspace-profile:hover,
+[data-ajr-skin='sokin'] .ajr-workspace-sidebar button:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+[data-ajr-skin='sokin'] .ajr-workspace-nav-link[aria-current='page'],
+[data-ajr-skin='sokin'] .ajr-workspace-profile[aria-current='page'] {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+[data-ajr-skin='sokin'] .ajr-workspace-top {
+  background: var(--card);
+}
+[data-ajr-skin='sokin'] .ajr-workspace-view [aria-current='page'] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+[data-ajr-skin='sokin'] .ajr-kanban-column {
+  --ajr-lane-line: var(--border);
+  border-top-width: 1px;
+  background: color-mix(in srgb, var(--muted) 28%, var(--background));
+}
+[data-ajr-skin='sokin'] .ajr-kanban-column-header {
+  background: var(--muted);
+}
+[data-ajr-skin='sokin'] .ajr-kanban-column-header [data-count] {
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+}
+[data-ajr-skin='sokin'] .ajr-kanban-card {
+  border-radius: 10px;
+}
+[data-ajr-skin='sokin'] .ajr-kanban-card:hover {
+  box-shadow: 0 2px 5px rgb(19 32 61 / 0.07);
+}
+[data-ajr-skin='sokin'] [data-kanban-avatar] {
+  margin-top: 0.39rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ajr-stage-accent);
+}
+[data-ajr-skin='sokin'] [data-kanban-avatar] > span {
+  display: none;
+}
+[data-ajr-skin='sokin'] .ajr-workspace-card-meta {
+  display: block;
+}
+[data-ajr-skin='sokin'] .ajr-hero {
+  background: var(--hero-from);
+  box-shadow: 0 1px 2px rgb(19 32 61 / 0.035);
+}
+@media (forced-colors: active) {
+  [data-ajr-skin='sokin'] .ajr-kanban-column-header { background: Canvas; }
+  [data-ajr-skin='sokin'] [data-kanban-avatar] { background: CanvasText; }
+}

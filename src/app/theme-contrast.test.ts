@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(path.resolve(import.meta.dirname, 'globals.css'), 'utf8');
 
 function block(selector: string): Record<string, string> {
-  const re = new RegExp(`(^|\\n)${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`);
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(^|\\n)${escaped}\\s*\\{([^}]*)\\}`);
   const m = re.exec(css);
   if (!m) throw new Error(`No ${selector} block in globals.css`);
   const out: Record<string, string> = {};
@@ -45,7 +46,8 @@ function over(fg: Rgb, alpha: number, bg: Rgb): Rgb {
 }
 
 const root = block(':root');
-const themes = { light: root, dark: { ...root, ...block('.dark') } } as const;
+const sokin = { ...root, ...block("[data-ajr-skin='sokin']") };
+const themes = { light: root, dark: { ...root, ...block('.dark') }, sokin } as const;
 
 const AA = 4.5;
 const pairs: [fg: string, bg: string, min: number][] = [
@@ -103,9 +105,9 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
   });
 });
 
-// The dashboard plan card (.ajr-hero) is navy in both themes and re-points the base tokens to these.
-describe('plan card (.ajr-hero) contrast', () => {
-  const c = (k: string) => hex(root[k] ?? '');
+// The dashboard plan card re-points the base tokens to independent surface colours.
+describe.each(Object.entries({ original: root, sokin }))('%s plan card contrast', (_name, t) => {
+  const c = (k: string) => hex(t[k] ?? '');
   const text = ['--hero-foreground', '--hero-muted', '--hero-primary', '--hero-success', '--hero-warning'];
   const cases = ['--hero-from', '--hero-to'].flatMap((bg) => text.map((fg) => [fg, bg] as const));
   cases.push(['--hero-foreground', '--hero-tile'], ['--hero-muted', '--hero-tile']);
