@@ -22,7 +22,7 @@ const openTasks = async (tx: Tx, lead: string) =>
     [lead],
   );
 const inHour = () => new Date(Date.now() + 3600_000).toISOString();
-const order = { order: { total: 950000, address: 'Toshkent', items: [{ product_id: '', qty: 4 }] } };
+const order = { order: { total: 950000, course_days: 30, address: 'Toshkent', items: [{ product_id: '', qty: 4 }] } };
 async function withProduct(tx: Tx) {
   const [p] = await tx.q<{ id: string }>('select id from public.products order by sort limit 1');
   return { order: { ...order.order, items: [{ product_id: p!.id, qty: 4 }] } };
@@ -34,7 +34,7 @@ describe('migrations and demo seed', () => {
       tx.q<{ stage: string; n: number }>('select stage::text, count(*)::int as n from public.leads group by 1'),
     );
     expect(rows.map((r) => r.stage).sort()).toEqual(
-      ['confirmed', 'new', 'no_answer', 'refused', 'consulting', 'callback', 'almost'].sort(),
+      ['confirmed', 'success', 'new', 'no_answer', 'refused', 'consulting', 'callback', 'almost'].sort(),
     );
     const bad = await asOwner(db, (tx) =>
       tx.q(`select l.id from public.leads l where l.stage in ('new','no_answer','consulting','callback','almost')

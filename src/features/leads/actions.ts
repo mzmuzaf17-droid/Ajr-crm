@@ -52,6 +52,7 @@ export async function startReactivation(previousLeadId: string) {
 
 const orderSchema = z.object({
   total: z.coerce.number().int().positive('Buyurtma summasini yozing'),
+  course_days: z.coerce.number().int().min(1, 'Kurs kunlarini yozing (1–365)').max(365, 'Kurs kunlarini yozing (1–365)'),
   address: text(300),
   delivery_date: z.iso
     .date()

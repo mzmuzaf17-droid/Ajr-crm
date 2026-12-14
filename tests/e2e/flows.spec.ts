@@ -55,6 +55,9 @@ test('new lead → card page: copy phone, Aloqa o‘rnatilmadi, Zakaz', async ({
   await page.getByLabel(/Jami summa \(4 dona\)/).fill('950000');
   await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
   await page.getByRole('button', { name: 'Buyurtma berish' }).click();
+  await expect(page.getByText('Kurs kunlarini yozing (1–365)')).toBeVisible();
+  await page.getByLabel('Kurs kunlari').fill('30');
+  await page.getByRole('button', { name: 'Buyurtma berish' }).click();
   await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
   await expect(page.getByText('Ajr for Kids').first()).toBeVisible();
 });

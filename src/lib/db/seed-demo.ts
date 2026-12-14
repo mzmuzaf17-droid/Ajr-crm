@@ -322,6 +322,29 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         ]);
       }
     }
+    // Demo order path by age: 1+ day approved (ROP), 2+ days with the courier, 4+ days closed (every 7th refused).
+    await tx.q(
+      `update public.orders set status = 'approved', approved_at = confirmed_at + interval '2 hours', approved_by = $1
+       where status = 'confirmed' and confirmed_at < now() - interval '1 day'`,
+      [DEMO_USERS.rop],
+    );
+    await tx.q(
+      `update public.orders set status = 'handed', courier_id = $1, handed_at = confirmed_at + interval '1 day', handed_by = $2
+       where status = 'approved' and confirmed_at < now() - interval '2 days'`,
+      [DEMO_USERS.courier, DEMO_USERS.logistics],
+    );
+    await tx.q(
+      `update public.orders set closed_at = confirmed_at + interval '3 days', closed_by = $1,
+         status = case when extract(epoch from confirmed_at)::bigint % 7 = 0 then 'refused' else 'success' end::public.order_status,
+         refuse_reason = case when extract(epoch from confirmed_at)::bigint % 7 = 0 then 'Mijoz uyda bo‘lmadi' end
+       where status = 'handed' and confirmed_at < now() - interval '4 days'`,
+      [DEMO_USERS.logistics],
+    );
+    await tx.q(
+      `update public.leads l set stage = o.status::text::public.lead_stage, closed_at = o.closed_at, stage_changed_at = o.closed_at,
+         lost_reason = case when o.status::text = 'refused' then 'other'::public.lost_reason end, lost_note = o.refuse_reason
+       from public.orders o where o.lead_id = l.id and o.status::text in ('success', 'refused')`,
+    );
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // The refusal reason's list entry (change_stage sets it for real leads).

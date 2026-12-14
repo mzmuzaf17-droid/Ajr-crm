@@ -29,6 +29,8 @@ async function withOrders(fn: (tx: Tx, orders: string[]) => Promise<void>) {
         ($3, 't-kuryer2', 'Kuryer 2', 'courier'), ($4, 't-buxgalter', 'Buxgalter', 'accountant')`,
       [LOGISTICS, COURIER, COURIER2, ACCOUNTANT],
     );
+    // The demo moves older orders along the path; here every order starts as "Yangi".
+    await tx.q(`update public.orders set status = 'confirmed', courier_id = null`);
     const ids = (await tx.q<{ id: string }>('select id from public.orders order by confirmed_at, id limit 4')).map((r) => r.id);
     expect(ids).toHaveLength(4);
     // [0] new (operator just created) · [1] approved · [2] handed to courier 1 · [3] success via courier 2

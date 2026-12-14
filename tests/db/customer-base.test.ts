@@ -57,7 +57,7 @@ it('keeps old orders unchanged and separates new inbox intake from Baza reactiva
     const [product] = await tx.q<{ id: string }>('select id from public.products limit 1');
     const originalId = original!.r.id;
     await tx.q('select public.change_stage($1,$2,$3)', [
-      originalId, 'confirmed', { order: { total: 200000, items: [{ product_id: product!.id, qty: 1 }] } },
+      originalId, 'confirmed', { order: { total: 200000, course_days: 30, items: [{ product_id: product!.id, qty: 1 }] } },
     ]);
     const [reactivation] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
     const [same] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);

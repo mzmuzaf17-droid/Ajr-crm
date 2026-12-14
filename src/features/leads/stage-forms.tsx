@@ -235,6 +235,7 @@ function OrderForm({
     { product_id: lead.product_id ?? products[0]?.id ?? '', qty: 1 },
   ]);
   const [total, setTotal] = useState('');
+  const [course, setCourse] = useState('');
   const [address, setAddress] = useState(lead.address ?? '');
   const [delivery, setDelivery] = useState('');
   const [note, setNote] = useState('');
@@ -250,7 +251,9 @@ function OrderForm({
       onSubmit={() => {
         if (items.some((i) => !i.product_id)) return setErr('Mahsulotni tanlang');
         if (sum <= 0) return setErr('Buyurtma summasini yozing');
-        onSubmit({ order: { total: sum, address, delivery_date: delivery, note, items } });
+        const days = Number(course);
+        if (!Number.isInteger(days) || days < 1 || days > 365) return setErr('Kurs kunlarini yozing (1–365)');
+        onSubmit({ order: { total: sum, course_days: days, address, delivery_date: delivery, note, items } });
       }}
     >
       <div className="flex flex-col gap-2">
@@ -333,6 +336,19 @@ function OrderForm({
           }}
           placeholder="950 000"
           autoFocus
+        />
+      </Field>
+      <Field label="Kurs kunlari" htmlFor="order-course" hint="Mijoz necha kun ichadi (1–365)">
+        <Input
+          id="order-course"
+          inputMode="numeric"
+          value={course}
+          maxLength={3}
+          onChange={(e) => {
+            setCourse(e.target.value.replace(/\D/g, ''));
+            setErr(null);
+          }}
+          placeholder="30"
         />
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">

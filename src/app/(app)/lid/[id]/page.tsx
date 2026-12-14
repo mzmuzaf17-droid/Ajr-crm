@@ -1,3 +1,4 @@
+import { OrderStatusPanel, type OrderStatusRow } from '@/features/orders/status-panel';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ import { date, duration, dueTone, local, minutesSince, money, time, when } from 
 import {
   OPEN_STAGES,
   LOSS_REASONS,
+  ORDER_STATUS_LABEL,
   REASON_LABEL,
   ROLE_LABEL,
   STAGE_LABEL,
@@ -57,6 +59,14 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
       return `Qayta ariza qoldirdi${e.note ? ` · “${e.note}”` : ''}`;
     case 'stage':
     case 'order': {
+      if (e.kind === 'order' && !e.to_stage && d.order_status)
+        return [
+          `Buyurtma: ${ORDER_STATUS_LABEL[String(d.order_status)] ?? String(d.order_status)}`,
+          d.courier ? `kuryer: ${String(d.courier)}` : '',
+          who,
+        ]
+          .filter(Boolean)
+          .join(' · ');
       const parts = [`${e.from_stage ? STAGE_LABEL[e.from_stage] : ''} → ${e.to_stage ? STAGE_LABEL[e.to_stage] : ''}`];
       if (d.attempt) parts.push(`${String(d.attempt)}-urinish`);
       if (d.reason)
@@ -180,10 +190,18 @@ export default async function LeadCardPage({
         where lead_id = $1 and done_at is null and canceled_at is null order by due_at, id limit 3`,
       [card.lead.id],
     );
-    return { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, tasks };
+    // Order status panel (same row as the order list) and, for the admin, couriers to pick.
+    const [orderStatus] = card.lead.order_id
+      ? await tx.q<OrderStatusRow>('select * from public.order_list($1)', [card.lead.id])
+      : [];
+    const couriers =
+      orderStatus && me.role === 'admin'
+        ? await tx.q<{ id: string; full_name: string }>('select * from public.courier_list()')
+        : [];
+    return { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, tasks, orderStatus, couriers };
   });
   if (!data) notFound();
-  const { card, nav, products, operators, dial, templates, tasks } = data;
+  const { card, nav, products, operators, dial, templates, tasks, orderStatus, couriers } = data;
   const { lead, events, profile, items, order, previous } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
@@ -395,6 +413,7 @@ export default async function LeadCardPage({
                   {order.note && (
                     <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>
                   )}
+                  {orderStatus && <OrderStatusPanel order={orderStatus} role={me.role} couriers={couriers} />}
                 </>
               ) : (
                 <p className="text-xs text-subtle">Hali buyurtma yo‘q — etapdan “{STAGE_LABEL.confirmed}”ni tanlang.</p>
