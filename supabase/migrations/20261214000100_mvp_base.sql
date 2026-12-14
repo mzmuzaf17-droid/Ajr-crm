@@ -61,7 +61,9 @@ alter table public.orders
 create index orders_courier_idx on public.orders (courier_id) where courier_id is not null;
 
 -- ---------------------------------------------------------------- access
--- Orders: sales roles through the lead; logistics — approved and later, every room; courier — own; accountant — success.
+-- Which orders a role sees: sales roles through the lead; logistics — approved and later, every room;
+-- courier — own; accountant — success. The order roles read orders only through security definer functions
+-- (public.order_list), never the tables: table policies stay as before and keep their index use.
 create or replace function public.can_see_order(p_order uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
@@ -75,32 +77,8 @@ language sql stable security definer set search_path = '' as $$
       end
   )
 $$;
-
--- Logistics and courier see the customer (phone, address) of orders they see; the accountant does not.
-create or replace function public.can_see_customer_by_order(p_customer uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select public.current_app_role()::text in ('logistics', 'courier') and exists (
-    select 1 from public.orders o join public.leads l on l.id = o.lead_id
-    where l.customer_id = p_customer and public.can_see_order(o.id)
-  )
-$$;
-
-revoke execute on function public.can_see_order(uuid), public.can_see_customer_by_order(uuid) from public, anon;
-grant execute on function public.can_see_order(uuid), public.can_see_customer_by_order(uuid) to authenticated;
-
-drop policy orders_read on public.orders;
-create policy orders_read on public.orders for select to authenticated using (public.can_see_order(id));
-drop policy order_items_read on public.order_items;
-create policy order_items_read on public.order_items for select to authenticated using (public.can_see_order(order_id));
-create policy customers_read_by_order on public.customers for select to authenticated using (public.can_see_customer_by_order(id));
-
--- Logistics (choose a courier) and accountant (salary report) see staff and rooms.
-create policy users_read_staff on public.users for select to authenticated using (
-  public.current_app_role()::text in ('logistics', 'accountant')
-);
-create policy rooms_read_staff on public.rooms for select to authenticated using (
-  public.current_app_role()::text in ('logistics', 'accountant')
-);
+revoke execute on function public.can_see_order(uuid) from public, anon;
+grant execute on function public.can_see_order(uuid) to authenticated;
 
 alter table public.funnel_stages enable row level security;
 alter table public.loss_reasons enable row level security;

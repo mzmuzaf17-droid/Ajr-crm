@@ -3,7 +3,11 @@ export type Stage = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' |
 export type LostReason = 'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
 export type SourceKind = 'manual' | 'website' | 'facebook' | 'instagram' | 'telegram' | 'other';
-export type Role = 'operator' | 'rop' | 'admin';
+export type Role = 'operator' | 'rop' | 'admin' | 'logistics' | 'courier' | 'accountant';
+/** Roles that work with leads (dashboard, leads, tasks, analytics). The rest work only with orders. */
+export const SALES_ROLES: Role[] = ['operator', 'rop', 'admin'];
+export const ALL_ROLES: Role[] = [...SALES_ROLES, 'logistics', 'courier', 'accountant'];
+export const homeFor = (role: Role) => (SALES_ROLES.includes(role) ? '/' : '/buyurtmalar');
 
 export const STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'];
 export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
@@ -109,7 +113,23 @@ export const REGIONS = [
   'Xorazm',
 ];
 
-export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin' };
+export const ROLE_LABEL: Record<Role, string> = {
+  operator: 'Operator',
+  rop: 'ROP',
+  admin: 'Admin',
+  logistics: 'Logistika',
+  courier: 'Kuryer',
+  accountant: 'Buxgalter',
+};
+
+export const ORDER_STATUS_LABEL: Record<string, string> = {
+  confirmed: 'Yangi',
+  new: 'Yangi',
+  approved: 'Tasdiqlandi',
+  handed: 'Kuryerga topshirildi',
+  success: 'Muvaffaqiyatli',
+  refused: 'Rad etildi',
+};
 
 export const EVENT_LABEL: Record<string, string> = {
   created: 'Lid keldi',

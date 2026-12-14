@@ -11,6 +11,9 @@ export const DEMO_USERS = {
   rop: '00000000-0000-4000-8000-000000000003',
   operator: '00000000-0000-4000-8000-000000000011',
   operator2: '00000000-0000-4000-8000-000000000012',
+  logistics: '00000000-0000-4000-8000-000000000021',
+  courier: '00000000-0000-4000-8000-000000000022',
+  accountant: '00000000-0000-4000-8000-000000000023',
 } as const;
 
 /** The default room created by the migrations. */
@@ -122,8 +125,20 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
          ($1, 'admin', 'Muzaffar (admin)', 'admin', null),
          ($2, 'operator', 'Dilnoza Karimova', 'operator', $5),
          ($3, 'operator2', 'Kamola Nazarova', 'operator', $5),
-         ($4, 'rop', 'Bobur Aliyev', 'rop', $5)`,
-      [DEMO_USERS.admin, DEMO_USERS.operator, DEMO_USERS.operator2, DEMO_USERS.rop, DEMO_ROOM],
+         ($4, 'rop', 'Bobur Aliyev', 'rop', $5),
+         ($6, 'logistika', 'Sardor Logist', 'logistics', null),
+         ($7, 'kuryer', 'Jasur Kuryer', 'courier', null),
+         ($8, 'buxgalter', 'Nodira Buxgalter', 'accountant', null)`,
+      [
+        DEMO_USERS.admin,
+        DEMO_USERS.operator,
+        DEMO_USERS.operator2,
+        DEMO_USERS.rop,
+        DEMO_ROOM,
+        DEMO_USERS.logistics,
+        DEMO_USERS.courier,
+        DEMO_USERS.accountant,
+      ],
     );
     // Plans for this month (so'm).
     await tx.q(
@@ -321,6 +336,8 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       [DEMO_USERS.operator],
     );
   });
+  // Real Postgres collects table statistics itself; without them PGlite picks slow plans for the RLS views.
+  await driver.tx((tx) => tx.exec('analyze'));
 }
 
 /**

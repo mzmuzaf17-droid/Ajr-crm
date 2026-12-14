@@ -25,8 +25,8 @@ async function withOrders(fn: (tx: Tx, orders: string[]) => Promise<void>) {
   await asOwner(db, async (tx) => {
     await tx.q(
       `insert into public.users (id, login, full_name, role) values
-        ($1, 'logist', 'Logist', 'logistics'), ($2, 'kuryer1', 'Kuryer 1', 'courier'),
-        ($3, 'kuryer2', 'Kuryer 2', 'courier'), ($4, 'buxgalter', 'Buxgalter', 'accountant')`,
+        ($1, 't-logist', 'Logist', 'logistics'), ($2, 't-kuryer1', 'Kuryer 1', 'courier'),
+        ($3, 't-kuryer2', 'Kuryer 2', 'courier'), ($4, 't-buxgalter', 'Buxgalter', 'accountant')`,
       [LOGISTICS, COURIER, COURIER2, ACCOUNTANT],
     );
     const ids = (await tx.q<{ id: string }>('select id from public.orders order by confirmed_at, id limit 4')).map((r) => r.id);
@@ -40,9 +40,6 @@ async function withOrders(fn: (tx: Tx, orders: string[]) => Promise<void>) {
   });
 }
 
-const orderIds = async (tx: Tx) => (await tx.q<{ id: string }>('select id from public.orders')).map((r) => r.id).sort();
-const customerCount = async (tx: Tx) => (await tx.q<{ n: number }>('select count(*)::int as n from public.customers'))[0]!.n;
-const leadCount = async (tx: Tx) => (await tx.q<{ n: number }>('select count(*)::int as n from public.leads'))[0]!.n;
 
 describe('MVP base: reference data', () => {
   it('has the 8 agreed funnel stages in order, each tied to a lead stage', async () => {
@@ -101,39 +98,23 @@ describe('MVP base: reference data', () => {
   });
 });
 
-describe('MVP base: who sees which orders (RLS)', () => {
-  it('logistics: approved and later orders of every room, their customers, no leads', async () => {
-    await withOrders(async (tx, ids) => {
-      await become(tx, LOGISTICS);
-      expect(await orderIds(tx)).toEqual([ids[1]!, ids[2]!, ids[3]!].sort());
-      expect(await customerCount(tx)).toBe(3);
-      expect(await leadCount(tx)).toBe(0);
-      const items = await tx.q<{ order_id: string }>('select distinct order_id from public.order_items');
-      expect(items.every((r) => ids.slice(1).includes(r.order_id))).toBe(true);
+describe('MVP base: order roles never read sales tables directly (RLS)', () => {
+  for (const [role, uid] of [
+    ['logistics', LOGISTICS],
+    ['courier', COURIER],
+    ['accountant', ACCOUNTANT],
+  ] as const) {
+    it(`${role}: no rows in orders, customers, leads, tasks`, async () => {
+      await withOrders(async (tx) => {
+        await become(tx, uid);
+        for (const t of ['orders', 'order_items', 'customers', 'leads', 'tasks', 'lead_events']) {
+          expect(await tx.q(`select 1 from public.${t} limit 1`), t).toEqual([]);
+        }
+      });
     });
-  });
+  }
 
-  it('courier: only orders given to them, with that customer’s phone and address', async () => {
-    await withOrders(async (tx, ids) => {
-      await become(tx, COURIER);
-      expect(await orderIds(tx)).toEqual([ids[2]!]);
-      const c = await tx.q<{ phone_e164: string }>('select phone_e164, address from public.customers');
-      expect(c).toHaveLength(1);
-      expect(c[0]!.phone_e164).toMatch(/^\+998\d{9}$/);
-      expect(await leadCount(tx)).toBe(0);
-    });
-  });
-
-  it('accountant: only successful orders, no customers or leads', async () => {
-    await withOrders(async (tx, ids) => {
-      await become(tx, ACCOUNTANT);
-      expect(await orderIds(tx)).toEqual([ids[3]!]);
-      expect(await customerCount(tx)).toBe(0);
-      expect(await leadCount(tx)).toBe(0);
-    });
-  });
-
-  it('new roles cannot change orders directly', async () => {
+  it('cannot change orders directly', async () => {
     await withOrders(async (tx, ids) => {
       await become(tx, LOGISTICS);
       await expect(tx.q(`update public.orders set status = 'success' where id = $1`, [ids[1]])).rejects.toThrow(
@@ -141,13 +122,40 @@ describe('MVP base: who sees which orders (RLS)', () => {
       );
     });
   });
+});
 
-  it('operator still sees their own orders as before', async () => {
+describe('MVP step 3: order list for each role', () => {
+  type Row = { id: string; full_name: string | null; phone: string | null; address: string | null; total: number };
+  const list = (tx: Tx) => tx.q<Row>('select * from public.order_list()');
+
+  it('logistics and courier get name, phone and address of the orders they see', async () => {
+    await withOrders(async (tx, ids) => {
+      await become(tx, LOGISTICS);
+      const l = await list(tx);
+      expect(l.map((r) => r.id).sort()).toEqual([ids[1]!, ids[2]!, ids[3]!].sort());
+      expect(l.every((r) => r.phone?.startsWith('+998') && r.full_name)).toBe(true);
+      await become(tx, COURIER);
+      expect((await list(tx)).map((r) => r.id)).toEqual([ids[2]!]);
+    });
+  });
+
+  it('accountant gets amounts but no customer data', async () => {
+    await withOrders(async (tx, ids) => {
+      await become(tx, ACCOUNTANT);
+      const l = await list(tx);
+      expect(l.map((r) => r.id)).toEqual([ids[3]!]);
+      expect(l[0]).toMatchObject({ full_name: null, phone: null, address: null });
+      expect(l[0]!.total).toBeGreaterThan(0);
+    });
+  });
+
+  it('operator sees only orders of their own leads', async () => {
     await withOrders(async (tx) => {
       await become(tx, DEMO_USERS.operator);
-      expect((await orderIds(tx)).length).toBeGreaterThan(0);
-      await become(tx, COURIER);
-      expect(await tx.q('select id from public.tasks')).toEqual([]);
+      const mine = (await list(tx)).length;
+      await tx.q('reset role');
+      const all = (await tx.q<{ n: number }>('select count(*)::int as n from public.orders o join public.leads l on l.id = o.lead_id where l.owner_id = $1', [DEMO_USERS.operator]))[0]!.n;
+      expect(mine).toBe(all);
     });
   });
 });

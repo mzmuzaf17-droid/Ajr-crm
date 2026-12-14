@@ -275,6 +275,9 @@ function UserDialog({
             <option value="operator">Operator</option>
             <option value="rop">ROP (xona boshlig‘i)</option>
             <option value="admin">Admin</option>
+            <option value="logistics">Logistika</option>
+            <option value="courier">Kuryer</option>
+            <option value="accountant">Buxgalter</option>
           </Select>
         </Field>
         <Field label="Xona" htmlFor="u-room" hint="Operator va ROP uchun majburiy">

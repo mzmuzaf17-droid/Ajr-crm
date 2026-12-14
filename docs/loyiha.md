@@ -332,8 +332,8 @@ Kelishilgan farqlar (kod qoidalari bo'yicha):
 | # | Qadam | Holat |
 |---|---|---|
 | M1 | Tekshiruv: sahifalar va ma'lumot manbai | ☑ |
-| M2 | Baza: 3 yangi rol, `funnel_stages`, `loss_reasons`, yangi ustunlar (`leads.buy_later_on`, `leads.last_applied_at`, `tasks.alerted_at`, buyurtma: kuryer, kurs kunlari, holat vaqti va kim), RLS (logistika — tasdiqlangan buyurtmalar, kuryer — o'ziniki, buxgalter — muvaffaqiyatlilar), 5 mahsulot. Migratsiya `20261214000000/000100`, test `tests/db/mvp-base.test.ts` | ☑ |
-| M3 | Kirish va rollar: har rolga o'z menyusi | ☐ |
+| M2 | Baza: 3 yangi rol, `funnel_stages`, `loss_reasons`, yangi ustunlar (`leads.buy_later_on`, `leads.last_applied_at`, `tasks.alerted_at`, buyurtma: kuryer, kurs kunlari, holat vaqti va kim), `can_see_order` (logistika — tasdiqlangan buyurtmalar, kuryer — o'ziniki, buxgalter — muvaffaqiyatlilar; bu rollar jadvallarni to'g'ridan o'qimaydi, faqat funksiya orqali), 5 mahsulot. Migratsiya `20261214000000/000100`, test `tests/db/mvp-base.test.ts` | ☑ |
+| M3 | Kirish va rollar: savdo rollari (operator, ROP, admin) — avvalgi menyu + "Buyurtmalar"; logistika, kuryer, buxgalter — faqat "Buyurtmalar" va Profil (lid sahifalari, qidiruv, eksport yopiq). `/buyurtmalar` — `order_list()` orqali, buxgalterga mijoz ma'lumoti berilmaydi. Admin yangi rollarni Sozlamalarda beradi. Demo: `logistika`, `kuryer`, `buxgalter`. Test: `tests/e2e/roles.spec.ts` | ☑ |
 | M4 | Admin sozlamalari: xona, xodim, mahsulot, etap, sabab | ☐ |
 | M5 | Lid qo'shish: qo'lda, CSV, 1 haftalik takror qoidasi | ☐ |
 | M6 | Taqsimlash (lid boshqa xonaga o'tmaydi) | ☐ |

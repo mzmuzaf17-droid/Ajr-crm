@@ -3,10 +3,11 @@ import { AppShell } from '@/components/app-shell';
 import { loadNotifications } from '@/features/notifications/queries';
 import { db, requireMe } from '@/lib/auth';
 import { isDemo } from '@/lib/db';
+import { ALL_ROLES } from '@/lib/labels';
 import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const me = await requireMe();
+  const me = await requireMe(ALL_ROLES);
   const store = await cookies();
   const { products, sources, sipExt, notifications } = await db(me, async (tx) => {
     const [products, sources, [u], notifications] = await Promise.all([

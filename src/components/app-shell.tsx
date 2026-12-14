@@ -9,6 +9,7 @@ import {
   ListChecks,
   Menu,
   Moon,
+  Package,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -30,7 +31,7 @@ import { getNotifications } from '@/features/notifications/actions';
 import type { Notifications } from '@/features/notifications/queries';
 import type { Me } from '@/lib/auth';
 import { when } from '@/lib/format';
-import { ROLE_LABEL, TASK_LABEL } from '@/lib/labels';
+import { ROLE_LABEL, SALES_ROLES, TASK_LABEL } from '@/lib/labels';
 import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
 import { useMounted } from '@/lib/use-now';
 import { Avatar, cx } from './ui';
@@ -196,7 +197,7 @@ export function AppShell({
           {children}
         </WorkspaceToolbarTarget.Provider>
       </main>
-      <CommandSearch />
+      {SALES_ROLES.includes(me.role) && <CommandSearch />}
     </div>
   );
 }
@@ -239,7 +240,10 @@ function SideNav({
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
-  const groups: { title: string; items: NavItem[] }[] = [
+  const orders: NavItem = { href: '/buyurtmalar', label: 'Buyurtmalar', icon: Package };
+  const groups: { title: string; items: NavItem[] }[] = !SALES_ROLES.includes(me.role)
+    ? [{ title: 'Ish', items: [orders] }]
+    : [
     {
       title: 'Ish',
       items: [
@@ -257,6 +261,7 @@ function SideNav({
           icon: ListChecks,
           badge: { n: counts.overdue, tone: 'danger', title: 'kechikkan vazifa' },
         },
+        orders,
         ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
       ],
     },
@@ -349,6 +354,7 @@ function TopBar({
 }) {
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
+  const sales = SALES_ROLES.includes(me.role);
   return (
     <header data-workspace-header={workspace ?? undefined} className="sticky top-0 z-30 border-b border-line bg-bg">
       <div
@@ -364,7 +370,7 @@ function TopBar({
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
           <Menu className="size-5" aria-hidden />
         </button>
-        <button
+        {sales && <button
           type="button"
           onClick={() => window.dispatchEvent(new Event('ajr:search'))}
           aria-label="Qidirish (Ctrl K)"
@@ -382,7 +388,7 @@ function TopBar({
               <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
             </>
           )}
-        </button>
+        </button>}
         {workspace ? (
           <div
             ref={toolbarRef}
@@ -413,19 +419,23 @@ function TopBar({
             {sipExt}
           </span>
         )}
-        {me.role !== 'operator' && (
+        {(me.role === 'rop' || me.role === 'admin') && (
           <Suspense fallback={null}>
             <ExportButton />
           </Suspense>
         )}
-        <NotificationBell initial={notifications} />
+        {sales && <NotificationBell initial={notifications} />}
         <ThemeButton />
-        <span className="hidden sm:block">
-          <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
-        </span>
-        <span className="sm:hidden">
-          <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} compact />
-        </span>
+        {sales && (
+          <>
+            <span className="hidden sm:block">
+              <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
+            </span>
+            <span className="sm:hidden">
+              <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} compact />
+            </span>
+          </>
+        )}
       </div>
     </header>
   );

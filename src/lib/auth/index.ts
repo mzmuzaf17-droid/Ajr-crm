@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { asUser } from '@/lib/db';
-import type { Role } from '@/lib/labels';
+import { homeFor, SALES_ROLES, type Role } from '@/lib/labels';
 import { SESSION_COOKIE, verifySession } from './token';
 
 export type { Role } from '@/lib/labels';
@@ -26,11 +26,12 @@ export const getMe = cache(async (): Promise<Me | null> => {
   return row?.me ?? null;
 });
 
-export async function requireMe(roles?: Role[]): Promise<Me> {
+/** Signed-in user with one of `roles` (default: the lead-working roles); others go to their own home page. */
+export async function requireMe(roles: Role[] = SALES_ROLES): Promise<Me> {
   const me = await getMe();
   if (!me) redirect('/kirish');
   if (me.must_change_password) redirect('/parol');
-  if (roles && !roles.includes(me.role)) redirect('/');
+  if (!roles.includes(me.role)) redirect(homeFor(me.role));
   return me;
 }
 

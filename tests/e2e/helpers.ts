@@ -32,12 +32,15 @@ export const test = base.extend({
   },
 });
 
-export async function login(page: Page, user: 'operator' | 'operator2' | 'rop' | 'admin' = 'operator') {
+export async function login(
+  page: Page,
+  user: 'operator' | 'operator2' | 'rop' | 'admin' | 'logistika' | 'kuryer' | 'buxgalter' = 'operator',
+) {
   await page.context().clearCookies();
   await page.goto('/kirish');
   await page.getByLabel('Login').fill(user);
   await page.getByLabel('Parol').fill(PASSWORD);
   await page.getByRole('button', { name: 'Kirish' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(['operator', 'operator2', 'rop', 'admin'].includes(user) ? /\/$/ : /\/buyurtmalar$/);
   await settle(page);
 }
