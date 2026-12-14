@@ -36,7 +36,13 @@ const STAGE_BY_NAME = new Map<string, Stage>(
 );
 STAGE_BY_NAME.set('yangi', 'new');
 // Old stage names still found in operators' files.
-for (const [old, s] of [['Yangi lead', 'new'], ['Ko‘tarmadi', 'no_answer'], ['Maslahatlashadi', 'consulting'], ['Most zakaz', 'almost'], ['Atkaz', 'refused']] as const)
+for (const [old, s] of [
+  ['Yangi lead', 'new'],
+  ['Ko‘tarmadi', 'no_answer'],
+  ['Maslahatlashadi', 'consulting'],
+  ['Most zakaz', 'almost'],
+  ['Atkaz', 'refused'],
+] as const)
   STAGE_BY_NAME.set(norm(old), s);
 
 function cellText(v: ExcelJS.CellValue): string {
@@ -73,7 +79,9 @@ export async function parseImport(buf: Buffer | ArrayBuffer, format: 'xlsx' | 'c
   const wb = new ExcelJS.Workbook();
   try {
     if (format === 'csv') {
-      const text = Buffer.from(buf as ArrayBuffer).toString('utf8').replace(/^\uFEFF/, '');
+      const text = Buffer.from(buf as ArrayBuffer)
+        .toString('utf8')
+        .replace(/^\uFEFF/, '');
       const head = text.split(/\r?\n/, 1)[0] ?? '';
       // Excel in Uzbek/Russian locales saves CSV with ";".
       const delimiter = head.split(';').length > head.split(',').length ? ';' : ',';
@@ -139,15 +147,7 @@ function sheetWith(headers: readonly string[], widths: number[]) {
 
 export async function buildTemplate() {
   const { wb, ws } = sheetWith(HEADERS, [24, 18, 22, 16, 30, 12, 16]);
-  ws.addRow([
-    'Namuna Mijoz',
-    '+998 90 123 45 67',
-    'Ajr for Kids',
-    'Toshkent',
-    'Chilonzor 5',
-    '20.11.2026',
-    'Yangi',
-  ]);
+  ws.addRow(['Namuna Mijoz', '+998 90 123 45 67', 'Ajr for Kids', 'Toshkent', 'Chilonzor 5', '20.11.2026', 'Yangi']);
   ws.getRow(2).font = { italic: true, color: { argb: 'FF888888' } };
   const help = wb.addWorksheet('Yo‘riqnoma');
   help.columns = [{ width: 100 }];
@@ -177,6 +177,7 @@ export interface ExportRow {
   owner_name: string | null;
   order_total: number | null;
   lost_reason: LostReason | null;
+  loss_reason_name?: string | null;
 }
 
 const dmy = (d: Date) =>
@@ -205,8 +206,66 @@ export async function buildExport(rows: ExportRow[]) {
       r.source_name,
       r.owner_name ?? '',
       r.order_total == null ? '' : Number(r.order_total),
-      r.lost_reason ? REASON_LABEL[r.lost_reason] : '',
+      r.loss_reason_name ?? (r.lost_reason ? REASON_LABEL[r.lost_reason] : ''),
     ]);
   ws.getColumn(10).numFmt = '#,##0';
+  return wb.xlsx.writeBuffer();
+}
+
+/** Salary report for the accountant: one row per operator, totals at the bottom. */
+export async function buildSalary(
+  rows: {
+    room_name: string | null;
+    operator_name: string;
+    leads: number;
+    orders: number;
+    orders_sum: number;
+    success: number;
+    success_sum: number;
+    refused: number;
+    pay: number;
+  }[],
+) {
+  const { wb, ws } = sheetWith(
+    [
+      'Xona',
+      'Operator',
+      'Lidlar',
+      'Buyurtmalar',
+      'Buyurtma summasi',
+      'Muvaffaqiyatli',
+      'Muvaffaqiyatli summa',
+      'Rad etildi',
+      'Oylik',
+    ],
+    [16, 24, 10, 12, 18, 14, 20, 12, 16],
+  );
+  ws.name = 'Oylik';
+  const sum = (k: keyof (typeof rows)[number]) => rows.reduce((s, r) => s + Number(r[k]), 0);
+  for (const r of rows)
+    ws.addRow([
+      r.room_name ?? '',
+      r.operator_name,
+      r.leads,
+      r.orders,
+      Number(r.orders_sum),
+      r.success,
+      Number(r.success_sum),
+      r.refused,
+      Number(r.pay),
+    ]);
+  const t = ws.addRow([
+    'Jami',
+    '',
+    sum('leads'),
+    sum('orders'),
+    sum('orders_sum'),
+    sum('success'),
+    sum('success_sum'),
+    sum('refused'),
+    sum('pay'),
+  ]);
+  t.font = { bold: true };
+  for (const c of [5, 7, 9]) ws.getColumn(c).numFmt = '#,##0';
   return wb.xlsx.writeBuffer();
 }

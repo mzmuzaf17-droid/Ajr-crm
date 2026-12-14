@@ -475,15 +475,14 @@ describe('privacy and access', () => {
 });
 
 describe('numbers', () => {
-  it('operator pay: 10 % + 1 mln for every full 40 mln', async () => {
+  it('operator pay: 10 %, no bonus by default (MVP rule 7)', async () => {
     await asUser(db, U.operator, async (tx) => {
       expect(await one(tx, 'select public.pay_calc(95000000) as r')).toMatchObject({
         commission: 9500000,
-        bonus: 2000000,
-        total: 11500000,
-        to_next_bonus: 25000000,
+        bonus: 0,
+        total: 9500000,
       });
-      expect(await one(tx, 'select public.pay_calc(0) as r')).toMatchObject({ total: 0, to_next_bonus: 40000000 });
+      expect(await one(tx, 'select public.pay_calc(0) as r')).toMatchObject({ total: 0 });
     });
   });
 
@@ -496,7 +495,11 @@ describe('numbers', () => {
       );
       expect(d.confirmed_count).toBe(s!.n);
       expect(d.confirmed_sum).toBe(s!.s);
-      expect((d.pay as J).sales).toBe(s!.s);
+      const [w] = await tx.q<{ s: number }>(
+        `select coalesce(sum(total), 0)::bigint as s from public.v_orders where status = 'success'
+         and closed_at >= (date_trunc('month', now() at time zone 'Asia/Tashkent') at time zone 'Asia/Tashkent')`,
+      );
+      expect((d.pay as J).sales).toBe(w!.s);
       const a = await one<{ funnel: Record<string, number>; by_source: unknown[] }>(
         tx,
         `select public.analytics(((now() at time zone 'Asia/Tashkent')::date - 60), (now() at time zone 'Asia/Tashkent')::date) as r`,
@@ -723,7 +726,7 @@ describe('best call time (D5)', () => {
         one<{ cells: { calls: number }[] }>(
           tx,
           // Local (Tashkent) days, as on the analytics screen.
-        `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
+          `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
         ).then((r) => r.cells.reduce((s, c) => s + c.calls, 0)),
       );
     expect(await total(U.operator)).toBeLessThan(await total(U.admin));
@@ -962,16 +965,17 @@ describe('core operator workflow guards', () => {
       const due = inHour();
       await stage(tx, id, 'callback', { due_at: due, expected_version: 0 });
       await tx.exec('savepoint stale_stage');
-      await expect(stage(tx, id, 'confirmed', { ...await withProduct(tx), expected_version: 0 }))
-        .rejects.toThrow(/STALE_STAGE/);
+      await expect(stage(tx, id, 'confirmed', { ...(await withProduct(tx)), expected_version: 0 })).rejects.toThrow(
+        /STALE_STAGE/,
+      );
       await tx.exec('rollback to savepoint stale_stage');
       const [current] = await tx.q('select stage, stage_version, order_id from public.v_leads where id=$1', [id]);
       expect(current).toEqual({ stage: 'callback', stage_version: 1, order_id: null });
       const tasks = await openTasks(tx, id);
       expect(tasks.map((t) => [t.kind, t.due_at.toISOString()])).toEqual([['callback', due]]);
-      await stage(tx, id, 'confirmed', { ...await withProduct(tx), expected_version: 1 });
+      await stage(tx, id, 'confirmed', { ...(await withProduct(tx)), expected_version: 1 });
       expect(await openTasks(tx, id)).toEqual([]);
-      expect(await tx.q('select id from public.orders where lead_id=$1 and status=\'confirmed\'', [id])).toHaveLength(1);
+      expect(await tx.q("select id from public.orders where lead_id=$1 and status='confirmed'", [id])).toHaveLength(1);
     });
   });
 
@@ -987,7 +991,8 @@ describe('core operator workflow guards', () => {
       await expect(newLead(tx, '998 97 006 72 22', { note: 'Begona kartaga yozilmasin' })).rejects.toThrow(/DUPLICATE/);
       await tx.exec('rollback to savepoint duplicate_intake');
       const [result] = await tx.q<{ count: number }>(
-        'select count(*)::int count from public.lead_events where lead_id=$1 and kind=\'repeat\'', [first.id],
+        "select count(*)::int count from public.lead_events where lead_id=$1 and kind='repeat'",
+        [first.id],
       );
       expect(result?.count).toBe(1);
       const leads = await tx.q('select id from public.v_leads where phone_e164=$1', ['+998970067222']);

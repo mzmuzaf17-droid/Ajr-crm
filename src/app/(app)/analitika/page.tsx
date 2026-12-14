@@ -19,7 +19,7 @@ interface A {
   stages: Partial<Record<Stage, number>>;
   by_source: Row[];
   by_product: Row[];
-  reasons: { reason: LostReason; count: number }[];
+  reasons: { reason: string; count: number }[];
   no_answer_now: number;
   avg_first_call_min: number | null;
   avg_confirm_days: number | null;
@@ -230,7 +230,7 @@ export default async function AnalyticsPage({
             {a.reasons.map((x) => (
               <li key={x.reason} className="flex flex-col gap-1">
                 <div className="flex justify-between">
-                  <span>{REASON_LABEL[x.reason]}</span>
+                  <span>{REASON_LABEL[x.reason as LostReason] ?? x.reason}</span>
                   <span>
                     <b>{x.count}</b> <span className="text-subtle">{pct(x.count, lostTotal)}</span>
                   </span>
@@ -252,7 +252,11 @@ export default async function AnalyticsPage({
         <Card className="lg:col-span-2">
           <CardTitle>Kunlik: kelgan lid va tasdiqlangan buyurtma</CardTitle>
           <div className="px-5 pb-5">
-            <div className="flex h-40 items-end justify-around gap-1" role="img" aria-label="Kunlik lid va buyurtma grafigi">
+            <div
+              className="flex h-40 items-end justify-around gap-1"
+              role="img"
+              aria-label="Kunlik lid va buyurtma grafigi"
+            >
               {a.daily.map((d) => (
                 <div
                   key={d.day}

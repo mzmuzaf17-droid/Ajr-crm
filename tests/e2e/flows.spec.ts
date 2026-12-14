@@ -314,7 +314,7 @@ test('settings: admin only', async ({ page }) => {
   // One "Saqlash" for every edit; money inputs are grouped as typed.
   const price = page.getByLabel('Ajr for Kids: bir dona narxi (so‘m)');
   const bonus = page.getByLabel('Bonus miqdori (so‘m)');
-  await expect(bonus).toHaveValue('1 000 000');
+  await expect(bonus).toHaveValue('0');
   await price.fill('410000');
   await expect(price).toHaveValue('410 000');
   await bonus.fill('1500000');
@@ -327,7 +327,7 @@ test('settings: admin only', async ({ page }) => {
   await expect(bonus).toHaveValue('1 500 000');
   // Back to the demo values; "Bekor qilish" drops an unsaved edit.
   await price.fill('400000');
-  await bonus.fill('1000000');
+  await bonus.fill('0');
   await page.getByLabel('Mahsulot nomi').first().fill('');
   await bar.getByRole('button', { name: 'Saqlash' }).click();
   await expect(bar.getByRole('alert')).toContainText('Nomi bo‘sh bo‘lmasin');

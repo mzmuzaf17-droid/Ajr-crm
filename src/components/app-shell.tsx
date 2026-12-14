@@ -10,6 +10,7 @@ import {
   Menu,
   Moon,
   Package,
+  FileSpreadsheet,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -241,8 +242,12 @@ function SideNav({
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
   const orders: NavItem = { href: '/buyurtmalar', label: 'Buyurtmalar', icon: Package };
+  const report: NavItem[] =
+    me.role === 'admin' || me.role === 'rop' || me.role === 'accountant'
+      ? [{ href: '/hisobot', label: 'Hisobot', icon: FileSpreadsheet }]
+      : [];
   const groups: { title: string; items: NavItem[] }[] = !SALES_ROLES.includes(me.role)
-    ? [{ title: 'Ish', items: [orders] }]
+    ? [{ title: 'Ish', items: [orders, ...report] }]
     : [
         {
           title: 'Ish',
@@ -269,6 +274,7 @@ function SideNav({
           title: 'O‘sish',
           items: [
             { href: '/analitika', label: 'Analitika', icon: BarChart3 },
+            ...report,
             { href: '/ai', label: 'AI agent', icon: Sparkles },
           ],
         },
