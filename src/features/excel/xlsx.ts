@@ -132,7 +132,7 @@ export async function buildTemplate() {
   ws.addRow([
     'Namuna Mijoz',
     '+998 90 123 45 67',
-    'AJR Sedana Kids',
+    'Ajr for Kids',
     'Toshkent',
     'Chilonzor 5',
     '20.11.2026',

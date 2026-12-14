@@ -101,7 +101,7 @@ describe('lead intake', () => {
         'select l.owner_id, p.name from public.leads l join public.products p on p.id = l.product_id where l.id = $1',
         [r.id],
       );
-      expect(l).toMatchObject({ owner_id: null, name: 'AJR Sedana Kids' });
+      expect(l).toMatchObject({ owner_id: null, name: 'Ajr for Kids' });
     });
     await asUser(db, U.operator, async (tx) => {
       await expect(tx.q('select public.ingest_lead($1, $2)', ['demo-website', {}])).rejects.toThrow(
@@ -780,7 +780,7 @@ describe('Excel import / export (D6)', () => {
       ]);
       expect(rows[0]).toMatchObject({
         region: 'Samarqand',
-        product_name: 'AJR Sedana Kids',
+        product_name: 'Ajr for Kids',
         created: '2026-11-20',
         room_id: DEMO_ROOM,
       });

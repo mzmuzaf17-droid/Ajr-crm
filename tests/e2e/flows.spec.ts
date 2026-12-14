@@ -29,7 +29,7 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
   await dialog.getByLabel('Mijoz ismi').fill('E2E Sinov Mijoz');
   await dialog.getByLabel('Telefon').fill('97 555 12 34');
-  await dialog.getByLabel('Mahsulot').selectOption({ label: 'AJR Sedana Kids' });
+  await dialog.getByLabel('Mahsulot').selectOption({ label: 'Ajr for Kids' });
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
 
   await expect(page).toHaveURL(/\/lid\//);
@@ -56,7 +56,7 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
   await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
-  await expect(page.getByText('AJR Sedana Kids').first()).toBeVisible();
+  await expect(page.getByText('Ajr for Kids').first()).toBeVisible();
 });
 
 test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {
@@ -285,7 +285,7 @@ test('settings: admin only', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Oylik qoidasi' })).toBeVisible();
 
   // One "Saqlash" for every edit; money inputs are grouped as typed.
-  const price = page.getByLabel('AJR Sedana Kids: bir dona narxi (so‘m)');
+  const price = page.getByLabel('Ajr for Kids: bir dona narxi (so‘m)');
   const bonus = page.getByLabel('Bonus miqdori (so‘m)');
   await expect(bonus).toHaveValue('1 000 000');
   await price.fill('410000');
@@ -370,7 +370,7 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
   for (const t of ['Asosiy ma’lumot', 'Shu oy natijam', 'Reytingdagi o‘rnim', 'Mahsulotlar va narxlar', 'Sozlamalar'])
     await expect(page.getByRole('heading', { name: t })).toBeVisible();
   await expect(page.getByText('Mening oyligim:')).toBeVisible();
-  await expect(page.getByText('AJR Sedana Kids')).toBeVisible();
+  await expect(page.getByText('Ajr for Kids')).toBeVisible();
 
   // Password change from the profile returns to the profile (then back to the demo password).
   const steps: [string, string][] = [

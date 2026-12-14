@@ -316,3 +316,29 @@ UI:
 Testlar (avval test): db — limit (20-chi o'tadi, 21-chi `AI_LIMIT`), boshqa operatorning lidi `FORBIDDEN`, `failed` limitni yemaydi, ROP/admin `ai_info` saqlaydi, operator saqlay olmaydi; unit — maskalash (ism, telefonning turli yozilishi), anketa kontekstga tushmasligi, javob sxemasi, kalit yo'q holati (fetch mock); e2e — kalitsiz demo'da tugma o'chiq, Sozlamada `ai_info` saqlanadi.
 
 Ochiq savol (keyin): operatorlar izohga sog'liq haqida yozsa, u ham AI'ga ketadi (izoh anketa emas) — kerak bo'lsa izohdagi sog'liq so'zlarini ham yashirish.
+
+## 17. MVP rejasi (2026-12-14) — 6 rol, buyurtma oqimi
+
+Manba: "AJR Sedana CRM: MVP rejasi" (Claude Doc, 14-dekabrda barcha savollar yopilgan). Hozirgi kod davom ettiriladi.
+
+Kelishilgan farqlar (kod qoidalari bo'yicha):
+- Kirish — hozirgi login + parol (bcrypt, imzolangan cookie) qoladi; Supabase Auth va Supabase/Vercel'ga xos narsa ishlatilmaydi (CLAUDE.md: self-hosted). Baza — oddiy Postgres migratsiyalari.
+- Rollar: admin, rop (ish boshqaruvchi), operator + yangi: logistics, courier, accountant.
+- Etaplar (8): Yangi · Qayta aloqa · Aloqa o'rnatilmadi · Qaror qabul qilmoqda · Keyinroq oladi · Buyurtma · Muvaffaqiyatli · Rad etildi. Nom va tartib `funnel_stages` jadvalida (admin tahrirlaydi), mantiq kod (`lead_stage`) bo'yicha. "Spam" o'chirilgan holda qoladi.
+- Rad etish sabablari `loss_reasons` jadvalida: Qimmat, Ishonmadi, Boshqa joydan oldi, Kerak emas, Javob bermadi, Boshqa.
+- Buyurtma holati: new → approved (ROP) → handed (logistika, kuryer tanlanadi) → success | refused (logistika). Oylik: faqat success summasining 10 %.
+- Qayta qo'ng'iroqlar — mavjud `tasks` jadvali (alohida `callbacks` jadvali kerak emas).
+
+| # | Qadam | Holat |
+|---|---|---|
+| M1 | Tekshiruv: sahifalar va ma'lumot manbai | ☑ |
+| M2 | Baza: 3 yangi rol, `funnel_stages`, `loss_reasons`, yangi ustunlar (`leads.buy_later_on`, `leads.last_applied_at`, `tasks.alerted_at`, buyurtma: kuryer, kurs kunlari, holat vaqti va kim), RLS (logistika — tasdiqlangan buyurtmalar, kuryer — o'ziniki, buxgalter — muvaffaqiyatlilar), 5 mahsulot. Migratsiya `20261214000000/000100`, test `tests/db/mvp-base.test.ts` | ☑ |
+| M3 | Kirish va rollar: har rolga o'z menyusi | ☐ |
+| M4 | Admin sozlamalari: xona, xodim, mahsulot, etap, sabab | ☐ |
+| M5 | Lid qo'shish: qo'lda, CSV, 1 haftalik takror qoidasi | ☐ |
+| M6 | Taqsimlash (lid boshqa xonaga o'tmaydi) | ☐ |
+| M7 | Operator ish joyi; `leads.loss_reason_id` shu yerda qo'shiladi (funksiyalar bilan birga) | ☐ |
+| M8 | Ogohlantirishlar: 30 daqiqa, 3 kun (Telegram bot + CRM) | ☐ |
+| M9 | Buyurtmalar oqimi va holat paneli | ☐ |
+| M10 | Hisobot va oylik, buxgalter uchun Excel | ☐ |
+| M11 | 1 haftalik sinov | ☐ |
