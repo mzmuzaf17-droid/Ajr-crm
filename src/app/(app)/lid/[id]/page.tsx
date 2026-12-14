@@ -22,6 +22,7 @@ import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, dueTone, local, minutesSince, money, time, when } from '@/lib/format';
 import {
   OPEN_STAGES,
+  LOSS_REASONS,
   REASON_LABEL,
   ROLE_LABEL,
   STAGE_LABEL,
@@ -58,7 +59,8 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
     case 'order': {
       const parts = [`${e.from_stage ? STAGE_LABEL[e.from_stage] : ''} → ${e.to_stage ? STAGE_LABEL[e.to_stage] : ''}`];
       if (d.attempt) parts.push(`${String(d.attempt)}-urinish`);
-      if (d.reason) parts.push(REASON_LABEL[d.reason as LostReason]);
+      if (d.reason)
+        parts.push(LOSS_REASONS.find((r) => r.id === d.reason_id)?.name ?? REASON_LABEL[d.reason as LostReason]);
       if (d.total) parts.push(money(Number(d.total)));
       if (d.due_at) parts.push(`keyingi: ${when(String(d.due_at), now)}`);
       if (e.note) parts.push(`“${e.note}”`);
@@ -336,7 +338,10 @@ export default async function LeadCardPage({
               />
               {lead.lost_reason && (
                 <p className="text-xs break-words text-subtle">
-                  Yopilish sababi: <span className="font-semibold text-fg">{REASON_LABEL[lead.lost_reason]}</span>
+                  Yopilish sababi:{' '}
+                  <span className="font-semibold text-fg">
+                    {lead.loss_reason_name ?? REASON_LABEL[lead.lost_reason]}
+                  </span>
                   {lead.lost_note ? ` · ${lead.lost_note}` : ''}
                 </p>
               )}
@@ -392,7 +397,7 @@ export default async function LeadCardPage({
                   )}
                 </>
               ) : (
-                <p className="text-xs text-subtle">Hali zakaz yo‘q — etapdan “Zakaz”ni tanlang.</p>
+                <p className="text-xs text-subtle">Hali buyurtma yo‘q — etapdan “{STAGE_LABEL.confirmed}”ni tanlang.</p>
               )}
             </section>
           </div>

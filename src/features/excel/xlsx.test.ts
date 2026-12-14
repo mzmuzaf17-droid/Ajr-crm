@@ -88,7 +88,7 @@ describe('Excel import', () => {
       '',
       '',
       '20.11.2026',
-      'Yangi lead',
+      'Yangi',
     ]);
   });
 });

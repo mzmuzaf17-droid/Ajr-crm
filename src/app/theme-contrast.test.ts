@@ -89,8 +89,8 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
     expect(contrast(c(fg), c(bg))).toBeGreaterThanOrEqual(min);
   });
 
-  it('has all eight stage colours', () => {
-    expect(stages).toHaveLength(8);
+  it('has all stage colours (8 stages + old Spam)', () => {
+    expect(stages).toHaveLength(9);
   });
 
   it.each(stages)('%s-fg on %s-bg ≥ 4.5:1', (st) => {

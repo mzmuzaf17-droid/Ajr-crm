@@ -1,6 +1,8 @@
 /** Screen vocabulary (docs/loyiha.md 5). */
-export type Stage = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'refused' | 'invalid';
-export type LostReason = 'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
+export type Stage =
+  'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'success' | 'refused' | 'invalid';
+export type LostReason =
+  'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
 export type SourceKind = 'manual' | 'website' | 'facebook' | 'instagram' | 'telegram' | 'other';
 export type Role = 'operator' | 'rop' | 'admin' | 'logistics' | 'courier' | 'accountant';
@@ -9,20 +11,47 @@ export const SALES_ROLES: Role[] = ['operator', 'rop', 'admin'];
 export const ALL_ROLES: Role[] = [...SALES_ROLES, 'logistics', 'courier', 'accountant'];
 export const homeFor = (role: Role) => (SALES_ROLES.includes(role) ? '/' : '/buyurtmalar');
 
-export const STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'];
+/** The 8 funnel stages (MVP plan). "invalid" (Spam) is only kept for old leads. */
+export const STAGES: Stage[] = [
+  'new',
+  'no_answer',
+  'consulting',
+  'callback',
+  'almost',
+  'confirmed',
+  'success',
+  'refused',
+];
 export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
-export const CLOSED_STAGES: Stage[] = ['confirmed', 'refused', 'invalid'];
+export const CLOSED_STAGES: Stage[] = ['confirmed', 'success', 'refused', 'invalid'];
 
+/** Default names; the admin's names from funnel_stages replace them (syncRefData). */
 export const STAGE_LABEL: Record<Stage, string> = {
-  new: 'Yangi lead',
-  no_answer: 'Ko‘tarmadi',
-  consulting: 'Maslahatlashadi',
+  new: 'Yangi',
+  no_answer: 'Aloqa o‘rnatilmadi',
+  consulting: 'Qaror qabul qilmoqda',
   callback: 'Qayta aloqa',
-  almost: 'Most zakaz',
-  confirmed: 'Zakaz',
-  refused: 'Atkaz',
+  almost: 'Keyinroq oladi',
+  confirmed: 'Buyurtma',
+  success: 'Muvaffaqiyatli',
+  refused: 'Rad etildi',
   invalid: 'Spam',
 };
+
+export type LossReason = { id: string; name: string; code: LostReason | null };
+/** Active refusal reasons from the admin's list (loss_reasons), filled by syncRefData. */
+export const LOSS_REASONS: LossReason[] = [];
+
+/**
+ * Puts the admin's stage names, stage order and refusal reasons into the shared constants above.
+ * shortcut: module-level data, the same for every user; a rename shows on the next page load. Move to a context if names ever differ per user.
+ */
+export function syncRefData(d: { stages: { code: string; name: string }[]; reasons: LossReason[] }) {
+  for (const s of d.stages) if (s.code in STAGE_LABEL) STAGE_LABEL[s.code as Stage] = s.name;
+  const order = d.stages.map((s) => s.code as Stage);
+  if (STAGES.every((s) => order.includes(s))) STAGES.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  LOSS_REASONS.splice(0, LOSS_REASONS.length, ...d.reasons);
+}
 
 /** One-line meaning under each stage (stage picker). */
 export const STAGE_HINT: Record<Stage, string> = {
@@ -31,13 +60,24 @@ export const STAGE_HINT: Record<Stage, string> = {
   consulting: 'Oila yoki shifokor bilan',
   callback: 'Mijoz vaqt aytdi',
   almost: 'Oladi, sanasi keyinroq',
-  confirmed: 'Buyurtma tasdiqlanadi',
+  confirmed: 'Buyurtma berildi',
+  success: 'Buyurtma yetkazildi (logistika belgilaydi)',
   refused: 'Sababi bilan yopiladi',
   invalid: 'Noto‘g‘ri raqam yoki dubl',
 };
 
 /** Badge mark: funnel position, or ✓ ✕ ⊘ for closing stages. */
-export const STAGE_MARK: Record<Stage, string> = { new: '1', no_answer: '2', consulting: '3', callback: '4', almost: '5', confirmed: '✓', refused: '✕', invalid: '⊘' };
+export const STAGE_MARK: Record<Stage, string> = {
+  new: '1',
+  no_answer: '2',
+  consulting: '3',
+  callback: '4',
+  almost: '5',
+  confirmed: '6',
+  success: '✓',
+  refused: '✕',
+  invalid: '⊘',
+};
 
 const STAGE_VAR: Record<Stage, string> = {
   new: 'new',
@@ -46,6 +86,7 @@ const STAGE_VAR: Record<Stage, string> = {
   callback: 'cb',
   almost: 'alm',
   confirmed: 'ord',
+  success: 'ok',
   refused: 'lost',
   invalid: 'inv',
 };

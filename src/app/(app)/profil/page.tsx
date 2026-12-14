@@ -116,7 +116,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
                 <Stat label="Reja" value={results.plan > 0 ? money(results.plan) : 'qo‘yilmagan'} />
                 <Stat label="Sotildi" value={money(results.sold)} />
-                <Stat label="Zakazlar" value={`${number(results.orders)} ta`} />
+                <Stat label="Buyurtmalar" value={`${number(results.orders)} ta`} />
                 <Stat label="Konversiya" value={pct(results.confirmed_of_month_leads, results.leads_month)} />
               </div>
               {progress != null && (

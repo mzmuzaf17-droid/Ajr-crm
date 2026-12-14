@@ -245,7 +245,7 @@ export default async function AnalyticsPage({
             ))}
           </ul>
           <div className="border-t border-line px-5 py-3 text-xs text-subtle">
-            Hozir “Ko‘tarmadi”da: {a.no_answer_now} ta
+            Hozir “{STAGE_LABEL.no_answer}”da: {a.no_answer_now} ta
           </div>
         </Card>
 

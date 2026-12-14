@@ -8,7 +8,7 @@ describe('kanban drop rules', () => {
 
   it('"Ko‘tarmadi" is saved at once, other stages ask for details', () => {
     expect(dropMode('new', 'no_answer', false)).toEqual({ kind: 'direct' });
-    for (const to of ['consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'] as const)
+    for (const to of ['consulting', 'callback', 'almost', 'confirmed', 'refused'] as const)
       expect(dropMode('new', to, false)).toEqual({ kind: 'form' });
   });
 
@@ -25,6 +25,13 @@ describe('kanban drop rules', () => {
   it('closed leads reopen, but not into "Ko‘tarmadi"', () => {
     expect(dropMode('refused', 'consulting', false)).toEqual({ kind: 'form' });
     expect(dropMode('invalid', 'no_answer', false).kind).toBe('blocked');
+  });
+
+  it('"Muvaffaqiyatli" follows the order, never a drop', () => {
+    expect(dropMode('confirmed', 'success', true).kind).toBe('blocked');
+    expect(dropMode('success', 'callback', true).kind).toBe('blocked');
+    expect(allowedActions('success', true)).toEqual([]);
+    expect(allowedActions('new', false)).not.toContain('invalid');
   });
 
   it('blocked drops explain why in plain words', () => {

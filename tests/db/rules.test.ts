@@ -34,7 +34,7 @@ describe('migrations and demo seed', () => {
       tx.q<{ stage: string; n: number }>('select stage::text, count(*)::int as n from public.leads group by 1'),
     );
     expect(rows.map((r) => r.stage).sort()).toEqual(
-      ['confirmed', 'invalid', 'new', 'no_answer', 'refused', 'consulting', 'callback', 'almost'].sort(),
+      ['confirmed', 'new', 'no_answer', 'refused', 'consulting', 'callback', 'almost'].sort(),
     );
     const bad = await asOwner(db, (tx) =>
       tx.q(`select l.id from public.leads l where l.stage in ('new','no_answer','consulting','callback','almost')
@@ -681,7 +681,7 @@ describe('bulk close (D4)', () => {
     );
     await asUser(db, U.operator, async (tx) => {
       await expect(
-        tx.q(`select public.close_leads($1::uuid[], 'invalid', 'wrong_number', null)`, [[other!.id]]),
+        tx.q(`select public.close_leads($1::uuid[], 'refused', 'expensive', null)`, [[other!.id]]),
       ).rejects.toThrow(/NOT_FOUND/);
     });
   });

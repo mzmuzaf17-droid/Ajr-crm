@@ -1,6 +1,6 @@
 import { expect, login, test } from './helpers';
 
-test('desktop Kanban shows whole lanes, including Zakaz and the final lane after scrolling', async ({ page }) => {
+test('desktop Kanban shows whole lanes, including Buyurtma and the final lane after scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 648 });
   await login(page);
   const board = page.getByRole('region', { name: 'Kanban ustunlari' });
@@ -45,7 +45,7 @@ test('desktop Kanban shows whole lanes, including Zakaz and the final lane after
       await expect.poll(layout).toMatchObject({ atEnd: true, clipped: [] });
       const end = await layout();
       expect(end.last).toBe(end.final);
-      const order = board.getByRole('region', { name: 'Zakaz', exact: true });
+      const order = board.getByRole('region', { name: 'Buyurtma', exact: true });
       if (await order.count()) await expect(order).toBeInViewport({ ratio: 0.99 });
     }
   }

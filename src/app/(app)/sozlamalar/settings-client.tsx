@@ -701,7 +701,7 @@ function Telephony({ data }: { data: SettingsData }) {
             <code>phone</code>, <code>direction</code> (in/out), <code>status</code> (answered/no_answer/busy/failed),{' '}
             <code>duration</code>, <code>recording_url</code>. Asterisk CDR nomlari ham bo‘ladi: <code>uniqueid</code>,{' '}
             <code>src</code>, <code>dst</code>, <code>disposition</code>, <code>billsec</code>. Javob bermagan chiquvchi
-            qo‘ng‘iroq — avtomatik “Ko‘tarmadi”.
+            qo‘ng‘iroq — avtomatik “Aloqa o‘rnatilmadi”.
           </p>
         </div>
         <Err error={error} />
@@ -714,7 +714,7 @@ const PAY_FIELDS = [
   ['pay_percent', 'Sotuvdan foiz (%)'],
   ['bonus_step', 'Bonus qadami (so‘m)'],
   ['bonus_amount', 'Bonus miqdori (so‘m)'],
-  ['max_attempts', '“Ko‘tarmadi” urinishlari chegarasi'],
+  ['max_attempts', '“Aloqa o‘rnatilmadi” urinishlari chegarasi'],
 ] as const;
 
 function Pay({ data }: { data: SettingsData }) {

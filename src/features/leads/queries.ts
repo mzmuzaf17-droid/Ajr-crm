@@ -51,6 +51,8 @@ export interface LeadRow {
   order_total: number | null;
   lost_reason: LostReason | null;
   lost_note: string | null;
+  /** the admin's list name of the refusal reason */
+  loss_reason_name: string | null;
 }
 
 export interface LeadFilter {
@@ -116,7 +118,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
 }
 
 export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
-  note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
+  note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note, loss_reason_name`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
   const params: unknown[] = [];

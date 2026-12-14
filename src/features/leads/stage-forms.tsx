@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { fromLocal, localDateISO, money } from '@/lib/format';
-import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
+import { INVALID_REASONS, LOSS_REASONS, PRICE_HINT, REASON_LABEL } from '@/lib/labels';
 import { DuePicker, quickDue } from './due-picker';
 import { allowedActions, type Action } from './stage-rules';
 
@@ -42,8 +42,32 @@ export function StageForm({
   if (stage === 'callback')
     return <DueForm pending={pending} onSubmit={onSubmit} label="Mijoz aytgan vaqt" noteLabel="Izoh (ixtiyoriy)" />;
   if (stage === 'almost') return <AlmostForm pending={pending} onSubmit={onSubmit} />;
-  if (stage === 'refused') return <ReasonForm reasons={REFUSE_REASONS} pending={pending} onSubmit={onSubmit} />;
-  if (stage === 'invalid') return <ReasonForm reasons={INVALID_REASONS} pending={pending} onSubmit={onSubmit} />;
+  if (stage === 'refused')
+    return (
+      <ReasonForm
+        reasons={LOSS_REASONS.map((r) => ({
+          key: r.id,
+          label: r.name,
+          needsNote: r.code === 'other',
+          send: { reason_id: r.id },
+        }))}
+        pending={pending}
+        onSubmit={onSubmit}
+      />
+    );
+  if (stage === 'invalid')
+    return (
+      <ReasonForm
+        reasons={INVALID_REASONS.map((r) => ({
+          key: r,
+          label: REASON_LABEL[r],
+          needsNote: false,
+          send: { reason: r },
+        }))}
+        pending={pending}
+        onSubmit={onSubmit}
+      />
+    );
   if (stage === 'confirmed') return <OrderForm lead={lead} products={products} pending={pending} onSubmit={onSubmit} />;
   return null;
 }
@@ -135,16 +159,18 @@ function AlmostForm({ pending, onSubmit }: { pending: boolean; onSubmit: Submit 
   );
 }
 
-function ReasonForm({ reasons, pending, onSubmit }: { reasons: LostReason[]; pending: boolean; onSubmit: Submit }) {
-  const [reason, setReason] = useState<LostReason | null>(null);
+type ReasonOption = { key: string; label: string; needsNote: boolean; send: Record<string, unknown> };
+
+function ReasonForm({ reasons, pending, onSubmit }: { reasons: ReasonOption[]; pending: boolean; onSubmit: Submit }) {
+  const [reason, setReason] = useState<ReasonOption | null>(null);
   const [note, setNote] = useState('');
   const [err, setErr] = useState<string | null>(null);
   return (
     <Box
       onSubmit={() => {
         if (!reason) return setErr('Sababni tanlang');
-        if (reason === 'other' && !note.trim()) return setErr('"Boshqa" sabab uchun izoh yozing');
-        onSubmit({ reason, note });
+        if (reason.needsNote && !note.trim()) return setErr(`"${reason.label}" sabab uchun izoh yozing`);
+        onSubmit({ ...reason.send, note });
       }}
     >
       <fieldset className="flex flex-col gap-2">
@@ -152,26 +178,26 @@ function ReasonForm({ reasons, pending, onSubmit }: { reasons: LostReason[]; pen
         <div className="flex flex-wrap gap-1.5">
           {reasons.map((r) => (
             <button
-              key={r}
+              key={r.key}
               type="button"
-              aria-pressed={reason === r}
+              aria-pressed={reason?.key === r.key}
               onClick={() => {
                 setReason(r);
                 setErr(null);
               }}
               className={cx(
                 'min-h-9 rounded-full border px-3 text-sm font-semibold',
-                reason === r
+                reason?.key === r.key
                   ? 'border-primary bg-primary-soft text-primary-strong'
                   : 'border-line bg-card hover:bg-muted',
               )}
             >
-              {REASON_LABEL[r]}
+              {r.label}
             </button>
           ))}
         </div>
       </fieldset>
-      <Field label={reason === 'other' ? 'Izoh (majburiy)' : 'Izoh (ixtiyoriy)'} htmlFor="reason-note">
+      <Field label={reason?.needsNote ? 'Izoh (majburiy)' : 'Izoh (ixtiyoriy)'} htmlFor="reason-note">
         <Textarea
           id="reason-note"
           rows={2}
@@ -326,7 +352,7 @@ function OrderForm({
         </p>
       )}
       <Button type="submit" variant="success" disabled={pending} className="self-start">
-        Zakazni tasdiqlash
+        Buyurtma berish
       </Button>
     </Box>
   );

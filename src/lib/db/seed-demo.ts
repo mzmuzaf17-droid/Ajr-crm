@@ -189,7 +189,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
             : roll < 0.5
               ? 'refused'
               : roll < 0.56
-                ? 'invalid'
+                ? 'refused'
                 : roll < 0.7
                   ? 'callback'
                   : roll < 0.8
@@ -211,11 +211,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
           ? (['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'expensive', 'other'] as const)[
               Math.floor(r() * 6)
             ]!
-          : stage === 'invalid'
-            ? r() < 0.7
-              ? 'wrong_number'
-              : 'duplicate'
-            : null;
+          : null;
 
       // New leads 0–3 wait for the ROP to assign them; the rest are already worked by an operator.
       const op = ops[i % ops.length]!;
@@ -328,6 +324,10 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
     }
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
+    // The refusal reason's list entry (change_stage sets it for real leads).
+    await tx.q(
+      `update public.leads l set loss_reason_id = r.id from public.loss_reasons r where r.code = l.lost_reason and l.loss_reason_id is null`,
+    );
     // A few personal tasks.
     await tx.q(
       `insert into public.tasks (kind, title, due_at, assignee_id, created_by) values

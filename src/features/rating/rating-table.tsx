@@ -28,7 +28,7 @@ export function RatingTable({ rows, period }: { rows: RatingRow[]; period: Ratin
           <tr className="border-b border-line">
             <th className="w-16 px-4 py-2.5 font-semibold">O‘rin</th>
             <th className="px-4 py-2.5 font-semibold">Operator</th>
-            <th className="px-4 py-2.5 text-right font-semibold">Zakazlar</th>
+            <th className="px-4 py-2.5 text-right font-semibold">Buyurtmalar</th>
             <th className="px-4 py-2.5 text-right font-semibold">Summa</th>
             {month && <th className="w-44 px-4 py-2.5 font-semibold">Reja</th>}
           </tr>

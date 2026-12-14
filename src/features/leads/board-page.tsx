@@ -90,6 +90,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         address: r.address,
         owner_name: r.owner_name,
         lost_reason: r.lost_reason,
+        reason_name: r.loss_reason_name,
         created_at: new Date(r.created_at).toISOString(),
         product_name: r.product_name,
         source_name: r.source_name,

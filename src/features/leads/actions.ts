@@ -70,6 +70,7 @@ const stageSchema = z.object({
   note: text(2000),
   due_at: z.iso.datetime({ offset: true }).optional(),
   reason: z.string().max(40).optional(),
+  reason_id: uuid.optional(),
   order: orderSchema.optional(),
 });
 

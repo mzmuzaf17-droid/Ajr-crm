@@ -13,6 +13,7 @@ export interface StatusInput {
   next_due: string | null;
   order_total: number | null;
   lost_reason: LostReason | null;
+  reason_name?: string | null;
 }
 
 /**
@@ -21,7 +22,10 @@ export interface StatusInput {
  */
 export function cardStatus(c: StatusInput, now: Date): CardStatus {
   if (c.order_total) return { kind: 'money', label: money(c.order_total) };
-  if (!OPEN_STAGES.includes(c.stage)) return c.lost_reason ? { kind: 'reason', label: REASON_LABEL[c.lost_reason] } : { kind: 'none', label: null };
+  if (!OPEN_STAGES.includes(c.stage))
+    return c.lost_reason
+      ? { kind: 'reason', label: c.reason_name ?? REASON_LABEL[c.lost_reason] }
+      : { kind: 'none', label: null };
   if (!c.next_due) return { kind: 'none', label: 'Vazifasiz' };
   const tone = dueTone(c.next_due, now) as Exclude<DueTone, 'none'>;
   return {

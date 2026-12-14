@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, use, useState, useTransition } from 'react';
 import { Button } from '@/components/ui';
 import { assignLeads } from '@/features/room/actions';
-import { INVALID_REASONS, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
+import { REASON_LABEL, REFUSE_REASONS, STAGE_LABEL, type LostReason } from '@/lib/labels';
 import { closeLeads } from './actions';
 
 interface Ctx {
@@ -92,12 +92,11 @@ export function AllCheck() {
   );
 }
 
-const CLOSE_OPTIONS: { value: string; label: string }[] = [
+const closeOptions = (): { value: string; label: string }[] => [
   ...REFUSE_REASONS.filter((r) => r !== 'other').map((r) => ({
     value: `refused:${r}`,
-    label: `Atkaz — ${REASON_LABEL[r]}`,
+    label: `${STAGE_LABEL.refused} — ${REASON_LABEL[r]}`,
   })),
-  ...INVALID_REASONS.map((r) => ({ value: `invalid:${r}`, label: `Spam — ${REASON_LABEL[r]}` })),
 ];
 
 function BulkBar({
@@ -162,7 +161,7 @@ function BulkBar({
         className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
       >
         <option value="">Yopish…</option>
-        {CLOSE_OPTIONS.map((o) => (
+        {closeOptions().map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>

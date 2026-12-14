@@ -41,6 +41,7 @@ export interface KanbanCard {
   is_repeat: boolean;
   owner_name: string | null;
   lost_reason: LostReason | null;
+  reason_name: string | null;
   created_at: string;
   /** latest note in one line (or the intake note) */
   last_note: string | null;
@@ -209,7 +210,7 @@ export function Kanban({
       setForm(null);
       setNotice(
         r.data?.suggest_close
-          ? `${card.full_name} — 5 marta ko‘tarmadi. Kartada “Spam” deb yopish mumkin.`
+          ? `${card.full_name} — 5 marta ko‘tarmadi. Kartada “${STAGE_LABEL.refused}” deb yopish mumkin.`
           : `Saqlandi: ${card.full_name} → ${STAGE_LABEL[stage]}`,
       );
       router.refresh();
@@ -813,8 +814,8 @@ function CardButton({
                 type="button"
                 data-action
                 className={action}
-                aria-label={`${c.full_name}: Ko‘tarmadi`}
-                title="Ko‘tarmadi"
+                aria-label={`${c.full_name}: ${STAGE_LABEL.no_answer}`}
+                title={STAGE_LABEL.no_answer}
                 onClick={onNoAnswer}
               >
                 <PhoneMissed className="size-4" aria-hidden />

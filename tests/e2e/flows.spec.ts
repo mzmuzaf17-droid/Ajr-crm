@@ -23,7 +23,7 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   }
 });
 
-test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page }) => {
+test('new lead → card page: copy phone, Aloqa o‘rnatilmadi, Zakaz', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
@@ -43,23 +43,23 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   await expect(page.getByText(/Raqam nusxalandi/)).toBeVisible();
 
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /Ko‘tarmadi/ }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
-  await expect(page.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
+  await page.getByRole('option', { name: /Aloqa o‘rnatilmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Aloqa o‘rnatilmadi');
+  await expect(page.getByText(/Yangi → Aloqa o‘rnatilmadi/)).toBeVisible();
 
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^Zakaz/ }).click();
+  await page.getByRole('option', { name: /^Buyurtma/ }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByLabel(/Jami summa \(4 dona\)/).fill('950000');
   await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
-  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
+  await page.getByRole('button', { name: 'Buyurtma berish' }).click();
   await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
   await expect(page.getByText('Ajr for Kids').first()).toBeVisible();
 });
 
-test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {
+test('card: Keyinroq oladi needs a date; notes can be pinned; questionnaire saves', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
@@ -69,10 +69,10 @@ test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', 
   await expect(page.getByRole('heading', { name: 'E2E Most Zakaz' })).toBeVisible();
 
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /Most zakaz/ }).click();
+  await page.getByRole('option', { name: /Keyinroq oladi/ }).click();
   await page.getByLabel('Nima uchun keyinroq? (masalan: pensiyadan keyin)').fill('Pensiyadan keyin oladi');
   await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Most zakaz');
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Keyinroq oladi');
 
   await page.getByLabel('Ichki izoh').fill('Muhim: faqat kechqurun qo‘ng‘iroq qiling');
   await page.getByRole('button', { name: 'Saqlash', exact: true }).last().click();
@@ -91,24 +91,48 @@ test('card: Most zakaz needs a date; notes can be pinned; questionnaire saves', 
   await expect(page.getByRole('region', { name: 'Keyingi' }).getByText('E2E Most Zakaz')).toBeVisible();
 });
 
+test('card: "Rad etildi" takes a reason from the admin list; "Boshqa" needs a note', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill('E2E Rad Sabab');
+  await dialog.getByLabel('Telefon').fill('97 555 98 77');
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { name: 'E2E Rad Sabab' })).toBeVisible();
+
+  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
+  const list = page.getByRole('listbox', { name: 'Etapni tanlash' });
+  await expect(list.getByRole('option', { name: /Spam/ })).toHaveCount(0);
+  await list.getByRole('option', { name: /Rad etildi/ }).click();
+  for (const r of ['Qimmat', 'Ishonmadi', 'Boshqa joydan oldi', 'Kerak emas', 'Javob bermadi', 'Boshqa'])
+    await expect(page.getByRole('button', { name: r, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Boshqa', exact: true }).click();
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  await expect(page.getByRole('alert').filter({ hasText: 'izoh yozing' })).toBeVisible();
+  await page.getByRole('button', { name: 'Javob bermadi', exact: true }).click();
+  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Rad etildi');
+  await expect(page.getByText('Yopilish sababi: Javob bermadi')).toBeVisible();
+});
+
 test('leads: kanban and list views with a total over the whole filter', async ({ page }) => {
   await login(page);
   await page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: 'Lidlar' }).click();
-  await expect(page.getByRole('region', { name: 'Yangi lead' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Most zakaz' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Yangi' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Keyinroq oladi' })).toBeVisible();
   // Closed leads stay on the board with no time limit: both views count the same leads.
   const kanbanTotal = await page.locator('[data-board-total]').innerText();
   await page.getByRole('link', { name: 'Ro‘yxat' }).click();
   await expect(page.getByRole('columnheader', { name: 'Etap' })).toBeVisible();
   await expect(page.locator('[data-board-total]')).toHaveText(kanbanTotal);
   await page.getByRole('button', { name: 'Filtr' }).click();
-  await page.getByLabel('Etap').selectOption({ label: 'Atkaz' });
+  await page.getByLabel('Etap').selectOption({ label: 'Rad etildi' });
   await page.getByRole('button', { name: 'Qo‘llash' }).click();
   await expect(page).toHaveURL(/etap=refused/);
-  await expect(page.locator('tbody tr').first()).toContainText('Atkaz');
+  await expect(page.locator('tbody tr').first()).toContainText('Rad etildi');
 });
 
-test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; the stage survives a reload', async ({
+test('kanban: drag a card — Aloqa o‘rnatilmadi at once, other stages ask details; the stage survives a reload', async ({
   page,
 }) => {
   await login(page);
@@ -129,16 +153,16 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await page.goto('/lidlar');
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' });
   const column = (name: string) => page.getByRole('region', { name, exact: true });
-  await expect(column('Yangi lead').locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' })).toBeVisible();
+  await expect(column('Yangi').locator('[data-lead]').filter({ hasText: 'E2E Sudrash Mijoz' })).toBeVisible();
 
-  await card.dragTo(column('Ko‘tarmadi'));
-  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
-  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
+  await card.dragTo(column('Aloqa o‘rnatilmadi'));
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Aloqa o‘rnatilmadi');
+  await expect(column('Aloqa o‘rnatilmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
 
-  // Back to "Yangi lead" is refused with a reason.
-  await card.dragTo(column('Yangi lead'));
+  // Back to "Yangi" is refused with a reason.
+  await card.dragTo(column('Yangi'));
   await expect(page.getByRole('alert').filter({ hasText: 'qaytarib' })).toContainText(
-    '"Yangi lead" ga qaytarib bo‘lmaydi',
+    '"Yangi" ga qaytarib bo‘lmaydi',
   );
 
   // "Qayta aloqa" asks for the time first (form on the board, no page change).
@@ -151,19 +175,19 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
 
   await page.reload();
   await expect(column('Qayta aloqa').getByText('E2E Sudrash Mijoz')).toBeVisible();
-  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toHaveCount(0);
+  await expect(column('Aloqa o‘rnatilmadi').getByText('E2E Sudrash Mijoz')).toHaveCount(0);
 
   // The stage itself is the drop target; no separate row of duplicate stage buttons.
-  await card.dragTo(column('Ko‘tarmadi'));
-  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await card.dragTo(column('Aloqa o‘rnatilmadi'));
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Aloqa o‘rnatilmadi');
   await page.reload();
-  await expect(column('Ko‘tarmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
+  await expect(column('Aloqa o‘rnatilmadi').getByText('E2E Sudrash Mijoz')).toBeVisible();
 
   // A plain click still opens the card.
   await card.click();
   await expect(page).toHaveURL(/\/lid\//);
-  await expect(page.getByText(/Ko‘tarmadi → Qayta aloqa/)).toBeVisible();
-  await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
+  await expect(page.getByText(/Aloqa o‘rnatilmadi → Qayta aloqa/)).toBeVisible();
+  await expect(page.getByText(/Qayta aloqa → Aloqa o‘rnatilmadi/)).toBeVisible();
 });
 
 test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
@@ -221,9 +245,9 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
   await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();
   await expect(page).toHaveURL(/\/lidlar/);
-  await card.getByRole('button', { name: /Ko‘tarmadi/ }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
-  await expect(column('Ko‘tarmadi').getByText('E2E Tugma Mijoz')).toBeVisible();
+  await card.getByRole('button', { name: /Aloqa o‘rnatilmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Aloqa o‘rnatilmadi');
+  await expect(column('Aloqa o‘rnatilmadi').getByText('E2E Tugma Mijoz')).toBeVisible();
 
   await expect(page.getByRole('button', { name: /ustunini yig‘ish/ })).toHaveCount(0);
 });
@@ -452,7 +476,7 @@ test('Lidlar panel: Ctrl+K search, Sabablar, Tanlash closes several leads', asyn
   await page.getByRole('button', { name: 'Filtr', exact: true }).click();
   await expect(filters.getByRole('button', { name: `Olib tashlash: ${label}` })).toBeVisible();
 
-  // Tanlash: close two Ko‘tarmadi leads as Atkaz.
+  // Tanlash: close two Aloqa o‘rnatilmadi leads as Rad etildi.
   await page.goto('/lidlar?view=list&etap=no_answer');
   const total = Number((await page.locator('[data-board-total]').innerText()).match(/\d+/)![0]);
   await page.getByRole('button', { name: 'Tanlash' }).click();
@@ -462,7 +486,7 @@ test('Lidlar panel: Ctrl+K search, Sabablar, Tanlash closes several leads', asyn
   await boxes.nth(1).check();
   const bar = page.getByRole('region', { name: 'Tanlangan lidlar' });
   await expect(bar).toContainText('2 ta tanlandi');
-  await bar.getByLabel('Yopish sababi').selectOption({ label: 'Atkaz — Qimmat' });
+  await bar.getByLabel('Yopish sababi').selectOption({ label: 'Rad etildi — Qimmat' });
   await bar.getByRole('button', { name: '2 ta lidni yopish' }).click();
   await bar.getByRole('button', { name: 'Ha, 2 ta lidni yopish' }).click();
   await expect(page.getByRole('status').filter({ hasText: '2 ta lid yopildi' })).toBeVisible();
@@ -524,7 +548,7 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   await expect(page.getByRole('status').filter({ hasText: '1 ta lid qo‘shildi' })).toBeVisible();
 });
 
-test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({
+test('telephony: MicroSIP link on the card; PBX result marks Aloqa o‘rnatilmadi and shows in history', async ({
   page,
   request,
 }) => {
@@ -563,7 +587,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   expect(await r.json()).toMatchObject({ ok: true, auto_no_answer: true });
   await page.reload();
   await expect(page.getByText(/Chiquvchi qo‘ng‘iroq · javob bermadi/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Ko‘tarmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Aloqa o‘rnatilmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
 });
 
 test('task cannot silently reuse an old time after the time input is cleared', async ({ page }) => {
@@ -741,14 +765,14 @@ test('desktop stale lead tab cannot overwrite a newer callback', async ({ page, 
   await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
   await stale.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await stale.getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await stale.getByRole('option', { name: /Aloqa o‘rnatilmadi/ }).click();
   await expect(stale.getByRole('alert').filter({ hasText: 'Kartadagi etap o‘zgargan' })).toBeVisible();
   await expect(
     stale.getByRole('button', { name: /Qayta aloqa.*O‘zgartirish|O‘zgartirish.*Qayta aloqa/ }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/Yangi lead → Qayta aloqa/)).toBeVisible();
-  await expect(page.getByText(/Qayta aloqa → Ko‘tarmadi/)).toHaveCount(0);
+  await expect(page.getByText(/Yangi → Qayta aloqa/)).toBeVisible();
+  await expect(page.getByText(/Qayta aloqa → Aloqa o‘rnatilmadi/)).toHaveCount(0);
 });
 
 test('desktop short viewport keeps Save visible and scrolls the two card panes independently', async ({ page }) => {
@@ -865,7 +889,7 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   const tabs = page.getByRole('tablist', { name: 'Faoliyat filtri' });
   const task = page.getByRole('region', { name: 'Vazifalar' });
   const history = page.getByRole('region', { name: 'Mijoz tarixi' });
-  const stage = page.getByRole('button', { name: /Yangi lead.*O‘zgartirish/ });
+  const stage = page.getByRole('button', { name: /Yangi.*O‘zgartirish/ });
   const composer = page.getByRole('form', { name: 'Izoh va vazifa' });
   const note = page.getByLabel('Ichki izoh');
   const save = page.getByRole('button', { name: 'Saqlash', exact: true }).last();
@@ -1178,18 +1202,18 @@ test('lead card: results from the stage picker, keys 1 and 2, and a task from th
   await page.keyboard.press('c');
   await expect(history.getByText(/Raqam nusxalandi/)).toBeVisible();
 
-  // Ko‘tarmadi from the picker: saved at once.
+  // Aloqa o‘rnatilmadi from the picker: saved at once.
   await stage.click();
-  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Ko‘tarmadi/ }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
-  await expect(history.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
+  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Aloqa o‘rnatilmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Aloqa o‘rnatilmadi');
+  await expect(history.getByText(/Yangi → Aloqa o‘rnatilmadi/)).toBeVisible();
   await expect(stage).toContainText('1/5 urinish');
 
   // Key 2 opens the Qayta aloqa form (default: ertaga 10:00).
   await page.keyboard.press('2');
   await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
-  await expect(history.getByText(/Ko‘tarmadi → Qayta aloqa · keyingi: ertaga 10:00/)).toBeVisible();
+  await expect(history.getByText(/Aloqa o‘rnatilmadi → Qayta aloqa · keyingi: ertaga 10:00/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Vazifalar' })).toContainText('ertaga 10:00');
   await expect(stage).toContainText('Qayta aloqa');
 
@@ -1198,10 +1222,10 @@ test('lead card: results from the stage picker, keys 1 and 2, and a task from th
   await page.keyboard.press('?');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(stage).toHaveAttribute('aria-keyshortcuts', '1 2');
-  await expect(stage).toHaveAttribute('title', /1 — Ko‘tarmadi/);
+  await expect(stage).toHaveAttribute('title', /1 — Aloqa o‘rnatilmadi/);
   await page.keyboard.press('1');
-  await expect(history.getByText(/Qayta aloqa → Ko‘tarmadi/)).toBeVisible();
-  await expect(stage).toContainText('Ko‘tarmadi');
+  await expect(history.getByText(/Qayta aloqa → Aloqa o‘rnatilmadi/)).toBeVisible();
+  await expect(stage).toContainText('Aloqa o‘rnatilmadi');
 
   // T opens the composer in "Vazifa": type, quick time, text, Ctrl+Enter.
   await page.keyboard.press('t');
@@ -1557,16 +1581,16 @@ test('V7 lead card: one stage block with the picker; nothing cut at 1366×768', 
   const block = page.locator('[data-stage-block]');
   const stage = block.locator('[data-stage-trigger]');
   await expect(block).toHaveCount(1);
-  await expect(block.getByRole('button', { name: /Yangi lead.*O‘zgartirish/ })).toBeVisible();
+  await expect(block.getByRole('button', { name: /Yangi.*O‘zgartirish/ })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Qo‘ng‘iroq natijasi' })).toHaveCount(0);
 
   // Every result is in the picker.
   await stage.click();
   const list = page.getByRole('listbox', { name: 'Etapni tanlash' });
-  for (const label of ['Ko‘tarmadi', 'Maslahatlashadi', 'Qayta aloqa', 'Most zakaz', 'Zakaz', 'Atkaz', 'Spam'])
+  for (const label of ['Aloqa o‘rnatilmadi', 'Qaror qabul qilmoqda', 'Qayta aloqa', 'Keyinroq oladi', 'Buyurtma', 'Rad etildi'])
     await expect(list.getByRole('option', { name: new RegExp(label) })).toBeVisible();
-  await list.getByRole('option', { name: /Ko‘tarmadi/ }).click();
-  await expect(block.getByRole('button', { name: /Ko‘tarmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
+  await list.getByRole('option', { name: /Aloqa o‘rnatilmadi/ }).click();
+  await expect(block.getByRole('button', { name: /Aloqa o‘rnatilmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
 
   // The header is not cut at any pane width.
   const split = page.getByRole('separator', { name: 'Panel kengligi' });

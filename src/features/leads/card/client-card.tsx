@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
-import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
+import { LOSS_REASONS, STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
@@ -218,7 +218,7 @@ export function StagePicker({
             aria-expanded={open}
             aria-keyshortcuts="1 2"
             data-stage-trigger
-            title={`${STAGE_HINT[lead.stage]}. Tugmalar: 1 — Ko‘tarmadi, 2 — Qayta qo‘ng‘iroq`}
+            title={`${STAGE_HINT[lead.stage]}. Tugmalar: 1 — ${STAGE_LABEL.no_answer}, 2 — Qayta qo‘ng‘iroq`}
             className="flex min-h-11 w-full items-center gap-2 rounded-r-[11px] px-2.5 py-1.5 text-left focus-visible:outline focus-visible:outline-primary enabled:hover:brightness-[0.97] lg:min-h-9"
             style={{ backgroundColor: s.bg }}
             disabled={!allowed.length}
@@ -245,22 +245,27 @@ export function StagePicker({
               {FUNNEL.map((st) => option(st))}
               <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />
               {option('refused')}
-              {option('invalid')}
             </div>
           )}
         </div>
       </div>
       {lead.stage === 'confirmed' && !isAdmin && (
-        <p className="text-xs text-subtle">Zakaz tasdiqlangan. Uni faqat admin qaytara oladi.</p>
+        <p className="text-xs text-subtle">Buyurtma berilgan. Uni faqat admin qaytara oladi.</p>
       )}
       {suggestClose && (
         <Notice tone="warn">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>5 marta ko‘tarmadi. Spam deb yopasizmi?</span>
+            <span>5 marta ko‘tarmadi. “Javob bermadi” deb yopasizmi?</span>
             <button
               type="button"
               className="font-semibold underline"
-              onClick={() => send('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
+              onClick={() =>
+                send('refused', {
+                  reason_id: LOSS_REASONS.find((r) => r.name === 'Javob bermadi')?.id,
+                  reason: 'other',
+                  note: 'Ko‘p marta ko‘tarmadi',
+                })
+              }
             >
               Yopish
             </button>

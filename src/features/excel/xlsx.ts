@@ -35,6 +35,9 @@ const STAGE_BY_NAME = new Map<string, Stage>(
   ]),
 );
 STAGE_BY_NAME.set('yangi', 'new');
+// Old stage names still found in operators' files.
+for (const [old, s] of [['Yangi lead', 'new'], ['Ko‘tarmadi', 'no_answer'], ['Maslahatlashadi', 'consulting'], ['Most zakaz', 'almost'], ['Atkaz', 'refused']] as const)
+  STAGE_BY_NAME.set(norm(old), s);
 
 function cellText(v: ExcelJS.CellValue): string {
   if (v == null) return '';
@@ -143,7 +146,7 @@ export async function buildTemplate() {
     'Toshkent',
     'Chilonzor 5',
     '20.11.2026',
-    'Yangi lead',
+    'Yangi',
   ]);
   ws.getRow(2).font = { italic: true, color: { argb: 'FF888888' } };
   const help = wb.addWorksheet('Yo‘riqnoma');
@@ -152,9 +155,9 @@ export async function buildTemplate() {
     'Ism va Telefon — majburiy. Qolganlari ixtiyoriy.',
     'Telefon: +998 90 123 45 67, 90 123 45 67 yoki 998901234567.',
     'Sana: 20.11.2026 (bo‘sh bo‘lsa — bugun).',
-    `Etap: ${STAGES.filter((s) => s !== 'confirmed')
+    `Etap: ${STAGES.filter((s) => s !== 'confirmed' && s !== 'success')
       .map((s) => STAGE_LABEL[s])
-      .join(', ')}. Bo‘sh bo‘lsa — Yangi lead. Zakazni kartada kiriting.`,
+      .join(', ')}. Bo‘sh bo‘lsa — Yangi. Buyurtmani kartada kiriting.`,
     'Shu telefon bilan ochiq lid bo‘lsa — qator o‘tkazib yuboriladi (dubl).',
     '2-qatordagi namunani o‘chirib, o‘z ma’lumotingizni yozing.',
   ])
