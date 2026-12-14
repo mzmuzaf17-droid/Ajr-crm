@@ -18,6 +18,12 @@ export default async function SettingsPage() {
     const products = await tx.q<SettingsData['products'][number]>(
       'select id, name, price, is_active, sort from public.products order by sort, name',
     );
+    const stages = await tx.q<SettingsData['stages'][number]>(
+      'select code, name, sort from public.funnel_stages where is_active order by sort',
+    );
+    const reasons = await tx.q<SettingsData['reasons'][number]>(
+      'select id, name, sort, is_active from public.loss_reasons order by sort, name',
+    );
     const sources = await tx.q<SettingsData['sources'][number]>(
       `select id, name, kind, public_key, is_active from public.sources where kind <> 'manual' and public_key not like 'internal-%' order by created_at`,
     );
@@ -35,6 +41,8 @@ export default async function SettingsPage() {
       users,
       rooms,
       products,
+      stages,
+      reasons,
       sources,
       settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
       telephony: { dial: tel!.dial, ...tel!.status },

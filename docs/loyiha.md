@@ -334,7 +334,7 @@ Kelishilgan farqlar (kod qoidalari bo'yicha):
 | M1 | Tekshiruv: sahifalar va ma'lumot manbai | ☑ |
 | M2 | Baza: 3 yangi rol, `funnel_stages`, `loss_reasons`, yangi ustunlar (`leads.buy_later_on`, `leads.last_applied_at`, `tasks.alerted_at`, buyurtma: kuryer, kurs kunlari, holat vaqti va kim), `can_see_order` (logistika — tasdiqlangan buyurtmalar, kuryer — o'ziniki, buxgalter — muvaffaqiyatlilar; bu rollar jadvallarni to'g'ridan o'qimaydi, faqat funksiya orqali), 5 mahsulot. Migratsiya `20261214000000/000100`, test `tests/db/mvp-base.test.ts` | ☑ |
 | M3 | Kirish va rollar: savdo rollari (operator, ROP, admin) — avvalgi menyu + "Buyurtmalar"; logistika, kuryer, buxgalter — faqat "Buyurtmalar" va Profil (lid sahifalari, qidiruv, eksport yopiq). `/buyurtmalar` — `order_list()` orqali, buxgalterga mijoz ma'lumoti berilmaydi. Admin yangi rollarni Sozlamalarda beradi. Demo: `logistika`, `kuryer`, `buxgalter`. Test: `tests/e2e/roles.spec.ts` | ☑ |
-| M4 | Admin sozlamalari: xona, xodim, mahsulot, etap, sabab | ☐ |
+| M4 | Admin sozlamalari: xona, xodim, mahsulot (avval bor edi) + "Voronka bosqichlari" (nom va tartib; bosqich qo'shilmaydi/o'chirilmaydi) va "Rad etish sabablari" (qo'shish, nomi, faol). Funksiyalar `admin_save_stage`, `admin_save_loss_reason` (faqat admin). Ekranlardagi bosqich nomlari bu ro'yxatdan M7'da olinadi | ☑ |
 | M5 | Lid qo'shish: qo'lda, CSV, 1 haftalik takror qoidasi | ☐ |
 | M6 | Taqsimlash (lid boshqa xonaga o'tmaydi) | ☐ |
 | M7 | Operator ish joyi; `leads.loss_reason_id` shu yerda qo'shiladi (funksiyalar bilan birga) | ☐ |

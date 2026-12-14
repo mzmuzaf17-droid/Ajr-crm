@@ -10,6 +10,7 @@ const pending = [
   '20261214000000_mvp_enum_values.sql',
   '20261214000100_mvp_base.sql',
   '20261214000200_mvp_order_list.sql',
+  '20261214000300_mvp_admin_lists.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.

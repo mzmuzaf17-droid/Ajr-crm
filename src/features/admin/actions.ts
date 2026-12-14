@@ -46,6 +46,26 @@ export async function saveProduct(input: z.input<typeof productSchema>) {
   return run(() => db(me, (tx) => tx.q('select public.admin_save_product($1)', [parsed.data])), PAGES);
 }
 
+const stageSchema = z.object({
+  code: z.string().max(20),
+  name: z.string().trim().min(1, 'Bosqich nomi bo‘sh bo‘lmasin').max(60),
+  sort: z.coerce.number().int().min(0).max(1000),
+});
+
+const reasonSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(1, 'Sabab nomini yozing').max(60),
+  sort: z.coerce.number().int().min(0).max(1000),
+  is_active: z.boolean(),
+});
+
+export async function saveLossReason(input: z.input<typeof reasonSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = reasonSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_loss_reason($1)', [parsed.data])), PAGES);
+}
+
 const sourceSchema = z.object({
   name: z.string().trim().min(1, 'Nomini yozing').max(100),
   kind: z.enum(['website', 'facebook', 'instagram', 'telegram', 'other']),
@@ -132,6 +152,8 @@ export async function saveTelephony(input: z.input<typeof telephonySchema>, newT
 const batchSchema = z.object({
   rooms: z.array(roomSchema.required({ id: true })).max(50),
   products: z.array(productSchema.required({ id: true })).max(200),
+  stages: z.array(stageSchema).max(20).default([]),
+  reasons: z.array(reasonSchema.required({ id: true })).max(100).default([]),
   settings: z.partialRecord(z.enum(SETTINGS), z.number().positive()),
   telephony: telephonySchema.optional(),
 });
@@ -153,6 +175,8 @@ export async function saveSettingsBatch(input: z.input<typeof batchSchema>) {
       db(me, async (tx) => {
         for (const r of b.rooms) await tx.q('select public.admin_save_room($1)', [r]);
         for (const p of b.products) await tx.q('select public.admin_save_product($1)', [p]);
+        for (const s of b.stages) await tx.q('select public.admin_save_stage($1)', [s]);
+        for (const r of b.reasons) await tx.q('select public.admin_save_loss_reason($1)', [r]);
         for (const [k, v] of Object.entries(b.settings))
           await tx.q('select public.admin_set_setting($1, $2::jsonb)', [k, JSON.stringify(v)]);
         if (b.telephony) await tx.q('select public.admin_set_telephony($1, null)', [b.telephony]);

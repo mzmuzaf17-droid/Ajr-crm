@@ -6,6 +6,7 @@ import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
 import {
   createSource,
+  saveLossReason,
   saveProduct,
   saveRoom,
   saveSettingsBatch,
@@ -33,6 +34,8 @@ export interface SettingsData {
   }[];
   rooms: { id: string; name: string; is_active: boolean }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
+  stages: { code: string; name: string; sort: number }[];
+  reasons: { id: string; name: string; sort: number; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
@@ -64,6 +67,8 @@ const MONEY_KEYS: PayKey[] = ['bonus_step', 'bonus_amount'];
 interface Draft {
   rooms: Record<string, { name: string; is_active: boolean }>;
   products: Record<string, { name: string; price: string; is_active: boolean }>;
+  stages: Record<string, { name: string; sort: string }>;
+  reasons: Record<string, { name: string; is_active: boolean }>;
   pay: Record<PayKey, string>;
   dial: DialSettings;
 }
@@ -74,6 +79,8 @@ function initialDraft(d: SettingsData): Draft {
     products: Object.fromEntries(
       d.products.map((p) => [p.id, { name: p.name, price: groupDigits(String(p.price)), is_active: p.is_active }]),
     ),
+    stages: Object.fromEntries(d.stages.map((s) => [s.code, { name: s.name, sort: String(s.sort) }])),
+    reasons: Object.fromEntries(d.reasons.map((r) => [r.id, { name: r.name, is_active: r.is_active }])),
     pay: Object.fromEntries(
       PAY_KEYS.map((k) => [
         k,
@@ -107,12 +114,19 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
     const products = data.products
       .filter((p) => JSON.stringify(draft.products[p.id]) !== JSON.stringify(base.products[p.id]))
       .map((p) => ({ id: p.id, sort: p.sort, ...draft.products[p.id]!, price: num(draft.products[p.id]!.price) }));
+    const stages = data.stages
+      .filter((s) => JSON.stringify(draft.stages[s.code]) !== JSON.stringify(base.stages[s.code]))
+      .map((s) => ({ code: s.code, name: draft.stages[s.code]!.name, sort: num(draft.stages[s.code]!.sort) }));
+    const reasons = data.reasons
+      .filter((r) => JSON.stringify(draft.reasons[r.id]) !== JSON.stringify(base.reasons[r.id]))
+      .map((r) => ({ id: r.id, sort: r.sort, ...draft.reasons[r.id]! }));
     const settings = Object.fromEntries(
       PAY_KEYS.filter((k) => draft.pay[k] !== base.pay[k]).map((k) => [k, num(draft.pay[k])]),
     );
     const dial = JSON.stringify(draft.dial) !== JSON.stringify(base.dial) ? draft.dial : undefined;
-    const count = rooms.length + products.length + Object.keys(settings).length + (dial ? 1 : 0);
-    return { rooms, products, settings, telephony: dial, count };
+    const count =
+      rooms.length + products.length + stages.length + reasons.length + Object.keys(settings).length + (dial ? 1 : 0);
+    return { rooms, products, stages, reasons, settings, telephony: dial, count };
   }, [draft, base, data]);
 
   useEffect(() => {
@@ -128,6 +142,8 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Rooms data={data} />
         <Users data={data} />
         <Products data={data} />
+        <Stages data={data} />
+        <Reasons data={data} />
         <Sources data={data} />
         <Telephony data={data} />
         <Pay data={data} />
@@ -164,8 +180,8 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
             size="sm"
             disabled={pending || !changes.count}
             onClick={() => {
-              const { rooms, products, settings, telephony } = changes;
-              save(() => saveSettingsBatch({ rooms, products, settings, telephony }));
+              const { rooms, products, stages, reasons, settings, telephony } = changes;
+              save(() => saveSettingsBatch({ rooms, products, stages, reasons, settings, telephony }));
             }}
           >
             {pending ? 'Saqlanmoqda…' : 'Saqlash'}
@@ -398,6 +414,89 @@ function Products({ data }: { data: SettingsData }) {
         </form>
         <Err error={error} />
         <p className="text-xs text-subtle">Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi.</p>
+      </div>
+    </Card>
+  );
+}
+
+function Stages({ data }: { data: SettingsData }) {
+  const { draft, set } = useDraft();
+  const edit = (code: string, patch: Partial<Draft['stages'][string]>) =>
+    set((d) => ({ ...d, stages: { ...d.stages, [code]: { ...d.stages[code]!, ...patch } } }));
+  return (
+    <Card>
+      <CardTitle>Voronka bosqichlari</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        {data.stages.map((s) => {
+          const v = draft.stages[s.code]!;
+          return (
+            <div key={s.code} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
+              <Input
+                value={v.sort}
+                onChange={(e) => edit(s.code, { sort: e.target.value.replace(/\D/g, '') })}
+                aria-label={`${s.name}: tartib raqami`}
+                inputMode="numeric"
+                className="text-center"
+              />
+              <Input value={v.name} onChange={(e) => edit(s.code, { name: e.target.value })} aria-label="Bosqich nomi" />
+            </div>
+          );
+        })}
+        <p className="text-xs text-subtle">Tartib raqami kichigi chapda turadi. Bosqich qo‘shilmaydi va o‘chirilmaydi.</p>
+      </div>
+    </Card>
+  );
+}
+
+function Reasons({ data }: { data: SettingsData }) {
+  const { draft, set } = useDraft();
+  const { pending, error, save } = useSave();
+  const [name, setName] = useState('');
+  const edit = (id: string, patch: Partial<Draft['reasons'][string]>) =>
+    set((d) => ({ ...d, reasons: { ...d.reasons, [id]: { ...d.reasons[id]!, ...patch } } }));
+  return (
+    <Card>
+      <CardTitle>Rad etish sabablari</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        {data.reasons.map((r) => {
+          const v = draft.reasons[r.id]!;
+          return (
+            <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <Input value={v.name} onChange={(e) => edit(r.id, { name: e.target.value })} aria-label="Sabab nomi" />
+              <label className="flex items-center gap-1 text-xs">
+                <input
+                  type="checkbox"
+                  checked={v.is_active}
+                  onChange={(e) => edit(r.id, { is_active: e.target.checked })}
+                  className="size-4"
+                />{' '}
+                faol
+              </label>
+            </div>
+          );
+        })}
+        <form
+          className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-t border-line pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(
+              () => saveLossReason({ name, sort: data.reasons.length + 1, is_active: true }),
+              () => setName(''),
+            );
+          }}
+        >
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Yangi sabab"
+            aria-label="Yangi rad etish sababi"
+            required
+          />
+          <Button size="sm" type="submit" disabled={pending}>
+            Qo‘shish
+          </Button>
+        </form>
+        <Err error={error} />
       </div>
     </Card>
   );
