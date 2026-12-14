@@ -504,7 +504,7 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   await page.goto('/lidlar');
   await page.getByRole('button', { name: 'Filtr', exact: true }).click();
   await page.getByRole('link', { name: 'Import' }).click();
-  await page.getByLabel(/Excel fayl/).setInputFiles(file);
+  await page.getByLabel(/Excel yoki CSV fayl/).setInputFiles(file);
   await page.getByRole('button', { name: 'Tekshirish' }).click();
   await expect(page.getByText('Tekshiruv natijasi (saqlanmadi)')).toBeVisible();
   await expect(page.getByText('Telefon noto‘g‘ri')).toBeVisible();
@@ -512,6 +512,16 @@ test('Excel: ROP checks then imports a file; export only for ROP / admin', async
   await expect(page.getByRole('status').filter({ hasText: '2 ta lid qo‘shildi' })).toBeVisible();
   await page.goto('/lidlar?view=list&q=Excel');
   await expect(page.locator('[data-board-total]')).toHaveText('2 ta');
+
+  // CSV (Excel "Save as CSV" with ;) goes the same way.
+  await page.goto('/lidlar/import');
+  await page.getByLabel(/Excel yoki CSV fayl/).setInputFiles({
+    name: 'lidlar.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Ism;Telefon;Etap\r\nCSV Mijoz;90 765 43 23;Yangi lead\r\n', 'utf8'),
+  });
+  await page.getByRole('button', { name: 'Import qilish' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '1 ta lid qo‘shildi' })).toBeVisible();
 });
 
 test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and shows in history', async ({

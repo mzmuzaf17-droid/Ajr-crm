@@ -40,4 +40,11 @@ export async function asOwner<T>(db: Driver, fn: (tx: Tx) => Promise<T>): Promis
   return result as T;
 }
 
+/** Inside asUser: pretend the lead's last application was 8 days ago (the 1-week repeat rule has passed). */
+export async function ageLastApplication(tx: Tx, leadId: string) {
+  await tx.q('reset role');
+  await tx.q(`update public.leads set last_applied_at = now() - interval '8 days' where id = $1`, [leadId]);
+  await tx.q('set local role authenticated');
+}
+
 class Rollback extends Error {}

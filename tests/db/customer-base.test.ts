@@ -3,7 +3,7 @@ import { baseFilter, customerHistory, listCustomers } from '@/features/customers
 import { kanbanLeads, listLeads, parseFilter } from '@/features/leads/queries';
 import type { Driver } from '@/lib/db/driver';
 import { DEMO_USERS as users } from '@/lib/db/seed-demo';
-import { asOwner, asUser, freshDb } from './helpers';
+import { ageLastApplication, asOwner, asUser, freshDb } from './helpers';
 
 let database: Driver;
 beforeAll(async () => {
@@ -23,6 +23,7 @@ it('groups repeat leads into one customer and hides numbers and data outside the
       )[0]!.result.id;
     const old = await create();
     await tx.q('select public.change_stage($1,$2,$3)', [old, 'refused', { reason: 'not_needed' }]);
+    await ageLastApplication(tx, old);
     const latest = await create();
     const filter = baseFilter({ q: '97 000 44 31' });
     const x = await listCustomers(tx, filter);
@@ -61,6 +62,7 @@ it('keeps old orders unchanged and separates new inbox intake from Baza reactiva
     const [reactivation] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
     const [same] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
     expect(same!.r).toMatchObject({ id: reactivation!.r.id, duplicate: true });
+    await ageLastApplication(tx, originalId);
     const [incoming] = await tx.q<Hit>(create, [{ ...customer, pipeline: 'baza' }]);
     expect(incoming!.r).toMatchObject({ duplicate: false });
     expect(reactivation!.r.id).not.toBe(incoming!.r.id);

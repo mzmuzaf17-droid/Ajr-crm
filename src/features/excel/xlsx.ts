@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import ExcelJS from 'exceljs';
 import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
 
@@ -65,12 +66,18 @@ export interface ParsedImport {
   fatal?: string;
 }
 
-export async function parseImport(buf: Buffer | ArrayBuffer): Promise<ParsedImport> {
+export async function parseImport(buf: Buffer | ArrayBuffer, format: 'xlsx' | 'csv' = 'xlsx'): Promise<ParsedImport> {
   const wb = new ExcelJS.Workbook();
   try {
-    await wb.xlsx.load(buf as ArrayBuffer);
+    if (format === 'csv') {
+      const text = Buffer.from(buf as ArrayBuffer).toString('utf8').replace(/^\uFEFF/, '');
+      const head = text.split(/\r?\n/, 1)[0] ?? '';
+      // Excel in Uzbek/Russian locales saves CSV with ";".
+      const delimiter = head.split(';').length > head.split(',').length ? ';' : ',';
+      await wb.csv.read(Readable.from([text]), { map: (v: unknown) => v, parserOptions: { delimiter } });
+    } else await wb.xlsx.load(buf as ArrayBuffer);
   } catch {
-    return { rows: [], errors: [], fatal: 'Faylni o‘qib bo‘lmadi. .xlsx formatidagi Excel fayl yuklang' };
+    return { rows: [], errors: [], fatal: 'Faylni o‘qib bo‘lmadi. Excel (.xlsx) yoki CSV fayl yuklang' };
   }
   const ws = wb.worksheets[0];
   if (!ws) return { rows: [], errors: [], fatal: 'Faylda varaq yo‘q' };

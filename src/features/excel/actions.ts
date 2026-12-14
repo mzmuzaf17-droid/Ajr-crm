@@ -25,9 +25,10 @@ export async function importExcel(_: ImportReport | null, form: FormData): Promi
   const me = await requireMe(['rop', 'admin']);
   const dry = form.get('mode') !== 'import';
   const file = form.get('file');
-  if (!(file instanceof File) || file.size === 0) return { ok: false, dry, error: 'Excel faylni tanlang' };
+  if (!(file instanceof File) || file.size === 0) return { ok: false, dry, error: 'Excel yoki CSV faylni tanlang' };
   if (file.size > 5 * 1024 * 1024) return { ok: false, dry, error: 'Fayl 5 MB dan katta bo‘lmasin' };
-  const parsed = await parseImport(Buffer.from(await file.arrayBuffer()));
+  const csv = file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv';
+  const parsed = await parseImport(Buffer.from(await file.arrayBuffer()), csv ? 'csv' : 'xlsx');
   if (parsed.fatal) return { ok: false, dry, error: parsed.fatal };
   if (parsed.rows.length > 2000) return { ok: false, dry, error: 'Bir martada 2000 tagacha qator. Faylni bo‘ling' };
   const total = parsed.rows.length + parsed.errors.length;

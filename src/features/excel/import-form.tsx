@@ -36,12 +36,12 @@ export function ImportForm() {
           }}
         >
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
-            Excel fayl (.xlsx, 5 MB gacha)
+            Excel yoki CSV fayl (.xlsx, .csv, 5 MB gacha)
             <input
               type="file"
               name="file"
               required
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
               className="rounded-[10px] border border-dashed border-line bg-muted p-3 text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:font-semibold file:text-primary-strong"
             />
           </label>

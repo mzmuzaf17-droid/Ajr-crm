@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Driver, Tx } from '@/lib/db/driver';
 import { DEMO_ROOM, DEMO_SOURCES, DEMO_USERS as U, topUpDemo } from '@/lib/db/seed-demo';
-import { asOwner, asUser, freshDb } from './helpers';
+import { ageLastApplication, asOwner, asUser, freshDb } from './helpers';
 
 let db: Driver;
 beforeAll(async () => {
@@ -74,6 +74,7 @@ describe('lead intake', () => {
     await asUser(db, U.operator, async (tx) => {
       const a = await newLead(tx, '901112233');
       await stage(tx, a.id, 'refused', { reason: 'expensive' });
+      await ageLastApplication(tx, a.id);
       const b = await newLead(tx, '901112233');
       expect(b.duplicate).toBe(false);
       expect(b.repeat).toBe(true);

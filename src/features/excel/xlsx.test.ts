@@ -35,6 +35,18 @@ describe('Excel import', () => {
     ]);
   });
 
+  it('reads CSV with ; or , and keeps phones and dates as text', async () => {
+    const semi = '\uFEFFIsm;Telefon;Sana;Etap\r\nAli Valiyev;+998901234567;20.11.2026;Atkaz\r\n"Vali; aka";931112233;;\r\n';
+    const r = await parseImport(Buffer.from(semi, 'utf8'), 'csv');
+    expect(r.errors).toEqual([]);
+    expect(r.rows).toEqual([
+      { row: 2, full_name: 'Ali Valiyev', phone: '+998901234567', date: '2026-11-20', stage: 'refused' },
+      { row: 3, full_name: 'Vali; aka', phone: '931112233' },
+    ]);
+    const comma = await parseImport(Buffer.from('Ism,Telefon\nSobir,90 123 45 67\n', 'utf8'), 'csv');
+    expect(comma.rows).toEqual([{ row: 2, full_name: 'Sobir', phone: '90 123 45 67' }]);
+  });
+
   it('refuses a file without the Ism / Telefon columns', async () => {
     const r = await parseImport(
       await sheet([
