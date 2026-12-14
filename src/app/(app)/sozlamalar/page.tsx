@@ -9,7 +9,7 @@ export default async function SettingsPage() {
   const me = await requireMe(['admin']);
   const data = await db(me, async (tx): Promise<Omit<SettingsData, 'baseUrl' | 'meId'>> => {
     const users = await tx.q<SettingsData['users'][number]>(
-      `select u.id, u.login, u.full_name, u.role, u.is_active, u.room_id, r.name as room_name, u.sip_ext
+      `select u.id, u.login, u.full_name, u.role, u.is_active, u.room_id, r.name as room_name, u.sip_ext, u.telegram_chat_id
        from public.users u left join public.rooms r on r.id = u.room_id order by r.name nulls first, u.role desc, u.full_name`,
     );
     const rooms = await tx.q<SettingsData['rooms'][number]>(

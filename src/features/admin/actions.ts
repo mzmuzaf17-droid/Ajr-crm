@@ -131,6 +131,13 @@ export async function setExtension(userId: string, ext: string) {
   return run(() => db(me, (tx) => tx.q('select public.admin_set_extension($1, $2)', [u, e])), PAGES);
 }
 
+export async function setTelegram(userId: string, chat: string) {
+  const me = await requireMe(['admin']);
+  const u = z.uuid().parse(userId);
+  const c = z.string().trim().max(21).parse(chat);
+  return run(() => db(me, (tx) => tx.q('select public.admin_set_telegram($1, $2)', [u, c])), PAGES);
+}
+
 const telephonySchema = z.object({
   scheme: z.enum(['sip', 'tel', 'callto']),
   format: z.enum(['plus', '998', 'local9', 'local0']),
@@ -153,7 +160,10 @@ const batchSchema = z.object({
   rooms: z.array(roomSchema.required({ id: true })).max(50),
   products: z.array(productSchema.required({ id: true })).max(200),
   stages: z.array(stageSchema).max(20).default([]),
-  reasons: z.array(reasonSchema.required({ id: true })).max(100).default([]),
+  reasons: z
+    .array(reasonSchema.required({ id: true }))
+    .max(100)
+    .default([]),
   settings: z.partialRecord(z.enum(SETTINGS), z.number().positive()),
   telephony: telephonySchema.optional(),
 });

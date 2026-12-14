@@ -244,35 +244,35 @@ function SideNav({
   const groups: { title: string; items: NavItem[] }[] = !SALES_ROLES.includes(me.role)
     ? [{ title: 'Ish', items: [orders] }]
     : [
-    {
-      title: 'Ish',
-      items: [
-        { href: '/', label: 'Dashboard', icon: LayoutDashboard },
         {
-          href: '/lidlar',
-          label: 'Lidlar',
-          icon: Users,
-          badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
+          title: 'Ish',
+          items: [
+            { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+            {
+              href: '/lidlar',
+              label: 'Lidlar',
+              icon: Users,
+              badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
+            },
+            { href: '/baza', label: 'Baza', icon: Database },
+            {
+              href: '/vazifalar',
+              label: 'Vazifalar',
+              icon: ListChecks,
+              badge: { n: counts.overdue, tone: 'danger', title: 'kechikkan vazifa' },
+            },
+            orders,
+            ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
+          ],
         },
-        { href: '/baza', label: 'Baza', icon: Database },
         {
-          href: '/vazifalar',
-          label: 'Vazifalar',
-          icon: ListChecks,
-          badge: { n: counts.overdue, tone: 'danger', title: 'kechikkan vazifa' },
+          title: 'O‘sish',
+          items: [
+            { href: '/analitika', label: 'Analitika', icon: BarChart3 },
+            { href: '/ai', label: 'AI agent', icon: Sparkles },
+          ],
         },
-        orders,
-        ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
-      ],
-    },
-    {
-      title: 'O‘sish',
-      items: [
-        { href: '/analitika', label: 'Analitika', icon: BarChart3 },
-        { href: '/ai', label: 'AI agent', icon: Sparkles },
-      ],
-    },
-  ];
+      ];
   const link = (n: NavItem) => {
     const Icon = n.icon;
     const active = isActive(n.href);
@@ -370,25 +370,27 @@ function TopBar({
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
           <Menu className="size-5" aria-hidden />
         </button>
-        {sales && <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event('ajr:search'))}
-          aria-label="Qidirish (Ctrl K)"
-          title="Umumiy qidiruv (Ctrl K)"
-          className={
-            workspace
-              ? iconBtn
-              : 'flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md'
-          }
-        >
-          <Search className="size-4 shrink-0" aria-hidden />
-          {!workspace && (
-            <>
-              <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
-              <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
-            </>
-          )}
-        </button>}
+        {sales && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('ajr:search'))}
+            aria-label="Qidirish (Ctrl K)"
+            title="Umumiy qidiruv (Ctrl K)"
+            className={
+              workspace
+                ? iconBtn
+                : 'flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md'
+            }
+          >
+            <Search className="size-4 shrink-0" aria-hidden />
+            {!workspace && (
+              <>
+                <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
+                <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+              </>
+            )}
+          </button>
+        )}
         {workspace ? (
           <div
             ref={toolbarRef}
@@ -529,7 +531,7 @@ function NotificationBell({ initial }: { initial: Notifications }) {
             aria-hidden
             className={cx(
               'absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold',
-              data.overdue ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
+              data.overdue || data.lateLeads ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
             )}
           >
             {total > 99 ? '99+' : total}
@@ -547,6 +549,30 @@ function NotificationBell({ initial }: { initial: Notifications }) {
             <p className="px-4 py-6 text-center text-sm text-subtle">Kechikkan ish yo‘q. Hammasi joyida.</p>
           ) : (
             <div className="flex flex-col p-1.5">
+              {data.lateLeads > 0 && (
+                <Link
+                  href="/lidlar?view=list&etap=new"
+                  onClick={close}
+                  className="flex items-center gap-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger hover:brightness-95"
+                >
+                  <span aria-hidden>⏰</span>
+                  <span className="flex-1">
+                    <b>{data.lateLeads} ta</b> yangi lidga 30 daqiqadan beri qo‘ng‘iroq qilinmadi
+                  </span>
+                </Link>
+              )}
+              {data.staleCallbacks > 0 && (
+                <Link
+                  href="/vazifalar"
+                  onClick={close}
+                  className="flex items-center gap-3 rounded-xl bg-danger-soft px-3 py-2.5 text-sm text-danger hover:brightness-95"
+                >
+                  <span aria-hidden>⚠️</span>
+                  <span className="flex-1">
+                    <b>{data.staleCallbacks} ta</b> qayta qo‘ng‘iroq 3 kundan beri bajarilmadi
+                  </span>
+                </Link>
+              )}
               {data.newLeads > 0 && (
                 <Link
                   href="/lidlar?view=list&etap=new"

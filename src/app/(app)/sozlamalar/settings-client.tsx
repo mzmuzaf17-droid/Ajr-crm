@@ -13,6 +13,7 @@ import {
   saveTelephony,
   saveUser,
   setExtension,
+  setTelegram,
   updateSource,
 } from '@/features/admin/actions';
 import type { DialSettings } from '@/features/telephony/parse';
@@ -31,6 +32,7 @@ export interface SettingsData {
     room_id: string | null;
     room_name: string | null;
     sip_ext: string | null;
+    telegram_chat_id: string | null;
   }[];
   rooms: { id: string; name: string; is_active: boolean }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
@@ -275,8 +277,13 @@ function UserDialog({
               is_active: self ? true : v.is_active === 'on',
               password: v.password || undefined,
             });
-            if (!r.ok || !user || (v.sip_ext ?? '') === (user.sip_ext ?? '')) return r;
-            return setExtension(user.id, v.sip_ext ?? '');
+            if (!r.ok || !user) return r;
+            if ((v.sip_ext ?? '') !== (user.sip_ext ?? '')) {
+              const e = await setExtension(user.id, v.sip_ext ?? '');
+              if (!e.ok) return e;
+            }
+            if ((v.telegram_chat_id ?? '') === (user.telegram_chat_id ?? '')) return r;
+            return setTelegram(user.id, v.telegram_chat_id ?? '');
           }, onClose);
         }}
       >
@@ -314,6 +321,21 @@ function UserDialog({
             hint="SIP serverdagi raqami, masalan 101. Qo‘ng‘iroq natijasi shu bo‘yicha operatorga bog‘lanadi."
           >
             <Input id="u-ext" name="sip_ext" defaultValue={user.sip_ext ?? ''} inputMode="numeric" maxLength={8} />
+          </Field>
+        ) : null}
+        {user ? (
+          <Field
+            label="Telegram chat ID"
+            htmlFor="u-tg"
+            hint="Ogohlantirishlar (30 daqiqa, 3 kun) shu chatga boradi. Xodim botga /start yozadi; ID ni @userinfobot ko‘rsatadi."
+          >
+            <Input
+              id="u-tg"
+              name="telegram_chat_id"
+              defaultValue={user.telegram_chat_id ?? ''}
+              inputMode="numeric"
+              maxLength={21}
+            />
           </Field>
         ) : (
           <p className="text-xs text-subtle">Ichki raqamni (MicroSIP) saqlagandan keyin “Tahrirlash”da qo‘shasiz.</p>
@@ -438,11 +460,17 @@ function Stages({ data }: { data: SettingsData }) {
                 inputMode="numeric"
                 className="text-center"
               />
-              <Input value={v.name} onChange={(e) => edit(s.code, { name: e.target.value })} aria-label="Bosqich nomi" />
+              <Input
+                value={v.name}
+                onChange={(e) => edit(s.code, { name: e.target.value })}
+                aria-label="Bosqich nomi"
+              />
             </div>
           );
         })}
-        <p className="text-xs text-subtle">Tartib raqami kichigi chapda turadi. Bosqich qo‘shilmaydi va o‘chirilmaydi.</p>
+        <p className="text-xs text-subtle">
+          Tartib raqami kichigi chapda turadi. Bosqich qo‘shilmaydi va o‘chirilmaydi.
+        </p>
       </div>
     </Card>
   );
