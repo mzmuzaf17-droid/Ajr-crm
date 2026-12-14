@@ -362,7 +362,7 @@ describe('rooms, ROP and plans (D2)', () => {
     });
   });
 
-  it('webhook lead: room of the source; unassigned while the room has two operators, auto-assigned with one', async () => {
+  it('webhook lead: room of the source; unassigned even with one operator (MVP: the ROP assigns)', async () => {
     await asOwner(db, async (tx) => {
       const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', [
         'demo-website',
@@ -376,7 +376,7 @@ describe('rooms, ROP and plans (D2)', () => {
         { full_name: 'Bir', phone: '933330002' },
       ]);
       const [l2] = await tx.q<J>('select owner_id from public.leads where id = $1', [r2.id]);
-      expect(l2!.owner_id).toBe(U.operator);
+      expect(l2!.owner_id).toBeNull();
     });
   });
 

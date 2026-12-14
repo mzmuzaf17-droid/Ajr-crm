@@ -1,7 +1,7 @@
 // MVP step 5 (docs/loyiha.md 17): repeat application rule — 1 week from the last application of the phone.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Driver, Tx } from '@/lib/db/driver';
-import { DEMO_USERS as U } from '@/lib/db/seed-demo';
+import { DEMO_ROOM, DEMO_USERS as U } from '@/lib/db/seed-demo';
 import { asOwner, freshDb } from './helpers';
 
 let db: Driver;
@@ -92,6 +92,46 @@ describe('1-week repeat rule', () => {
       expect(r!.r).toMatchObject({ created: 0, duplicates: 1 });
       await owner(tx);
       expect(await leadsOf(tx, '+998935550104')).toEqual([{ id: a.id, stage: 'refused' }]);
+    });
+  });
+});
+
+describe('distribution (step 6): only the ROP assigns, the lead stays in its room', () => {
+  it('an inbound lead stays unassigned even when the room has one operator', async () => {
+    await asOwner(db, async (tx) => {
+      await tx.q('update public.users set is_active = false where id = $1', [U.operator2]);
+      const r = await inbound(tx, '+998935550201');
+      const [l] = await tx.q<{ owner_id: string | null }>('select owner_id from public.leads where id = $1', [r.id]);
+      expect(l!.owner_id).toBeNull();
+    });
+  });
+
+  it('the ROP gives a lead to an operator of the same room; history records it', async () => {
+    await asOwner(db, async (tx) => {
+      const r = await inbound(tx, '+998935550202');
+      await as(tx, U.rop);
+      const [n] = await tx.q<{ n: number }>('select public.assign_leads($1::uuid[], $2) as n', [[r.id], U.operator]);
+      expect(n!.n).toBe(1);
+      await owner(tx);
+      const [l] = await tx.q('select owner_id, room_id from public.leads where id = $1', [r.id]);
+      expect(l).toMatchObject({ owner_id: U.operator, room_id: DEMO_ROOM });
+      const [e] = await tx.q<{ n: number }>(
+        `select count(*)::int as n from public.lead_events where lead_id = $1 and kind = 'assigned'`,
+        [r.id],
+      );
+      expect(e!.n).toBe(1);
+    });
+  });
+
+  it('even the admin cannot move a lead to an operator of another room', async () => {
+    await asOwner(db, async (tx) => {
+      const r = await inbound(tx, '+998935550203');
+      const [room] = await tx.q<{ id: string }>(`insert into public.rooms (name) values ('2-xona') returning id`);
+      await tx.q('update public.users set room_id = $2 where id = $1', [U.operator2, room!.id]);
+      await as(tx, U.admin);
+      await expect(
+        tx.q('select public.assign_leads($1::uuid[], $2)', [[r.id], U.operator2]),
+      ).rejects.toThrow(/OTHER_ROOM/);
     });
   });
 });

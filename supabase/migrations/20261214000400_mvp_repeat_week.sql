@@ -1,4 +1,5 @@
--- MVP step 5 (docs/loyiha.md 17): 1-week repeat rule in the one intake function (manual, webhook, import).
+-- MVP steps 5–6 (docs/loyiha.md 17): 1-week repeat rule in the one intake function (manual, webhook, import);
+-- no automatic assignment (a lead typed in by an operator is theirs, every other lead waits for the ROP).
 -- Copies of the latest definitions (20261208000000 ingest, 20261207000000 import_leads) with the rule added.
 
 create or replace function app_private.ingest(p_source uuid, p jsonb, p_actor uuid, p_pipeline text) returns jsonb
@@ -100,8 +101,8 @@ begin
     end if;
   end if;
 
-  -- Owner: the operator who typed it in; else the room's only active operator; else ROP assigns by hand.
-  v_owner := case when v_actor_role = 'operator' then p_actor else app_private.single_operator(v_room) end;
+  -- Owner: the operator who typed it in; otherwise the ROP assigns by hand (MVP rule: no automatic assignment).
+  v_owner := case when v_actor_role = 'operator' then p_actor end;
   insert into public.leads (customer_id, product_id, source_id, owner_id, room_id, note, is_repeat, pipeline)
   values (v_customer.id, v_product, p_source, v_owner, v_room, v_note, v_repeat, p_pipeline)
   returning id into v_lead;
