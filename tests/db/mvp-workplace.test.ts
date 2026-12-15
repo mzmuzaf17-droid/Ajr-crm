@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Driver, Tx } from '@/lib/db/driver';
 import { DEMO_USERS as U } from '@/lib/db/seed-demo';
+import { parseFilter, reasonCounts, where } from '@/features/leads/queries';
 import { asOwner, freshDb } from './helpers';
 
 let db: Driver;
@@ -132,6 +133,25 @@ describe('"Keyinroq oladi" and "Muvaffaqiyatli"', () => {
       await tx.q(`update public.leads set stage = 'success', closed_at = now() where id = $1`, [id]);
       await as(tx, U.admin);
       await expect(stage(tx, id, 'callback', { due_at: '2030-01-06T10:00:00Z' })).rejects.toThrow(/BAD_STAGE/);
+    });
+  });
+});
+
+describe('Sabablar filter', () => {
+  it('groups closed leads by the admin list name; the filter count matches the chip', async () => {
+    await asOwner(db, async (tx) => {
+      await as(tx, U.admin);
+      const rows = await reasonCounts(tx, {});
+      const named = rows.find((r) => r.name)!;
+      expect(named.reason).toMatch(/^[0-9a-f-]{36}$/);
+      const f = parseFilter({ sabab: named.reason });
+      const params: unknown[] = [];
+      const [c] = await tx.q<{ n: number }>(
+        `select count(*)::int as n from public.v_leads ${where(f, params)}`,
+        params,
+      );
+      expect(c!.n).toBe(named.n);
+      expect(parseFilter({ sabab: 'x; drop' }).reason).toBeUndefined();
     });
   });
 });

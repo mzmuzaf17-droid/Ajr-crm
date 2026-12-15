@@ -82,7 +82,7 @@ export function LeadFilters({
   /** ROP / admin: filter by the responsible operator */
   operators?: Opt[];
   /** "Sabablar": closed leads per lost reason under the current filter */
-  reasons: { reason: LostReason; n: number }[];
+  reasons: { reason: string; name: string | null; n: number }[];
   selecting: boolean;
   isList: boolean;
   queue: React.ReactNode;
@@ -113,7 +113,7 @@ export function LeadFilters({
     masul: v('masul') === 'none' ? 'Biriktirilmagan' : name(operators, v('masul')),
     dan: `${v('dan')} dan`,
     gacha: `${v('gacha')} gacha`,
-    sabab: REASON_LABEL[v('sabab') as LostReason] ?? v('sabab'),
+    sabab: reasons.find((r) => r.reason === v('sabab'))?.name ?? REASON_LABEL[v('sabab') as LostReason] ?? v('sabab'),
     navbat: queueLabel ?? v('navbat'),
   };
   const totalReasons = reasons.reduce((s, r) => s + r.n, 0);
@@ -300,7 +300,7 @@ export function LeadFilters({
                           v('sabab') === r.reason && 'bg-primary-soft font-semibold text-primary-strong',
                         )}
                       >
-                        <span className="flex-1">{REASON_LABEL[r.reason]}</span>
+                        <span className="flex-1">{r.name ?? REASON_LABEL[r.reason as LostReason] ?? r.reason}</span>
                         <span className="text-xs text-subtle">
                           {r.n} · {Math.round((100 * r.n) / Math.max(1, totalReasons))}%
                         </span>
