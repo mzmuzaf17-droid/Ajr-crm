@@ -255,6 +255,26 @@ export async function saveRule(input: z.input<typeof ruleSchema>) {
   return run(() => db(me, (tx) => tx.q('select public.admin_save_rule($1)', [parsed.data])), PAGES);
 }
 
+/** REST API key (backend step 11) acting as one user; the key is shown once, only its hash is kept. */
+export async function createApiKey(userId: string, name: string) {
+  const me = await requireMe(['admin']);
+  const u = z.uuid().parse(userId);
+  const n = z.string().trim().min(1, 'Kalit nomini yozing').max(60).safeParse(name);
+  if (!n.success) return { ok: false as const, error: n.error.issues[0]!.message };
+  const key = `ajr_${randomBytes(24).toString('base64url')}`;
+  const hash = createHash('sha256').update(key).digest('hex');
+  return run(async () => {
+    await db(me, (tx) => tx.q('select public.admin_create_api_key($1, $2, $3)', [u, n.data, hash]));
+    return { key };
+  }, PAGES);
+}
+
+export async function revokeApiKey(id: string) {
+  const me = await requireMe(['admin']);
+  const k = z.uuid().parse(id);
+  return run(() => db(me, (tx) => tx.q('select public.admin_revoke_api_key($1)', [k])), PAGES);
+}
+
 const fieldSchema = z.object({
   id: z.uuid().optional(),
   code: z.string().trim().max(31).optional(),

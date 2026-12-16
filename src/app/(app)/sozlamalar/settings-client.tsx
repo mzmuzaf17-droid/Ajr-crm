@@ -5,7 +5,9 @@ import { createContext, useContext, useEffect, useMemo, useState, useTransition 
 import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, cx, Field, Input, Notice, Select } from '@/components/ui';
 import {
+  createApiKey,
   createSource,
+  revokeApiKey,
   saveField,
   saveLossReason,
   saveRule,
@@ -80,6 +82,7 @@ export interface SettingsData {
   perms: { role: Role; perm: 'export' | 'import' | 'reports'; allowed: boolean }[];
   webhooks: { id: string; name: string; url: string; events: HookEvent[]; is_active: boolean }[];
   rules: { id: string; to_stage: Stage; task_kind: TaskKind; due_hours: number; title: string; is_active: boolean }[];
+  apiKeys: { id: string; name: string; user_name: string; last_used_at: string | null }[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
 }
@@ -201,6 +204,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Perms data={data} />
         <Webhooks data={data} />
         <Rules data={data} />
+        <ApiKeys data={data} />
         <Telephony data={data} />
         <Pay data={data} />
         <Sla />
@@ -965,6 +969,87 @@ function Rules({ data }: { data: SettingsData }) {
           <div className="flex justify-end sm:col-span-2">
             <Button type="submit" disabled={pending}>
               Qoida qo‘shish
+            </Button>
+          </div>
+        </form>
+        <Err error={error} />
+      </div>
+    </Card>
+  );
+}
+
+function ApiKeys({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  const [key, setKey] = useState<string | null>(null);
+  return (
+    <Card>
+      <CardTitle>API kalitlar</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
+        <p className="text-xs text-subtle">
+          Kalit tanlangan xodim nomidan, uning huquqlari bilan ishlaydi. So‘rovda:{' '}
+          <code>Authorization: Bearer KALIT</code>. Yo‘llar: <code>GET /api/v1/leads?q=</code>,{' '}
+          <code>POST /api/v1/leads</code>, <code>GET /api/v1/orders?lead=</code>.
+        </p>
+        {key && (
+          <Notice tone="success">
+            <p className="mb-1 font-semibold">Kalitni hozir nusxalab oling — u qayta ko‘rsatilmaydi.</p>
+            <Copyable label="API kalit" value={key} />
+          </Notice>
+        )}
+        {data.apiKeys.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {data.apiKeys.map((k) => (
+              <li
+                key={k.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+              >
+                <span>
+                  <b>{k.name}</b>{' '}
+                  <span className="text-xs text-subtle">
+                    · {k.user_name} · {k.last_used_at ? 'ishlatilgan' : 'hali ishlatilmagan'}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  aria-label={`Bekor qilish: ${k.name}`}
+                  onClick={() => save(() => revokeApiKey(k.id))}
+                >
+                  Bekor qilish
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="grid gap-2 border-t border-line pt-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            save(
+              () => createApiKey(String(f.get('user') ?? ''), String(f.get('name') ?? '')),
+              (r) => r.ok && setKey((r.data as { key: string }).key),
+            );
+          }}
+        >
+          <Field label="Kalit nomi" htmlFor="ak-name">
+            <Input id="ak-name" name="name" placeholder="Masalan: Sayt" required maxLength={60} />
+          </Field>
+          <Field label="Kim nomidan" htmlFor="ak-user">
+            <Select id="ak-user" name="user" required>
+              {data.users
+                .filter((u) => u.is_active)
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.full_name} ({ROLE_LABEL[u.role]})
+                  </option>
+                ))}
+            </Select>
+          </Field>
+          <div className="flex justify-end sm:col-span-2">
+            <Button type="submit" disabled={pending}>
+              Kalit yaratish
             </Button>
           </div>
         </form>

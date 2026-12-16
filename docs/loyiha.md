@@ -358,6 +358,6 @@ Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorli
 | B7 | Qo'shimcha maydonlar: Sozlamalar → "Qo'shimcha maydonlar" (matn, son, sana, ro'yxat; maxfiy — Anketada, tarixga qiymati yozilmaydi). Eksport va filtrga hali kirmaydi | ☑ |
 | B8 | Sozlanadigan rollar (qisman): Sozlamalar → "Ruxsatlar" — ROP va buxgalterdan eksport, import, hisobotni olib qo'yish (SQLda tekshiriladi). Yangi rolga berish yo'q: hisobot va import qatorlarni rol bo'yicha ajratadi | ☑ |
 | B9 | Webhook va avtomatlashtirish: Sozlamalar → "Webhooklar" (yangi lid, etap o'zgardi; HMAC imzo; faqat ID va etap) va "Avtomatik vazifalar" (etap → vazifa). Buyurtma hodisalari va Telegram harakati hali yo'q | ☑ |
-| B10 | Ko'p kompaniya | ☐ |
-| B11 | Ochiq REST API | ☐ |
+| B10 | Ko'p kompaniya — ⏸ javob kerak: ikkinchi markaz qachon? Hamma RLS'ga tegadi | ⏸ |
+| B11 | Ochiq REST API: Sozlamalar → "API kalitlar" (xodim nomidan, RLS bilan); GET/POST /api/v1/leads (qidiruv 3+ belgi, 20 ta), GET /api/v1/orders?lead=. So'rov chegarasi (rate limit) hali yo'q | ☑ |
 | B12 | Telegram bot | ☐ |
