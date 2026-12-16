@@ -27,6 +27,9 @@ export default async function SettingsPage() {
     const sources = await tx.q<SettingsData['sources'][number]>(
       `select id, name, kind, public_key, is_active from public.sources where kind <> 'manual' and public_key not like 'internal-%' order by created_at`,
     );
+    const fields = await tx.q<SettingsData['fields'][number]>(
+      'select id, code, label, kind, options, is_secret, is_active from public.field_defs order by sort, label',
+    );
     const settings = await tx.q<{ key: string; value: number }>(
       `select key, (value #>> '{}')::numeric as value from public.settings where jsonb_typeof(value) = 'number'`,
     );
@@ -44,6 +47,7 @@ export default async function SettingsPage() {
       stages,
       reasons,
       sources,
+      fields,
       settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
       telephony: { dial: tel!.dial, ...tel!.status },
     };

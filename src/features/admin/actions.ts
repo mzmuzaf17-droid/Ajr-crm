@@ -202,3 +202,21 @@ export async function saveSettingsBatch(input: z.input<typeof batchSchema>) {
     [...PAGES, '/', '/xona', '/lidlar', '/profil'],
   );
 }
+
+const fieldSchema = z.object({
+  id: z.uuid().optional(),
+  code: z.string().trim().max(31).optional(),
+  label: z.string().trim().min(1, 'Maydon nomini yozing').max(60),
+  kind: z.enum(['text', 'number', 'date', 'select']),
+  options: z.array(z.string().trim().max(60)).max(50).default([]),
+  is_secret: z.boolean().optional(),
+  is_active: z.boolean().optional(),
+});
+
+/** Extra lead field (backend step 7): create, or edit / turn off by id (admin_save_field). */
+export async function saveField(input: z.input<typeof fieldSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = fieldSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_field($1)', [parsed.data])), [...PAGES, '/lidlar']);
+}

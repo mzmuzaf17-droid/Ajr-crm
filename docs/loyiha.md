@@ -355,7 +355,7 @@ Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorli
 | B4 | Avtomatik taqsimlash, har xona uchun admin tanlaydi (Sozlamalar → Xonalar): "Qo'lda" (standart, M6 qoidasi — ROP beradi), "Navbat bilan" (xona operatorlari navbatma-navbat), "Kam yuklanganga" (ochiq lidi eng kam operator). Faqat xonasi bor, egasiz yangi lid (`lidlar`), faqat faol operatorlar; lid xonasidan chiqmaydi; tarixda "assigned" (`auto: true`). Bir vaqtda kelgan lidlar xona qatori qulfi bilan navbatga turadi. Migratsiya `20261216000200` | ☑ |
 | B5 | SLA qoidalari: 30 daqiqa va 3 kun endi Sozlamalarda ("Kechikish chegaralari"); ish soatlari hisobga olinmaydi | ☑ |
 | B6 | Saqlangan ko'rinishlar: Filtr → "Ko'rinishlar" (har kim o'ziniki, /lidlar va /baza) | ☑ |
-| B7 | Qo'shimcha maydonlar | ☐ |
+| B7 | Qo'shimcha maydonlar: Sozlamalar → "Qo'shimcha maydonlar" (matn, son, sana, ro'yxat; maxfiy — Anketada, tarixga qiymati yozilmaydi). Eksport va filtrga hali kirmaydi | ☑ |
 | B8 | Sozlanadigan rollar | ☐ |
 | B9 | Webhook va oddiy avtomatlashtirish | ☐ |
 | B10 | Ko'p kompaniya | ☐ |

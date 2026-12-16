@@ -160,6 +160,7 @@ export async function saveClient(
   lead: string,
   base: z.input<typeof editSchema>,
   profile: z.input<typeof profileSchema>,
+  extra: Record<string, string> = {},
 ) {
   const me = await requireMe();
   const id = uuid.parse(lead);
@@ -167,11 +168,13 @@ export async function saveClient(
   if (!b.success) return { ok: false as const, error: b.error.issues[0]!.message };
   const p = profileSchema.safeParse(profile);
   if (!p.success) return { ok: false as const, error: p.error.issues[0]!.message };
+  const x = z.record(z.string().max(31), z.string().max(500)).parse(extra);
   return run(
     () =>
       db(me, async (tx) => {
         await tx.q('select public.update_lead($1, $2)', [id, b.data]);
         await tx.q('select public.save_customer_profile($1, $2)', [id, p.data]);
+        if (Object.keys(x).length) await tx.q('select public.save_lead_extra($1, $2)', [id, x]);
       }),
     ['/lidlar', '/baza'],
   );

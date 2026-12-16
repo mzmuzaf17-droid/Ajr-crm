@@ -7,7 +7,7 @@ import { Overlay } from '@/components/overlay';
 import { Button, Field, Input, Select } from '@/components/ui';
 import { REGIONS } from '@/lib/labels';
 import { saveClient } from '../actions';
-import type { Profile } from '../queries';
+import type { ExtraField, Profile } from '../queries';
 
 const Q: [keyof Profile, string][] = [
   ['for_whom', 'Kim uchun'],
@@ -36,14 +36,18 @@ export function ClientInfo({
   lead,
   base,
   profile,
+  extra,
   products,
 }: {
   lead: string;
   base: InfoBase;
   profile: Profile | null;
+  extra: ExtraField[];
   products: ProductOption[];
 }) {
   const [open, setOpen] = useState(false);
+  const extraRows = (secret: boolean): [string, string | null][] =>
+    extra.filter((f) => f.secret === secret).map((f) => [f.label, f.value]);
   const p = profile;
   const filled = [
     p?.for_whom,
@@ -62,6 +66,7 @@ export function ClientInfo({
     ['Manba', base.source_name ?? null],
     ['Kelgan', base.created ?? null],
     ['Ariza izohi', base.note ?? null],
+    ...extraRows(false),
   ];
   const profileRows: [string, string | null][] = [
     [
@@ -74,6 +79,7 @@ export function ClientInfo({
     ['Surunkali', p?.chronic ?? null],
     ['Homiladorlik', p?.pregnancy ?? null],
     ['Allergiya', p?.allergy ?? null],
+    ...extraRows(true),
   ];
   // Keep filled values visible; reveal missing field names on request.
   const missing = [...baseRows, ...profileRows]
@@ -126,7 +132,14 @@ export function ClientInfo({
         </div>
       )}
       {open && (
-        <EditDialog lead={lead} base={base} profile={profile} products={products} onClose={() => setOpen(false)} />
+        <EditDialog
+          lead={lead}
+          base={base}
+          profile={profile}
+          extra={extra}
+          products={products}
+          onClose={() => setOpen(false)}
+        />
       )}
     </section>
   );
@@ -136,12 +149,14 @@ function EditDialog({
   lead,
   base,
   profile,
+  extra,
   products,
   onClose,
 }: {
   lead: string;
   base: InfoBase;
   profile: Profile | null;
+  extra: ExtraField[];
   products: ProductOption[];
   onClose: () => void;
 }) {
@@ -175,6 +190,7 @@ function EditDialog({
                 pregnancy: v.pregnancy ?? '',
                 allergy: v.allergy ?? '',
               },
+              Object.fromEntries(extra.map((f) => [f.code, v[`x_${f.code}`] ?? ''])),
             );
             if (!r.ok) return setError(r.error);
             onClose();
@@ -207,6 +223,7 @@ function EditDialog({
           <Field label="Manzil" htmlFor="ci-address">
             <Input id="ci-address" name="address" defaultValue={base.address ?? ''} />
           </Field>
+          <ExtraInputs fields={extra.filter((f) => !f.secret)} />
         </div>
         <h3 className="text-sm font-bold">Anketa (maxfiy)</h3>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -225,6 +242,7 @@ function EditDialog({
               <Input id={`ci-${k}`} name={k} defaultValue={(profile?.[k] as string | null) ?? ''} />
             </Field>
           ))}
+          <ExtraInputs fields={extra.filter((f) => f.secret)} />
         </div>
         {error && (
           <p role="alert" className="text-sm font-semibold text-danger">
@@ -242,4 +260,29 @@ function EditDialog({
       </form>
     </Overlay>
   );
+}
+
+function ExtraInputs({ fields }: { fields: ExtraField[] }) {
+  return fields.map((f) => (
+    <Field key={f.code} label={f.label} htmlFor={`ci-x-${f.code}`}>
+      {f.kind === 'select' ? (
+        <Select id={`ci-x-${f.code}`} name={`x_${f.code}`} defaultValue={f.value ?? ''}>
+          <option value="">—</option>
+          {f.options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </Select>
+      ) : (
+        <Input
+          id={`ci-x-${f.code}`}
+          name={`x_${f.code}`}
+          type={f.kind === 'date' ? 'date' : 'text'}
+          inputMode={f.kind === 'number' ? 'decimal' : undefined}
+          defaultValue={f.value ?? ''}
+        />
+      )}
+    </Field>
+  ));
 }

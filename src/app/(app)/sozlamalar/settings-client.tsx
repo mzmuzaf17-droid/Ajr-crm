@@ -6,6 +6,7 @@ import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
 import {
   createSource,
+  saveField,
   saveLossReason,
   saveProduct,
   saveRoom,
@@ -27,6 +28,14 @@ const ASSIGN_MODES: Record<AssignMode, string> = {
   least_open: 'Kam yuklanganga',
 };
 
+type FieldKind = 'text' | 'number' | 'date' | 'select';
+const FIELD_KINDS: Record<FieldKind, string> = {
+  text: 'Matn',
+  number: 'Son',
+  date: 'Sana',
+  select: 'Ro‘yxatdan tanlash',
+};
+
 export interface SettingsData {
   meId: string;
   baseUrl: string;
@@ -46,6 +55,15 @@ export interface SettingsData {
   stages: { code: string; name: string; sort: number }[];
   reasons: { id: string; name: string; sort: number; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
+  fields: {
+    id: string;
+    code: string;
+    label: string;
+    kind: FieldKind;
+    options: string[];
+    is_secret: boolean;
+    is_active: boolean;
+  }[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
 }
@@ -163,6 +181,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Stages data={data} />
         <Reasons data={data} />
         <Sources data={data} />
+        <Fields data={data} />
         <Telephony data={data} />
         <Pay data={data} />
         <Sla />
@@ -631,6 +650,94 @@ function Sources({ data }: { data: SettingsData }) {
           JSON yoki forma yuboring: <code>name</code>, <code>phone</code>, ixtiyoriy <code>product</code>,{' '}
           <code>region</code>, <code>address</code>, <code>note</code>.
         </p>
+      </div>
+    </Card>
+  );
+}
+
+function Fields({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  const [kind, setKind] = useState<FieldKind>('text');
+  return (
+    <Card>
+      <CardTitle>Qo‘shimcha maydonlar</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
+        <p className="text-xs text-subtle">
+          Lid kartasidagi “Mijoz ma’lumoti”ga qo‘shiladi. “Maxfiy” maydon Anketada turadi, qiymati tarixga yozilmaydi.
+        </p>
+        {data.fields.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {data.fields.map((f) => (
+              <li
+                key={f.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+              >
+                <span className={f.is_active ? 'font-semibold' : 'font-semibold text-subtle line-through'}>
+                  {f.label}{' '}
+                  <span className="text-xs font-normal text-subtle">
+                    · {FIELD_KINDS[f.kind]}
+                    {f.kind === 'select' ? `: ${f.options.join(', ')}` : ''}
+                    {f.is_secret ? ' · maxfiy' : ''}
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  aria-label={`${f.is_active ? 'O‘chirish' : 'Yoqish'}: ${f.label}`}
+                  onClick={() => save(() => saveField({ ...f, is_active: !f.is_active }))}
+                >
+                  {f.is_active ? 'O‘chirish' : 'Yoqish'}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="grid gap-2 border-t border-line pt-3 sm:grid-cols-2"
+          action={(form) => {
+            const v = Object.fromEntries(form) as Record<string, string>;
+            save(() =>
+              saveField({
+                code: v.code ?? '',
+                label: v.label ?? '',
+                kind,
+                options: kind === 'select' ? (v.options ?? '').split(',') : [],
+                is_secret: v.is_secret === 'on',
+              }),
+            );
+          }}
+        >
+          <Field label="Maydon nomi" htmlFor="fd-label">
+            <Input id="fd-label" name="label" placeholder="Masalan: Vazni" required />
+          </Field>
+          <Field label="Kod (lotin, o‘zgarmaydi)" htmlFor="fd-code">
+            <Input id="fd-code" name="code" placeholder="vazn" pattern="[a-z][a-z0-9_]{0,30}" required />
+          </Field>
+          <Field label="Turi" htmlFor="fd-kind">
+            <Select id="fd-kind" value={kind} onChange={(e) => setKind(e.target.value as FieldKind)}>
+              {(Object.keys(FIELD_KINDS) as FieldKind[]).map((k) => (
+                <option key={k} value={k}>
+                  {FIELD_KINDS[k]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {kind === 'select' && (
+            <Field label="Variantlar (vergul bilan)" htmlFor="fd-options">
+              <Input id="fd-options" name="options" placeholder="Toshkent, Samarqand" required />
+            </Field>
+          )}
+          <label className="flex min-h-9 items-center gap-2 self-end text-sm">
+            <input type="checkbox" name="is_secret" className="size-4" /> Maxfiy (sog‘liq haqida)
+          </label>
+          <div className="flex items-end justify-end sm:col-span-2">
+            <Button type="submit" disabled={pending}>
+              Qo‘shish
+            </Button>
+          </div>
+        </form>
+        <Err error={error} />
       </div>
     </Card>
   );

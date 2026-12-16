@@ -211,6 +211,16 @@ export interface Profile {
   allergy: string | null;
 }
 
+/** Admin-defined extra field with this lead's value (backend step 7). */
+export interface ExtraField {
+  code: string;
+  label: string;
+  kind: 'text' | 'number' | 'date' | 'select';
+  options: string[];
+  secret: boolean;
+  value: string | null;
+}
+
 /** Everything the full-page client card (design B2) shows. */
 export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
@@ -218,6 +228,7 @@ export async function leadCard(tx: Tx, id: string) {
   type CardDetails = CardLead & {
     events: EventRow[];
     profile: Profile | null;
+    extra: ExtraField[];
     items: { name: string; qty: number }[];
     order: Order | null;
     previous: { n: number; sum: number };
@@ -235,6 +246,9 @@ export async function leadCard(tx: Tx, id: string) {
        (select to_jsonb(p) from
          (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
+       (select coalesce(jsonb_agg(jsonb_build_object('code', d.code, 'label', d.label, 'kind', d.kind,
+            'options', d.options, 'secret', d.is_secret, 'value', l.extra ->> d.code) order by d.sort, d.label), '[]'::jsonb)
+          from public.field_defs d, public.leads l where l.id = c.id and d.is_active) as extra,
        (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
           from public.order_items i join public.products p on p.id = i.product_id
           where i.order_id = c.order_id) as items,
@@ -248,14 +262,14 @@ export async function leadCard(tx: Tx, id: string) {
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, task, ...lead } = row;
+  const { events, profile, extra, items, order, previous, task, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
     if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
   }
   if (task) task.due_at = new Date(task.due_at);
-  return { lead, events, profile, items, order, previous, task };
+  return { lead, events, profile, extra, items, order, previous, task };
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

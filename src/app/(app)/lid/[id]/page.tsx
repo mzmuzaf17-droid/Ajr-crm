@@ -202,7 +202,7 @@ export default async function LeadCardPage({
   });
   if (!data) notFound();
   const { card, nav, products, operators, dial, templates, tasks, orderStatus, couriers } = data;
-  const { lead, events, profile, items, order, previous } = card;
+  const { lead, events, profile, extra, items, order, previous } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
   const cardTasks: CardTask[] = tasks.map((t) => {
@@ -379,6 +379,7 @@ export default async function LeadCardPage({
                   created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
                 }}
                 profile={profile}
+                extra={extra}
                 products={products}
               />
             </div>
