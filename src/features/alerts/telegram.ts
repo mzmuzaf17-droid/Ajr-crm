@@ -27,26 +27,13 @@ export function alertText(a: AlertRow, appUrl: string | undefined): string {
   return `${head}\n${who}${link}`;
 }
 
-/** Sends each alert; returns how many Telegram accepted. One failure does not stop the rest. */
-export async function sendAlerts(
-  rows: AlertRow[],
-  token: string,
-  appUrl: string | undefined,
-  send: typeof fetch = fetch,
-): Promise<number> {
-  let ok = 0;
-  for (const a of rows) {
-    try {
-      const res = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ chat_id: a.chat_id, text: alertText(a, appUrl), disable_web_page_preview: true }),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (res.ok) ok++;
-    } catch {
-      // Network error: the alert is still in the CRM bell.
-    }
-  }
-  return ok;
+/** Sends one alert; throws when Telegram does not accept it, so the outbox retries it. */
+export async function sendAlert(a: AlertRow, token: string, appUrl: string | undefined, send: typeof fetch = fetch) {
+  const res = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ chat_id: a.chat_id, text: alertText(a, appUrl), disable_web_page_preview: true }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`Telegram ${res.status}`);
 }

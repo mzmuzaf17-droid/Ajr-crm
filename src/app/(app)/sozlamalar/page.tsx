@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { PageHeader } from '@/components/ui';
+import { LinkButton, PageHeader } from '@/components/ui';
 import { db, requireMe } from '@/lib/auth';
 import { SettingsClient, type SettingsData } from './settings-client';
 
@@ -56,6 +56,11 @@ export default async function SettingsPage() {
       <PageHeader
         title="Sozlamalar"
         subtitle="Xonalar, foydalanuvchilar, mahsulotlar, lid manbalari, telefoniya va oylik qoidasi"
+        actions={
+          <LinkButton variant="outline" href="/sozlamalar/fon">
+            Fon ishlari
+          </LinkButton>
+        }
       />
       <SettingsClient data={{ ...data, baseUrl: `${proto}://${host}`, meId: me.id }} />
     </>

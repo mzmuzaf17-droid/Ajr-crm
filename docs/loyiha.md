@@ -342,3 +342,22 @@ Kelishilgan farqlar (kod qoidalari bo'yicha):
 | M9 | Buyurtmalar oqimi. Operator buyurtmani kurs kunlari bilan beradi (majburiy, 1–365), holati "Yangi" (kodda eski `confirmed` qiymati). ROP (o'z xonasi) yoki admin — "Tasdiqlash"; logistika (yoki admin) — kuryerni tanlab "Kuryerga topshirish", keyin "Muvaffaqiyatli" yoki "Rad etildi" (sabab majburiy). Lid natijaga ergashadi (Muvaffaqiyatli / Rad etildi + sabab izohda). Tasdiqlangandan keyin lid etapini hech kim qo'lda qaytarmaydi (`ORDER_LOCKED`). Holat paneli (4 qadam, sana va kim) — lid kartasida va Buyurtmalar sahifasida, tugmalar faqat ruxsati borga; tarixda "Buyurtma: Tasdiqlandi · kuryer". Bitta lidda bitta faol buyurtma (indeks). Kuryer o'z ro'yxatini ko'radi. "Keyinroq oladi" eslatmasi — M7. Demo: eski buyurtmalar yoshiga qarab yo'lda. Funksiyalar `order_approve`, `order_hand`, `order_close`, `courier_list`, `order_list(p_lead)`. Migratsiya `20261214000800` | ☑ |
 | M10 | Hisobot va oylik. "Hisobot" sahifasi (admin, ROP — o'z xonasi, buxgalter): oy tanlanadi, har operator bo'yicha xona, lidlar, buyurtmalar (soni, summasi), muvaffaqiyatli (soni, summasi), rad etilgan va oylik; pastda "Jami". Oylik = shu oyda logistika "Muvaffaqiyatli" deb yopgan buyurtmalar summasining 10 foizi (`closed_at` bo'yicha). Eski 40 mln bonusi 0 qilindi (Sozlamalarda qayta yoqsa bo'ladi). "Excel yuklab olish" (`/api/hisobot?oy=YYYY-MM`) — mijoz ma'lumoti yo'q. Dashboard oyligi ham shu qoidada; bekor qilingan buyurtma hech qayerda sanalmaydi. Analitikada rad sabablari admin ro'yxati nomi bilan. Funksiya `salary_report(p_month)`. Migratsiya `20261214000900` | ☑ |
 | M11 | 1 haftalik sinov | ☐ |
+
+### Backend rejasi (2026-12-16, Twenty va Frappe CRM tahlilidan)
+
+Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorlig'i. 12 qadam, har biri alohida ishlaydi.
+
+| # | Qadam | Holat |
+|---|---|---|
+| B1 | Outbox va ishchi. Fon ishlari Postgres'da (`app_private.outbox`, Redis yo'q): ishchi har 15 soniyada muddati kelgan ishlarni 2 daqiqalik "ijara" bilan oladi (`for update skip locked` — bir nechta server bir ishni ikki marta bajarmaydi), bajarilmasa 1, 5, 30, 120 daqiqadan keyin qayta urinadi, 5 urinishdan keyin to'xtaydi. Telegram ogohlantirishlari shunga o'tdi (endi qayta yuboriladi). Admin: Sozlamalar → "Fon ishlari" (holat, xato, "Qayta urinish"). Ishchi hozircha ilova serveri ichida. Migratsiya `20261216000000` | ☑ |
+| B2 | Etap turi (ochiq / muvaffaqiyatli / rad) | ☐ |
+| B3 | Etapda turgan vaqt | ☐ |
+| B4 | Avtomatik taqsimlash | ☐ |
+| B5 | SLA qoidalari | ☐ |
+| B6 | Saqlangan ko'rinishlar | ☐ |
+| B7 | Qo'shimcha maydonlar | ☐ |
+| B8 | Sozlanadigan rollar | ☐ |
+| B9 | Webhook va oddiy avtomatlashtirish | ☐ |
+| B10 | Ko'p kompaniya | ☐ |
+| B11 | Ochiq REST API | ☐ |
+| B12 | Telegram bot | ☐ |

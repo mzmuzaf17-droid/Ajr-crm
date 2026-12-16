@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { alertText, sendAlerts, type AlertRow } from './telegram';
+import { alertText, sendAlert, type AlertRow } from './telegram';
 
 const row: AlertRow = {
   kind: 'response',
@@ -20,16 +20,15 @@ describe('Telegram alerts', () => {
     );
   });
 
-  it('sends one message per row and keeps going after a failure', async () => {
+  it('sends one message and throws when Telegram refuses it (the outbox retries)', async () => {
     const send = vi
       .fn()
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValue(new Response('{}', { status: 200 }));
-    const n = await sendAlerts([row, { ...row, chat_id: '222' }], 'TOKEN', undefined, send as unknown as typeof fetch);
-    expect(n).toBe(1);
-    expect(send).toHaveBeenCalledTimes(2);
-    const [url, init] = send.mock.calls[1]!;
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{}', { status: 502 }));
+    await sendAlert({ ...row, chat_id: '222' }, 'TOKEN', undefined, send as unknown as typeof fetch);
+    const [url, init] = send.mock.calls[0]!;
     expect(url).toBe('https://api.telegram.org/botTOKEN/sendMessage');
     expect(JSON.parse(init.body)).toMatchObject({ chat_id: '222' });
+    await expect(sendAlert(row, 'TOKEN', undefined, send as unknown as typeof fetch)).rejects.toThrow('Telegram 502');
   });
 });
