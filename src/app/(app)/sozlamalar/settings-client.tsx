@@ -20,6 +20,13 @@ import type { DialSettings } from '@/features/telephony/parse';
 import { groupDigits, money } from '@/lib/format';
 import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
 
+type AssignMode = 'manual' | 'round_robin' | 'least_open';
+const ASSIGN_MODES: Record<AssignMode, string> = {
+  manual: 'Qo‘lda',
+  round_robin: 'Navbat bilan',
+  least_open: 'Kam yuklanganga',
+};
+
 export interface SettingsData {
   meId: string;
   baseUrl: string;
@@ -34,7 +41,7 @@ export interface SettingsData {
     sip_ext: string | null;
     telegram_chat_id: string | null;
   }[];
-  rooms: { id: string; name: string; is_active: boolean }[];
+  rooms: { id: string; name: string; is_active: boolean; assign_mode: AssignMode }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
   stages: { code: string; name: string; sort: number }[];
   reasons: { id: string; name: string; sort: number; is_active: boolean }[];
@@ -67,7 +74,7 @@ const MONEY_KEYS: PayKey[] = ['bonus_step', 'bonus_amount'];
 
 /** Edits of existing rows, saved together by one "Saqlash" (strings as typed; digits are grouped). */
 interface Draft {
-  rooms: Record<string, { name: string; is_active: boolean }>;
+  rooms: Record<string, { name: string; is_active: boolean; assign_mode: AssignMode }>;
   products: Record<string, { name: string; price: string; is_active: boolean }>;
   stages: Record<string, { name: string; sort: string }>;
   reasons: Record<string, { name: string; is_active: boolean }>;
@@ -77,7 +84,9 @@ interface Draft {
 
 function initialDraft(d: SettingsData): Draft {
   return {
-    rooms: Object.fromEntries(d.rooms.map((r) => [r.id, { name: r.name, is_active: r.is_active }])),
+    rooms: Object.fromEntries(
+      d.rooms.map((r) => [r.id, { name: r.name, is_active: r.is_active, assign_mode: r.assign_mode }]),
+    ),
     products: Object.fromEntries(
       d.products.map((p) => [p.id, { name: p.name, price: groupDigits(String(p.price)), is_active: p.is_active }]),
     ),
@@ -788,12 +797,23 @@ function Rooms({ data }: { data: SettingsData }) {
       <CardTitle>Xonalar</CardTitle>
       <div className="flex flex-col gap-2 px-5 pb-5">
         {data.rooms.map((r) => (
-          <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <div key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
             <Input
               value={draft.rooms[r.id]!.name}
               onChange={(e) => edit(r.id, { name: e.target.value })}
               aria-label="Xona nomi"
             />
+            <Select
+              value={draft.rooms[r.id]!.assign_mode}
+              onChange={(e) => edit(r.id, { assign_mode: e.target.value as AssignMode })}
+              aria-label={`${r.name}: yangi lidni kim oladi`}
+            >
+              {Object.entries(ASSIGN_MODES).map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </Select>
             <label className="flex items-center gap-1 text-xs">
               <input
                 type="checkbox"
@@ -827,7 +847,10 @@ function Rooms({ data }: { data: SettingsData }) {
           </Button>
         </form>
         <Err error={error} />
-        <p className="text-xs text-subtle">Rejalar va dam olish kunlari — “Xona” sahifasida (ROP).</p>
+        <p className="text-xs text-subtle">
+          Yangi lid: “Qo‘lda” — ROP beradi; “Navbat bilan” — xona operatorlariga navbatma-navbat; “Kam yuklanganga” —
+          ochiq lidi eng kam operatorga. Rejalar va dam olish kunlari — “Xona” sahifasida (ROP).
+        </p>
       </div>
     </Card>
   );

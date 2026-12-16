@@ -13,7 +13,7 @@ export default async function SettingsPage() {
        from public.users u left join public.rooms r on r.id = u.room_id order by r.name nulls first, u.role desc, u.full_name`,
     );
     const rooms = await tx.q<SettingsData['rooms'][number]>(
-      'select id, name, is_active from public.rooms order by name',
+      'select id, name, is_active, assign_mode from public.rooms order by name',
     );
     const products = await tx.q<SettingsData['products'][number]>(
       'select id, name, price, is_active, sort from public.products order by sort, name',

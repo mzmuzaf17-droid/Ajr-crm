@@ -115,6 +115,7 @@ const roomSchema = z.object({
   id: z.uuid().optional(),
   name: z.string().trim().min(1, 'Xona nomini yozing').max(60),
   is_active: z.boolean().optional(),
+  assign_mode: z.enum(['manual', 'round_robin', 'least_open']).optional(),
 });
 
 export async function saveRoom(input: z.input<typeof roomSchema>) {

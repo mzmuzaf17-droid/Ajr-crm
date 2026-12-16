@@ -352,7 +352,7 @@ Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorli
 | B1 | Outbox va ishchi. Fon ishlari Postgres'da (`app_private.outbox`, Redis yo'q): ishchi har 15 soniyada muddati kelgan ishlarni 2 daqiqalik "ijara" bilan oladi (`for update skip locked` — bir nechta server bir ishni ikki marta bajarmaydi), bajarilmasa 1, 5, 30, 120 daqiqadan keyin qayta urinadi, 5 urinishdan keyin to'xtaydi. Telegram ogohlantirishlari shunga o'tdi (endi qayta yuboriladi). Admin: Sozlamalar → "Fon ishlari" (holat, xato, "Qayta urinish"). Ishchi hozircha ilova serveri ichida. Migratsiya `20261216000000` | ☑ |
 | B2 | Etap turi. Hozir kerak emas: hisobot va oylik etap nomiga emas, ichki kodga (`success`, `refused`) qaraydi, admin nomini o'zgartirsa buzilmaydi. Admin yangi etap qo'sha olishi (enum → jadval) — alohida qaror | ⏸ |
 | B3 | Etapda turgan vaqt. `stage_times(dan, gacha)`: har etapda odatda (mediana) va o'rtacha qancha turiladi, faqat tugagan turishlar; RLS bo'yicha (operator — o'ziniki). Analitikada "Etapda qancha turadi" jadvali. Migratsiya `20261216000100` | ☑ |
-| B4 | Avtomatik taqsimlash | ☐ |
+| B4 | Avtomatik taqsimlash, har xona uchun admin tanlaydi (Sozlamalar → Xonalar): "Qo'lda" (standart, M6 qoidasi — ROP beradi), "Navbat bilan" (xona operatorlari navbatma-navbat), "Kam yuklanganga" (ochiq lidi eng kam operator). Faqat xonasi bor, egasiz yangi lid (`lidlar`), faqat faol operatorlar; lid xonasidan chiqmaydi; tarixda "assigned" (`auto: true`). Bir vaqtda kelgan lidlar xona qatori qulfi bilan navbatga turadi. Migratsiya `20261216000200` | ☑ |
 | B5 | SLA qoidalari | ☐ |
 | B6 | Saqlangan ko'rinishlar | ☐ |
 | B7 | Qo'shimcha maydonlar | ☐ |

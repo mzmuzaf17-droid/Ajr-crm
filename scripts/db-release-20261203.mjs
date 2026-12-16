@@ -19,6 +19,7 @@ const pending = [
   '20261214000900_mvp_reports.sql',
   '20261216000000_outbox.sql',
   '20261216000100_stage_times.sql',
+  '20261216000200_auto_assign.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
