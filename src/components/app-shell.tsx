@@ -563,7 +563,7 @@ function NotificationBell({ initial }: { initial: Notifications }) {
                 >
                   <span aria-hidden>⏰</span>
                   <span className="flex-1">
-                    <b>{data.lateLeads} ta</b> yangi lidga 30 daqiqadan beri qo‘ng‘iroq qilinmadi
+                    <b>{data.lateLeads} ta</b> yangi lidga {data.sla.minutes} daqiqadan beri qo‘ng‘iroq qilinmadi
                   </span>
                 </Link>
               )}
@@ -575,7 +575,7 @@ function NotificationBell({ initial }: { initial: Notifications }) {
                 >
                   <span aria-hidden>⚠️</span>
                   <span className="flex-1">
-                    <b>{data.staleCallbacks} ta</b> qayta qo‘ng‘iroq 3 kundan beri bajarilmadi
+                    <b>{data.staleCallbacks} ta</b> qayta qo‘ng‘iroq {data.sla.days} kundan beri bajarilmadi
                   </span>
                 </Link>
               )}

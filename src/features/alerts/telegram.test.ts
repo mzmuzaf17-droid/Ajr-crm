@@ -13,10 +13,10 @@ const row: AlertRow = {
 describe('Telegram alerts', () => {
   it('says what is late, in Tashkent time, with a link and no customer data', () => {
     expect(alertText(row, 'https://crm.example/')).toBe(
-      '⏰ Yangi lidga 30 daqiqadan beri qo‘ng‘iroq qilinmadi (keldi: 14.12, 10:00).\nOperator: biriktirilmagan · 1-xona\nhttps://crm.example/lid/abc',
+      '⏰ Yangi lidga belgilangan vaqtda qo‘ng‘iroq qilinmadi (keldi: 14.12, 10:00).\nOperator: biriktirilmagan · 1-xona\nhttps://crm.example/lid/abc',
     );
     expect(alertText({ ...row, kind: 'callback', operator_name: 'Dilnoza' }, undefined)).toBe(
-      '⚠️ Qayta qo‘ng‘iroq 3 kundan beri bajarilmadi (vaqti: 14.12, 10:00).\nOperator: Dilnoza · 1-xona',
+      '⚠️ Qayta qo‘ng‘iroq belgilangan muddatda bajarilmadi (vaqti: 14.12, 10:00).\nOperator: Dilnoza · 1-xona',
     );
   });
 

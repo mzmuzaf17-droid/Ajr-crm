@@ -353,7 +353,7 @@ Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorli
 | B2 | Etap turi. Hozir kerak emas: hisobot va oylik etap nomiga emas, ichki kodga (`success`, `refused`) qaraydi, admin nomini o'zgartirsa buzilmaydi. Admin yangi etap qo'sha olishi (enum → jadval) — alohida qaror | ⏸ |
 | B3 | Etapda turgan vaqt. `stage_times(dan, gacha)`: har etapda odatda (mediana) va o'rtacha qancha turiladi, faqat tugagan turishlar; RLS bo'yicha (operator — o'ziniki). Analitikada "Etapda qancha turadi" jadvali. Migratsiya `20261216000100` | ☑ |
 | B4 | Avtomatik taqsimlash, har xona uchun admin tanlaydi (Sozlamalar → Xonalar): "Qo'lda" (standart, M6 qoidasi — ROP beradi), "Navbat bilan" (xona operatorlari navbatma-navbat), "Kam yuklanganga" (ochiq lidi eng kam operator). Faqat xonasi bor, egasiz yangi lid (`lidlar`), faqat faol operatorlar; lid xonasidan chiqmaydi; tarixda "assigned" (`auto: true`). Bir vaqtda kelgan lidlar xona qatori qulfi bilan navbatga turadi. Migratsiya `20261216000200` | ☑ |
-| B5 | SLA qoidalari | ☐ |
+| B5 | SLA qoidalari: 30 daqiqa va 3 kun endi Sozlamalarda ("Kechikish chegaralari"); ish soatlari hisobga olinmaydi | ☑ |
 | B6 | Saqlangan ko'rinishlar | ☐ |
 | B7 | Qo'shimcha maydonlar | ☐ |
 | B8 | Sozlanadigan rollar | ☐ |

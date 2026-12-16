@@ -20,8 +20,8 @@ export function alertText(a: AlertRow, appUrl: string | undefined): string {
   });
   const head =
     a.kind === 'response'
-      ? `⏰ Yangi lidga 30 daqiqadan beri qo‘ng‘iroq qilinmadi (keldi: ${time}).`
-      : `⚠️ Qayta qo‘ng‘iroq 3 kundan beri bajarilmadi (vaqti: ${time}).`;
+      ? `⏰ Yangi lidga belgilangan vaqtda qo‘ng‘iroq qilinmadi (keldi: ${time}).`
+      : `⚠️ Qayta qo‘ng‘iroq belgilangan muddatda bajarilmadi (vaqti: ${time}).`;
   const who = `Operator: ${a.operator_name ?? 'biriktirilmagan'}${a.room_name ? ` · ${a.room_name}` : ''}`;
   const link = appUrl ? `\n${appUrl.replace(/\/+$/, '')}/lid/${a.lead_id}` : '';
   return `${head}\n${who}${link}`;

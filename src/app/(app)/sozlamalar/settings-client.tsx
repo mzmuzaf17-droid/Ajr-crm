@@ -68,7 +68,14 @@ function useSave() {
   return { pending, error, save, clear: () => setError(null) };
 }
 
-const PAY_KEYS = ['pay_percent', 'bonus_step', 'bonus_amount', 'max_attempts'] as const;
+const PAY_KEYS = [
+  'pay_percent',
+  'bonus_step',
+  'bonus_amount',
+  'max_attempts',
+  'sla_response_minutes',
+  'sla_callback_days',
+] as const;
 type PayKey = (typeof PAY_KEYS)[number];
 const MONEY_KEYS: PayKey[] = ['bonus_step', 'bonus_amount'];
 
@@ -158,6 +165,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Sources data={data} />
         <Telephony data={data} />
         <Pay data={data} />
+        <Sla />
       </div>
       {(changes.count > 0 || error) && (
         <div
@@ -336,7 +344,7 @@ function UserDialog({
           <Field
             label="Telegram chat ID"
             htmlFor="u-tg"
-            hint="Ogohlantirishlar (30 daqiqa, 3 kun) shu chatga boradi. Xodim botga /start yozadi; ID ni @userinfobot ko‘rsatadi."
+            hint="Kechikish ogohlantirishlari shu chatga boradi. Xodim botga /start yozadi; ID ni @userinfobot ko‘rsatadi."
           >
             <Input
               id="u-tg"
@@ -777,6 +785,37 @@ function Pay({ data }: { data: SettingsData }) {
                   }))
                 }
                 inputMode={k === 'pay_percent' ? 'decimal' : 'numeric'}
+              />
+            </Field>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+const SLA_FIELDS = [
+  ['sla_response_minutes', 'Yangi lidga qo‘ng‘iroq (daqiqa)'],
+  ['sla_callback_days', 'Qayta qo‘ng‘iroq kechiksa (kun)'],
+] as const;
+
+function Sla() {
+  const { draft, set } = useDraft();
+  return (
+    <Card>
+      <CardTitle>Kechikish chegaralari</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5">
+        <p className="text-sm text-subtle">
+          Shu vaqt o‘tsa, qo‘ng‘iroqcha va ROPning Telegramiga ogohlantirish chiqadi.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {SLA_FIELDS.map(([k, label]) => (
+            <Field key={k} label={label} htmlFor={`set-${k}`}>
+              <Input
+                id={`set-${k}`}
+                value={draft.pay[k]}
+                onChange={(e) => set((d) => ({ ...d, pay: { ...d.pay, [k]: e.target.value } }))}
+                inputMode="numeric"
               />
             </Field>
           ))}

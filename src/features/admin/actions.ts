@@ -99,7 +99,14 @@ export async function updateSource(id: string, name: string, isActive: boolean, 
   }, PAGES);
 }
 
-const SETTINGS = ['pay_percent', 'bonus_step', 'bonus_amount', 'max_attempts'] as const;
+const SETTINGS = [
+  'pay_percent',
+  'bonus_step',
+  'bonus_amount',
+  'max_attempts',
+  'sla_response_minutes',
+  'sla_callback_days',
+] as const;
 
 export async function saveSetting(key: (typeof SETTINGS)[number], value: number) {
   const me = await requireMe(['admin']);
