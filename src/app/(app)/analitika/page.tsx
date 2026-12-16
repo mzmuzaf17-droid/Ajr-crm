@@ -63,16 +63,20 @@ export default async function AnalyticsPage({
   const source = sp.manba && /^[0-9a-f-]{36}$/i.test(sp.manba) ? sp.manba : null;
   const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
-  const { a, sources, products, cells } = await db(me, async (tx) => {
-    const [[x], sources, products, [ct]] = await Promise.all([
+  const { a, sources, products, cells, stays } = await db(me, async (tx) => {
+    const [[x], sources, products, [ct], stays] = await Promise.all([
       tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
       tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
       tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
       tx.q<{ r: { cells: CallCell[] } }>(
         `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
       ),
+      tx.q<{ stage: Stage; stints: number; avg_hours: number; median_hours: number }>(
+        'select * from public.stage_times($1, $2)',
+        [r.from, r.to],
+      ),
     ]);
-    return { a: x!.a, sources, products, cells: ct!.r.cells };
+    return { a: x!.a, sources, products, cells: ct!.r.cells, stays };
   });
   const f = a.funnel;
   const steps = [
@@ -217,6 +221,34 @@ export default async function AnalyticsPage({
         <BreakdownTable title="Manba bo‘yicha" rows={a.by_source} />
         <BreakdownTable title="Mahsulot bo‘yicha" rows={a.by_product} />
       </div>
+
+      <Card className="min-w-0 overflow-x-auto">
+        <CardTitle>Etapda qancha turadi</CardTitle>
+        {stays.length === 0 ? (
+          <p className="px-5 pb-5 text-sm text-subtle">Shu davrda etap o‘zgarmagan</p>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-subtle">
+              <tr className="border-b border-line">
+                <th className="px-5 py-2 font-semibold">Etap</th>
+                <th className="px-5 py-2 text-right font-semibold">Odatda (mediana)</th>
+                <th className="px-5 py-2 text-right font-semibold">O‘rtacha</th>
+                <th className="px-5 py-2 text-right font-semibold">Lidlar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {STAGES.flatMap((st) => stays.filter((x) => x.stage === st)).map((x) => (
+                <tr key={x.stage} className="border-b border-line last:border-0">
+                  <td className="px-5 py-2">{STAGE_LABEL[x.stage]}</td>
+                  <td className="px-5 py-2 text-right font-semibold tabular-nums">{duration(x.median_hours * 60)}</td>
+                  <td className="px-5 py-2 text-right tabular-nums text-subtle">{duration(x.avg_hours * 60)}</td>
+                  <td className="px-5 py-2 text-right tabular-nums">{number(x.stints)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <Card>
