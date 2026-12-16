@@ -34,8 +34,8 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   const f = { ...parseFilter(sp), pipeline };
   const page = typeof sp.sahifa === 'string' && /^[1-9]\d{0,5}$/.test(sp.sahifa) ? Number(sp.sahifa) : 1;
   const selecting = view === 'list' && sp.tanlash === '1';
-  const { sources, products, operators, by, list, reasons, dial, queues } = await db(me, async (tx) => {
-    const [opts, by, list, reasons, [tel], queues] = await Promise.all([
+  const { sources, products, operators, by, list, reasons, dial, queues, views } = await db(me, async (tx) => {
+    const [opts, by, list, reasons, [tel], queues, views] = await Promise.all([
       filterOptions(tx),
       view === 'kanban' ? kanbanLeads(tx, f) : null,
       view === 'list' ? listLeads(tx, f, page) : null,
@@ -44,8 +44,12 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         ? tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`)
         : Promise.resolve([] as { v: DialSettings | null }[]),
       queueCounts(tx, f),
+      tx.q<{ id: string; name: string; query: string }>(
+        'select id, name, query from public.saved_views where path = $1 order by name',
+        [boardPath],
+      ),
     ]);
-    return { ...opts, by, list, reasons, queues, dial: tel?.v ?? DEFAULT_DIAL };
+    return { ...opts, by, list, reasons, queues, views, dial: tel?.v ?? DEFAULT_DIAL };
   });
   const canAssign = me.role !== 'operator';
   const now = new Date();
@@ -319,6 +323,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
               queue={queue}
               queueLabel={f.queue ? QUEUE_LABELS[f.queue] : undefined}
               extra={extra}
+              views={views}
             />
           </div>
         </div>

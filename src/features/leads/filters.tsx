@@ -1,7 +1,8 @@
 'use client';
 import { CheckSquare, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
+import { deleteView, saveView } from '@/features/leads/actions';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Button, cx, inputClass, Select } from '@/components/ui';
 import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
 
@@ -76,6 +77,7 @@ export function LeadFilters({
   queue,
   queueLabel,
   extra,
+  views,
 }: {
   sources: Opt[];
   products: Opt[];
@@ -88,6 +90,8 @@ export function LeadFilters({
   queue: React.ReactNode;
   queueLabel?: string;
   extra: React.ReactNode;
+  /** my saved views of this page (saved_views) */
+  views: { id: string; name: string; query: string }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -308,6 +312,7 @@ export function LeadFilters({
                     ))}
                   </div>
                 </details>
+                <Views views={views} close={close} />
                 {extra && (
                   <div
                     onClick={(e) => {
@@ -347,5 +352,80 @@ export function LeadFilters({
         )}
       </div>
     </div>
+  );
+}
+
+/** Saved views: open a named filter, save the current one, delete one. */
+function Views({ views, close }: { views: { id: string; name: string; query: string }[]; close: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname() as '/lidlar' | '/baza';
+  const sp = useSearchParams();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const current = new URLSearchParams(sp.toString());
+  for (const k of ['sahifa', 'lid', 'do', 'dubl', 'tanlash']) current.delete(k);
+  return (
+    <details open={views.length > 0 || undefined}>
+      <summary className="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-semibold hover:bg-muted">
+        Ko‘rinishlar
+      </summary>
+      <div role="group" aria-label="Ko‘rinishlar" className="flex flex-col gap-1 px-2 pt-1">
+        {views.map((w) => (
+          <div key={w.id} className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                router.push(w.query ? `${pathname}?${w.query}` : pathname);
+              }}
+              className={cx(
+                'flex min-h-9 flex-1 items-center rounded-lg px-2 text-left text-sm hover:bg-muted',
+                w.query === current.toString() && 'bg-primary-soft font-semibold text-primary-strong',
+              )}
+            >
+              {w.name}
+            </button>
+            <button
+              type="button"
+              aria-label={`O‘chirish: ${w.name}`}
+              disabled={pending}
+              onClick={() => start(async () => void (await deleteView(w.id)))}
+              className="grid size-9 place-items-center rounded-lg text-subtle hover:bg-muted hover:text-danger"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        ))}
+        <form
+          className="flex gap-1.5 pt-1"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const name = String(new FormData(form).get('name') ?? '');
+            start(async () => {
+              const r = await saveView(pathname, name, current.toString());
+              setError(r.ok ? null : r.error);
+              if (r.ok) form.reset();
+            });
+          }}
+        >
+          <input
+            name="name"
+            aria-label="Ko‘rinish nomi"
+            placeholder="Joriy filtr nomi"
+            maxLength={40}
+            className={`${inputClass} min-h-9! min-w-0 flex-1`}
+          />
+          <Button type="submit" variant="outline" disabled={pending}>
+            Saqlash
+          </Button>
+        </form>
+        {error && (
+          <p role="alert" className="text-xs text-danger">
+            {error}
+          </p>
+        )}
+      </div>
+    </details>
   );
 }

@@ -52,7 +52,11 @@ export async function startReactivation(previousLeadId: string) {
 
 const orderSchema = z.object({
   total: z.coerce.number().int().positive('Buyurtma summasini yozing'),
-  course_days: z.coerce.number().int().min(1, 'Kurs kunlarini yozing (1–365)').max(365, 'Kurs kunlarini yozing (1–365)'),
+  course_days: z.coerce
+    .number()
+    .int()
+    .min(1, 'Kurs kunlarini yozing (1–365)')
+    .max(365, 'Kurs kunlarini yozing (1–365)'),
   address: text(300),
   delivery_date: z.iso
     .date()
@@ -138,7 +142,10 @@ export async function pinNote(eventId: number, pin: boolean) {
 
 const profileSchema = z.object({
   for_whom: z.string().trim().max(100),
-  age: z.string().trim().regex(/^\d{0,3}$/, 'Yoshni raqam bilan yozing'),
+  age: z
+    .string()
+    .trim()
+    .regex(/^\d{0,3}$/, 'Yoshni raqam bilan yozing'),
   gender: z.enum(['', 'ayol', 'erkak']),
   problem: z.string().trim().max(300),
   since: z.string().trim().max(100),
@@ -149,7 +156,11 @@ const profileSchema = z.object({
 });
 
 /** Client card "Tahrirlash": name/region/address/product + the BAD questionnaire, one save. */
-export async function saveClient(lead: string, base: z.input<typeof editSchema>, profile: z.input<typeof profileSchema>) {
+export async function saveClient(
+  lead: string,
+  base: z.input<typeof editSchema>,
+  profile: z.input<typeof profileSchema>,
+) {
   const me = await requireMe();
   const id = uuid.parse(lead);
   const b = editSchema.safeParse(base);
@@ -210,4 +221,20 @@ export async function deleteNoteTemplate(id: string) {
   const me = await requireMe();
   const tid = uuid.parse(id);
   return run(() => db(me, (tx) => tx.q('delete from public.note_templates where id = $1', [tid])));
+}
+
+/** Saved views (backend step 6): the current list filter under a name, per user (save_view). */
+export async function saveView(path: '/lidlar' | '/baza', name: string, query: string) {
+  const me = await requireMe();
+  const p = z.enum(['/lidlar', '/baza']).parse(path);
+  const n = z.string().trim().min(1, 'Nomini yozing').max(40, 'Ko‘pi bilan 40 belgi').safeParse(name);
+  if (!n.success) return { ok: false as const, error: n.error.issues[0]!.message };
+  const q = z.string().max(1000).parse(query);
+  return run(() => db(me, (tx) => tx.q('select public.save_view($1, $2, $3)', [p, n.data, q])), [p]);
+}
+
+export async function deleteView(id: string) {
+  const me = await requireMe();
+  const vid = uuid.parse(id);
+  return run(() => db(me, (tx) => tx.q('select public.delete_view($1)', [vid])), ['/lidlar', '/baza']);
 }
