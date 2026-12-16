@@ -26,6 +26,7 @@ const pending = [
   '20261216000600_role_perms.sql',
   '20261216000700_webhooks.sql',
   '20261216000800_api_keys.sql',
+  '20261216000900_digest.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.

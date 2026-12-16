@@ -386,7 +386,7 @@ function UserDialog({
           <Field
             label="Telegram chat ID"
             htmlFor="u-tg"
-            hint="Kechikish ogohlantirishlari shu chatga boradi. Xodim botga /start yozadi; ID ni @userinfobot ko‘rsatadi."
+            hint="Kechikish ogohlantirishlari va ertalabki xabar (09:00 dan keyin) shu chatga boradi. Xodim botga /start yozadi; ID ni @userinfobot ko‘rsatadi."
           >
             <Input
               id="u-tg"

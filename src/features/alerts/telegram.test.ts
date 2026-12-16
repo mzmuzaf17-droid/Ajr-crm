@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { alertText, sendAlert, type AlertRow } from './telegram';
+import { alertText, digestText, sendAlert, type AlertRow } from './telegram';
 
 const row: AlertRow = {
   kind: 'response',
@@ -30,5 +30,21 @@ describe('Telegram alerts', () => {
     expect(url).toBe('https://api.telegram.org/botTOKEN/sendMessage');
     expect(JSON.parse(init.body)).toMatchObject({ chat_id: '222' });
     await expect(sendAlert(row, 'TOKEN', undefined, send as unknown as typeof fetch)).rejects.toThrow('Telegram 502');
+  });
+});
+
+describe('digestText', () => {
+  it('operator: tasks today and overdue, with a link', () => {
+    expect(
+      digestText({ chat_id: '1', kind: 'operator', tasks_today: 5, tasks_overdue: 2 }, 'https://crm.example/'),
+    ).toBe('☀️ Xayrli tong! Bugungi vazifalar: 5 ta. Kechikkan: 2 ta.\nhttps://crm.example/vazifalar');
+  });
+  it('ROP: yesterday in numbers', () => {
+    expect(
+      digestText(
+        { chat_id: '1', kind: 'rop', date: '2026-12-16', leads: 12, orders: 3, orders_sum: 1250000 },
+        undefined,
+      ),
+    ).toBe('📊 Kecha (2026-12-16): 12 ta yangi lid, 3 ta buyurtma, 1 250 000 so‘m.');
   });
 });

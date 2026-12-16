@@ -360,4 +360,4 @@ Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorli
 | B9 | Webhook va avtomatlashtirish: Sozlamalar → "Webhooklar" (yangi lid, etap o'zgardi; HMAC imzo; faqat ID va etap) va "Avtomatik vazifalar" (etap → vazifa). Buyurtma hodisalari va Telegram harakati hali yo'q | ☑ |
 | B10 | Ko'p kompaniya — ⏸ javob kerak: ikkinchi markaz qachon? Hamma RLS'ga tegadi | ⏸ |
 | B11 | Ochiq REST API: Sozlamalar → "API kalitlar" (xodim nomidan, RLS bilan); GET/POST /api/v1/leads (qidiruv 3+ belgi, 20 ta), GET /api/v1/orders?lead=. So'rov chegarasi (rate limit) hali yo'q | ☑ |
-| B12 | Telegram bot | ☐ |
+| B12 | Telegram ertalabki xabar (09:00 dan keyin, kuniga bir marta): operatorga bugungi va kechikkan vazifalar soni, ROP/adminga kechagi lid, buyurtma, summa. Faqat raqamlar. Bot buyruqlari (/vazifalar) hali yo'q | ☑ |

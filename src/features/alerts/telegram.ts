@@ -27,13 +27,32 @@ export function alertText(a: AlertRow, appUrl: string | undefined): string {
   return `${head}\n${who}${link}`;
 }
 
-/** Sends one alert; throws when Telegram does not accept it, so the outbox retries it. */
-export async function sendAlert(a: AlertRow, token: string, appUrl: string | undefined, send: typeof fetch = fetch) {
+/** One Telegram message; throws when Telegram does not accept it, so the outbox retries it. */
+async function post(chat: string, text: string, token: string, send: typeof fetch) {
   const res = await send(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: a.chat_id, text: alertText(a, appUrl), disable_web_page_preview: true }),
+    body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`Telegram ${res.status}`);
 }
+
+export const sendAlert = (a: AlertRow, token: string, appUrl: string | undefined, send: typeof fetch = fetch) =>
+  post(a.chat_id, alertText(a, appUrl), token, send);
+
+/** Morning digest (app_private.enqueue_digests): numbers only. */
+export type Digest =
+  | { chat_id: string; kind: 'operator'; tasks_today: number; tasks_overdue: number }
+  | { chat_id: string; kind: 'rop' | 'admin'; date: string; leads: number; orders: number; orders_sum: number };
+
+export function digestText(d: Digest, appUrl: string | undefined): string {
+  const link = appUrl ? `\n${appUrl.replace(/\/+$/, '')}/vazifalar` : '';
+  if (d.kind === 'operator')
+    return `☀️ Xayrli tong! Bugungi vazifalar: ${d.tasks_today} ta.${d.tasks_overdue ? ` Kechikkan: ${d.tasks_overdue} ta.` : ''}${link}`;
+  const sum = new Intl.NumberFormat('ru-RU').format(d.orders_sum).replace(/\u00a0/g, ' ');
+  return `📊 Kecha (${d.date}): ${d.leads} ta yangi lid, ${d.orders} ta buyurtma, ${sum} so‘m.`;
+}
+
+export const sendDigest = (d: Digest, token: string, appUrl: string | undefined, send: typeof fetch = fetch) =>
+  post(d.chat_id, digestText(d, appUrl), token, send);

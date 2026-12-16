@@ -1,4 +1,4 @@
-import { sendAlert, type AlertRow } from '@/features/alerts/telegram';
+import { sendAlert, sendDigest, type AlertRow, type Digest } from '@/features/alerts/telegram';
 import { sendWebhook, type Target, type WebhookJob } from '@/features/webhooks/send';
 import { asService } from '@/lib/db';
 
@@ -32,7 +32,10 @@ const EVERY_MS = 15_000;
 export function startWorker(env: NodeJS.ProcessEnv = process.env) {
   const token = env.TELEGRAM_BOT_TOKEN;
   const handlers: Handlers = {};
-  if (token) handlers['telegram.alert'] = (p) => sendAlert(p as AlertRow, token, env.APP_URL);
+  if (token) {
+    handlers['telegram.alert'] = (p) => sendAlert(p as AlertRow, token, env.APP_URL);
+    handlers['telegram.digest'] = (p) => sendDigest(p as Digest, token, env.APP_URL);
+  }
   handlers['webhook.send'] = async (p) => {
     const job = p as WebhookJob;
     const [target] = await asService((tx) =>
@@ -43,7 +46,7 @@ export function startWorker(env: NodeJS.ProcessEnv = process.env) {
   const tick = async () => {
     try {
       // Producers: only what has a handler goes into the outbox.
-      if (token) await asService((tx) => tx.q('select app_private.enqueue_alerts()'));
+      if (token) await asService((tx) => tx.q('select app_private.enqueue_alerts(), app_private.enqueue_digests()'));
       const r = await runJobs(handlers);
       if (r.done || r.failed) console.info(`jobs: ${r.done} done, ${r.failed} failed`);
     } catch (e) {
