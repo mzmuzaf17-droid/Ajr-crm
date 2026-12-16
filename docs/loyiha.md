@@ -356,7 +356,7 @@ Batafsil: "Twenty va Frappe CRM: taqqoslash" hujjatining "Backend tahlili" yorli
 | B5 | SLA qoidalari: 30 daqiqa va 3 kun endi Sozlamalarda ("Kechikish chegaralari"); ish soatlari hisobga olinmaydi | ☑ |
 | B6 | Saqlangan ko'rinishlar: Filtr → "Ko'rinishlar" (har kim o'ziniki, /lidlar va /baza) | ☑ |
 | B7 | Qo'shimcha maydonlar: Sozlamalar → "Qo'shimcha maydonlar" (matn, son, sana, ro'yxat; maxfiy — Anketada, tarixga qiymati yozilmaydi). Eksport va filtrga hali kirmaydi | ☑ |
-| B8 | Sozlanadigan rollar | ☐ |
+| B8 | Sozlanadigan rollar (qisman): Sozlamalar → "Ruxsatlar" — ROP va buxgalterdan eksport, import, hisobotni olib qo'yish (SQLda tekshiriladi). Yangi rolga berish yo'q: hisobot va import qatorlarni rol bo'yicha ajratadi | ☑ |
 | B9 | Webhook va oddiy avtomatlashtirish | ☐ |
 | B10 | Ko'p kompaniya | ☐ |
 | B11 | Ochiq REST API | ☐ |

@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/ui';
 import { ImportForm } from '@/features/excel/import-form';
-import { requireMe } from '@/lib/auth';
+import { requirePerm } from '@/lib/auth';
 
 export const metadata = { title: 'Excel import' };
 
 export default async function ImportPage() {
-  await requireMe(['rop', 'admin']);
+  await requirePerm('import', ['rop', 'admin']);
   return (
     <>
       <PageHeader

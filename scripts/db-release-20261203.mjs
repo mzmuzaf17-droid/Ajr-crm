@@ -23,6 +23,7 @@ const pending = [
   '20261216000300_sla.sql',
   '20261216000400_saved_views.sql',
   '20261216000500_custom_fields.sql',
+  '20261216000600_role_perms.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.

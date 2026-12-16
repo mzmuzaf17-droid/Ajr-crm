@@ -16,7 +16,11 @@ export interface Me {
   must_change_password: boolean;
   room_id: string | null;
   room_name: string | null;
+  /** rights from role_perms (public.me); SQL checks them again */
+  perms: Perm[];
 }
+
+export type Perm = 'export' | 'import' | 'reports';
 
 export const getMe = cache(async (): Promise<Me | null> => {
   const store = await cookies();
@@ -32,6 +36,13 @@ export async function requireMe(roles: Role[] = SALES_ROLES): Promise<Me> {
   if (!me) redirect('/kirish');
   if (me.must_change_password) redirect('/parol');
   if (!roles.includes(me.role)) redirect(homeFor(me.role));
+  return me;
+}
+
+/** Like requireMe, and the role must still have the right (the admin can take it away). */
+export async function requirePerm(perm: Perm, roles: Role[]): Promise<Me> {
+  const me = await requireMe(roles);
+  if (!me.perms.includes(perm)) redirect(homeFor(me.role));
   return me;
 }
 

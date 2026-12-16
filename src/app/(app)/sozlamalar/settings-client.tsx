@@ -14,6 +14,7 @@ import {
   saveTelephony,
   saveUser,
   setExtension,
+  setPerm,
   setTelegram,
   updateSource,
 } from '@/features/admin/actions';
@@ -64,6 +65,7 @@ export interface SettingsData {
     is_secret: boolean;
     is_active: boolean;
   }[];
+  perms: { role: Role; perm: 'export' | 'import' | 'reports'; allowed: boolean }[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
 }
@@ -182,6 +184,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Reasons data={data} />
         <Sources data={data} />
         <Fields data={data} />
+        <Perms data={data} />
         <Telephony data={data} />
         <Pay data={data} />
         <Sla />
@@ -737,6 +740,40 @@ function Fields({ data }: { data: SettingsData }) {
             </Button>
           </div>
         </form>
+        <Err error={error} />
+      </div>
+    </Card>
+  );
+}
+
+const PERM_LABEL = { export: 'Excel eksport', import: 'Excel import', reports: 'Oylik hisoboti' } as const;
+
+function Perms({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  return (
+    <Card>
+      <CardTitle>Ruxsatlar</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5 text-sm">
+        <p className="text-xs text-subtle">
+          Admin hammasini qila oladi. Boshqa rollardan ruxsatni olib qo‘yish mumkin.
+        </p>
+        <ul className="flex flex-col gap-1">
+          {data.perms.map((p) => (
+            <li key={`${p.role}-${p.perm}`}>
+              <label className="flex min-h-9 items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  key={String(p.allowed)}
+                  defaultChecked={p.allowed}
+                  disabled={pending}
+                  onChange={(e) => save(() => setPerm(p.role, p.perm, e.target.checked))}
+                />
+                {ROLE_LABEL[p.role]}: {PERM_LABEL[p.perm]}
+              </label>
+            </li>
+          ))}
+        </ul>
         <Err error={error} />
       </div>
     </Card>

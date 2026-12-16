@@ -203,6 +203,17 @@ export async function saveSettingsBatch(input: z.input<typeof batchSchema>) {
   );
 }
 
+/** Role rights (backend step 8): take export / import / reports away from a role, or give it back. */
+export async function setPerm(role: string, perm: string, allowed: boolean) {
+  const me = await requireMe(['admin']);
+  const r = z.enum(['rop', 'accountant']).parse(role);
+  const p = z.enum(['export', 'import', 'reports']).parse(perm);
+  return run(
+    () => db(me, (tx) => tx.q('select public.admin_set_perm($1, $2, $3)', [r, p, z.boolean().parse(allowed)])),
+    [...PAGES, '/', '/lidlar', '/hisobot'],
+  );
+}
+
 const fieldSchema = z.object({
   id: z.uuid().optional(),
   code: z.string().trim().max(31).optional(),

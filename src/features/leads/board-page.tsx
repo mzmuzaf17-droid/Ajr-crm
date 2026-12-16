@@ -267,7 +267,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
     >
       Eski xaridorlar
     </Link>
-  ) : canAssign ? (
+  ) : canAssign && me.perms.includes('import') ? (
     <Link
       href="/lidlar/import"
       className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold hover:bg-muted"

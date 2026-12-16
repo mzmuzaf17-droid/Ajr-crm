@@ -10,8 +10,7 @@ const MAX = 20000;
 export async function GET(req: Request) {
   const me = await getMe();
   if (!me || me.must_change_password) return new Response('Kirish kerak', { status: 401 });
-  if (me.role !== 'rop' && me.role !== 'admin')
-    return new Response('Eksport faqat ROP va admin uchun', { status: 403 });
+  if (!me.perms.includes('export')) return new Response('Eksport uchun ruxsat yo‘q', { status: 403 });
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const pipeline = sp.oqim === 'baza' ? 'baza' : 'lidlar';
   const f = { ...parseFilter(sp), pipeline } as const;

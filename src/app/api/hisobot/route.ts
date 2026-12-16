@@ -8,8 +8,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const me = await getMe();
   if (!me || me.must_change_password) return new Response('Kirish kerak', { status: 401 });
-  if (!REPORT_ROLES.includes(me.role))
-    return new Response('Hisobot faqat admin, ROP va buxgalter uchun', { status: 403 });
+  if (!REPORT_ROLES.includes(me.role) || !me.perms.includes('reports'))
+    return new Response('Hisobot uchun ruxsat yo‘q', { status: 403 });
   const month = parseMonth(new URL(req.url).searchParams.get('oy'));
   const body = await buildSalary(await loadSalary(me, month));
   return new Response(body as ArrayBuffer, {

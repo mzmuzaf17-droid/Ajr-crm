@@ -30,6 +30,9 @@ export default async function SettingsPage() {
     const fields = await tx.q<SettingsData['fields'][number]>(
       'select id, code, label, kind, options, is_secret, is_active from public.field_defs order by sort, label',
     );
+    const perms = await tx.q<SettingsData['perms'][number]>(
+      'select role, perm, allowed from public.role_perms order by role, perm',
+    );
     const settings = await tx.q<{ key: string; value: number }>(
       `select key, (value #>> '{}')::numeric as value from public.settings where jsonb_typeof(value) = 'number'`,
     );
@@ -48,6 +51,7 @@ export default async function SettingsPage() {
       reasons,
       sources,
       fields,
+      perms,
       settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
       telephony: { dial: tel!.dial, ...tel!.status },
     };

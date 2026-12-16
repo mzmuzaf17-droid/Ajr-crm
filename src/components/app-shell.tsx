@@ -242,10 +242,9 @@ function SideNav({
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
   const orders: NavItem = { href: '/buyurtmalar', label: 'Buyurtmalar', icon: Package };
-  const report: NavItem[] =
-    me.role === 'admin' || me.role === 'rop' || me.role === 'accountant'
-      ? [{ href: '/hisobot', label: 'Hisobot', icon: FileSpreadsheet }]
-      : [];
+  const report: NavItem[] = me.perms.includes('reports')
+    ? [{ href: '/hisobot', label: 'Hisobot', icon: FileSpreadsheet }]
+    : [];
   const groups: { title: string; items: NavItem[] }[] = !SALES_ROLES.includes(me.role)
     ? [{ title: 'Ish', items: [orders, ...report] }]
     : [
@@ -427,7 +426,7 @@ function TopBar({
             {sipExt}
           </span>
         )}
-        {(me.role === 'rop' || me.role === 'admin') && (
+        {me.perms.includes('export') && (
           <Suspense fallback={null}>
             <ExportButton />
           </Suspense>

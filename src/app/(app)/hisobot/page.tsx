@@ -1,6 +1,6 @@
 import { buttonClass, Card, EmptyState, PageHeader } from '@/components/ui';
 import { loadSalary, parseMonth, REPORT_ROLES, totals } from '@/features/reports/salary';
-import { requireMe } from '@/lib/auth';
+import { requirePerm } from '@/lib/auth';
 import { money, number } from '@/lib/format';
 
 export const metadata = { title: 'Hisobot' };
@@ -17,7 +17,7 @@ const COLS = [
 
 /** Month report per room and operator; pay = 10 % of orders logistics closed as "Muvaffaqiyatli" (public.salary_report). */
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ oy?: string }> }) {
-  const me = await requireMe(REPORT_ROLES);
+  const me = await requirePerm('reports', REPORT_ROLES);
   const month = parseMonth((await searchParams).oy);
   const rows = await loadSalary(me, month);
   const t = totals(rows);
