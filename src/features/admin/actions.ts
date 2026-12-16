@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
+import { STAGES, type Stage } from '@/lib/labels';
 
 const PAGES = ['/sozlamalar'];
 
@@ -212,6 +213,46 @@ export async function setPerm(role: string, perm: string, allowed: boolean) {
     () => db(me, (tx) => tx.q('select public.admin_set_perm($1, $2, $3)', [r, p, z.boolean().parse(allowed)])),
     [...PAGES, '/', '/lidlar', '/hisobot'],
   );
+}
+
+const webhookSchema = z.object({
+  id: z.uuid().optional(),
+  name: z.string().trim().min(1, 'Nomini yozing').max(60),
+  url: z
+    .string()
+    .trim()
+    .regex(/^https:\/\/\S{4,500}$/, 'Manzil https:// bilan boshlansin'),
+  events: z.array(z.enum(['lead.created', 'lead.stage_changed'])).min(1, 'Kamida bitta hodisani tanlang'),
+  is_active: z.boolean().optional(),
+});
+
+/** Outgoing webhook (backend step 9). A new one (or newSecret) gets a signing key, shown once. */
+export async function saveWebhook(input: z.input<typeof webhookSchema>, newSecret: boolean) {
+  const me = await requireMe(['admin']);
+  const parsed = webhookSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  const secret = newSecret || !parsed.data.id ? randomBytes(24).toString('base64url') : null;
+  return run(async () => {
+    await db(me, (tx) => tx.q('select public.admin_save_webhook($1, $2)', [parsed.data, secret]));
+    return { secret };
+  }, PAGES);
+}
+
+const ruleSchema = z.object({
+  id: z.uuid().optional(),
+  to_stage: z.enum(STAGES as [Stage, ...Stage[]]).optional(),
+  task_kind: z.enum(['call', 'retry', 'callback', 'other']).optional(),
+  due_hours: z.number().int().min(0, 'Soat 0 dan 720 gacha').max(720, 'Soat 0 dan 720 gacha').optional(),
+  title: z.string().trim().max(120).optional(),
+  is_active: z.boolean().optional(),
+});
+
+/** "Etapga yetganda vazifa" rule: create, or turn on / off by id. */
+export async function saveRule(input: z.input<typeof ruleSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = ruleSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_rule($1)', [parsed.data])), PAGES);
 }
 
 const fieldSchema = z.object({

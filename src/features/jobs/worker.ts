@@ -1,4 +1,5 @@
 import { sendAlert, type AlertRow } from '@/features/alerts/telegram';
+import { sendWebhook, type Target, type WebhookJob } from '@/features/webhooks/send';
 import { asService } from '@/lib/db';
 
 type Job = { id: string; kind: string; payload: unknown };
@@ -32,6 +33,13 @@ export function startWorker(env: NodeJS.ProcessEnv = process.env) {
   const token = env.TELEGRAM_BOT_TOKEN;
   const handlers: Handlers = {};
   if (token) handlers['telegram.alert'] = (p) => sendAlert(p as AlertRow, token, env.APP_URL);
+  handlers['webhook.send'] = async (p) => {
+    const job = p as WebhookJob;
+    const [target] = await asService((tx) =>
+      tx.q<Target>('select url, secret from app_private.webhook_target($1)', [job.webhook_id]),
+    );
+    await sendWebhook(job, target);
+  };
   const tick = async () => {
     try {
       // Producers: only what has a handler goes into the outbox.

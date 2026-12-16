@@ -3,11 +3,13 @@ import { Copy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
-import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
+import { Badge, Button, Card, CardTitle, cx, Field, Input, Notice, Select } from '@/components/ui';
 import {
   createSource,
   saveField,
   saveLossReason,
+  saveRule,
+  saveWebhook,
   saveProduct,
   saveRoom,
   saveSettingsBatch,
@@ -20,7 +22,17 @@ import {
 } from '@/features/admin/actions';
 import type { DialSettings } from '@/features/telephony/parse';
 import { groupDigits, money } from '@/lib/format';
-import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
+import {
+  ROLE_LABEL,
+  SOURCE_LABEL,
+  STAGE_LABEL,
+  STAGES,
+  TASK_LABEL,
+  type Role,
+  type SourceKind,
+  type Stage,
+  type TaskKind,
+} from '@/lib/labels';
 
 type AssignMode = 'manual' | 'round_robin' | 'least_open';
 const ASSIGN_MODES: Record<AssignMode, string> = {
@@ -66,6 +78,8 @@ export interface SettingsData {
     is_active: boolean;
   }[];
   perms: { role: Role; perm: 'export' | 'import' | 'reports'; allowed: boolean }[];
+  webhooks: { id: string; name: string; url: string; events: HookEvent[]; is_active: boolean }[];
+  rules: { id: string; to_stage: Stage; task_kind: TaskKind; due_hours: number; title: string; is_active: boolean }[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
 }
@@ -185,6 +199,8 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Sources data={data} />
         <Fields data={data} />
         <Perms data={data} />
+        <Webhooks data={data} />
+        <Rules data={data} />
         <Telephony data={data} />
         <Pay data={data} />
         <Sla />
@@ -774,6 +790,184 @@ function Perms({ data }: { data: SettingsData }) {
             </li>
           ))}
         </ul>
+        <Err error={error} />
+      </div>
+    </Card>
+  );
+}
+
+type HookEvent = 'lead.created' | 'lead.stage_changed';
+const HOOK_EVENTS: Record<HookEvent, string> = { 'lead.created': 'Yangi lid', 'lead.stage_changed': 'Etap o‘zgardi' };
+
+function Webhooks({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  const [secret, setSecret] = useState<string | null>(null);
+  const shown = (r: Result) => r.ok && setSecret((r.data as { secret: string | null }).secret);
+  return (
+    <Card>
+      <CardTitle>Webhooklar</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
+        <p className="text-xs text-subtle">
+          Hodisa bo‘lganda shu manzilga JSON yuboriladi: lid ID, etap va vaqt (ism va telefon yo‘q). Imzo:{' '}
+          <code>X-Ajr-Signature: sha256=HMAC(kalit, body)</code>. Javob 2xx bo‘lmasa, qayta urinadi.
+        </p>
+        {secret && (
+          <Notice tone="success">
+            <p className="mb-1 font-semibold">Kalitni hozir nusxalab oling — u qayta ko‘rsatilmaydi.</p>
+            <Copyable label="Kalit" value={secret} />
+          </Notice>
+        )}
+        {data.webhooks.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {data.webhooks.map((w) => (
+              <li
+                key={w.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+              >
+                <span className={cx('min-w-0 break-all', !w.is_active && 'text-subtle line-through')}>
+                  <b>{w.name}</b>{' '}
+                  <span className="text-xs text-subtle">· {w.events.map((e) => HOOK_EVENTS[e]).join(', ')}</span>
+                  <br />
+                  <span className="text-xs">{w.url}</span>
+                </span>
+                <span className="flex gap-1">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    aria-label={`${w.is_active ? 'O‘chirish' : 'Yoqish'}: ${w.name}`}
+                    onClick={() => save(() => saveWebhook({ ...w, is_active: !w.is_active }, false))}
+                  >
+                    {w.is_active ? 'O‘chirish' : 'Yoqish'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={pending}
+                    onClick={() => save(() => saveWebhook(w, true), shown)}
+                  >
+                    Yangi kalit
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="grid gap-2 border-t border-line pt-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            const events = (Object.keys(HOOK_EVENTS) as HookEvent[]).filter((e) => f.get(e) === 'on');
+            save(
+              () => saveWebhook({ name: String(f.get('name') ?? ''), url: String(f.get('url') ?? ''), events }, true),
+              shown,
+            );
+          }}
+        >
+          <Field label="Webhook nomi" htmlFor="wh-name">
+            <Input id="wh-name" name="name" placeholder="Masalan: 1C" required />
+          </Field>
+          <Field label="Manzil (https://)" htmlFor="wh-url">
+            <Input id="wh-url" name="url" type="url" placeholder="https://..." required />
+          </Field>
+          <fieldset className="flex flex-wrap gap-3 sm:col-span-2">
+            <legend className="sr-only">Hodisalar</legend>
+            {(Object.keys(HOOK_EVENTS) as HookEvent[]).map((e) => (
+              <label key={e} className="flex min-h-9 items-center gap-2">
+                <input type="checkbox" name={e} defaultChecked className="size-4" /> {HOOK_EVENTS[e]}
+              </label>
+            ))}
+          </fieldset>
+          <div className="flex justify-end sm:col-span-2">
+            <Button type="submit" disabled={pending}>
+              Webhook qo‘shish
+            </Button>
+          </div>
+        </form>
+        <Err error={error} />
+      </div>
+    </Card>
+  );
+}
+
+function Rules({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  return (
+    <Card>
+      <CardTitle>Avtomatik vazifalar</CardTitle>
+      <div className="flex flex-col gap-3 px-5 pb-5 text-sm">
+        <p className="text-xs text-subtle">Lid shu etapga o‘tganda mas’ul operatorga vazifa qo‘shiladi.</p>
+        {data.rules.length > 0 && (
+          <ul className="flex flex-col gap-1.5">
+            {data.rules.map((r) => (
+              <li
+                key={r.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-3 py-2"
+              >
+                <span className={cx(!r.is_active && 'text-subtle line-through')}>
+                  {STAGE_LABEL[r.to_stage]} → <b>{r.title}</b>{' '}
+                  <span className="text-xs text-subtle">
+                    · {TASK_LABEL[r.task_kind]}, {r.due_hours} soatdan keyin
+                  </span>
+                </span>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  aria-label={`${r.is_active ? 'O‘chirish' : 'Yoqish'}: ${r.title}`}
+                  onClick={() => save(() => saveRule({ id: r.id, is_active: !r.is_active }))}
+                >
+                  {r.is_active ? 'O‘chirish' : 'Yoqish'}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form
+          className="grid gap-2 border-t border-line pt-3 sm:grid-cols-2"
+          action={(f) => {
+            const v = Object.fromEntries(f) as Record<string, string>;
+            save(() =>
+              saveRule({
+                to_stage: v.to_stage as Stage,
+                task_kind: v.task_kind as TaskKind,
+                due_hours: Number(v.due_hours),
+                title: v.title ?? '',
+              }),
+            );
+          }}
+        >
+          <Field label="Etapga o‘tganda" htmlFor="rl-stage">
+            <Select id="rl-stage" name="to_stage" defaultValue="no_answer">
+              {STAGES.map((s) => (
+                <option key={s} value={s}>
+                  {STAGE_LABEL[s]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Vazifa turi" htmlFor="rl-kind">
+            <Select id="rl-kind" name="task_kind" defaultValue="call">
+              {(Object.keys(TASK_LABEL) as TaskKind[]).map((k) => (
+                <option key={k} value={k}>
+                  {TASK_LABEL[k]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Vazifa matni" htmlFor="rl-title">
+            <Input id="rl-title" name="title" required maxLength={120} />
+          </Field>
+          <Field label="Necha soatdan keyin" htmlFor="rl-hours">
+            <Input id="rl-hours" name="due_hours" type="number" min={0} max={720} defaultValue={24} required />
+          </Field>
+          <div className="flex justify-end sm:col-span-2">
+            <Button type="submit" disabled={pending}>
+              Qoida qo‘shish
+            </Button>
+          </div>
+        </form>
         <Err error={error} />
       </div>
     </Card>
