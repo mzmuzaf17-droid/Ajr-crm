@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Tx } from '@/lib/db';
 import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
-import { STAGES } from '@/lib/labels';
+import { isCustomStage, STAGES } from '@/lib/labels';
 
 export type Pipeline = 'lidlar' | 'baza';
 
@@ -88,7 +88,7 @@ export function parseFilter(sp: Record<string, string | string[] | undefined>): 
   const queue = s('navbat');
   if (Object.hasOwn(QUEUE_LABELS, queue)) f.queue = queue as LeadQueue;
   if (s('q')) f.q = s('q').slice(0, 60);
-  if ((STAGES as string[]).includes(s('etap'))) f.stage = s('etap') as Stage;
+  if ((STAGES as string[]).includes(s('etap')) || isCustomStage(s('etap'))) f.stage = s('etap') as Stage;
   if (UUID.test(s('manba'))) f.source = s('manba');
   if (UUID.test(s('mahsulot'))) f.product = s('mahsulot');
   if (DAY.test(s('dan'))) f.from = s('dan');
@@ -173,8 +173,9 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const byStage = Object.fromEntries(
     STAGES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }]),
   ) as Record<Stage, { count: number; rows: (LeadRow & { last_note: string | null })[] }>;
-  for (const c of counts) byStage[c.stage].count = c.n;
-  for (const r of rows) byStage[r.stage].rows.push(r);
+  // An added stage may be missing from STAGES until this process has synced the admin's list.
+  for (const c of counts) (byStage[c.stage] ??= { count: 0, rows: [] }).count = c.n;
+  for (const r of rows) (byStage[r.stage] ??= { count: 0, rows: [] }).rows.push(r);
   return byStage;
 }
 

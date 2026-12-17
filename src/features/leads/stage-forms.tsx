@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { fromLocal, localDateISO, money } from '@/lib/format';
-import { INVALID_REASONS, LOSS_REASONS, PRICE_HINT, REASON_LABEL } from '@/lib/labels';
+import { INVALID_REASONS, LOSS_REASONS, PRICE_HINT, REASON_LABEL, isCustomStage } from '@/lib/labels';
 import { DuePicker, quickDue } from './due-picker';
 import { allowedActions, type Action } from './stage-rules';
 
@@ -39,7 +39,7 @@ export function StageForm({
         noteLabel="Kim bilan maslahatlashadi? (ixtiyoriy)"
       />
     );
-  if (stage === 'callback')
+  if (stage === 'callback' || isCustomStage(stage))
     return <DueForm pending={pending} onSubmit={onSubmit} label="Mijoz aytgan vaqt" noteLabel="Izoh (ixtiyoriy)" />;
   if (stage === 'almost') return <AlmostForm pending={pending} onSubmit={onSubmit} />;
   if (stage === 'refused')

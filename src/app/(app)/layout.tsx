@@ -20,7 +20,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ),
       tx.q<{ sip_ext: string | null }>('select sip_ext from public.users where id = $1', [me.id]),
       loadNotifications(tx),
-      tx.q<{ code: string; name: string }>('select code, name from public.funnel_stages order by sort'),
+      tx.q<{ code: string; name: string; is_active: boolean }>(
+        'select code, name, is_active from public.funnel_stages order by sort',
+      ),
       tx.q<LossReason>('select id, name, code from public.loss_reasons where is_active order by sort, name'),
     ]);
     return { products, sources, sipExt: u?.sip_ext ?? null, notifications, ref: { stages, reasons } };

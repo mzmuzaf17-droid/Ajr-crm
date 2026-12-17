@@ -1,6 +1,12 @@
 /** Screen vocabulary (docs/loyiha.md 5). */
 export type Stage =
   'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'success' | 'refused' | 'invalid';
+
+/**
+ * A stage the admin added (B2, code s_xxxxxx): open, works like "Qayta aloqa".
+ * shortcut: such codes travel as Stage values without being in the union; widen the type if they need their own branches.
+ */
+export const isCustomStage = (s: string) => /^s_[a-z0-9]{6}$/.test(s);
 export type LostReason =
   'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
@@ -46,8 +52,19 @@ export const LOSS_REASONS: LossReason[] = [];
  * Puts the admin's stage names, stage order and refusal reasons into the shared constants above.
  * shortcut: module-level data, the same for every user; a rename shows on the next page load. Move to a context if names ever differ per user.
  */
-export function syncRefData(d: { stages: { code: string; name: string }[]; reasons: LossReason[] }) {
-  for (const s of d.stages) if (s.code in STAGE_LABEL) STAGE_LABEL[s.code as Stage] = s.name;
+export function syncRefData(d: {
+  stages: { code: string; name: string; is_active: boolean }[];
+  reasons: LossReason[];
+}) {
+  for (const s of d.stages) if (s.code in STAGE_LABEL || isCustomStage(s.code)) STAGE_LABEL[s.code as Stage] = s.name;
+  // Added stages: active ones join the open stages before "Buyurtma" (rebuilt each time, so no duplicates).
+  const custom = d.stages.filter((s) => s.is_active && isCustomStage(s.code)).map((s) => s.code as Stage);
+  for (const s of custom) STAGE_HINT[s] = 'Admin qo‘shgan bosqich: vaqt bilan qayta qo‘ng‘iroq';
+  for (const list of [STAGES, OPEN_STAGES]) {
+    const base = list.filter((s) => !isCustomStage(s));
+    const at = list === STAGES ? base.indexOf('confirmed') : base.length;
+    list.splice(0, list.length, ...base.slice(0, at), ...custom, ...base.slice(at));
+  }
   const order = d.stages.map((s) => s.code as Stage);
   if (STAGES.every((s) => order.includes(s))) STAGES.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   LOSS_REASONS.splice(0, LOSS_REASONS.length, ...d.reasons);
@@ -92,7 +109,7 @@ const STAGE_VAR: Record<Stage, string> = {
 };
 
 export function stageStyle(s: Stage): { dot: string; bg: string; fg: string } {
-  const k = STAGE_VAR[s];
+  const k = STAGE_VAR[s] ?? 'cons';
   return { dot: `var(--st-${k}-dot)`, bg: `var(--st-${k}-bg)`, fg: `var(--st-${k}-fg)` };
 }
 

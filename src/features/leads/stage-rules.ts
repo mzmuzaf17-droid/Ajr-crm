@@ -1,14 +1,17 @@
-import { STAGE_LABEL, type Stage } from '@/lib/labels';
+import { isCustomStage, OPEN_STAGES, STAGE_LABEL, type Stage } from '@/lib/labels';
 
 export type Action = Exclude<Stage, 'new'>;
 
 /** Which stages a lead can move to from its current one (the database checks the same). */
 export function allowedActions(stage: Stage, isAdmin: boolean): Action[] {
+  // Admin-added open stages work like "Qayta aloqa" (B2).
+  const custom = OPEN_STAGES.filter(isCustomStage) as Action[];
   if (stage === 'success') return [];
-  if (stage === 'confirmed') return isAdmin ? ['consulting', 'callback', 'almost', 'refused'] : [];
-  if (stage === 'refused' || stage === 'invalid') return ['consulting', 'callback', 'almost', 'confirmed'];
-  return (['no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused'] as Action[]).filter(
-    (a) => a !== stage || a === 'no_answer' || a === 'consulting' || a === 'callback' || a === 'almost',
+  if (stage === 'confirmed') return isAdmin ? ['consulting', 'callback', 'almost', ...custom, 'refused'] : [];
+  if (stage === 'refused' || stage === 'invalid') return ['consulting', 'callback', 'almost', ...custom, 'confirmed'];
+  return (['no_answer', 'consulting', 'callback', 'almost', ...custom, 'confirmed', 'refused'] as Action[]).filter(
+    (a) =>
+      a !== stage || a === 'no_answer' || a === 'consulting' || a === 'callback' || a === 'almost' || isCustomStage(a),
   );
 }
 

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
-import { STAGES } from '@/lib/labels';
+import { isCustomStage, STAGES, type Stage } from '@/lib/labels';
 import { quickSearch } from './queries';
 
 const PAGES = ['/', '/lidlar', '/baza', '/baza/xaridorlar', '/vazifalar', '/analitika'];
@@ -70,7 +70,7 @@ const orderSchema = z.object({
 
 const stageSchema = z.object({
   lead: uuid,
-  stage: z.enum(STAGES),
+  stage: z.string().refine((s) => (STAGES as string[]).includes(s) || isCustomStage(s)) as z.ZodType<Stage>,
   expected_version: z.number().int().nonnegative(),
   note: text(2000),
   due_at: z.iso.datetime({ offset: true }).optional(),

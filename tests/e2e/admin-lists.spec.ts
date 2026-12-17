@@ -5,7 +5,7 @@ test('admin renames a stage (shown on the board) and adds a loss reason', async 
   await login(page, 'admin');
   await page.goto('/sozlamalar');
   const stages = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Voronka bosqichlari' }) });
-  const names = stages.getByLabel('Bosqich nomi');
+  const names = stages.getByLabel('Bosqich nomi', { exact: true });
   await expect(names).toHaveCount(8);
   await expect(names.first()).toHaveValue('Yangi');
   const save = async () => {

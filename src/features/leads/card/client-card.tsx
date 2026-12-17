@@ -5,13 +5,21 @@ import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
-import { LOSS_REASONS, STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
+import {
+  isCustomStage,
+  LOSS_REASONS,
+  OPEN_STAGES,
+  STAGE_HINT,
+  STAGE_LABEL,
+  stageStyle,
+  type Stage,
+} from '@/lib/labels';
 import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
 import { useCardShortcut } from './card-keys';
 
-const FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
+const BASE_FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
 
 /** Full number with one-click copy (copy is written to the lead history). */
 export function PhoneCopy({
@@ -99,6 +107,7 @@ export function StagePicker({
 }) {
   const router = useRouter();
   const allowed = allowedActions(lead.stage, isAdmin);
+  const FUNNEL: Stage[] = [...BASE_FUNNEL, ...OPEN_STAGES.filter(isCustomStage), 'confirmed'];
   const [open, setOpen] = useState(false);
   const [action, setAction] = useState<Action | null>(
     initial && (allowed as string[]).includes(initial) && initial !== 'no_answer' ? (initial as Action) : null,

@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
-import { STAGES, type Stage } from '@/lib/labels';
+import { isCustomStage, STAGES } from '@/lib/labels';
 
 const PAGES = ['/sozlamalar'];
 
@@ -240,7 +240,10 @@ export async function saveWebhook(input: z.input<typeof webhookSchema>, newSecre
 
 const ruleSchema = z.object({
   id: z.uuid().optional(),
-  to_stage: z.enum(STAGES as [Stage, ...Stage[]]).optional(),
+  to_stage: z
+    .string()
+    .refine((v) => (STAGES as string[]).includes(v) || isCustomStage(v))
+    .optional(),
   task_kind: z.enum(['call', 'retry', 'callback', 'other']).optional(),
   due_hours: z.number().int().min(0, 'Soat 0 dan 720 gacha').max(720, 'Soat 0 dan 720 gacha').optional(),
   title: z.string().trim().max(120).optional(),
@@ -273,6 +276,26 @@ export async function revokeApiKey(id: string) {
   const me = await requireMe(['admin']);
   const k = z.uuid().parse(id);
   return run(() => db(me, (tx) => tx.q('select public.admin_revoke_api_key($1)', [k])), PAGES);
+}
+
+/** B2: a new open funnel stage, placed before "Buyurtma" (admin_add_stage). */
+export async function addStage(name: string) {
+  const me = await requireMe(['admin']);
+  const n = z.string().trim().min(1, 'Bosqich nomini yozing').max(60).safeParse(name);
+  if (!n.success) return { ok: false as const, error: n.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_add_stage($1)', [n.data])), [...PAGES, '/', '/lidlar']);
+}
+
+export async function setStageActive(code: string, active: boolean) {
+  const me = await requireMe(['admin']);
+  const c = z
+    .string()
+    .regex(/^s_[a-z0-9]{6}$/)
+    .parse(code);
+  return run(
+    () => db(me, (tx) => tx.q('select public.admin_set_stage_active($1, $2)', [c, z.boolean().parse(active)])),
+    [...PAGES, '/', '/lidlar'],
+  );
 }
 
 const fieldSchema = z.object({

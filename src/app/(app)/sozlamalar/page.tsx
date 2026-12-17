@@ -19,7 +19,7 @@ export default async function SettingsPage() {
       'select id, name, price, is_active, sort from public.products order by sort, name',
     );
     const stages = await tx.q<SettingsData['stages'][number]>(
-      'select code, name, sort from public.funnel_stages where is_active order by sort',
+      `select code, name, sort, is_active from public.funnel_stages where is_active or code like 's\\_%' order by sort`,
     );
     const reasons = await tx.q<SettingsData['reasons'][number]>(
       'select id, name, sort, is_active from public.loss_reasons order by sort, name',

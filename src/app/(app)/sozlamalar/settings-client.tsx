@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useTransition 
 import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, cx, Field, Input, Notice, Select } from '@/components/ui';
 import {
+  addStage,
   createApiKey,
   createSource,
   revokeApiKey,
@@ -19,6 +20,7 @@ import {
   saveUser,
   setExtension,
   setPerm,
+  setStageActive,
   setTelegram,
   updateSource,
 } from '@/features/admin/actions';
@@ -67,7 +69,7 @@ export interface SettingsData {
   }[];
   rooms: { id: string; name: string; is_active: boolean; assign_mode: AssignMode }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
-  stages: { code: string; name: string; sort: number }[];
+  stages: { code: string; name: string; sort: number; is_active: boolean }[];
   reasons: { id: string; name: string; sort: number; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   fields: {
@@ -502,6 +504,8 @@ function Products({ data }: { data: SettingsData }) {
 
 function Stages({ data }: { data: SettingsData }) {
   const { draft, set } = useDraft();
+  const { pending, error, save } = useSave();
+  const [name, setName] = useState('');
   const edit = (code: string, patch: Partial<Draft['stages'][string]>) =>
     set((d) => ({ ...d, stages: { ...d.stages, [code]: { ...d.stages[code]!, ...patch } } }));
   return (
@@ -511,7 +515,7 @@ function Stages({ data }: { data: SettingsData }) {
         {data.stages.map((s) => {
           const v = draft.stages[s.code]!;
           return (
-            <div key={s.code} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2">
+            <div key={s.code} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2">
               <Input
                 value={v.sort}
                 onChange={(e) => edit(s.code, { sort: e.target.value.replace(/\D/g, '') })}
@@ -522,13 +526,51 @@ function Stages({ data }: { data: SettingsData }) {
               <Input
                 value={v.name}
                 onChange={(e) => edit(s.code, { name: e.target.value })}
-                aria-label="Bosqich nomi"
+                aria-label={s.is_active ? 'Bosqich nomi' : 'Bosqich nomi (o‘chirilgan)'}
+                className={s.is_active ? undefined : 'text-subtle line-through'}
               />
+              {/^s_/.test(s.code) ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  aria-label={`${s.is_active ? 'O‘chirish' : 'Yoqish'}: ${s.name}`}
+                  onClick={() => save(() => setStageActive(s.code, !s.is_active))}
+                >
+                  {s.is_active ? 'O‘chirish' : 'Yoqish'}
+                </Button>
+              ) : (
+                <span />
+              )}
             </div>
           );
         })}
+        <form
+          className="flex gap-2 border-t border-line pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(
+              () => addStage(name),
+              () => setName(''),
+            );
+          }}
+        >
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-label="Yangi bosqich nomi"
+            placeholder="Yangi bosqich nomi"
+            maxLength={60}
+            className="min-w-0 flex-1"
+          />
+          <Button type="submit" variant="outline" disabled={pending || !name.trim()}>
+            Qo‘shish
+          </Button>
+        </form>
+        <Err error={error} />
         <p className="text-xs text-subtle">
-          Tartib raqami kichigi chapda turadi. Bosqich qo‘shilmaydi va o‘chirilmaydi.
+          Tartib raqami kichigi chapda turadi. Yangi bosqich “Buyurtma” oldiga qo‘shiladi va “Qayta aloqa” kabi
+          ishlaydi: vaqt so‘raladi, vazifa yaratiladi. Asosiy bosqichlar o‘chirilmaydi.
         </p>
       </div>
     </Card>
