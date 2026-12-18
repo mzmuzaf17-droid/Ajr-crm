@@ -2,6 +2,7 @@ import 'server-only';
 import type { Tx } from '@/lib/db';
 import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { STAGES } from '@/lib/labels';
+import type { DeliveryState, ReturnReason } from '@/features/delivery/rules';
 
 export type Pipeline = 'lidlar' | 'baza';
 
@@ -195,10 +196,25 @@ export interface Profile {
   allergy: string | null;
 }
 
+/** The confirmed order on the card, with its delivery step (B1). */
+export interface CardOrder {
+  id: string;
+  total: number;
+  address: string | null;
+  delivery_date: string | null;
+  note: string | null;
+  delivery_state: DeliveryState | null;
+  delivery_version: number;
+  courier_id: string | null;
+  courier_name: string | null;
+  courier_phone: string | null;
+  return_reason: ReturnReason | null;
+}
+
 /** Everything the full-page client card (design B2) shows. */
 export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
-  type Order = { total: number; address: string | null; delivery_date: string | null; note: string | null };
+  type Order = CardOrder;
   type CardDetails = CardLead & {
     events: EventRow[];
     profile: Profile | null;
@@ -223,7 +239,9 @@ export async function leadCard(tx: Tx, id: string) {
           from public.order_items i join public.products p on p.id = i.product_id
           where i.order_id = c.order_id) as items,
        (select to_jsonb(o) from
-         (select total, address, delivery_date::text, note from public.orders where id = c.order_id) o) as "order",
+         (select o.id, o.total, o.address, o.delivery_date::text, o.note, o.delivery_state, o.delivery_version,
+                 o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason
+          from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
        (select to_jsonb(t) from (select id, kind, title, due_at from public.tasks

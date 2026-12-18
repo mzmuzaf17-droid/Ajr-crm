@@ -6,6 +6,7 @@ import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
 import {
   createSource,
+  saveCourier,
   saveProduct,
   saveRoom,
   saveSettingsBatch,
@@ -33,6 +34,7 @@ export interface SettingsData {
   }[];
   rooms: { id: string; name: string; is_active: boolean }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
+  couriers: { id: string; full_name: string; phone: string; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
@@ -128,6 +130,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Rooms data={data} />
         <Users data={data} />
         <Products data={data} />
+        <Couriers data={data} />
         <Sources data={data} />
         <Telephony data={data} />
         <Pay data={data} />
@@ -397,6 +400,93 @@ function Products({ data }: { data: SettingsData }) {
         <p className="text-xs text-subtle">Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi.</p>
       </div>
     </Card>
+  );
+}
+
+/** B1: the company's own couriers. Each row saves by itself (not part of the bottom "Saqlash"). */
+function Couriers({ data }: { data: SettingsData }) {
+  const { pending, error, save } = useSave();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  return (
+    <Card aria-label="Kuryerlar">
+      <CardTitle>Kuryerlar</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        {data.couriers.length === 0 && <p className="text-sm text-subtle">Hali kuryer yo‘q.</p>}
+        {data.couriers.map((c) => (
+          <CourierRow key={`${c.id}-${c.full_name}-${c.phone}-${c.is_active}`} courier={c} />
+        ))}
+        <form
+          className="mt-1 grid grid-cols-[minmax(0,1fr)_9rem_4.75rem] items-center gap-2 border-t border-line pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(
+              () => saveCourier({ full_name: name, phone, is_active: true }),
+              () => {
+                setName('');
+                setPhone('');
+              },
+            );
+          }}
+        >
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Kuryer ismi"
+            aria-label="Yangi kuryer ismi"
+            required
+          />
+          <Input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="90 123 45 67"
+            aria-label="Yangi kuryer telefoni"
+            inputMode="tel"
+            required
+          />
+          <Button size="sm" type="submit" disabled={pending}>
+            Qo‘shish
+          </Button>
+        </form>
+        <Err error={error} />
+        <p className="text-xs text-subtle">
+          Faol kuryerlar buyurtmada “Kuryerga berish”da chiqadi. O‘chirilgan kuryerning eski buyurtmalari saqlanadi.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function CourierRow({ courier }: { courier: SettingsData['couriers'][number] }) {
+  const { pending, error, save } = useSave();
+  const [name, setName] = useState(courier.full_name);
+  const [phone, setPhone] = useState(courier.phone);
+  const changed = name !== courier.full_name || phone !== courier.phone;
+  const send = (is_active: boolean) => save(() => saveCourier({ id: courier.id, full_name: name, phone, is_active }));
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_9rem_4.75rem] items-center gap-2">
+        <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="Kuryer ismi" />
+        <Input value={phone} onChange={(e) => setPhone(e.target.value)} aria-label={`${courier.full_name}: telefon`} />
+        {changed ? (
+          <Button size="sm" disabled={pending} onClick={() => send(courier.is_active)}>
+            Saqlash
+          </Button>
+        ) : (
+          <label className="flex items-center gap-1 text-xs">
+            <input
+              type="checkbox"
+              checked={courier.is_active}
+              disabled={pending}
+              onChange={(e) => send(e.target.checked)}
+              className="size-4"
+            />{' '}
+            faol
+          </label>
+        )}
+      </div>
+      <Err error={error} />
+    </div>
   );
 }
 

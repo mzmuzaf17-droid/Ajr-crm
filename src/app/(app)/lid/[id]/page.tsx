@@ -16,6 +16,8 @@ import { CardShortcuts } from '@/features/leads/card/card-keys';
 import { CardSplit } from '@/features/leads/card/card-split';
 import { OwnerTag, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
+import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
+import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
 import { leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
@@ -84,6 +86,15 @@ function eventText(e: EventRow, sourceName: string, now: Date): string {
     }
     case 'edited':
       return `${e.note ?? 'Ma’lumot o‘zgardi'} · ${who}`;
+    case 'delivery': {
+      const parts = [`Yetkazish: ${DELIVERY_LABEL[d.delivery as DeliveryState] ?? String(d.delivery)}`];
+      if (d.courier) parts.push(`kuryer ${String(d.courier)}`);
+      if (d.delivery_date) parts.push(date(String(d.delivery_date)));
+      if (d.reason) parts.push(RETURN_REASON_LABEL[d.reason as ReturnReason]);
+      if (e.note) parts.push(`“${e.note}”`);
+      parts.push(who);
+      return parts.join(' · ');
+    }
     default:
       return `${e.kind} · ${who}`;
   }
@@ -121,7 +132,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
       };
     }
     const tab =
-      e.kind === 'order'
+      e.kind === 'order' || e.kind === 'delivery'
         ? 'buyurtma'
         : e.kind === 'stage' || e.kind === 'created' || e.kind === 'repeat'
           ? 'etap'
@@ -156,7 +167,7 @@ export default async function LeadCardPage({
   const f = parseFilter(sp);
   const fromDirectory = sp.from === 'xaridorlar';
   const data = await db(me, async (tx) => {
-    const [card, nav, products, operators, [tel], templates] = await Promise.all([
+    const [card, nav, products, operators, [tel], templates, couriers] = await Promise.all([
       leadCard(tx, id),
       fromDirectory ? { index: -1, total: 0, prev: null, next: null } : neighbours(tx, f, id, true),
       tx.q<{ id: string; name: string; price: number }>(
@@ -170,6 +181,8 @@ export default async function LeadCardPage({
       tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
       // My own ready notes (RLS: only mine).
       tx.q<MyTemplate>('select id, text from public.note_templates order by created_at, id'),
+      // B1: active couriers for "Kuryerga berish".
+      tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
     ]);
     if (!card) return null;
     // Open tasks of the lead, soonest first (the card shows up to three above the note box).
@@ -178,10 +191,10 @@ export default async function LeadCardPage({
         where lead_id = $1 and done_at is null and canceled_at is null order by due_at, id limit 3`,
       [card.lead.id],
     );
-    return { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, tasks };
+    return { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, tasks, couriers };
   });
   if (!data) notFound();
-  const { card, nav, products, operators, dial, templates, tasks } = data;
+  const { card, nav, products, operators, dial, templates, tasks, couriers } = data;
   const { lead, events, profile, items, order, previous } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
@@ -390,6 +403,7 @@ export default async function LeadCardPage({
                   {order.note && (
                     <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>
                   )}
+                  <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
                 </>
               ) : (
                 <p className="text-xs text-subtle">Hali zakaz yo‘q — etapdan “Zakaz”ni tanlang.</p>

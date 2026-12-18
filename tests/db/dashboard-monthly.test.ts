@@ -30,22 +30,21 @@ it('uses Tashkent month, order-based retention, distinct new leads, and signed-i
     );
     const now = new Date('2040-01-01T21:00:00Z');
     const get = (demo = false) => asUser(db, U.operator, (tx) => loadMonthlyDashboard(tx, demo, now));
+    // B1 (20261218000100_b1_delivery.sql) ships orders.delivery_state, so delivery numbers are known: 0, not "—".
     expect(await get()).toMatchObject({
       month: '2040-01-01',
       leads: 3,
       orders: 0,
-      delivered: null,
+      delivered: 0,
       placed_sum: 0,
-      delivered_sum: null,
-      leads_delivered: null,
+      delivered_sum: 0,
+      leads_delivered: 0,
     });
     expect(await get(true)).toMatchObject({ orders: 0, delivered: 0, delivered_sum: 0, leads_delivered: 0 });
     expect(retainedPercent(null, 9)).toBeNull();
     expect(retainedPercent(0, 0)).toBeNull();
 
     await db.tx(async (tx) => {
-      // Simulate the optional recorded-delivery schema, without shipping a migration.
-      await tx.exec('alter table public.orders add column delivery_state text');
       const cases = [
         [a, 'canceled', 'delivered', '2039-12-31T19:15:00Z', 10_000_000],
         [a, 'confirmed', 'delivered', '2040-01-01T19:00:00Z', 80_000_000],
