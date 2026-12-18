@@ -121,3 +121,38 @@ describe('plan card (.ajr-hero) contrast', () => {
     expect(hero['--muted']).toBe('var(--hero-tile)');
   });
 });
+
+// Dashboard (U19): the light look stays as reviewed; in the dark theme it has its own dark tokens instead of a
+// white panel. Chart colours are tokens too, so lines, dots and the donut follow the theme.
+describe.each([
+  ['light', '.ajr-report-dashboard'],
+  ['dark', '.dark .ajr-report-dashboard'],
+] as const)('dashboard (%s) contrast', (name, selector) => {
+  const t = { ...(name === 'dark' ? themes.dark : root), ...block('.ajr-report-dashboard'), ...block(selector) };
+  const c = (k: string) => {
+    const v = t[k];
+    if (!v) throw new Error(`Token ${k} is missing`);
+    return hex(v);
+  };
+  const text: [string, string][] = [
+    ['--foreground', '--background'],
+    ['--foreground', '--card'],
+    ['--muted-foreground', '--card'],
+    ['--muted-foreground', '--muted'],
+    ['--primary-foreground', '--primary'],
+    ['--primary', '--card'],
+    ['--primary-strong', '--primary-soft'],
+    ['--danger-fg', '--danger-bg'],
+  ];
+  it.each(text)('%s on %s ≥ 4.5:1', (fg, bg) => {
+    expect(contrast(c(fg), c(bg))).toBeGreaterThanOrEqual(AA);
+  });
+  // Lines and the donut are graphics: WCAG 1.4.11 asks 3:1 against the card.
+  it.each(['--dash-placed', '--dash-kept', '--dash-ordered'])('%s on the card ≥ 3:1', (k) => {
+    expect(contrast(c(k), c('--card'))).toBeGreaterThanOrEqual(3);
+  });
+  it('declares its colour scheme', () => {
+    const body = css.slice(css.indexOf(`\n${selector} {`)).split('}')[0]!;
+    expect(/color-scheme:\s*(\w+)/.exec(body)?.[1]).toBe(name);
+  });
+});

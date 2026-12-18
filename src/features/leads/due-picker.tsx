@@ -1,17 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { cx, inputClass } from '@/components/ui';
+import { DateField, TimeField } from '@/components/date-time-fields';
+import { cx } from '@/components/ui';
 import { fromLocal, localDateISO, time } from '@/lib/format';
-import { quickDue } from './due-times';
+import { useNow } from '@/lib/use-now';
+import { quickChoices, quickDue } from './due-times';
 
 export { quickDue };
-
-const CHOICES = [
-  ['1h', '1 soatdan keyin'],
-  ['evening', 'Bugun 18:00'],
-  ['tomorrow', 'Ertaga 10:00'],
-  ['3days', '3 kundan keyin'],
-] as const;
 
 /** Next-call time: quick choices + exact date/time (Asia/Tashkent). Value is an ISO instant. */
 export function DuePicker({
@@ -25,6 +20,7 @@ export function DuePicker({
 }) {
   const [day, setDay] = useState(() => localDateISO(value));
   const [hm, setHm] = useState(() => time(value));
+  const now = useNow();
   const set = (d: string, t: string) => {
     setDay(d);
     setHm(t);
@@ -34,7 +30,7 @@ export function DuePicker({
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1 text-xs font-semibold text-subtle">{label}</legend>
       <div className="flex flex-wrap gap-1.5">
-        {CHOICES.map(([k, l]) => {
+        {quickChoices(new Date(now)).map(([k, l]) => {
           const v = quickDue(k);
           const active = Math.abs(new Date(v).getTime() - new Date(value).getTime()) < 120_000;
           return (
@@ -57,21 +53,8 @@ export function DuePicker({
         })}
       </div>
       <div className="flex gap-2">
-        <input
-          type="date"
-          aria-label="Sana"
-          className={inputClass}
-          value={day}
-          min={localDateISO()}
-          onChange={(e) => set(e.target.value, hm)}
-        />
-        <input
-          type="time"
-          aria-label="Vaqt"
-          className={cx(inputClass, 'max-w-32')}
-          value={hm}
-          onChange={(e) => set(day, e.target.value)}
-        />
+        <DateField aria-label="Sana" className="flex-1" value={day} min={localDateISO()} onChange={(d) => set(d, hm)} />
+        <TimeField aria-label="Vaqt" className="w-28 shrink-0" value={hm} onChange={(t) => set(day, t)} />
       </div>
     </fieldset>
   );

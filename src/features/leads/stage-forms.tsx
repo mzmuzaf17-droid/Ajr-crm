@@ -2,6 +2,7 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
+import { DateField } from '@/components/date-time-fields';
 import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { fromLocal, localDateISO, money } from '@/lib/format';
 import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
@@ -114,13 +115,13 @@ function AlmostForm({ pending, onSubmit }: { pending: boolean; onSubmit: Submit 
       }}
     >
       <Field label="Mijoz qachon oladi? (o‘sha kuni 10:00 da qo‘ng‘iroq)" htmlFor="almost-day" error={err}>
-        <Input
+        <DateField
           id="almost-day"
-          type="date"
           min={localDateISO()}
           value={day}
-          onChange={(e) => {
-            setDay(e.target.value);
+          aria-invalid={!!err}
+          onChange={(d) => {
+            setDay(d);
             setErr(null);
           }}
         />
@@ -314,7 +315,7 @@ function OrderForm({
           <Input id="order-address" value={address} onChange={(e) => setAddress(e.target.value)} />
         </Field>
         <Field label="Yetkazish sanasi" htmlFor="order-date">
-          <Input id="order-date" type="date" value={delivery} onChange={(e) => setDelivery(e.target.value)} />
+          <DateField id="order-date" value={delivery} min={localDateISO()} clearable onChange={setDelivery} />
         </Field>
       </div>
       <Field label="Izoh (ixtiyoriy)" htmlFor="order-note">

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DateField } from '@/components/date-time-fields';
 import { Card, CardTitle, cx, Kpi, PageHeader } from '@/components/ui';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
@@ -115,20 +116,8 @@ export default async function AnalyticsPage({
           ))}
         </div>
         <form className="flex flex-wrap items-end gap-2" action="/analitika">
-          <input
-            type="date"
-            name="dan"
-            defaultValue={r.from}
-            aria-label="Sanadan"
-            className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
-          />
-          <input
-            type="date"
-            name="gacha"
-            defaultValue={r.to}
-            aria-label="Sanagacha"
-            className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
-          />
+          <DateField key={`dan-${r.from}`} name="dan" defaultValue={r.from} aria-label="Sanadan" className="w-44" />
+          <DateField key={`gacha-${r.to}`} name="gacha" defaultValue={r.to} aria-label="Sanagacha" className="w-44" />
           <select
             name="manba"
             defaultValue={source ?? ''}
