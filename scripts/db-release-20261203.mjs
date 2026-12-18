@@ -9,6 +9,7 @@ const pending = [
   '20261209000000_note_templates.sql',
   '20261218000000_b1_enum_delivery.sql',
   '20261218000100_b1_delivery.sql',
+  '20261219000000_b1_courier_day.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
