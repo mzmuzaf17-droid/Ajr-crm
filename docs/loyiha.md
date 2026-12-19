@@ -279,9 +279,18 @@ Muzaffar: "lid ko'rinishi va ichki dizayni silliq, qulay, ortiqchasiz bo'lsin; k
 - **CI beqarorligi (6-dekabrdan beri):** test "2"dan keyin darhol birinchi "Saqlash"ni bosardi; sekin kompyuterda forma hali chiqmagan bo'lib, izohning o'chiq tugmasi ushlanib qolardi. Endi test avval formani kutadi.
 Testlar: `tests/e2e/lead-polish.spec.ts`, `tests/db/card-query.test.ts`.
 
-### UX tuzatish 4 (2026-12-19) — U25 ortiqcha bezaklar
+### UX tuzatish 4 (2026-12-19) — U25 lid doskasi va karta ko'rinishi
 
-U25 **Ortiqcha bezaksiz:** oddiy ma'lumot "tabletka" ichida emas, oddiy matn: tarixdagi kun ("Bugun"), Vazifalar ustunlaridagi son, Xaridorlardagi zakazlar soni, Sozlamalardagi rol va ichki raqam (☎ belgisi o'rniga "ichki raqam 101"), kartadagi "eski mijoz". Holat yorliqlari (etap, yetkazish, "O'chirilgan") rangli qoladi — ular ma'no beradi. Shisha (blur), kamalak tugma, multfilm rasm ilovada yo'q.
+Muzaffar: "ko'rinishni yaxshilash kerak: lidlar voronkasi va ichki mijoz kartasi". Bajarildi:
+- **Doska:** katta ekranda chetlarda bo'sh joy qolmaydi (doska butun kenglikda); 1920 px ekranda 7 ta ustun to'liq ko'rinadi.
+- **Karta, keng ekran:** tarix, vazifa qatori va izoh maydoni o'rtada, o'qishga qulay kenglikda (60rem); aylantirish chizig'i chetda qoladi.
+- **Karta, telefon:** tarix bo'sh bo'lsa, ekranning yarmini egallamaydi — balandlik yozuvlarga qarab (eng ko'pi ekran balandligi).
+- **Karta sarlavhasi:** "Sizga biriktirilgan / Siz yaratgan" alohida belgi emas, ism ostidagi qisqa qatorda: "Sizga biriktirilgan · 1 qo'ng'iroq · 35 kun oldin kelgan". ROP/admin uchun mas'ulni tanlash tugmasi shu qatorda.
+Test: `tests/e2e/lead-look.spec.ts`.
+
+### UX tuzatish 5 (2026-12-19) — U26 ortiqcha bezaklar
+
+U26 **Ortiqcha bezaksiz:** oddiy ma'lumot "tabletka" ichida emas, oddiy matn: tarixdagi kun ("Bugun"), Vazifalar ustunlaridagi son, Xaridorlardagi zakazlar soni, Sozlamalardagi rol va ichki raqam (☎ belgisi o'rniga "ichki raqam 101"). Kartadagi "eski mijoz" U25 da ism ostidagi qatorga o'tgan. Holat yorliqlari (etap, yetkazish, "O'chirilgan") rangli qoladi — ular ma'no beradi. Shisha (blur), kamalak tugma, multfilm rasm ilovada yo'q.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 

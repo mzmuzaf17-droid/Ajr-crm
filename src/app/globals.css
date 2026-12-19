@@ -252,6 +252,17 @@ body.kanban-dragging * {
 @container ajr-board (min-width: 83rem) {
   .ajr-kanban-column { --ajr-visible-columns: 6; }
 }
+@container ajr-board (min-width: 104rem) {
+  .ajr-kanban-column { --ajr-visible-columns: 7; }
+}
+
+/* Lead card on a wide screen: the history, tasks and note box keep a readable width in the middle of the
+   pane (the scroll bar stays at the pane edge). --feed-pad is the side padding on a narrower pane. */
+@media (min-width: 64rem) {
+  .ajr-feed-col {
+    padding-inline: max(var(--feed-pad, 0.75rem), calc((100% - 60rem) / 2));
+  }
+}
 
 /* Kanban board: a thick, always visible horizontal scroll bar at the bottom of the screen.
    Chromium / Safari draw it from the ::-webkit-scrollbar rules (they are ignored once scrollbar-color is set),

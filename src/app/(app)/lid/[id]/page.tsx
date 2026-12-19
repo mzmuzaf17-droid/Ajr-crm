@@ -290,8 +290,8 @@ export default async function LeadCardPage({
               <div className="flex items-start gap-2.5">
                 <Avatar name={lead.full_name} size={34} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <h1 className="min-w-0 text-lg leading-snug font-semibold break-words">{lead.full_name}</h1>
+                  <h1 className="min-w-0 text-lg leading-snug font-semibold break-words">{lead.full_name}</h1>
+                  <div data-card-meta className="mt-0.5 text-xs leading-5 text-subtle">
                     <OwnerTag
                       lead={lead.id}
                       mine={mine}
@@ -303,18 +303,18 @@ export default async function LeadCardPage({
                           : null
                       }
                     />
-                    {lead.is_repeat && <span className="text-xs font-semibold text-subtle">eski mijoz</span>}
+                    {' · '}
+                    {lead.is_repeat && <span className="font-semibold text-fg">eski mijoz · </span>}
+                    <span
+                      title={
+                        lead.first_call_at
+                          ? `1-qo‘ng‘iroq kelgandan ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)} keyin`
+                          : undefined
+                      }
+                    >
+                      {calls} qo‘ng‘iroq · {duration(minutesSince(lead.created_at, now))} oldin kelgan
+                    </span>
                   </div>
-                  <p
-                    className="text-xs text-subtle"
-                    title={
-                      lead.first_call_at
-                        ? `1-qo‘ng‘iroq kelgandan ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)} keyin`
-                        : undefined
-                    }
-                  >
-                    {calls} qo‘ng‘iroq · {duration(minutesSince(lead.created_at, now))} oldin kelgan
-                  </p>
                 </div>
               </div>
               <PhoneCopy lead={lead.id} phone={lead.phone_e164} dial={dialHref(lead.phone_e164, dial)} />
@@ -403,7 +403,7 @@ export default async function LeadCardPage({
         right={
           <section
             aria-label="Mijoz faoliyati"
-            className="order-2 flex h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:order-none lg:h-auto"
+            className="order-2 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:order-none lg:h-auto lg:max-h-none"
           >
             <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} />
             <TaskList key={`tasks-${lead.id}`} tasks={cardTasks} more={moreTasks} />
