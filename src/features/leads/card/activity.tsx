@@ -256,7 +256,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
                     {dayHead && (
                       <div className="my-1 flex items-center gap-2.5 text-xs font-semibold text-subtle">
                         <span className="h-px flex-1 bg-line" />
-                        <span className="rounded-full bg-muted px-2.5 py-0.5">{i.day}</span>
+                        <span>{i.day}</span>
                         <span className="h-px flex-1 bg-line" />
                       </div>
                     )}

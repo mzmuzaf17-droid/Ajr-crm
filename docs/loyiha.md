@@ -288,6 +288,10 @@ Muzaffar: "ko'rinishni yaxshilash kerak: lidlar voronkasi va ichki mijoz kartasi
 - **Karta sarlavhasi:** "Sizga biriktirilgan / Siz yaratgan" alohida belgi emas, ism ostidagi qisqa qatorda: "Sizga biriktirilgan · 1 qo'ng'iroq · 35 kun oldin kelgan". ROP/admin uchun mas'ulni tanlash tugmasi shu qatorda.
 Test: `tests/e2e/lead-look.spec.ts`.
 
+### UX tuzatish 5 (2026-12-19) — U26 ortiqcha bezaklar
+
+U26 **Ortiqcha bezaksiz:** oddiy ma'lumot "tabletka" ichida emas, oddiy matn: tarixdagi kun ("Bugun"), Vazifalar ustunlaridagi son, Xaridorlardagi zakazlar soni, Sozlamalardagi rol va ichki raqam (☎ belgisi o'rniga "ichki raqam 101"). Kartadagi "eski mijoz" U25 da ism ostidagi qatorga o'tgan. Holat yorliqlari (etap, yetkazish, "O'chirilgan") rangli qoladi — ular ma'no beradi. Shisha (blur), kamalak tugma, multfilm rasm ilovada yo'q.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

@@ -530,7 +530,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   await users.locator('li', { hasText: 'Dilnoza Karimova' }).getByRole('button', { name: 'Tahrirlash' }).click();
   await page.getByLabel('Ichki raqam (MicroSIP)').fill('101');
   await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
-  await expect(users.getByText('☎ 101')).toBeVisible();
+  await expect(users.getByText('ichki raqam 101')).toBeVisible();
 
   expect(
     (await request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status(),
@@ -1253,9 +1253,10 @@ test('lead card opens full screen: no sidebar or top bar, only the way back', as
   await expect(page.getByRole('button', { name: /^Bildirishnomalar/ })).toHaveCount(0);
   const header = page.locator('[data-workspace-header="card"]');
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(46);
-  const client = (await page.getByRole('region', { name: 'Mijoz tafsilotlari' }).boundingBox())!;
+  // The shell's left padding (sidebar room) slides away in 200 ms when the card opens: measure after it.
+  const clientPane = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
+  await expect.poll(async () => (await clientPane.boundingBox())!.x).toBeLessThan(24);
   const history = (await page.getByRole('region', { name: 'Mijoz tarixi' }).boundingBox())!;
-  expect(client.x).toBeLessThan(24);
   // The browser keeps room for the scrollbar on the right (scrollbar-gutter: stable).
   expect(1920 - (history.x + history.width)).toBeLessThan(40);
   const note = (await page.getByLabel('Ichki izoh').boundingBox())!;
