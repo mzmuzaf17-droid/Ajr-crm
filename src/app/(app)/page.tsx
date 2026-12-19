@@ -143,7 +143,7 @@ export default async function DashboardPage({
         subtitle={`${month} oyi · Toshkent vaqti`}
         actions={<Tabs active="umumiy" />}
       />
-      <MonthlyPanels data={metrics} demo={isDemo} />
+      <MonthlyPanels data={metrics} />
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <CallQueue tasks={calls} now={now} />
         <section className="ajr-dashboard-panel min-w-0 p-4" aria-labelledby="summary-plan-title">

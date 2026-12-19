@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { DateField } from '@/components/date-time-fields';
 import { Card, CardTitle, cx, Kpi, PageHeader } from '@/components/ui';
+import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/buyout';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, localDateISO, money, number, pct } from '@/lib/format';
@@ -64,16 +65,18 @@ export default async function AnalyticsPage({
   const source = sp.manba && /^[0-9a-f-]{36}$/i.test(sp.manba) ? sp.manba : null;
   const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
-  const { a, sources, products, cells } = await db(me, async (tx) => {
-    const [[x], sources, products, [ct]] = await Promise.all([
+  const cut: Cut = CUTS.find(([k]) => k === sp.kesim)?.[0] ?? 'operator';
+  const { a, buyout, sources, products, cells } = await db(me, async (tx) => {
+    const [[x], [bo], sources, products, [ct]] = await Promise.all([
       tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
+      tx.q<{ b: BuyoutReport }>('select public.buyout_report($1, $2, $3, $4) as b', [r.from, r.to, source, product]),
       tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
       tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
       tx.q<{ r: { cells: CallCell[] } }>(
         `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
       ),
     ]);
-    return { a: x!.a, sources, products, cells: ct!.r.cells };
+    return { a: x!.a, buyout: bo!.b, sources, products, cells: ct!.r.cells };
   });
   const f = a.funnel;
   const steps = [
@@ -86,6 +89,7 @@ export default async function AnalyticsPage({
     const p = new URLSearchParams();
     if (source) p.set('manba', source);
     if (product) p.set('mahsulot', product);
+    if (cut !== 'operator') p.set('kesim', cut);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return `/analitika?${p}`;
   };
@@ -144,6 +148,7 @@ export default async function AnalyticsPage({
               </option>
             ))}
           </select>
+          {cut !== 'operator' && <input type="hidden" name="kesim" value={cut} />}
           <button
             type="submit"
             className="min-h-10 rounded-[12px] border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
@@ -202,6 +207,18 @@ export default async function AnalyticsPage({
         </div>
       </Card>
 
+      <Buyout
+        r={buyout}
+        cut={cut}
+        hrefFor={(k) => {
+          const p = new URLSearchParams(
+            Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string'),
+          );
+          p.set('kesim', k);
+          return `/analitika?${p}#buyout-title`;
+        }}
+      />
+
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <BreakdownTable title="Manba bo‘yicha" rows={a.by_source} />
         <BreakdownTable title="Mahsulot bo‘yicha" rows={a.by_product} />
@@ -241,7 +258,11 @@ export default async function AnalyticsPage({
         <Card className="lg:col-span-2">
           <CardTitle>Kunlik: kelgan lid va tasdiqlangan buyurtma</CardTitle>
           <div className="px-5 pb-5">
-            <div className="flex h-40 items-end justify-around gap-1" role="img" aria-label="Kunlik lid va buyurtma grafigi">
+            <div
+              className="flex h-40 items-end justify-around gap-1"
+              role="img"
+              aria-label="Kunlik lid va buyurtma grafigi"
+            >
               {a.daily.map((d) => (
                 <div
                   key={d.day}

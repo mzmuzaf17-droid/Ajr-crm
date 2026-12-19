@@ -312,10 +312,10 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       }
     }
     // B1: two synthetic couriers (fake names and phones).
-    await tx.q(`insert into public.couriers (full_name, phone) values ('Demo kuryer Anvar', $1), ('Demo kuryer Rustam', $2)`, [
-      '+998990000001',
-      '+998990000002',
-    ]);
+    await tx.q(
+      `insert into public.couriers (full_name, phone) values ('Demo kuryer Anvar', $1), ('Demo kuryer Rustam', $2)`,
+      ['+998990000001', '+998990000002'],
+    );
     // B1.2: today's list for the demo couriers (operator2's latest orders, so tests on operator's orders start clean).
     await tx.exec(`
       with picked as (
@@ -334,6 +334,31 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         return_reason = case when p.n = 2 then 'not_home' end,
         delivery_version = case when p.n in (1, 2, 5) then 2 else 1 end
       from picked p where p.id = o.id`);
+    // B1.3: real outcomes on older orders, so the buyout report has history (about 3 of 4 delivered,
+    // the rest returned or canceled after a return). The operator's 6 first leads stay clean: db tests send them.
+    await tx.exec(`
+      with clean as (
+        select l.id from public.leads l
+        where l.owner_id = '${DEMO_USERS.operator}' and l.stage = 'confirmed'
+        order by l.created_at limit 6
+      ), older as (
+        select o.id, o.confirmed_at, row_number() over (order by o.confirmed_at, o.id) as n
+        from public.orders o join public.leads l on l.id = o.lead_id
+        where o.status = 'confirmed' and o.delivery_state is null
+          and l.owner_id in ('${DEMO_USERS.operator}', '${DEMO_USERS.operator2}')
+          and l.id not in (select id from clean)
+          and o.confirmed_at < now() - interval '2 days'
+      )
+      update public.orders o set
+        courier_id = (select id from public.couriers where full_name = case when x.n % 3 = 0 then 'Demo kuryer Rustam' else 'Demo kuryer Anvar' end),
+        delivery_date = (x.confirmed_at at time zone 'Asia/Tashkent')::date + 1,
+        handed_at = x.confirmed_at + interval '20 hours',
+        delivery_state = case when x.n % 8 = 3 then 'returned' when x.n % 8 = 6 then 'canceled' else 'delivered' end,
+        delivered_at = case when x.n % 8 not in (3, 6) then x.confirmed_at + interval '28 hours' end,
+        returned_at = case when x.n % 8 in (3, 6) then x.confirmed_at + interval '28 hours' end,
+        return_reason = case when x.n % 8 = 3 then 'refused' when x.n % 8 = 6 then 'phone_off' end,
+        delivery_version = case when x.n % 8 = 6 then 3 else 2 end
+      from older x where x.id = o.id`);
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // A few personal tasks.
