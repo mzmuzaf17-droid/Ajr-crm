@@ -98,3 +98,30 @@ test('U24 board: one search, the saved notice floats without moving the board', 
   expect((await board.boundingBox())!.y).toBe(y);
   await expect(saved).toHaveCount(0, { timeout: 8000 });
 });
+
+test('U24 card: key 2 right after a result opens a working form, even when the page refresh is slow', async ({
+  page,
+}) => {
+  await login(page);
+  await newLeadCard(page, 'E2E Sekin yangilanish', '97 004 61 88');
+  // On a slow machine the refresh after a save can hang; the form must not wait for it.
+  await page.route('**/lid/**', async (route) => {
+    const r = route.request();
+    if (r.method() === 'GET' && r.headers()['rsc']) await new Promise((ok) => setTimeout(ok, 15_000));
+    await route.fallback().catch(() => {});
+  });
+  const stage = page.locator('[data-stage-trigger]');
+  await stage.click();
+  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
+  await expect(stage).toContainText('1/5 urinish');
+
+  await page.keyboard.press('2');
+  await expect(page.getByText('Mijoz aytgan vaqt')).toBeVisible();
+  const save = page.getByRole('button', { name: 'Saqlash', exact: true }).first();
+  await expect(save).toBeEnabled({ timeout: 3000 });
+  await save.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
+  await expect(stage).toContainText('Qayta aloqa');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
