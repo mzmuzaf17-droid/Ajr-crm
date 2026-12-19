@@ -275,6 +275,8 @@ Muzaffar: "lid ko'rinishi va ichki dizayni silliq, qulay, ortiqchasiz bo'lsin; k
 - **Kanban:** kartochkadagi ajratuvchi chiziq olib tashlandi; doskada ikkinchi qidiruv belgisi yo'q (doskaning o'z qidiruvi bor, Ctrl K ishlaydi).
 - **Orqa qism:** karta ochilganda vazifalar alohida so'rovda kutilmaydi — `leadCard` bitta so'rovda 3 ta yaqin vazifa va jami sonini beradi.
 - Kod: ro'yxat parametrlari bitta `listParams`da; TopBar'dagi ishlatilmagan "card" shoxlari va eskirgan yordam matni olib tashlandi.
+- **Etap saqlash:** saqlash javobining o'zi kartani yangilaydi, ortiqcha `router.refresh()` yo'q. Forma faqat saqlash paytida o'chiq turadi, sahifa sekin yangilansa ham kutmaydi. "2" tugmasi saqlash paytida ham Qayta aloqa formasini ochadi.
+- **CI beqarorligi (6-dekabrdan beri):** test "2"dan keyin darhol birinchi "Saqlash"ni bosardi; sekin kompyuterda forma hali chiqmagan bo'lib, izohning o'chiq tugmasi ushlanib qolardi. Endi test avval formani kutadi.
 Testlar: `tests/e2e/lead-polish.spec.ts`, `tests/db/card-query.test.ts`.
 
 ### UX tuzatish 4 (2026-12-19) — U25 ortiqcha bezaklar
