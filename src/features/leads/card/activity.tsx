@@ -115,7 +115,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
     <>
       <div
         ref={tabList}
-        className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line px-2 py-1.5 [scrollbar-width:none] sm:px-3"
+        className="ajr-feed-col flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line px-2 py-1.5 [scrollbar-width:none] sm:px-3"
         role="tablist"
         aria-label="Faoliyat filtri"
         onKeyDown={(e) => {
@@ -160,7 +160,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
       </div>
 
       {pinned && (
-        <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px]">
+        <div className="ajr-feed-col flex shrink-0 items-center gap-2.5 border-b border-line px-5 py-2.5 text-[13px] [--feed-pad:1.25rem]">
           <Pin className="size-3.5 shrink-0 text-warning" aria-label="Pinlangan" />
           <span className="line-clamp-2 min-w-0 flex-1 break-words whitespace-pre-wrap" title={pinned.text}>
             {pinned.text} <span className="text-subtle">— {pinned.author}</span>
@@ -192,7 +192,7 @@ export function Activity({ items }: { items: FeedItem[] }) {
             followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
             setAway(!followLatest.current);
           }}
-          className="crm-pane-scroll crm-history flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 pb-7 text-sm leading-relaxed [overflow-wrap:anywhere] sm:px-5"
+          className="crm-pane-scroll crm-history ajr-feed-col flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-3 py-3 pb-7 text-sm leading-relaxed [--feed-pad:1.25rem] [overflow-wrap:anywhere] sm:px-5"
         >
           {shown.length > limit && (
             <Button
@@ -422,7 +422,7 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
   const small =
     'inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
   return (
-    <div role="region" aria-label="Vazifalar" className="shrink-0 border-t border-line px-2 py-1 sm:px-3">
+    <div role="region" aria-label="Vazifalar" className="ajr-feed-col shrink-0 border-t border-line px-2 py-1 sm:px-3">
       <ul className="flex flex-col">
         {tasks.map((t) => (
           <li
@@ -663,7 +663,7 @@ export function Composer({ lead, templates = [] }: { lead: string; templates?: M
   return (
     <form
       aria-label="Izoh va vazifa"
-      className="@container flex shrink-0 flex-col gap-1 border-t border-line bg-muted/35 px-2 py-1.5 sm:px-3"
+      className="ajr-feed-col @container flex shrink-0 flex-col gap-1 border-t border-line bg-muted/35 px-2 py-1.5 sm:px-3"
       aria-busy={pending}
       onSubmit={(e) => {
         e.preventDefault();

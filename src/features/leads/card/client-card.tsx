@@ -358,17 +358,14 @@ export function OwnerTag({
     'inline-flex min-h-6 max-w-full items-center gap-1 rounded-full px-2 text-xs font-semibold whitespace-nowrap';
   if (!operators) {
     const text = mine === 'created' ? 'Siz yaratgan' : mine === 'assigned' ? 'Sizga biriktirilgan' : 'Biriktirilmagan';
+    // Plain words in the line under the name; only "nobody's yet" asks for attention.
     return (
       <span
         data-owner-tag
         title={since ?? undefined}
         className={cx(
-          pill,
-          mine === 'created'
-            ? 'bg-primary-soft text-primary-strong'
-            : mine === 'assigned'
-              ? 'bg-muted text-subtle'
-              : 'bg-warning/15 text-warning',
+          'font-semibold',
+          mine === 'created' ? 'text-primary-strong' : mine === 'assigned' ? 'text-fg' : 'text-warning',
         )}
       >
         {text}

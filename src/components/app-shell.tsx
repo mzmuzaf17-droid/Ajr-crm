@@ -190,7 +190,9 @@ export function AppShell({
           'flex flex-col gap-5',
           cardPage
             ? 'w-full px-3 pt-2 pb-3 lg:px-4'
-            : cx('mx-auto max-w-[1500px] px-4 lg:px-8', boardPage ? 'py-2 lg:px-6' : 'py-5 lg:py-6'),
+            : boardPage
+              ? 'w-full px-4 py-2 lg:px-6'
+              : 'mx-auto max-w-[1500px] px-4 py-5 lg:px-8 lg:py-6',
         )}
       >
         <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
@@ -363,8 +365,9 @@ function TopBar({
     >
       <div
         className={cx(
-          'mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
-          board ? 'min-h-14 flex-wrap py-2' : 'h-16 lg:px-8',
+          'flex items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
+          // The board uses the whole width (more lanes on a wide screen); other pages keep a readable width.
+          board ? 'min-h-14 flex-wrap py-2' : 'mx-auto h-16 max-w-[1500px] lg:px-8',
         )}
       >
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
