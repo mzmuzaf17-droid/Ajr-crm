@@ -316,6 +316,24 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       '+998990000001',
       '+998990000002',
     ]);
+    // B1.2: today's list for the demo couriers (operator2's latest orders, so tests on operator's orders start clean).
+    await tx.exec(`
+      with picked as (
+        select o.id, row_number() over (order by o.confirmed_at desc) as n
+        from public.orders o join public.leads l on l.id = o.lead_id
+        where o.status = 'confirmed' and l.owner_id = '${DEMO_USERS.operator2}'
+        order by o.confirmed_at desc limit 7
+      )
+      update public.orders o set
+        courier_id = (select id from public.couriers where full_name = case when p.n <= 4 then 'Demo kuryer Anvar' else 'Demo kuryer Rustam' end),
+        delivery_date = (now() at time zone 'Asia/Tashkent')::date,
+        handed_at = now() - interval '3 hours',
+        delivery_state = case when p.n in (1, 5) then 'delivered' when p.n = 2 then 'returned' else 'with_courier' end,
+        delivered_at = case when p.n in (1, 5) then now() - interval '1 hour' end,
+        returned_at = case when p.n = 2 then now() - interval '2 hours' end,
+        return_reason = case when p.n = 2 then 'not_home' end,
+        delivery_version = case when p.n in (1, 2, 5) then 2 else 1 end
+      from picked p where p.id = o.id`);
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // A few personal tasks.

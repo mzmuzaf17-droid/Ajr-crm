@@ -15,6 +15,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Truck,
   Users,
   X,
   type LucideIcon,
@@ -92,7 +93,7 @@ export function AppShell({
     // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only the way back (docs/loyiha.md 16, V4).
     <div
       className={cx(
-        'min-h-screen transition-[padding] duration-200',
+        'min-h-screen transition-[padding] duration-200 print:pl-0!',
         !cardPage && (pinned ? 'lg:pl-64' : 'lg:pl-[76px]'),
       )}
     >
@@ -111,7 +112,7 @@ export function AppShell({
               if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
             }}
             className={cx(
-              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
+              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 print:hidden! overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
               expanded ? 'w-64' : 'w-[76px]',
               hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
             )}
@@ -257,7 +258,12 @@ function SideNav({
           icon: ListChecks,
           badge: { n: counts.overdue, tone: 'danger', title: 'kechikkan vazifa' },
         },
-        ...(me.role !== 'operator' ? [{ href: '/xona', label: 'Xona', icon: DoorOpen }] : []),
+        ...(me.role !== 'operator'
+          ? [
+              { href: '/xona', label: 'Xona', icon: DoorOpen },
+              { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck },
+            ]
+          : []),
       ],
     },
     {
@@ -350,7 +356,10 @@ function TopBar({
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
-    <header data-workspace-header={workspace ?? undefined} className="sticky top-0 z-30 border-b border-line bg-bg">
+    <header
+      data-workspace-header={workspace ?? undefined}
+      className="sticky top-0 z-30 border-b border-line bg-bg print:hidden"
+    >
       <div
         className={cx(
           'mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
