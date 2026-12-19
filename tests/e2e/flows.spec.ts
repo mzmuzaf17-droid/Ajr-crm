@@ -1170,14 +1170,19 @@ test('lead card: results from the stage picker, keys 1 and 2, and a task from th
 
   // Ko‘tarmadi from the picker: saved at once.
   await stage.click();
-  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await page
+    .getByRole('listbox', { name: 'Etapni tanlash' })
+    .getByRole('option', { name: /Ko‘tarmadi/ })
+    .click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
   await expect(history.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
   await expect(stage).toContainText('1/5 urinish');
 
   // Key 2 opens the Qayta aloqa form (default: ertaga 10:00).
   await page.keyboard.press('2');
-  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  // The form can render a few ms after the key: wait for it, not for the composer's (disabled) Saqlash.
+  const callbackForm = page.locator('form').filter({ has: page.getByRole('group', { name: 'Mijoz aytgan vaqt' }) });
+  await callbackForm.getByRole('button', { name: 'Saqlash', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
   await expect(history.getByText(/Ko‘tarmadi → Qayta aloqa · keyingi: ertaga 10:00/)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Vazifalar' })).toContainText('ertaga 10:00');
@@ -1249,9 +1254,10 @@ test('lead card opens full screen: no sidebar or top bar, only the way back', as
   await expect(page.getByRole('button', { name: /^Bildirishnomalar/ })).toHaveCount(0);
   const header = page.locator('[data-workspace-header="card"]');
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(46);
-  const client = (await page.getByRole('region', { name: 'Mijoz tafsilotlari' }).boundingBox())!;
+  // The shell's left padding (sidebar room) slides away in 200 ms when the card opens: measure after it.
+  const clientPane = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
+  await expect.poll(async () => (await clientPane.boundingBox())!.x).toBeLessThan(24);
   const history = (await page.getByRole('region', { name: 'Mijoz tarixi' }).boundingBox())!;
-  expect(client.x).toBeLessThan(24);
   // The browser keeps room for the scrollbar on the right (scrollbar-gutter: stable).
   expect(1920 - (history.x + history.width)).toBeLessThan(40);
   const note = (await page.getByLabel('Ichki izoh').boundingBox())!;
