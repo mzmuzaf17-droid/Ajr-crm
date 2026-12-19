@@ -180,7 +180,7 @@ export function AppShell({
           sipExt={sipExt}
           notifications={notifications}
           onMenu={() => setOpen(true)}
-          workspace={boardPage ? 'board' : null}
+          board={boardPage}
           toolbarRef={setToolbar}
         />
       )}
@@ -340,7 +340,7 @@ function TopBar({
   sipExt,
   notifications,
   onMenu,
-  workspace,
+  board,
   toolbarRef,
 }: {
   me: Me;
@@ -350,60 +350,43 @@ function TopBar({
   sipExt: string | null;
   notifications: Notifications;
   onMenu: () => void;
-  workspace: 'card' | 'board' | null;
+  /** Lidlar / Baza: the board's own toolbar sits in the bar */
+  board: boolean;
   toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
     <header
-      data-workspace-header={workspace ?? undefined}
+      data-workspace-header={board ? 'board' : undefined}
       className="sticky top-0 z-30 border-b border-line bg-bg print:hidden"
     >
       <div
         className={cx(
           'mx-auto flex max-w-[1500px] items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
-          workspace === 'card'
-            ? 'min-h-14 flex-wrap py-2 lg:min-h-11 lg:flex-nowrap lg:py-0.5'
-            : workspace === 'board'
-              ? 'min-h-14 flex-wrap py-2'
-              : 'h-16 lg:px-8',
+          board ? 'min-h-14 flex-wrap py-2' : 'h-16 lg:px-8',
         )}
       >
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
           <Menu className="size-5" aria-hidden />
         </button>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event('ajr:search'))}
-          aria-label="Qidirish (Ctrl K)"
-          title="Umumiy qidiruv (Ctrl K)"
-          className={
-            workspace
-              ? iconBtn
-              : 'flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md'
-          }
-        >
-          <Search className="size-4 shrink-0" aria-hidden />
-          {!workspace && (
-            <>
-              <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
-              <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
-            </>
-          )}
-        </button>
-        {workspace ? (
-          <div
-            ref={toolbarRef}
-            className={cx(
-              'min-w-0 flex-1',
-              workspace === 'board'
-                ? 'order-last basis-full xl:order-none xl:basis-0'
-                : 'order-last basis-full sm:order-none sm:basis-0',
-            )}
-          />
-        ) : null}
-        <span className={workspace ? 'flex-1 xl:hidden' : 'hidden flex-1 sm:block'} />
+        {/* The board has its own search box in the toolbar; Ctrl K still opens the global search there. */}
+        {board ? (
+          <div ref={toolbarRef} className="order-last min-w-0 flex-1 basis-full xl:order-none xl:basis-0" />
+        ) : (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('ajr:search'))}
+            aria-label="Qidirish (Ctrl K)"
+            title="Umumiy qidiruv (Ctrl K)"
+            className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"
+          >
+            <Search className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
+            <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+          </button>
+        )}
+        <span className={board ? 'flex-1 xl:hidden' : 'hidden flex-1 sm:block'} />
         {demo && (
           <span
             className="hidden h-7 items-center rounded-full border border-dashed border-warning/60 px-2.5 text-xs font-semibold text-warning md:flex"

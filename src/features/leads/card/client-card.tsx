@@ -3,6 +3,7 @@ import { Check, ChevronDown, Copy, Phone } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
+import { Toast } from '@/components/toast';
 import { cx, Notice } from '@/components/ui';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
@@ -104,6 +105,8 @@ export function StagePicker({
     initial && (allowed as string[]).includes(initial) && initial !== 'no_answer' ? (initial as Action) : null,
   );
   const [pending, start] = useTransition();
+  // True only while the stage is being saved; the refresh after it must not swallow the next key.
+  const saving = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [suggestClose, setSuggestClose] = useState(false);
@@ -128,6 +131,7 @@ export function StagePicker({
 
   function send(stage: Action, payload: Record<string, unknown> = {}) {
     setError(null);
+    saving.current = true;
     start(async () => {
       const r = await changeStage({ ...payload, lead: lead.id, stage, expected_version: lead.stage_version }).catch(
         () => ({
@@ -136,6 +140,7 @@ export function StagePicker({
           error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
         }),
       );
+      saving.current = false;
       if (!r.ok) {
         if (r.code === 'STALE_STAGE') {
           setAction(null);
@@ -144,7 +149,8 @@ export function StagePicker({
         }
         return setError(r.error);
       }
-      setAction(null);
+      // Close only the form that was saved: a form opened while saving (key 2) stays open.
+      setAction((a) => (a === stage ? null : a));
       setSuggestClose(Boolean(r.data?.suggest_close));
       setNotice(`Saqlandi: ${STAGE_LABEL[stage]}`);
       router.refresh();
@@ -154,15 +160,19 @@ export function StagePicker({
   function pick(st: Action) {
     setOpen(false);
     setNotice(null);
-    if (st === 'no_answer') return send('no_answer');
+    if (st === 'no_answer') {
+      setAction(null);
+      return send('no_answer');
+    }
     setAction(st);
   }
 
   useCardShortcut(['no_answer'], () => {
-    if (!pending && allowed.includes('no_answer')) pick('no_answer');
+    if (!saving.current && allowed.includes('no_answer')) pick('no_answer');
   });
+  // Opening the form saves nothing, so it works even while the last result is still being saved.
   useCardShortcut(['callback'], () => {
-    if (!pending && allowed.includes('callback')) pick('callback');
+    if (allowed.includes('callback')) pick('callback');
   });
 
   const option = (st: Stage) => {
@@ -182,7 +192,7 @@ export function StagePicker({
         title={STAGE_HINT[st]}
         onClick={() => pick(st as Action)}
         className={cx(
-          'flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-left text-[13px] font-semibold tracking-wide uppercase transition-colors',
+          'flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-left text-sm font-semibold transition-colors',
           current ? 'bg-primary-soft' : enabled && 'hover:bg-muted',
           (skipped || (!enabled && !done && !current)) && 'opacity-45',
           !enabled && 'cursor-default',
@@ -191,9 +201,9 @@ export function StagePicker({
         <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: o.dot }} />
         <span className="min-w-0 flex-1 truncate">{STAGE_LABEL[st]}</span>
         {current ? (
-          <span className="text-xs font-semibold tracking-normal text-primary-strong normal-case">hozir</span>
+          <span className="text-xs font-semibold text-primary-strong">hozir</span>
         ) : done ? (
-          <span className="flex items-center gap-1 text-xs font-semibold tracking-normal text-success normal-case">
+          <span className="flex items-center gap-1 text-xs font-semibold text-success">
             <Check className="size-3.5" aria-hidden />
             {done}
           </span>
@@ -290,9 +300,9 @@ export function StagePicker({
         </p>
       )}
       {notice && !error && (
-        <p role="status" className="text-sm font-semibold text-success">
+        <Toast key={notice} onClose={() => setNotice(null)}>
           {notice}
-        </p>
+        </Toast>
       )}
     </div>
   );

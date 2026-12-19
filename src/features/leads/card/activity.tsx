@@ -218,100 +218,117 @@ export function Activity({ items }: { items: FeedItem[] }) {
               </p>
             </div>
           )}
-          {recent.map((i, n) => {
-            const Icon =
-              i.tab === 'qongiroq'
-                ? Phone
-                : i.tab === 'buyurtma'
-                  ? ClipboardList
-                  : i.tab === 'etap'
-                    ? ArrowRightLeft
-                    : History;
-            const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
-            const continued = continuedNotes[n];
-            const pinButton = i.type === 'note' && (
-              <button
-                type="button"
-                aria-label={i.pinned ? 'Ajratilgan izohni yechish' : 'Izohni ajratib qo‘yish'}
-                title={i.pinned ? 'Izohni ajratib qo‘yishni bekor qilish' : 'Izohni ajratib qo‘yish'}
-                disabled={pending}
-                aria-pressed={!!i.pinned}
-                onClick={() => pin(i.id, !i.pinned)}
-                className={cx(
-                  'ml-auto grid size-7 shrink-0 place-items-center rounded-md focus-visible:outline focus-visible:outline-primary hover:bg-muted',
-                  i.pinned ? 'text-warning' : 'text-subtle hover:text-fg',
-                )}
-              >
-                <Pin className="size-3.5" aria-hidden fill={i.pinned ? 'currentColor' : 'none'} />
-              </button>
-            );
-            return (
-              <div key={`${i.type}-${i.id}`} className={cx('flex flex-col gap-2', continued && '-mt-1')}>
-                {dayHead && (
-                  <div className="my-1 flex items-center gap-2.5 text-xs font-semibold text-subtle">
-                    <span className="h-px flex-1 bg-line" />
-                    <span className="rounded-full bg-muted px-2.5 py-0.5">{i.day}</span>
-                    <span className="h-px flex-1 bg-line" />
-                  </div>
-                )}
-                {i.type === 'event' ? (
-                  <div className="grid grid-cols-[38px_24px_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle">
-                    <time className="text-xs leading-6 whitespace-nowrap tabular-nums">{i.time}</time>
-                    <span className="grid size-6 place-items-center rounded-md bg-muted text-primary-strong">
-                      <Icon className="size-3.5" aria-hidden />
-                    </span>
-                    <span className="leading-6 break-words">{i.text}</span>
-                    {i.audio && (
-                      <audio
-                        controls
-                        preload="none"
-                        src={i.audio}
-                        className="col-start-3 h-8 w-full max-w-[360px]"
-                        aria-label="Qo‘ng‘iroq yozuvi"
-                      />
+          {/* Few entries sit at the bottom, next to the note box (like a chat). */}
+          {recent.length > 0 && (
+            <div data-history-items className="mt-auto flex flex-col gap-2">
+              {recent.map((i, n) => {
+                const Icon =
+                  i.tab === 'qongiroq'
+                    ? Phone
+                    : i.tab === 'buyurtma'
+                      ? ClipboardList
+                      : i.tab === 'etap'
+                        ? ArrowRightLeft
+                        : History;
+                const dayHead = n === 0 || recent[n - 1]!.day !== i.day;
+                const continued = continuedNotes[n];
+                const pinButton = i.type === 'note' && (
+                  <button
+                    type="button"
+                    aria-label={i.pinned ? 'Ajratilgan izohni yechish' : 'Izohni ajratib qo‘yish'}
+                    title={i.pinned ? 'Izohni ajratib qo‘yishni bekor qilish' : 'Izohni ajratib qo‘yish'}
+                    disabled={pending}
+                    aria-pressed={!!i.pinned}
+                    onClick={() => pin(i.id, !i.pinned)}
+                    className={cx(
+                      'ml-auto grid size-7 shrink-0 place-items-center rounded-md transition-opacity focus-visible:outline focus-visible:outline-primary hover:bg-muted',
+                      // Unpinned: shown on hover or keyboard focus (always on touch screens).
+                      i.pinned
+                        ? 'text-warning'
+                        : 'text-subtle hover:text-fg focus-visible:opacity-100 group-hover/note:opacity-100 [@media(hover:hover)]:opacity-0',
                     )}
-                  </div>
-                ) : (
-                  <div className={cx('my-0.5 flex min-w-0 items-start gap-2', !i.mine && 'flex-row-reverse')}>
-                    {continued ? <span aria-hidden className="w-7 shrink-0" /> : <Avatar name={i.author} size={28} />}
-                    <article
-                      data-note-bubble={i.mine ? 'self' : 'other'}
-                      className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]"
-                      title={continued ? i.time : undefined}
-                    >
-                      {!continued ? (
-                        <div className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-0.5">
-                          <span className="text-xs font-semibold">{i.mine ? 'Siz' : i.author}</span>
-                          {i.role && <span className="text-xs text-subtle">· {i.role}</span>}
-                          <time dateTime={i.at} data-note-time className="text-xs tabular-nums text-subtle">
-                            {i.time}
-                          </time>
-                          {pinButton}
-                        </div>
-                      ) : (
-                        <time dateTime={i.at} className="sr-only">
-                          {i.time}
-                        </time>
-                      )}
+                  >
+                    <Pin className="size-3.5" aria-hidden fill={i.pinned ? 'currentColor' : 'none'} />
+                  </button>
+                );
+                return (
+                  <div key={`${i.type}-${i.id}`} className={cx('flex flex-col gap-2', continued && '-mt-1')}>
+                    {dayHead && (
+                      <div className="my-1 flex items-center gap-2.5 text-xs font-semibold text-subtle">
+                        <span className="h-px flex-1 bg-line" />
+                        <span className="rounded-full bg-muted px-2.5 py-0.5">{i.day}</span>
+                        <span className="h-px flex-1 bg-line" />
+                      </div>
+                    )}
+                    {i.type === 'event' ? (
+                      <div className="grid grid-cols-[38px_24px_minmax(0,1fr)] items-start gap-2 rounded-lg px-2 py-1 text-[13px] text-subtle">
+                        <time className="text-xs leading-6 whitespace-nowrap tabular-nums">{i.time}</time>
+                        <span className="grid size-6 place-items-center rounded-md bg-muted text-primary-strong">
+                          <Icon className="size-3.5" aria-hidden />
+                        </span>
+                        <span className="leading-6 break-words">{i.text}</span>
+                        {i.audio && (
+                          <audio
+                            controls
+                            preload="none"
+                            src={i.audio}
+                            className="col-start-3 h-8 w-full max-w-[360px]"
+                            aria-label="Qo‘ng‘iroq yozuvi"
+                          />
+                        )}
+                      </div>
+                    ) : (
                       <div
                         className={cx(
-                          'rounded-xl border px-3 py-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap',
-                          i.mine
-                            ? 'rounded-tl-sm border-primary/35 bg-primary-soft/80'
-                            : 'rounded-tr-sm border-line bg-muted',
-                          i.pinned && 'border-warning/60',
-                          continued && 'flex items-start gap-1.5 py-1 pr-1.5',
+                          'group/note my-0.5 flex min-w-0 items-start gap-2',
+                          !i.mine && 'flex-row-reverse',
                         )}
                       >
-                        <span>{i.text}</span>
-                        {continued && pinButton}
+                        {continued ? (
+                          <span aria-hidden className="w-7 shrink-0" />
+                        ) : (
+                          <Avatar name={i.author} size={28} />
+                        )}
+                        <article
+                          data-note-bubble={i.mine ? 'self' : 'other'}
+                          className="w-fit min-w-0 max-w-[min(calc(100%_-_2.5rem),64ch)]"
+                          title={continued ? i.time : undefined}
+                        >
+                          {!continued ? (
+                            <div className="flex min-h-6 flex-wrap items-center gap-x-1.5 px-0.5">
+                              <span className="text-xs font-semibold">{i.mine ? 'Siz' : i.author}</span>
+                              {!i.mine && i.role && <span className="text-xs text-subtle">· {i.role}</span>}
+                              <time dateTime={i.at} data-note-time className="text-xs tabular-nums text-subtle">
+                                {i.time}
+                              </time>
+                              {pinButton}
+                            </div>
+                          ) : (
+                            <time dateTime={i.at} className="sr-only">
+                              {i.time}
+                            </time>
+                          )}
+                          <div
+                            className={cx(
+                              'rounded-xl border px-3 py-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap',
+                              i.mine
+                                ? 'rounded-tl-sm border-primary/35 bg-primary-soft/80'
+                                : 'rounded-tr-sm border-line bg-muted',
+                              i.pinned && 'border-warning/60',
+                              continued && 'flex items-start gap-1.5 py-1 pr-1.5',
+                            )}
+                          >
+                            <span>{i.text}</span>
+                            {continued && pinButton}
+                          </div>
+                        </article>
                       </div>
-                    </article>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </div>
         {away && (
           <Button
@@ -636,7 +653,7 @@ export function Composer({ lead, templates = [] }: { lead: string; templates?: M
     }
   };
   const field =
-    'crm-pane-scroll h-11 min-w-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-fg outline-none placeholder:text-subtle overscroll-y-contain';
+    'crm-pane-scroll max-h-40 min-h-11 min-w-0 flex-1 resize-none rounded-lg bg-transparent px-2 py-1 text-sm leading-5 text-fg outline-none [field-sizing:content] placeholder:text-subtle overscroll-y-contain';
   const chip = (on: boolean) =>
     cx(
       'min-h-8 rounded-full border px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',

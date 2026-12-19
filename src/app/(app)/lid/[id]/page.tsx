@@ -18,7 +18,7 @@ import { OwnerTag, PhoneCopy, StagePicker } from '@/features/leads/card/client-c
 import { ClientInfo } from '@/features/leads/card/client-info';
 import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
 import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
-import { leadCard, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
+import { leadCard, listParams, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, dueTone, local, minutesSince, money, time, when } from '@/lib/format';
@@ -30,7 +30,6 @@ import {
   TASK_LABEL,
   type LostReason,
   type Stage,
-  type TaskKind,
 } from '@/lib/labels';
 import { CARD_SPLIT_COOKIE, parseSplit } from '@/lib/ui-prefs';
 
@@ -47,9 +46,9 @@ function dayLabel(d: Date, now: Date): string {
   return date(d);
 }
 
-/** One line of text for a lead change (the grey rows in the stream). */
-function eventText(e: EventRow, sourceName: string, now: Date): string {
-  const who = e.actor_name ?? 'Tizim';
+/** One line of text for a lead change (the grey rows in the stream). My own changes say "Siz", like my notes. */
+function eventText(e: EventRow, sourceName: string, now: Date, meId: string): string {
+  const who = e.actor_id === meId ? 'Siz' : (e.actor_name ?? 'Tizim');
   const d = e.data ?? {};
   switch (e.kind) {
     case 'created':
@@ -127,7 +126,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
         ...base,
         type: 'event' as const,
         tab: 'qongiroq' as const,
-        text: eventText(e, sourceName, now),
+        text: eventText(e, sourceName, now, me.id),
         ...(rec ? { audio: rec } : {}),
       };
     }
@@ -137,7 +136,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
         : e.kind === 'stage' || e.kind === 'created' || e.kind === 'repeat'
           ? 'etap'
           : 'boshqa';
-    return { ...base, type: 'event' as const, tab: tab as FeedItem['tab'], text: eventText(e, sourceName, now) };
+    return { ...base, type: 'event' as const, tab: tab as FeedItem['tab'], text: eventText(e, sourceName, now, me.id) };
   });
 }
 
@@ -184,18 +183,11 @@ export default async function LeadCardPage({
       // B1: active couriers for "Kuryerga berish".
       tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
     ]);
-    if (!card) return null;
-    // Open tasks of the lead, soonest first (the card shows up to three above the note box).
-    const tasks = await tx.q<{ id: string; kind: TaskKind; title: string | null; due_at: Date; total: number }>(
-      `select id, kind, title, due_at, (count(*) over ())::int as total from public.tasks
-        where lead_id = $1 and done_at is null and canceled_at is null order by due_at, id limit 3`,
-      [card.lead.id],
-    );
-    return { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, tasks, couriers };
+    return card ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, couriers } : null;
   });
   if (!data) notFound();
-  const { card, nav, products, operators, dial, templates, tasks, couriers } = data;
-  const { lead, events, profile, items, order, previous } = card;
+  const { card, nav, products, operators, dial, templates, couriers } = data;
+  const { lead, events, profile, items, order, previous, tasks, tasksTotal } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
   const cardTasks: CardTask[] = tasks.map((t) => {
@@ -208,18 +200,12 @@ export default async function LeadCardPage({
       canComplete: t.kind === 'other' || !open,
     };
   });
-  const moreTasks = Math.max(0, (tasks[0]?.total ?? 0) - tasks.length);
+  const moreTasks = tasksTotal - tasks.length;
   const createdBy = events.find((e) => e.kind === 'created')?.actor_id ?? null;
   // An operator only sees own or unassigned leads (RLS), so an owner on their card is the operator.
   const mine = createdBy === me.id ? ('created' as const) : lead.owner_name ? ('assigned' as const) : ('none' as const);
 
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(sp))
-    if (
-      typeof v === 'string' &&
-      ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'].includes(k)
-    )
-      qs.set(k, v);
+  const qs = listParams(sp);
   const baseParams = new URLSearchParams({ mijoz: lead.customer_id });
   if (typeof sp.bq === 'string' && sp.bq) baseParams.set('q', sp.bq);
   if (typeof sp.bo === 'string' && ['5', '6', '12'].includes(sp.bo)) baseParams.set('oy', sp.bo);
@@ -373,42 +359,45 @@ export default async function LeadCardPage({
               />
             </div>
 
-            <section className="order-4 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3.5 lg:order-none">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className="text-sm font-semibold">Buyurtma</h2>
-                <span className="text-xs text-subtle">
-                  Oldingi: {previous.n ? `${previous.n} ta · ${money(previous.sum)}` : 'yo‘q'}
-                </span>
-              </div>
-              {order ? (
-                <>
-                  <ul className="text-sm">
-                    {items.map((i) => (
-                      <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">
-                        <span className="min-w-0 break-words">{i.name}</span>
-                        <span className="shrink-0 text-subtle">× {i.qty}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xs text-subtle">Jami</span>
-                    <span className="text-lg font-semibold">{money(order.total)}</span>
-                  </div>
-                  {(order.delivery_date || order.address) && (
-                    <p className="text-xs break-words text-subtle">
-                      Yetkazish: {order.delivery_date ? date(order.delivery_date) : 'sana yo‘q'}
-                      {order.address ? ` · ${order.address}` : ''}
-                    </p>
+            {/* Only when there is something to show: this order or earlier ones. */}
+            {(order || previous.n > 0) && (
+              <section className="order-4 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3.5 lg:order-none">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="text-sm font-semibold">Buyurtma</h2>
+                  {previous.n > 0 && (
+                    <span className="text-xs text-subtle">
+                      Oldingi: {previous.n} ta · {money(previous.sum)}
+                    </span>
                   )}
-                  {order.note && (
-                    <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>
-                  )}
-                  <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
-                </>
-              ) : (
-                <p className="text-xs text-subtle">Hali zakaz yo‘q — etapdan “Zakaz”ni tanlang.</p>
-              )}
-            </section>
+                </div>
+                {order && (
+                  <>
+                    <ul className="text-sm">
+                      {items.map((i) => (
+                        <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">
+                          <span className="min-w-0 break-words">{i.name}</span>
+                          <span className="shrink-0 text-subtle">× {i.qty}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-xs text-subtle">Jami</span>
+                      <span className="text-lg font-semibold">{money(order.total)}</span>
+                    </div>
+                    {(order.delivery_date || order.address) && (
+                      <p className="text-xs break-words text-subtle">
+                        Yetkazish: {order.delivery_date ? date(order.delivery_date) : 'sana yo‘q'}
+                        {order.address ? ` · ${order.address}` : ''}
+                      </p>
+                    )}
+                    {order.note && (
+                      <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>
+                    )}
+                    <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
+                  </>
+                )}
+              </section>
+            )}
           </div>
         }
         right={

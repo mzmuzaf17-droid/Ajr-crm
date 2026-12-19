@@ -267,6 +267,16 @@ U22 **"Bugun 18:00"** tez tanlovi vaqti o'tgan bo'lsa (17:45 dan keyin) ko'rsati
 
 U23 (2026-12-19) **"Bugun kerak"** (Xona, Bosh sahifa) butun 1 000 so'mga yuqoriga yaxlitlanadi: "2 200 001 so'm" emas, "2 201 000 so'm". Reja, sotilgan va qolgan summa aniq qoladi. Baza: `…_plan_today_round.sql` (`plan_status`), `scripts/db-release-20261203.mjs` `pending` ro'yxatiga qo'shilgan.
 
+### UX tuzatish 3 (2026-12-19) — U24 lid ekrani va kartasi
+
+Muzaffar: "lid ko'rinishi va ichki dizayni silliq, qulay, ortiqchasiz bo'lsin; kod ixcham bo'lsin". Bajarildi:
+- **Karta:** tarix pastdan boshlanadi (chat kabi) — yangi yozuvlar izoh maydoni yonida; bo'sh "Buyurtma" bloki yo'q (zakaz yoki oldingi zakaz bo'lsa chiqadi, "Oldingi: yo'q" yozilmaydi); etap ro'yxati katta harflarsiz; o'z izohingizda "· Operator" yozilmaydi, tarixda o'z harakatlaringiz "Siz"; izohdagi "pin" belgisi faqat sichqoncha kelganda (ajratilgani doim ko'rinadi, telefonda doim); izoh maydoni yozganda o'zi kattalashadi (8 qatorgacha).
+- **"Saqlandi" xabari** karta va Kanbanda pastda suzib chiqadi, sahifani surmaydi va 4 soniyada o'zi yo'qoladi; Kanban xatosi "×" bilan yopiladi.
+- **Kanban:** kartochkadagi ajratuvchi chiziq olib tashlandi; doskada ikkinchi qidiruv belgisi yo'q (doskaning o'z qidiruvi bor, Ctrl K ishlaydi).
+- **Orqa qism:** karta ochilganda vazifalar alohida so'rovda kutilmaydi — `leadCard` bitta so'rovda 3 ta yaqin vazifa va jami sonini beradi.
+- Kod: ro'yxat parametrlari bitta `listParams`da; TopBar'dagi ishlatilmagan "card" shoxlari va eskirgan yordam matni olib tashlandi.
+Testlar: `tests/e2e/lead-polish.spec.ts`, `tests/db/card-query.test.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).
