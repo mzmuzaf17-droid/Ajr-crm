@@ -729,6 +729,7 @@ test('desktop stale lead tab cannot overwrite a newer callback', async ({ page, 
   await expect(stale.getByRole('heading', { name: 'Ikki oyna sinovi' })).toBeVisible();
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
   await page.getByRole('option', { name: /^Qayta aloqa/ }).click();
+  await expect(page.getByText('Mijoz aytgan vaqt')).toBeVisible();
   await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
   await stale.getByRole('button', { name: /O‘zgartirish/ }).click();
@@ -1178,6 +1179,8 @@ test('lead card: results from the stage picker, keys 1 and 2, and a task from th
 
   // Key 2 opens the Qayta aloqa form (default: ertaga 10:00).
   await page.keyboard.press('2');
+  // Wait for the form: clicking at once could catch the composer's disabled Saqlash and wait on it.
+  await expect(page.getByText('Mijoz aytgan vaqt')).toBeVisible();
   await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
   await expect(history.getByText(/Ko‘tarmadi → Qayta aloqa · keyingi: ertaga 10:00/)).toBeVisible();

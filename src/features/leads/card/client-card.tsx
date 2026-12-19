@@ -104,9 +104,10 @@ export function StagePicker({
   const [action, setAction] = useState<Action | null>(
     initial && (allowed as string[]).includes(initial) && initial !== 'no_answer' ? (initial as Action) : null,
   );
-  const [pending, start] = useTransition();
-  // True only while the stage is being saved; the refresh after it must not swallow the next key.
-  const saving = useRef(false);
+  // Busy only while the stage is saved. The page refresh after it is not awaited: on a slow machine
+  // it can hang for a long time, and the form must not stay disabled for it.
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [suggestClose, setSuggestClose] = useState(false);
@@ -129,32 +130,32 @@ export function StagePicker({
     };
   }, [open]);
 
-  function send(stage: Action, payload: Record<string, unknown> = {}) {
+  async function send(stage: Action, payload: Record<string, unknown> = {}) {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
     setError(null);
-    saving.current = true;
-    start(async () => {
-      const r = await changeStage({ ...payload, lead: lead.id, stage, expected_version: lead.stage_version }).catch(
-        () => ({
-          ok: false as const,
-          code: 'NETWORK',
-          error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
-        }),
-      );
-      saving.current = false;
-      if (!r.ok) {
-        if (r.code === 'STALE_STAGE') {
-          setAction(null);
-          setSuggestClose(false);
-          router.refresh();
-        }
-        return setError(r.error);
+    const r = await changeStage({ ...payload, lead: lead.id, stage, expected_version: lead.stage_version }).catch(
+      () => ({
+        ok: false as const,
+        code: 'NETWORK',
+        error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
+      }),
+    );
+    busy.current = false;
+    setSaving(false);
+    if (!r.ok) {
+      if (r.code === 'STALE_STAGE') {
+        setAction(null);
+        setSuggestClose(false);
+        router.refresh();
       }
-      // Close only the form that was saved: a form opened while saving (key 2) stays open.
-      setAction((a) => (a === stage ? null : a));
-      setSuggestClose(Boolean(r.data?.suggest_close));
-      setNotice(`Saqlandi: ${STAGE_LABEL[stage]}`);
-      router.refresh();
-    });
+      return setError(r.error);
+    }
+    // Close only the form that was saved: a form opened while saving (key 2) stays open.
+    setAction((a) => (a === stage ? null : a));
+    setSuggestClose(Boolean(r.data?.suggest_close));
+    setNotice(`Saqlandi: ${STAGE_LABEL[stage]}`);
   }
 
   function pick(st: Action) {
@@ -162,13 +163,13 @@ export function StagePicker({
     setNotice(null);
     if (st === 'no_answer') {
       setAction(null);
-      return send('no_answer');
+      return void send('no_answer');
     }
     setAction(st);
   }
 
   useCardShortcut(['no_answer'], () => {
-    if (!saving.current && allowed.includes('no_answer')) pick('no_answer');
+    if (!busy.current && allowed.includes('no_answer')) pick('no_answer');
   });
   // Opening the form saves nothing, so it works even while the last result is still being saved.
   useCardShortcut(['callback'], () => {
@@ -270,7 +271,7 @@ export function StagePicker({
             <button
               type="button"
               className="font-semibold underline"
-              onClick={() => send('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
+              onClick={() => void send('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
             >
               Yopish
             </button>
@@ -289,8 +290,8 @@ export function StagePicker({
             stage={action}
             lead={lead}
             products={products}
-            pending={pending}
-            onSubmit={(p) => send(action, p)}
+            pending={saving}
+            onSubmit={(p) => void send(action, p)}
           />
         </div>
       )}
