@@ -10,6 +10,7 @@ import {
   filterOptions,
   kanbanLeads,
   listLeads,
+  listParams,
   parseFilter,
   QUEUE_LABELS,
   queueCounts,
@@ -61,16 +62,8 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
     return `${boardPath}?${p}`;
   };
 
-  const cardHref = (id: string) => {
-    const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp))
-      if (
-        typeof v === 'string' &&
-        ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'].includes(k)
-      )
-        p.set(k, v);
-    return `/lid/${id}${p.size ? `?${p}` : ''}`;
-  };
+  const carried = listParams(sp);
+  const cardHref = (id: string) => `/lid/${id}${carried.size ? `?${carried}` : ''}`;
 
   let body: React.ReactNode;
   let total = 0;

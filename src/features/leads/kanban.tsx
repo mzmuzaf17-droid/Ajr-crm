@@ -15,6 +15,7 @@ import {
 } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
+import { Toast } from '@/components/toast';
 import { Avatar, cx } from '@/components/ui';
 import { date, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
@@ -236,7 +237,8 @@ export function Kanban({
   useLayoutEffect(() => {
     const b = board.current;
     if (!b) return;
-    const fit = () => b.style.setProperty('--board-top', `${Math.ceil(b.getBoundingClientRect().top + window.scrollY)}px`);
+    const fit = () =>
+      b.style.setProperty('--board-top', `${Math.ceil(b.getBoundingClientRect().top + window.scrollY)}px`);
     fit();
     const watch = new ResizeObserver(fit);
     const header = document.querySelector('[data-workspace-header]');
@@ -256,9 +258,10 @@ export function Kanban({
     const end = () => {
       const moved = pan.current?.moved;
       const from = b.scrollLeft;
-      const closest = moved && matchMedia('(min-width: 64rem)').matches
-        ? boardStops(b).reduce((best, x) => Math.abs(x - from) < Math.abs(best - from) ? x : best, 0)
-        : null;
+      const closest =
+        moved && matchMedia('(min-width: 64rem)').matches
+          ? boardStops(b).reduce((best, x) => (Math.abs(x - from) < Math.abs(best - from) ? x : best), 0)
+          : null;
       pan.current = null;
       b.removeAttribute('data-panning');
       if (closest !== null) b.scrollLeft = closest;
@@ -439,25 +442,21 @@ export function Kanban({
 
   return (
     <div className="ajr-kanban flex min-w-0 flex-col gap-1.5">
+      {/* Messages float over the board, so the board never jumps. */}
       {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger"
-        >
+        <Toast key={error} tone="danger" onClose={() => setError(null)}>
           {error}
-        </p>
+        </Toast>
       )}
       {notice && !error && (
-        <p
-          role="status"
-          className="rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-sm font-semibold text-success"
-        >
+        <Toast key={notice} onClose={() => setNotice(null)}>
           {notice}
-        </p>
+        </Toast>
       )}
       <div className="min-w-0">
         <p id={panHelpId} className="sr-only">
-          Yon tomonga surish: sichqonchaning o‘ng tugmasini bosib torting yoki yo‘nalish tugmalaridan foydalaning.
+          Kartochkani boshqa ustunga sudrang (telefonda — bosib turib suring), bosib oching. Doskani yonga surish:
+          sichqonchaning o‘ng tugmasini bosib torting yoki ← → tugmalari.
         </p>
         <div
           ref={board}
@@ -482,9 +481,10 @@ export function Kanban({
             const b = e.currentTarget;
             const stops = boardStops(b);
             const x = b.scrollLeft;
-            b.scrollLeft = e.key === 'ArrowLeft'
-              ? stops.findLast((stop) => stop < x - 2) ?? 0
-              : stops.find((stop) => stop > x + 2) ?? b.scrollWidth - b.clientWidth;
+            b.scrollLeft =
+              e.key === 'ArrowLeft'
+                ? (stops.findLast((stop) => stop < x - 2) ?? 0)
+                : (stops.find((stop) => stop > x + 2) ?? b.scrollWidth - b.clientWidth);
           }}
           className="ajr-board-scroll relative flex h-[max(20rem,calc(100dvh-var(--board-top,7rem)-0.5rem))] gap-2.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-0.5 pb-1.5"
           data-kanban-board
@@ -518,14 +518,12 @@ export function Kanban({
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
                     <span className="break-words">{STAGE_LABEL[col.stage]}</span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    <span
-                      data-count
-                      className="min-w-6 rounded-full px-2 py-0.5 text-center text-xs font-bold"
-                      style={{ background: st.bg, color: st.fg }}
-                    >
-                      {col.count}
-                    </span>
+                  <span
+                    data-count
+                    className="min-w-6 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold"
+                    style={{ background: st.bg, color: st.fg }}
+                  >
+                    {col.count}
                   </span>
                 </header>
                 <ul
@@ -583,12 +581,6 @@ export function Kanban({
           })}
         </div>
       </div>
-      <p className="sr-only">
-        Kartochkani boshqa ustunga yoki tepadagi ustun nomiga sudrang (telefonda — bosib turib suring), bosib oching.
-        Doskani yonga surish: tepadagi ustun nomlari, ‹ › tugmalari, sarlavha ustida g‘ildirak yoki bo‘sh joydan ushlab
-        torting.
-        {pending && <span className="ml-2 font-semibold">Saqlanmoqda…</span>}
-      </p>
 
       {ghost && (
         <div
@@ -747,7 +739,7 @@ function CardButton({
         )}
         {/* Bottom row: when to call next (or the sum / reason of a closed lead), who is responsible (ROP / admin),
             and the quick buttons. */}
-        <span className="relative flex min-h-8 min-w-0 items-center gap-1.5 border-t border-line/70 pt-1.5">
+        <span className="relative flex min-h-7 min-w-0 items-center gap-1.5">
           {status.kind === 'due' ? (
             <span
               data-due={status.tone}
@@ -791,7 +783,10 @@ function CardButton({
             <button
               type="button"
               data-action
-              className={cx(action, copied && 'bg-success-solid text-success-solid-fg hover:bg-success-solid hover:text-success-solid-fg')}
+              className={cx(
+                action,
+                copied && 'bg-success-solid text-success-solid-fg hover:bg-success-solid hover:text-success-solid-fg',
+              )}
               aria-label={copied ? 'Nusxalandi' : `${c.full_name} raqamini nusxalash`}
               title="Raqamni nusxalash"
               onClick={async () => {

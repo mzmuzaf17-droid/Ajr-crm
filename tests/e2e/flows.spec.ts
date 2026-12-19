@@ -583,18 +583,19 @@ test('customer card fits a mobile viewport and keeps the activity before seconda
     await page.setViewportSize({ width, height: 840 });
     const result = await page.evaluate(() => {
       const activity = document.querySelector('[aria-label="Mijoz faoliyati"]')!.getBoundingClientRect();
-      const order = Array.from(document.querySelectorAll('main h2'))
-        .find((e) => e.textContent === 'Buyurtma')!
+      // The order block shows only with an order; the client details are always there.
+      const details = Array.from(document.querySelectorAll('main h2'))
+        .find((e) => e.textContent === 'Mijoz ma’lumoti')!
         .getBoundingClientRect();
       return {
         viewport: document.documentElement.clientWidth,
         page: document.documentElement.scrollWidth,
         activity: activity.top,
-        order: order.top,
+        details: details.top,
       };
     });
     expect(result.page).toBeLessThanOrEqual(result.viewport + 1);
-    if (width < 1000) expect(result.activity).toBeLessThan(result.order);
+    if (width < 1000) expect(result.activity).toBeLessThan(result.details);
   }
 });
 
