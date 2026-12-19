@@ -2,7 +2,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Avatar, Badge } from '@/components/ui';
+import { Avatar } from '@/components/ui';
 import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import {
   Activity,
@@ -317,7 +317,7 @@ export default async function LeadCardPage({
                           : null
                       }
                     />
-                    {lead.is_repeat && <Badge className="bg-muted text-subtle">eski mijoz</Badge>}
+                    {lead.is_repeat && <span className="text-xs font-semibold text-subtle">eski mijoz</span>}
                   </div>
                   <p
                     className="text-xs text-subtle"

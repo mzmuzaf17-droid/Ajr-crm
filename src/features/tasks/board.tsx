@@ -127,7 +127,7 @@ export function TaskBoard({ tasks, counts }: { tasks: TaskCard[]; counts: Record
                   </span>
                   <span className="ml-2 text-xs text-subtle">{col.hint}</span>
                 </span>
-                <span className="rounded-full bg-card px-2 text-xs font-semibold text-subtle">
+                <span className="text-xs font-semibold text-subtle tabular-nums">
                   {counts[col.bucket]}
                 </span>
               </header>
