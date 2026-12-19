@@ -279,6 +279,15 @@ Muzaffar: "lid ko'rinishi va ichki dizayni silliq, qulay, ortiqchasiz bo'lsin; k
 - **CI beqarorligi (6-dekabrdan beri):** test "2"dan keyin darhol birinchi "Saqlash"ni bosardi; sekin kompyuterda forma hali chiqmagan bo'lib, izohning o'chiq tugmasi ushlanib qolardi. Endi test avval formani kutadi.
 Testlar: `tests/e2e/lead-polish.spec.ts`, `tests/db/card-query.test.ts`.
 
+### UX tuzatish 4 (2026-12-19) — U25 lid doskasi va karta ko'rinishi
+
+Muzaffar: "ko'rinishni yaxshilash kerak: lidlar voronkasi va ichki mijoz kartasi". Bajarildi:
+- **Doska:** katta ekranda chetlarda bo'sh joy qolmaydi (doska butun kenglikda); 1920 px ekranda 7 ta ustun to'liq ko'rinadi.
+- **Karta, keng ekran:** tarix, vazifa qatori va izoh maydoni o'rtada, o'qishga qulay kenglikda (60rem); aylantirish chizig'i chetda qoladi.
+- **Karta, telefon:** tarix bo'sh bo'lsa, ekranning yarmini egallamaydi — balandlik yozuvlarga qarab (eng ko'pi ekran balandligi).
+- **Karta sarlavhasi:** "Sizga biriktirilgan / Siz yaratgan" alohida belgi emas, ism ostidagi qisqa qatorda: "Sizga biriktirilgan · 1 qo'ng'iroq · 35 kun oldin kelgan". ROP/admin uchun mas'ulni tanlash tugmasi shu qatorda.
+Test: `tests/e2e/lead-look.spec.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).
