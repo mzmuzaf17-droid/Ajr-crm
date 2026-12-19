@@ -149,7 +149,8 @@ export function StagePicker({
         }
         return setError(r.error);
       }
-      setAction(null);
+      // Close only the form that was saved: a form opened while saving (key 2) stays open.
+      setAction((a) => (a === stage ? null : a));
       setSuggestClose(Boolean(r.data?.suggest_close));
       setNotice(`Saqlandi: ${STAGE_LABEL[stage]}`);
       router.refresh();
@@ -159,15 +160,19 @@ export function StagePicker({
   function pick(st: Action) {
     setOpen(false);
     setNotice(null);
-    if (st === 'no_answer') return send('no_answer');
+    if (st === 'no_answer') {
+      setAction(null);
+      return send('no_answer');
+    }
     setAction(st);
   }
 
   useCardShortcut(['no_answer'], () => {
     if (!saving.current && allowed.includes('no_answer')) pick('no_answer');
   });
+  // Opening the form saves nothing, so it works even while the last result is still being saved.
   useCardShortcut(['callback'], () => {
-    if (!saving.current && allowed.includes('callback')) pick('callback');
+    if (allowed.includes('callback')) pick('callback');
   });
 
   const option = (st: Stage) => {
