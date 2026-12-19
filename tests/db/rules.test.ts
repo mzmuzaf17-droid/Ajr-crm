@@ -400,9 +400,8 @@ describe('rooms, ROP and plans (D2)', () => {
       }>(tx, 'select public.plan_status($1) as r', [U.operator]);
       expect(p.plan).toBe(30000000);
       expect(p.remaining).toBe(Math.max(30000000 - p.sold, 0));
-      expect(p.today_needed).toBe(
-        p.days_left > 0 ? Math.ceil(Math.max(30000000 - (p.sold - p.sold_today), 0) / p.days_left) : p.remaining,
-      );
+      const need = p.days_left > 0 ? Math.max(30000000 - (p.sold - p.sold_today), 0) / p.days_left : p.remaining;
+      expect(p.today_needed).toBe(Math.ceil(need / 1000) * 1000); // U23: whole 1 000 so'm
     });
     await asUser(db, U.operator, async (tx) => {
       await expect(tx.q(`select public.set_plan($1, current_date, 1)`, [U.operator])).rejects.toThrow(/FORBIDDEN/);
@@ -722,7 +721,7 @@ describe('best call time (D5)', () => {
         one<{ cells: { calls: number }[] }>(
           tx,
           // Local (Tashkent) days, as on the analytics screen.
-        `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
+          `select public.call_times((now() at time zone 'Asia/Tashkent')::date - 90, (now() at time zone 'Asia/Tashkent')::date) as r`,
         ).then((r) => r.cells.reduce((s, c) => s + c.calls, 0)),
       );
     expect(await total(U.operator)).toBeLessThan(await total(U.admin));
@@ -961,16 +960,17 @@ describe('core operator workflow guards', () => {
       const due = inHour();
       await stage(tx, id, 'callback', { due_at: due, expected_version: 0 });
       await tx.exec('savepoint stale_stage');
-      await expect(stage(tx, id, 'confirmed', { ...await withProduct(tx), expected_version: 0 }))
-        .rejects.toThrow(/STALE_STAGE/);
+      await expect(stage(tx, id, 'confirmed', { ...(await withProduct(tx)), expected_version: 0 })).rejects.toThrow(
+        /STALE_STAGE/,
+      );
       await tx.exec('rollback to savepoint stale_stage');
       const [current] = await tx.q('select stage, stage_version, order_id from public.v_leads where id=$1', [id]);
       expect(current).toEqual({ stage: 'callback', stage_version: 1, order_id: null });
       const tasks = await openTasks(tx, id);
       expect(tasks.map((t) => [t.kind, t.due_at.toISOString()])).toEqual([['callback', due]]);
-      await stage(tx, id, 'confirmed', { ...await withProduct(tx), expected_version: 1 });
+      await stage(tx, id, 'confirmed', { ...(await withProduct(tx)), expected_version: 1 });
       expect(await openTasks(tx, id)).toEqual([]);
-      expect(await tx.q('select id from public.orders where lead_id=$1 and status=\'confirmed\'', [id])).toHaveLength(1);
+      expect(await tx.q("select id from public.orders where lead_id=$1 and status='confirmed'", [id])).toHaveLength(1);
     });
   });
 
@@ -986,7 +986,8 @@ describe('core operator workflow guards', () => {
       await expect(newLead(tx, '998 97 006 72 22', { note: 'Begona kartaga yozilmasin' })).rejects.toThrow(/DUPLICATE/);
       await tx.exec('rollback to savepoint duplicate_intake');
       const [result] = await tx.q<{ count: number }>(
-        'select count(*)::int count from public.lead_events where lead_id=$1 and kind=\'repeat\'', [first.id],
+        "select count(*)::int count from public.lead_events where lead_id=$1 and kind='repeat'",
+        [first.id],
       );
       expect(result?.count).toBe(1);
       const leads = await tx.q('select id from public.v_leads where phone_e164=$1', ['+998970067222']);
