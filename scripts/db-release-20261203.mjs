@@ -10,6 +10,7 @@ const pending = [
   '20261218000000_b1_enum_delivery.sql',
   '20261218000100_b1_delivery.sql',
   '20261219000000_b1_courier_day.sql',
+  '20261219010000_plan_today_round.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
@@ -34,7 +35,9 @@ try {
     }
     // Validate app-facing schema before transaction commit.
     await tx`select pipeline, stage_version from public.v_leads limit 0`;
-    console.log(missing.length ? `AJR upgrade staged: ${missing.join(', ')}` : 'AJR release migrations already applied');
+    console.log(
+      missing.length ? `AJR upgrade staged: ${missing.join(', ')}` : 'AJR release migrations already applied',
+    );
   });
   console.log('AJR production schema verified');
 } finally {
