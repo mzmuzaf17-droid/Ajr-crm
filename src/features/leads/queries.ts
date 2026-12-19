@@ -74,6 +74,14 @@ export const REASONS: LostReason[] = ['expensive', 'distrust', 'not_needed', 'bo
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Board filter, view and page: carried from the board to a lead card and back, so the working list is kept. */
+const LIST_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'view', 'sahifa', 'navbat'];
+export function listParams(sp: Record<string, string | string[] | undefined>): URLSearchParams {
+  const p = new URLSearchParams();
+  for (const k of LIST_KEYS) if (typeof sp[k] === 'string') p.set(k, sp[k]);
+  return p;
+}
+
 export function parseFilter(sp: Record<string, string | string[] | undefined>): LeadFilter {
   const s = (k: string) => (typeof sp[k] === 'string' ? (sp[k] as string).trim() : '');
   const f: LeadFilter = {};
@@ -211,6 +219,14 @@ export interface CardOrder {
   return_reason: ReturnReason | null;
 }
 
+/** An open task of the lead (the card lists the soonest three above the note box). */
+export interface OpenTask {
+  id: string;
+  kind: TaskKind;
+  title: string | null;
+  due_at: Date;
+}
+
 /** Everything the full-page client card (design B2) shows. */
 export async function leadCard(tx: Tx, id: string) {
   if (!UUID.test(id)) return null;
@@ -221,7 +237,9 @@ export async function leadCard(tx: Tx, id: string) {
     items: { name: string; qty: number }[];
     order: Order | null;
     previous: { n: number; sum: number };
-    task: { id: string; kind: string; title: string | null; due_at: Date } | null;
+    /** open tasks, soonest first (up to three) */
+    tasks: OpenTask[];
+    tasksTotal: number;
   };
   // One request to the database on the authenticated transaction instead of
   // a lead lookup followed by six round trips for its related rows.
@@ -244,20 +262,23 @@ export async function leadCard(tx: Tx, id: string) {
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
-       (select to_jsonb(t) from (select id, kind, title, due_at from public.tasks
-          where lead_id = c.id and done_at is null and canceled_at is null order by due_at, id limit 1) t) as task
+       (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id) filter (where t.n <= 3), '[]'::jsonb)
+          from (select id, kind, title, due_at, row_number() over (order by due_at, id) as n from public.tasks
+                 where lead_id = c.id and done_at is null and canceled_at is null) t) as tasks,
+       (select count(*)::int from public.tasks
+          where lead_id = c.id and done_at is null and canceled_at is null) as "tasksTotal"
       from card c`,
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, task, ...lead } = row;
+  const { events, profile, items, order, previous, tasks, tasksTotal, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
     if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
   }
-  if (task) task.due_at = new Date(task.due_at);
-  return { lead, events, profile, items, order, previous, task };
+  for (const task of tasks) task.due_at = new Date(task.due_at);
+  return { lead, events, profile, items, order, previous, tasks, tasksTotal };
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

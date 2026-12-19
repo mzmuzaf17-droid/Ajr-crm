@@ -256,7 +256,7 @@ U16 Lid kartasi tartibli va ixcham: hamma bloklar bir xil (neytral chegara, bir 
 U17 Yon panel — ingichka tasma (faqat belgilar); sichqoncha yaqinlashganda sahifa ustidan ochiladi, sahifa siljimaydi, chiqib ketganda yig'iladi (lidlar, lid kartasi — hamma sahifada). "Panelni ochiq qoldirish" tugmasi uni doim ochiq qiladi (cookie'da eslab qolinadi). Telefonda — avvalgidek menyu tugmasi.
 U18 Tuzatishlar: internet uzilsa kartochka "saqlanmoqda"da qotib qolmaydi (joyiga qaytadi, xabar chiqadi); boshqa karta saqlanayotganda yangilanish uni orqaga sakratmaydi; nusxalash ishlamasa "Nusxalandi" chiqmaydi va tarixga yozilmaydi; ustun yig'ilganda ‹ › tugmalari darhol yangilanadi; "Chiqish"da shu kompyuterdagi yozilmay qolgan izohlar o'chiriladi; xonadagi "ochiq lidlar" soni doskaga olib boradi.
 
-### UX tuzatish 2 (2026-12-18) — U19–U24
+### UX tuzatish 2 (2026-12-18) — U19–U23
 
 Muzaffar: "umumiy, mantiqiy, hammasini — ko'rinishi va orqadagi UX ham yaxshilansin". Hamma sahifa 3 rolda (operator, ROP, admin), 1366×768 va 1920×1080, tungi va kunduzgi rejimda, telefonda (375 px) tekshirildi; topilganlar:
 
@@ -266,7 +266,20 @@ U21 **Sana va vaqt — o'zbekcha, 24 soat:** hamma joyda (qayta qo'ng'iroq, vazi
 U22 **"Bugun 18:00"** tez tanlovi vaqti o'tgan bo'lsa (17:45 dan keyin) ko'rsatilmaydi — oldin bosilsa jimgina "1 soatdan keyin" qo'yardi.
 
 U23 (2026-12-19) **"Bugun kerak"** (Xona, Bosh sahifa) butun 1 000 so'mga yuqoriga yaxlitlanadi: "2 200 001 so'm" emas, "2 201 000 so'm". Reja, sotilgan va qolgan summa aniq qoladi. Baza: `…_plan_today_round.sql` (`plan_status`), `scripts/db-release-20261203.mjs` `pending` ro'yxatiga qo'shilgan.
-U24 (2026-12-19) **Ortiqcha bezaksiz:** oddiy ma'lumot "tabletka" ichida emas, oddiy matn: tarixdagi kun ("Bugun"), Vazifalar ustunlaridagi son, Xaridorlardagi zakazlar soni, Sozlamalardagi rol va ichki raqam (☎ belgisi o'rniga "ichki raqam 101"), kartadagi "eski mijoz". Holat yorliqlari (etap, yetkazish, "O'chirilgan") rangli qoladi — ular ma'no beradi. Shisha (blur), kamalak tugma, multfilm rasm ilovada yo'q.
+
+### UX tuzatish 3 (2026-12-19) — U24 lid ekrani va kartasi
+
+Muzaffar: "lid ko'rinishi va ichki dizayni silliq, qulay, ortiqchasiz bo'lsin; kod ixcham bo'lsin". Bajarildi:
+- **Karta:** tarix pastdan boshlanadi (chat kabi) — yangi yozuvlar izoh maydoni yonida; bo'sh "Buyurtma" bloki yo'q (zakaz yoki oldingi zakaz bo'lsa chiqadi, "Oldingi: yo'q" yozilmaydi); etap ro'yxati katta harflarsiz; o'z izohingizda "· Operator" yozilmaydi, tarixda o'z harakatlaringiz "Siz"; izohdagi "pin" belgisi faqat sichqoncha kelganda (ajratilgani doim ko'rinadi, telefonda doim); izoh maydoni yozganda o'zi kattalashadi (8 qatorgacha).
+- **"Saqlandi" xabari** karta va Kanbanda pastda suzib chiqadi, sahifani surmaydi va 4 soniyada o'zi yo'qoladi; Kanban xatosi "×" bilan yopiladi.
+- **Kanban:** kartochkadagi ajratuvchi chiziq olib tashlandi; doskada ikkinchi qidiruv belgisi yo'q (doskaning o'z qidiruvi bor, Ctrl K ishlaydi).
+- **Orqa qism:** karta ochilganda vazifalar alohida so'rovda kutilmaydi — `leadCard` bitta so'rovda 3 ta yaqin vazifa va jami sonini beradi.
+- Kod: ro'yxat parametrlari bitta `listParams`da; TopBar'dagi ishlatilmagan "card" shoxlari va eskirgan yordam matni olib tashlandi.
+Testlar: `tests/e2e/lead-polish.spec.ts`, `tests/db/card-query.test.ts`.
+
+### UX tuzatish 4 (2026-12-19) — U25 ortiqcha bezaklar
+
+U25 **Ortiqcha bezaksiz:** oddiy ma'lumot "tabletka" ichida emas, oddiy matn: tarixdagi kun ("Bugun"), Vazifalar ustunlaridagi son, Xaridorlardagi zakazlar soni, Sozlamalardagi rol va ichki raqam (☎ belgisi o'rniga "ichki raqam 101"), kartadagi "eski mijoz". Holat yorliqlari (etap, yetkazish, "O'chirilgan") rangli qoladi — ular ma'no beradi. Shisha (blur), kamalak tugma, multfilm rasm ilovada yo'q.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
