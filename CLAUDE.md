@@ -18,6 +18,7 @@ Migratsiya: yangi fayl `supabase/migrations/<YYYYMMDDHHMMSS>_<nom>.sql`; qo'llan
 - Kalitlar (`DATABASE_URL`, `SESSION_SECRET`) faqat serverda. `.env*` ni o'qima/yozma (`.env.example` mumkin).
 - Faqat self-hosted'da ishlaydigan narsa (Vercel/Supabase'ga xos xususiyatlar yo'q).
 - Haqiqiy mijoz ma'lumoti repoga tushmaydi.
+- Ish tugab testlar o'tgach: PR och, CI yashil bo'lsa darhol `main`ga squash-merge qil — Vercel o'zi deploy qiladi; keyin deploy holatini tekshir (qaror 2026-12-19).
 
 ## Konvensiyalar
 Kod/commit — ingliz tilida (Conventional Commits). UI matnlari va foydalanuvchiga javob — o'zbek (lotin), qisqa, oddiy so'zlar bilan. Vaqt `Asia/Tashkent`, pul `bigint` so'm, telefon `+998XXXXXXXXX`.
