@@ -330,9 +330,41 @@ body.kanban-dragging * {
   --primary-soft: #e8eeff;
   --danger-bg: #fcebee;
   --danger-fg: #a52133;
+  /* Chart colours (lines, dots, donut, grid), so the graphs follow the theme too. */
+  --dash-placed: #1b49d0;
+  --dash-kept: #087c68;
+  --dash-ordered: #778bd4;
+  --dash-none: #dce3f2;
+  --dash-grid: #dee6f2;
+  --dash-dot: #ffffff;
+  --dash-area: #2452d7;
   color-scheme: light;
   background: var(--background);
   color: var(--foreground);
+}
+/* Dark theme: the same dashboard, dark surfaces (it used to stay a white panel in the dark theme). */
+.dark .ajr-report-dashboard {
+  --background: #0a2136;
+  --card: #0f2a40;
+  --muted: #0c2236;
+  --border: #1d4664;
+  --foreground: #e3f3fb;
+  --muted-foreground: #8fb6cb;
+  --primary: #7fa2ff;
+  --primary-hover: #9bb7ff;
+  --primary-foreground: #06122b;
+  --primary-strong: #c9d7ff;
+  --primary-soft: #1a2f5e;
+  --danger-bg: #3a1a24;
+  --danger-fg: #fecaca;
+  --dash-placed: #7fa2ff;
+  --dash-kept: #34d399;
+  --dash-ordered: #5f74b8;
+  --dash-none: #1d3a55;
+  --dash-grid: #1d4058;
+  --dash-dot: #0f2a40;
+  --dash-area: #7fa2ff;
+  color-scheme: dark;
 }
 .ajr-dashboard-panel {
   border: 1px solid var(--border);

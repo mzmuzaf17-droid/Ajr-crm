@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Clock,
   History,
+  ListChecks,
   ListPlus,
   ListTodo,
   MessageSquare,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
+import { DateField, TimeField } from '@/components/date-time-fields';
 import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx } from '@/components/ui';
 import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
@@ -26,6 +28,8 @@ import { fromLocal, localDateISO, minutesSince, time, when } from '@/lib/format'
 import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, addNoteTemplate, deleteNoteTemplate, pinNote } from '../actions';
 import { DuePicker, quickDue } from '../due-picker';
+import { quickChoices } from '../due-times';
+import { useNow } from '@/lib/use-now';
 import { useCardShortcut } from './card-keys';
 import { noteContinuations } from './note-groups';
 import { TASK_TYPES, taskTitle, type TaskType } from './task-types';
@@ -368,8 +372,13 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
   const done = (t: CardTask) => {
     setError(null);
     if (!t.canComplete) {
-      setHint('Qo‘ng‘iroq natijasini tanlang — vazifa o‘zi yopiladi');
-      document.querySelector<HTMLButtonElement>('[data-stage-trigger]:not(:disabled)')?.focus();
+      // A call task closes with the call result: open the stage picker right away (U20).
+      const trigger = document.querySelector<HTMLButtonElement>('[data-stage-trigger]:not(:disabled)');
+      if (!trigger) return setHint('Qo‘ng‘iroq natijasini etapdan tanlang — vazifa o‘zi yopiladi');
+      setHint(null);
+      trigger.scrollIntoView({ block: 'nearest' });
+      if (trigger.getAttribute('aria-expanded') !== 'true') trigger.click();
+      trigger.focus();
       return;
     }
     setHint(null);
@@ -423,11 +432,19 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
                 type="button"
                 disabled={pending}
                 onClick={() => done(t)}
-                title={t.canComplete ? 'Vazifa bajarildi' : 'Qo‘ng‘iroq vazifasi natija tugmasi bilan yopiladi'}
+                title={
+                  t.canComplete
+                    ? 'Vazifa bajarildi'
+                    : 'Qo‘ng‘iroq natijasini tanlang (Ko‘tarmadi, Qayta aloqa, Zakaz…) — vazifa o‘zi yopiladi'
+                }
                 className={cx(small, 'border border-line bg-card text-fg hover:bg-muted')}
               >
-                <Check className="size-3.5 text-success" aria-hidden />
-                {busy === t.id ? 'Saqlanmoqda…' : 'Bajarildi'}
+                {t.canComplete ? (
+                  <Check className="size-3.5 text-success" aria-hidden />
+                ) : (
+                  <ListChecks className="size-3.5 text-primary" aria-hidden />
+                )}
+                {busy === t.id ? 'Saqlanmoqda…' : t.canComplete ? 'Bajarildi' : 'Natijani tanlash'}
               </button>
               <button
                 type="button"
@@ -529,6 +546,9 @@ export function Composer({ lead, templates = [] }: { lead: string; templates?: M
   const [type, setType] = useState<TaskType>('call');
   const [taskText, setTaskText] = useState('');
   const [dueChoice, setDueChoice] = useState<DueChoice>('1h');
+  // "Bugun 18:00" only while 18:00 is still ahead (U22).
+  const nowMs = useNow();
+  const eveningOpen = quickChoices(new Date(nowMs)).some(([k]) => k === 'evening');
   const [day, setDay] = useState('');
   const [hm, setHm] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -693,7 +713,7 @@ export function Composer({ lead, templates = [] }: { lead: string; templates?: M
             ))}
           </select>
           <div role="group" aria-label="Vazifa vaqti" className="flex flex-wrap gap-1.5">
-            {DUE_CHIPS.map(([k, l]) => (
+            {DUE_CHIPS.filter(([k]) => k !== 'evening' || eveningOpen).map(([k, l]) => (
               <button
                 key={k}
                 type="button"
@@ -715,20 +735,20 @@ export function Composer({ lead, templates = [] }: { lead: string; templates?: M
           </div>
           {dueChoice === 'custom' && (
             <span className="flex gap-1.5">
-              <input
-                type="date"
+              <DateField
+                compact
                 aria-label="Vazifa sanasi"
+                className="w-40"
                 value={day}
                 min={localDateISO()}
-                onChange={(e) => (setDay(e.target.value), setError(null))}
-                className="min-h-8 rounded-lg border border-line bg-card px-2 text-[13px] text-fg"
+                onChange={(d) => (setDay(d), setError(null))}
               />
-              <input
-                type="time"
+              <TimeField
+                compact
                 aria-label="Vazifa vaqti (soat)"
+                className="w-24"
                 value={hm}
-                onChange={(e) => (setHm(e.target.value), setError(null))}
-                className="min-h-8 rounded-lg border border-line bg-card px-2 text-[13px] text-fg"
+                onChange={(t) => (setHm(t), setError(null))}
               />
             </span>
           )}

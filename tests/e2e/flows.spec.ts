@@ -1396,9 +1396,12 @@ test('V7 lead card: a task line above the note box, coloured by due time, closes
   await page.reload();
   await expect(tasks.locator('[data-task]').filter({ hasText: 'Hujjatni yuborish' })).toHaveCount(0);
 
-  // A call task closes with the call result: "Bajarildi" points to the stage picker.
-  await tasks.locator('[data-task]').first().getByRole('button', { name: 'Bajarildi' }).click();
-  await expect(tasks.getByRole('status')).toContainText('natija');
+  // A call task closes with the call result (U20): no dead "Bajarildi" — "Natijani tanlash" opens the stage picker.
+  const callLine = tasks.locator('[data-task]').first();
+  await expect(callLine.getByRole('button', { name: 'Bajarildi' })).toHaveCount(0);
+  await callLine.getByRole('button', { name: 'Natijani tanlash' }).click();
+  await expect(page.locator('[data-stage-trigger]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('listbox')).toBeVisible();
   await expect(page.locator('[data-stage-trigger]')).toBeFocused();
 });
 

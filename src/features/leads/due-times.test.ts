@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quickDue } from './due-times';
+import { quickChoices, quickDue } from './due-times';
 
 // 2026-12-05 14:30 in Tashkent (UTC+5).
 const afternoon = new Date('2026-12-05T09:30:00Z');
@@ -29,5 +29,16 @@ describe('quick call-back times (Asia/Tashkent)', () => {
 
   it('"3 kundan keyin" is 10:00 three local days later', () => {
     expect(quickDue('3days', afternoon)).toBe('2026-12-08T05:00:00.000Z');
+  });
+});
+
+describe('quick choices shown to the operator (U22)', () => {
+  it('offers "Bugun 18:00" in the afternoon', () => {
+    expect(quickChoices(afternoon).map(([k]) => k)).toEqual(['1h', 'evening', 'tomorrow', '3days']);
+  });
+
+  it('hides "Bugun 18:00" once 18:00 is less than 15 minutes away or past', () => {
+    expect(quickChoices(new Date('2026-12-05T12:50:00Z')).map(([k]) => k)).toEqual(['1h', 'tomorrow', '3days']);
+    expect(quickChoices(new Date('2026-12-05T17:48:00Z')).map(([k]) => k)).toEqual(['1h', 'tomorrow', '3days']);
   });
 });

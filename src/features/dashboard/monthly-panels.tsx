@@ -34,7 +34,7 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
   const delivered = data.leads_delivered ?? 0;
   const remainingOrders = data.leads_ordered - delivered;
   const withoutOrder = data.leads - data.leads_ordered;
-  const colours = { kept: '#1b49d0', ordered: '#778bd4', none: '#dce3f2' };
+  const colours = { kept: 'var(--dash-placed)', ordered: 'var(--dash-ordered)', none: 'var(--dash-none)' };
   const end = (n: number) => (data.leads === 0 ? 0 : (100 * n) / data.leads);
   const orderEnd = end(data.leads_ordered);
   const deliveredEnd = end(delivered);
@@ -62,7 +62,7 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
     },
     { label: 'Yangi lidlar', value: number(data.leads), help: 'Shu davrda Lidlar bo‘limiga kelgan', icon: Users },
     {
-      label: 'Buyurtma konversiyasi',
+      label: 'Vykup (summa bo‘yicha)',
       value: percent === null ? '—' : `${percent}%`,
       help: 'Olib qolgan summa ÷ jami sotuv summasi',
       icon: ListFilter,
@@ -71,14 +71,14 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
 
   return (
     <>
-      <section aria-label="Davr ko‘rsatkichlari" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <section aria-label="Davr ko‘rsatkichlari" className="grid grid-cols-1 gap-2.5 min-[480px]:grid-cols-2 lg:grid-cols-4">
         {cards.map(({ label, value, help, icon: Icon }) => (
           <article key={label} className="ajr-dashboard-panel flex min-w-0 flex-col gap-1 px-3 py-3 sm:px-4">
             <div className="flex items-center justify-between gap-1.5">
               <h2 className="text-xs font-semibold text-subtle sm:text-sm">{label}</h2>
               <Icon className="hidden size-4 shrink-0 text-primary sm:block" aria-hidden />
             </div>
-            <div className="text-2xl font-bold tracking-tight tabular-nums sm:text-[1.7rem]" data-monthly-value={label}>
+            <div className="text-2xl font-bold tracking-tight tabular-nums [overflow-wrap:anywhere] sm:text-[1.7rem]" data-monthly-value={label}>
               {value}
             </div>
             <p className="text-xs leading-snug text-subtle">{help}</p>
@@ -87,7 +87,7 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
       </section>
       {data.delivered === null && (
         <p className="text-xs text-subtle">
-          Yetkazish natijasi ulanmaguncha yetkazilgan summa va konversiya ko‘rsatilmaydi.
+          Yetkazish natijasi ulanmaguncha yetkazilgan summa va vykup ko‘rsatilmaydi.
         </p>
       )}
       {data.resolved !== null && data.orders > data.resolved && (

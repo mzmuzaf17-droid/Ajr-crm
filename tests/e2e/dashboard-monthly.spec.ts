@@ -11,7 +11,7 @@ test('Dashboard totals reconcile and a call shortcut opens the same task in Vazi
   const kept = await get('Yetkazilgan sotuv summasi');
   expect(orders).toBeGreaterThan(0);
   expect(kept).toBeLessThanOrEqual(orders);
-  expect(await get('Buyurtma konversiyasi')).toBe(Math.round((1000 * kept) / orders) / 10);
+  expect(await get('Vykup (summa bo‘yicha)')).toBe(Math.round((1000 * kept) / orders) / 10);
   const sums = await page.locator('[data-day-placed]').evaluateAll((rows) =>
     rows.reduce(
       (acc, row) => ({

@@ -2,6 +2,7 @@
 import { CheckSquare, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { DateField } from '@/components/date-time-fields';
 import { Button, cx, inputClass, Select } from '@/components/ui';
 import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
 
@@ -243,14 +244,14 @@ export function LeadFilters({
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="text-xs text-subtle">
-                    Sanadan
-                    <input type="date" name="dan" defaultValue={v('dan')} className={inputClass} />
-                  </label>
-                  <label className="text-xs text-subtle">
-                    Sanagacha
-                    <input type="date" name="gacha" defaultValue={v('gacha')} className={inputClass} />
-                  </label>
+                  <div className="text-xs text-subtle">
+                    <span className="mb-0.5 block">Sanadan</span>
+                    <DateField name="dan" aria-label="Sanadan" defaultValue={v('dan')} placeholder="Tanlang" clearable />
+                  </div>
+                  <div className="text-xs text-subtle">
+                    <span className="mb-0.5 block">Sanagacha</span>
+                    <DateField name="gacha" aria-label="Sanagacha" defaultValue={v('gacha')} placeholder="Tanlang" clearable />
+                  </div>
                 </div>
                 <div className="flex justify-end gap-2 pt-1">
                   {active.length > 0 && (

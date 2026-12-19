@@ -70,12 +70,12 @@ export function SalesTrend({
       </div>
       <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-subtle">
         <span className="flex items-center gap-1.5">
-          <i className="block h-0.5 w-4 rounded bg-[#1b49d0]" aria-hidden />
+          <i className="block h-0.5 w-4 rounded bg-[var(--dash-placed)]" aria-hidden />
           Chiqarilgan
         </span>
         {deliveryAvailable && (
           <span className="flex items-center gap-1.5">
-            <i className="block h-0.5 w-4 rounded bg-[#087c68]" aria-hidden />
+            <i className="block h-0.5 w-4 rounded bg-[var(--dash-kept)]" aria-hidden />
             Olib qolgan
           </span>
         )}
@@ -101,13 +101,13 @@ export function SalesTrend({
           >
             <defs>
               <linearGradient id="ajr-sales-area" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#2452d7" stopOpacity=".18" />
-                <stop offset="100%" stopColor="#2452d7" stopOpacity=".015" />
+                <stop offset="0%" style={{ stopColor: 'var(--dash-area)' }} stopOpacity=".18" />
+                <stop offset="100%" style={{ stopColor: 'var(--dash-area)' }} stopOpacity=".015" />
               </linearGradient>
             </defs>
             {Array.from({ length: LABELS + 1 }, (_, i) => {
               const yy = y((ceiling * i) / LABELS);
-              return <line key={i} x1="0" x2={W} y1={yy} y2={yy} stroke="#dee6f2" vectorEffect="non-scaling-stroke" />;
+              return <line key={i} x1="0" x2={W} y1={yy} y2={yy} style={{ stroke: 'var(--dash-grid)' }} vectorEffect="non-scaling-stroke" />;
             })}
             {fill && <path className="ajr-sales-fill" d={fill} fill="url(#ajr-sales-area)" />}
             {placed.length > 1 && (
@@ -116,7 +116,7 @@ export function SalesTrend({
                 className="ajr-sales-line"
                 d={placedLine}
                 fill="none"
-                stroke="#1b49d0"
+                style={{ stroke: 'var(--dash-placed)' }}
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
@@ -129,7 +129,7 @@ export function SalesTrend({
                 className="ajr-sales-line ajr-sales-line-kept"
                 d={curve(kept)}
                 fill="none"
-                stroke="#087c68"
+                style={{ stroke: 'var(--dash-kept)' }}
                 strokeWidth="2.25"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
@@ -142,14 +142,11 @@ export function SalesTrend({
                 cx={point.x}
                 cy={point.y}
                 r={days.length > 12 ? 2.5 : 3.7}
-                fill="#fff"
-                stroke="#1b49d0"
+                style={{ fill: 'var(--dash-dot)', stroke: 'var(--dash-placed)' }}
                 strokeWidth="1.7"
                 vectorEffect="non-scaling-stroke"
               >
-                <title>
-                  {Number(days[i]!.day.slice(8))}-{month.toLowerCase()}: {money(days[i]!.placed_sum)}
-                </title>
+                <title>{`${Number(days[i]!.day.slice(8))}-${month.toLowerCase()}: ${money(days[i]!.placed_sum)}`}</title>
               </circle>
             ))}
             {kept.map((point, i) => (
@@ -158,13 +155,12 @@ export function SalesTrend({
                 cx={point.x}
                 cy={point.y}
                 r={days.length > 12 ? 2 : 3}
-                fill="#fff"
-                stroke="#087c68"
+                style={{ fill: 'var(--dash-dot)', stroke: 'var(--dash-kept)' }}
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
               >
                 <title>
-                  {Number(days[i]!.day.slice(8))}-{month.toLowerCase()}, olib qolgan: {money(days[i]!.delivered_sum)}
+                  {`${Number(days[i]!.day.slice(8))}-${month.toLowerCase()}, olib qolgan: ${money(days[i]!.delivered_sum)}`}
                 </title>
               </circle>
             ))}
