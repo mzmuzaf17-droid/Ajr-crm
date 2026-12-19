@@ -311,6 +311,11 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         ]);
       }
     }
+    // B1: two synthetic couriers (fake names and phones).
+    await tx.q(`insert into public.couriers (full_name, phone) values ('Demo kuryer Anvar', $1), ('Demo kuryer Rustam', $2)`, [
+      '+998990000001',
+      '+998990000002',
+    ]);
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // A few personal tasks.
@@ -321,6 +326,9 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       [DEMO_USERS.operator],
     );
   });
+  // Planner statistics, as autovacuum would gather on a real server. Without them the v_leads
+  // join to orders checks every confirmed order per lead (seen after B1 widened orders).
+  await driver.tx((tx) => tx.exec('analyze'));
 }
 
 /**

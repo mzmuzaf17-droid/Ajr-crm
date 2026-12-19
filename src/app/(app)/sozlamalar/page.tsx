@@ -18,6 +18,9 @@ export default async function SettingsPage() {
     const products = await tx.q<SettingsData['products'][number]>(
       'select id, name, price, is_active, sort from public.products order by sort, name',
     );
+    const couriers = await tx.q<SettingsData['couriers'][number]>(
+      'select id, full_name, phone, is_active from public.couriers order by is_active desc, full_name',
+    );
     const sources = await tx.q<SettingsData['sources'][number]>(
       `select id, name, kind, public_key, is_active from public.sources where kind <> 'manual' and public_key not like 'internal-%' order by created_at`,
     );
@@ -35,6 +38,7 @@ export default async function SettingsPage() {
       users,
       rooms,
       products,
+      couriers,
       sources,
       settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
       telephony: { dial: tel!.dial, ...tel!.status },
@@ -47,7 +51,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         title="Sozlamalar"
-        subtitle="Xonalar, foydalanuvchilar, mahsulotlar, lid manbalari, telefoniya va oylik qoidasi"
+        subtitle="Xonalar, foydalanuvchilar, mahsulotlar, kuryerlar, lid manbalari, telefoniya va oylik qoidasi"
       />
       <SettingsClient data={{ ...data, baseUrl: `${proto}://${host}`, meId: me.id }} />
     </>

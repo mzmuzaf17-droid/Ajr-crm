@@ -160,3 +160,18 @@ export async function saveSettingsBatch(input: z.input<typeof batchSchema>) {
     [...PAGES, '/', '/xona', '/lidlar', '/profil'],
   );
 }
+
+const courierSchema = z.object({
+  id: z.uuid().optional(),
+  full_name: z.string().trim().min(1, 'Kuryer ismini yozing').max(80),
+  phone: z.string().trim().min(9, 'Telefon raqamini yozing').max(30),
+  is_active: z.boolean(),
+});
+
+/** B1: the company's own couriers (admin list). */
+export async function saveCourier(input: z.input<typeof courierSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = courierSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_courier($1)', [parsed.data])), PAGES);
+}

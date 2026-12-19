@@ -193,7 +193,7 @@ Next.js (App Router, TypeScript) · Postgres · Tailwind · Vitest + Playwright.
 | C9 | Prod'ga chiqarish (server, zaxira nusxa) | Operator haqiqiy ishda | ◐ tayyor, serverga qo'yish kutilmoqda |
 
 ### ERP (CRM ustiga)
-E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (holatlar: yuborildi, yetkazildi, qaytdi) · E3 Ombor va mahsulot qoldig'i · E4 Yetkazish/kuryer · E5 Moliya va operator oyligi/bonus · E6 AI agent · E7 Telefoniya integratsiyasi.
+E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (holatlar: yuborildi, yetkazildi, qaytdi) — 17-bo‘lim B1 · E3 Ombor va mahsulot qoldig'i · E4 Yetkazish/kuryer · E5 Moliya va operator oyligi/bonus · E6 AI agent · E7 Telefoniya integratsiyasi.
 
 ## 10. Ochiq savollar
 
@@ -327,3 +327,36 @@ UI:
 Testlar (avval test): db — limit (20-chi o'tadi, 21-chi `AI_LIMIT`), boshqa operatorning lidi `FORBIDDEN`, `failed` limitni yemaydi, ROP/admin `ai_info` saqlaydi, operator saqlay olmaydi; unit — maskalash (ism, telefonning turli yozilishi), anketa kontekstga tushmasligi, javob sxemasi, kalit yo'q holati (fetch mock); e2e — kalitsiz demo'da tugma o'chiq, Sozlamada `ai_info` saqlanadi.
 
 Ochiq savol (keyin): operatorlar izohga sog'liq haqida yozsa, u ham AI'ga ketadi (izoh anketa emas) — kerak bo'lsa izohdagi sog'liq so'zlarini ham yashirish.
+
+## 17. BAD CRM — amoCRM'dan yaxshiroq (2026-12-18)
+
+Maqsad (Muzaffar, 2026-12-18): faqat BAD (naqd to'lov, COD) sotuvi uchun qurilgan, shu biznesda amoCRM'dan har jihatdan yaxshiroq CRM. Har kuni 1–2 band, har biri to'liq: shu yerda qoida, avval test, keyin kod, isbot.
+
+Muzaffar javoblari (2026-12-18):
+- Birinchi yo'nalish — **COD yetkazish va vykup** (mijoz olib qolgani).
+- Kurs muddati mahsulotga qarab har xil: admin har mahsulotga "1 dona necha kun" yozadi (standart 30).
+- Operator oyligi: hisobotlarda **tasdiqlangan va yetkazilgan summa yonma-yon**; oylik o'zi hozircha tasdiqlangan summadan (Muzaffar keyin hal qiladi).
+- Yetkazish — kompaniyaning **o'z kuryerlari** (BTS/Yandex hozircha yo'q).
+- Qo'ng'iroq yozuvlari, Telegram/WhatsApp chat — keyin.
+
+### B1 COD yetkazish va vykup (o'z kuryerlari)
+
+| # | Band | Qoida | Holat |
+|---|---|---|---|
+| B1.1 | Kuryerlar va yetkazish holati | Admin Sozlamalarda kuryer qo'shadi (ism, telefon `+998…`, faol). Zakazdan keyin holatlar: *Kuryerga berilmagan* → **Kuryerga berildi** (kuryer + yetkazish sanasi, bugundan oldin emas) → **Yetkazildi (pul olindi)** yoki **Qaytdi** (sabab: rad etdi, uyda yo'q, telefon o'chiq, manzil noto'g'ri, fikridan qaytdi, boshqa + izoh). *Kuryerga berilmagan* yoki *Qaytdi* → **Bekor**. *Qaytdi* → qayta **Kuryerga berildi** mumkin. *Yetkazildi* va *Bekor* — yakuniy. Har o'tish `set_order_delivery` funksiyasida (bitta tranzaksiya, eski oynadan yozib bo'lmaydi), kartaning tarixida. Qaytgan buyurtma lid egasiga darhol "Qayta aloqa: buyurtma qaytdi (sabab)" vazifasini beradi. Kartada "Buyurtma" ostida "Yetkazish" bloki | ✅ 2026-12-18 |
+| B1.2 | Kuryerning kunlik ro'yxati | Sana + kuryer bo'yicha ro'yxat (mijoz, telefon, manzil, mahsulot, summa), chop etish ko'rinishi; jami summa | ☐ |
+| B1.3 | Vykup hisobotlari | Vykup % = yetkazildi ÷ kuryerga berilgan (operator, mahsulot, manba, viloyat, kuryer kesimida); tasdiqlangan va yetkazilgan summa yonma-yon; operator oyligi ikkala asosda ko'rsatiladi (to'lov — tasdiqlangandan). Demo'dagi soxta natijalar o'rniga haqiqiy holatlar | ☐ |
+
+Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazish holatini qo'shgan, lekin unda kuryer, sana va sabablar ro'yxati yo'q, migratsiya nomi `main`dagi `20261209000000_note_templates.sql` bilan bir vaqtga to'g'ri keladi va `main` bilan to'qnashuvi bor. B1.1 uning o'rnini bosadi.
+
+### B2 Kurs va qayta sotuv
+Mahsulotga kurs kunlari; yetkazilgan har buyurtmada kurs tugash sanasi; kurs tugashidan 5 kun oldin "Qayta sotuv" vazifasi; yetkazilgandan 3 kun keyin "Natija qo'ng'irog'i" (natija, shikoyat); qayta xarid % va mijoz LTV; 4.6 dagi narx jadvali avtomatik, eng past narx chegarasi bilan (Q7). ☐
+
+### B3 Sifatli sotuv
+Kartada anketa ogohlantirishlari (homiladorlik/emizish, surunkali kasallik, allergiya, yosh — mahsulot bo'yicha admin yozgan ehtiyot qoidalari); izoh va skriptlarda taqiqlangan va'dalar ogohlantirishi ("davolaydi", "100% kafolat", "dori"); mahsulot bo'yicha e'tirozlar kutubxonasi; mahsulot bo'yicha qo'ng'iroq skripti; keyin V6 AI maslahat. ☐
+
+### B4 Marketing va boshqaruv
+Manba bo'yicha kunlik reklama xarajati (qo'lda yoki Excel) → lid, tasdiqlangan va **yetkazilgan** buyurtma narxi (haqiqiy CPA), ROMI; birinchi qo'ng'iroq SLA (≤ 15 ish daqiqasi) hisobot va kechikish ogohlantirishi bilan; xavfli mijozlar (ko'p qaytish/rad) kartada belgilanadi, yangi zakazga ROP tasdig'i; xonadagi ishlayotgan operatorlarga avtomatik lid taqsimlash; dubl va spamdan himoya. ☐
+
+### B5 Qolgan amoCRM darajasidagi imkoniyatlar
+Telegram/Instagram chatlari, qo'ng'iroq yozuvlari — Muzaffar xizmatlarni bergach. ☐
