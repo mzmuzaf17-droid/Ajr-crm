@@ -98,7 +98,7 @@ test('leads: kanban and list views with a total over the whole filter', async ({
   await expect(page.getByRole('region', { name: 'Most zakaz' })).toBeVisible();
   // Closed leads stay on the board with no time limit: both views count the same leads.
   const kanbanTotal = await page.locator('[data-board-total]').innerText();
-  await page.getByRole('link', { name: 'Ro‘yxat' }).click();
+  await page.getByRole('link', { name: 'Ro‘yxat', exact: true }).click();
   await expect(page.getByRole('columnheader', { name: 'Etap' })).toBeVisible();
   await expect(page.locator('[data-board-total]')).toHaveText(kanbanTotal);
   await page.getByRole('button', { name: 'Filtr' }).click();

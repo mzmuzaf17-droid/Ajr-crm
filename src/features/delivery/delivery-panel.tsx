@@ -95,6 +95,11 @@ export function DeliveryPanel({ order, couriers }: { order: CardOrder; couriers:
           {order.delivery_date ? ` · ${date(order.delivery_date)}` : ''}
         </p>
       )}
+      {state === 'delivered' && order.course_end && (
+        <p className="text-xs text-success-strong" data-testid="course-end">
+          Kurs tugashi: {date(order.course_end)}
+        </p>
+      )}
       {state === 'returned' && order.return_reason && (
         <p className="text-xs text-warning-strong">Sabab: {RETURN_REASON_LABEL[order.return_reason]}</p>
       )}

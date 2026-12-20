@@ -16,7 +16,7 @@ export default async function SettingsPage() {
       'select id, name, is_active from public.rooms order by name',
     );
     const products = await tx.q<SettingsData['products'][number]>(
-      'select id, name, price, is_active, sort from public.products order by sort, name',
+      'select id, name, price, is_active, sort, course_days from public.products order by sort, name',
     );
     const couriers = await tx.q<SettingsData['couriers'][number]>(
       'select id, full_name, phone, is_active from public.couriers order by is_active desc, full_name',

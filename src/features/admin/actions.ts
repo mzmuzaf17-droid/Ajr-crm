@@ -37,6 +37,13 @@ const productSchema = z.object({
   price: z.coerce.number().int().min(0),
   is_active: z.boolean(),
   sort: z.coerce.number().int().min(0).max(1000),
+  /** B2.1: "1 dona necha kun" */
+  course_days: z.coerce
+    .number()
+    .int('Kun soni butun bo‘lsin')
+    .min(1, '1 dona necha kunga yetishini yozing (1–365)')
+    .max(365, '1 dona necha kunga yetishini yozing (1–365)')
+    .optional(),
 });
 
 export async function saveProduct(input: z.input<typeof productSchema>) {

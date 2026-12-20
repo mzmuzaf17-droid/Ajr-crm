@@ -33,7 +33,7 @@ export interface SettingsData {
     sip_ext: string | null;
   }[];
   rooms: { id: string; name: string; is_active: boolean }[];
-  products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
+  products: { id: string; name: string; price: number; is_active: boolean; sort: number; course_days: number }[];
   couriers: { id: string; full_name: string; phone: string; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   settings: Record<string, number>;
@@ -65,7 +65,7 @@ const MONEY_KEYS: PayKey[] = ['bonus_step', 'bonus_amount'];
 /** Edits of existing rows, saved together by one "Saqlash" (strings as typed; digits are grouped). */
 interface Draft {
   rooms: Record<string, { name: string; is_active: boolean }>;
-  products: Record<string, { name: string; price: string; is_active: boolean }>;
+  products: Record<string, { name: string; price: string; course_days: string; is_active: boolean }>;
   pay: Record<PayKey, string>;
   dial: DialSettings;
 }
@@ -74,7 +74,15 @@ function initialDraft(d: SettingsData): Draft {
   return {
     rooms: Object.fromEntries(d.rooms.map((r) => [r.id, { name: r.name, is_active: r.is_active }])),
     products: Object.fromEntries(
-      d.products.map((p) => [p.id, { name: p.name, price: groupDigits(String(p.price)), is_active: p.is_active }]),
+      d.products.map((p) => [
+        p.id,
+        {
+          name: p.name,
+          price: groupDigits(String(p.price)),
+          course_days: String(p.course_days),
+          is_active: p.is_active,
+        },
+      ]),
     ),
     pay: Object.fromEntries(
       PAY_KEYS.map((k) => [
@@ -108,7 +116,13 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
       .map((r) => ({ id: r.id, ...draft.rooms[r.id]! }));
     const products = data.products
       .filter((p) => JSON.stringify(draft.products[p.id]) !== JSON.stringify(base.products[p.id]))
-      .map((p) => ({ id: p.id, sort: p.sort, ...draft.products[p.id]!, price: num(draft.products[p.id]!.price) }));
+      .map((p) => ({
+        id: p.id,
+        sort: p.sort,
+        ...draft.products[p.id]!,
+        price: num(draft.products[p.id]!.price),
+        course_days: num(draft.products[p.id]!.course_days),
+      }));
     const settings = Object.fromEntries(
       PAY_KEYS.filter((k) => draft.pay[k] !== base.pay[k]).map((k) => [k, num(draft.pay[k])]),
     );
@@ -334,21 +348,36 @@ function Products({ data }: { data: SettingsData }) {
   const { pending, error, save } = useSave();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [days, setDays] = useState('30');
   const edit = (id: string, patch: Partial<Draft['products'][string]>) =>
     set((d) => ({ ...d, products: { ...d.products, [id]: { ...d.products[id]!, ...patch } } }));
   return (
     <Card>
       <CardTitle>Mahsulotlar</CardTitle>
       <div className="flex flex-col gap-2 px-5 pb-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_auto] gap-2 text-xs text-subtle" aria-hidden="true">
+          <span>Nomi</span>
+          <span className="text-right">1 dona narxi</span>
+          <span className="text-right">1 dona, kun</span>
+          <span className="invisible">faol</span>
+        </div>
         {data.products.map((p) => {
           const v = draft.products[p.id]!;
           return (
-            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2">
+            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_auto] items-center gap-2">
               <Input value={v.name} onChange={(e) => edit(p.id, { name: e.target.value })} aria-label="Mahsulot nomi" />
               <Input
                 value={v.price}
                 onChange={(e) => edit(p.id, { price: groupDigits(e.target.value) })}
                 aria-label={`${p.name}: bir dona narxi (so‘m)`}
+                inputMode="numeric"
+                className="text-right"
+              />
+              <Input
+                value={v.course_days}
+                onChange={(e) => edit(p.id, { course_days: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+                aria-label={`${p.name}: 1 dona necha kun`}
+                title="1 dona necha kunga yetadi"
                 inputMode="numeric"
                 className="text-right"
               />
@@ -365,14 +394,22 @@ function Products({ data }: { data: SettingsData }) {
           );
         })}
         <form
-          className="mt-1 grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2 border-t border-line pt-3"
+          className="mt-1 grid grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_auto] items-center gap-2 border-t border-line pt-3"
           onSubmit={(e) => {
             e.preventDefault();
             save(
-              () => saveProduct({ name, price: num(price) || 0, is_active: true, sort: data.products.length + 1 }),
+              () =>
+                saveProduct({
+                  name,
+                  price: num(price) || 0,
+                  course_days: num(days) || 30,
+                  is_active: true,
+                  sort: data.products.length + 1,
+                }),
               () => {
                 setName('');
                 setPrice('');
+                setDays('30');
               },
             );
           }}
@@ -392,12 +429,23 @@ function Products({ data }: { data: SettingsData }) {
             inputMode="numeric"
             className="text-right"
           />
+          <Input
+            value={days}
+            onChange={(e) => setDays(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            aria-label="Yangi mahsulot: 1 dona necha kun"
+            title="1 dona necha kunga yetadi"
+            inputMode="numeric"
+            className="text-right"
+          />
           <Button size="sm" type="submit" disabled={pending}>
             Qo‘shish
           </Button>
         </form>
         <Err error={error} />
-        <p className="text-xs text-subtle">Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi.</p>
+        <p className="text-xs text-subtle">
+          Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi. «1 dona, kun» — bir dona necha kunga yetadi:
+          yetkazilgach kurs tugash sanasi va «Qayta sotuv» vazifasi shundan hisoblanadi.
+        </p>
       </div>
     </Card>
   );

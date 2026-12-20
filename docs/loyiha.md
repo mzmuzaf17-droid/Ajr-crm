@@ -371,7 +371,12 @@ Muzaffar javoblari (2026-12-18):
 Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazish holatini qo'shgan, lekin unda kuryer, sana va sabablar ro'yxati yo'q, migratsiya nomi `main`dagi `20261209000000_note_templates.sql` bilan bir vaqtga to'g'ri keladi va `main` bilan to'qnashuvi bor. B1.1 uning o'rnini bosadi.
 
 ### B2 Kurs va qayta sotuv
-Mahsulotga kurs kunlari; yetkazilgan har buyurtmada kurs tugash sanasi; kurs tugashidan 5 kun oldin "Qayta sotuv" vazifasi; yetkazilgandan 3 kun keyin "Natija qo'ng'irog'i" (natija, shikoyat); qayta xarid % va mijoz LTV; 4.6 dagi narx jadvali avtomatik, eng past narx chegarasi bilan (Q7). ☐
+
+| # | Band | Qoida | Holat |
+|---|---|---|---|
+| B2.1 | Kurs kunlari va kuzatuv qo'ng'iroqlari | Admin Sozlamalar → Mahsulotlar'da har mahsulotga **"1 dona, kun"** yozadi (1–365, standart 30; bir dona necha kunga yetadi). Buyurtma **Yetkazildi** bo'lganda (`set_order_delivery`, o'sha tranzaksiyada): **kurs tugashi** = yetkazilgan kun (Toshkent) + eng uzun qator (dona × kun; bir nechta mahsulot yonma-yon ichiladi deb olinadi) — buyurtmada saqlanadi, keyin mahsulot kuni o'zgarsa ham surilmaydi. Lid egasiga (egasi yo'q bo'lsa — belgilagan odamga) 2 ta vazifa: **"Natija qo'ng'irog'i: foyda bormi, shikoyat bormi"** — 3 kundan keyin, va **"Qayta sotuv: kurs DD.MM.YYYY da tugaydi"** — kurs tugashidan 5 kun oldin (natija qo'ng'irog'idan oldin emas: eng erta yetkazilgandan 4 kun keyin); ikkalasi soat 10:00 da. Qaytgan/bekor buyurtmaga kurs va bu vazifalar yo'q. Kartada "Yetkazish" blokida "Kurs tugashi: sana", tarixda "kurs … gacha". Reliz oldidan yetkazilgan buyurtmalarga kurs tugashi yoziladi (vazifalar orqaga yaratilmaydi) | ✅ 2026-12-21 |
+| B2.2 | Qayta xarid % va mijoz LTV | Keyingi band | ☐ |
+| B2.3 | Narx jadvali avtomatik | 4.6 dagi jadval bo'yicha summa o'zi chiqadi, eng past narx chegarasi bilan (Q7) | ☐ |
 
 ### B3 Sifatli sotuv
 Kartada anketa ogohlantirishlari (homiladorlik/emizish, surunkali kasallik, allergiya, yosh — mahsulot bo'yicha admin yozgan ehtiyot qoidalari); izoh va skriptlarda taqiqlangan va'dalar ogohlantirishi ("davolaydi", "100% kafolat", "dori"); mahsulot bo'yicha e'tirozlar kutubxonasi; mahsulot bo'yicha qo'ng'iroq skripti; keyin V6 AI maslahat. ☐

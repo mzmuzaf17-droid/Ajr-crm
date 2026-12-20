@@ -90,6 +90,7 @@ function eventText(e: EventRow, sourceName: string, now: Date, meId: string): st
       if (d.courier) parts.push(`kuryer ${String(d.courier)}`);
       if (d.delivery_date) parts.push(date(String(d.delivery_date)));
       if (d.reason) parts.push(RETURN_REASON_LABEL[d.reason as ReturnReason]);
+      if (d.course_end) parts.push(`kurs ${date(String(d.course_end))} gacha`);
       if (e.note) parts.push(`“${e.note}”`);
       parts.push(who);
       return parts.join(' · ');

@@ -359,6 +359,10 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         return_reason = case when x.n % 8 = 3 then 'refused' when x.n % 8 = 6 then 'phone_off' end,
         delivery_version = case when x.n % 8 = 6 then 3 else 2 end
       from older x where x.id = o.id`);
+    // B2.1: delivered demo orders get their course end, like set_order_delivery does.
+    await tx.exec(`
+      update public.orders set course_end = app_private.course_end(id, (delivered_at at time zone 'Asia/Tashkent')::date)
+      where delivery_state = 'delivered'`);
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // A few personal tasks.

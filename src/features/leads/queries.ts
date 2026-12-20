@@ -217,6 +217,8 @@ export interface CardOrder {
   courier_name: string | null;
   courier_phone: string | null;
   return_reason: ReturnReason | null;
+  /** B2.1: delivery day + the longest line (qty × product days) */
+  course_end: string | null;
 }
 
 /** An open task of the lead (the card lists the soonest three above the note box). */
@@ -258,7 +260,8 @@ export async function leadCard(tx: Tx, id: string) {
           where i.order_id = c.order_id) as items,
        (select to_jsonb(o) from
          (select o.id, o.total, o.address, o.delivery_date::text, o.note, o.delivery_state, o.delivery_version,
-                 o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason
+                 o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason,
+                 o.course_end::text
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
