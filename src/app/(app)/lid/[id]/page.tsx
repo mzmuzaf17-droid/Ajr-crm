@@ -188,7 +188,7 @@ export default async function LeadCardPage({
   });
   if (!data) notFound();
   const { card, nav, products, operators, dial, templates, couriers } = data;
-  const { lead, events, profile, items, order, previous, tasks, tasksTotal } = card;
+  const { lead, events, profile, items, order, previous, value, tasks, tasksTotal } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
   const cardTasks: CardTask[] = tasks.map((t) => {
@@ -371,6 +371,16 @@ export default async function LeadCardPage({
                     </span>
                   )}
                 </div>
+                {value && (
+                  <p
+                    className="text-xs text-subtle"
+                    data-testid="customer-ltv"
+                    title="Yetkazilgan (puli olingan) buyurtmalar, hamma vaqt"
+                  >
+                    Mijoz olgan: <b className="text-fg">{value.deliveries} marta</b> · jami to‘lagan{' '}
+                    <b className="text-fg">{money(value.ltv)}</b>
+                  </p>
+                )}
                 {order && (
                   <>
                     <ul className="text-sm">

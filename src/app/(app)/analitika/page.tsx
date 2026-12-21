@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { DateField } from '@/components/date-time-fields';
 import { Card, CardTitle, cx, Kpi, PageHeader } from '@/components/ui';
 import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/buyout';
+import { Repeat, REPEAT_CUTS, type RepeatCut, type RepeatReport } from '@/features/analytics/repeat';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, localDateISO, money, number, pct } from '@/lib/format';
@@ -66,17 +67,19 @@ export default async function AnalyticsPage({
   const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
   const cut: Cut = CUTS.find(([k]) => k === sp.kesim)?.[0] ?? 'operator';
-  const { a, buyout, sources, products, cells } = await db(me, async (tx) => {
-    const [[x], [bo], sources, products, [ct]] = await Promise.all([
+  const cut2: RepeatCut = REPEAT_CUTS.find(([k]) => k === sp.qkesim)?.[0] ?? 'operator';
+  const { a, buyout, repeat, sources, products, cells } = await db(me, async (tx) => {
+    const [[x], [bo], [rr], sources, products, [ct]] = await Promise.all([
       tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
       tx.q<{ b: BuyoutReport }>('select public.buyout_report($1, $2, $3, $4) as b', [r.from, r.to, source, product]),
+      tx.q<{ r: RepeatReport }>('select public.repeat_report($1, $2, $3, $4) as r', [r.from, r.to, source, product]),
       tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
       tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
       tx.q<{ r: { cells: CallCell[] } }>(
         `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
       ),
     ]);
-    return { a: x!.a, buyout: bo!.b, sources, products, cells: ct!.r.cells };
+    return { a: x!.a, buyout: bo!.b, repeat: rr!.r, sources, products, cells: ct!.r.cells };
   });
   const f = a.funnel;
   const steps = [
@@ -90,8 +93,15 @@ export default async function AnalyticsPage({
     if (source) p.set('manba', source);
     if (product) p.set('mahsulot', product);
     if (cut !== 'operator') p.set('kesim', cut);
+    if (cut2 !== 'operator') p.set('qkesim', cut2);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return `/analitika?${p}`;
+  };
+  /** Same page and filters, one table's cut changed. */
+  const cutHref = (param: string, value: string, anchor: string) => {
+    const p = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string'));
+    p.set(param, value);
+    return `/analitika?${p}#${anchor}`;
   };
   const maxDaily = Math.max(1, ...a.daily.map((d) => d.leads));
   const lostTotal = a.reasons.reduce((s, x) => s + x.count, 0);
@@ -149,6 +159,7 @@ export default async function AnalyticsPage({
             ))}
           </select>
           {cut !== 'operator' && <input type="hidden" name="kesim" value={cut} />}
+          {cut2 !== 'operator' && <input type="hidden" name="qkesim" value={cut2} />}
           <button
             type="submit"
             className="min-h-10 rounded-[12px] border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
@@ -207,17 +218,8 @@ export default async function AnalyticsPage({
         </div>
       </Card>
 
-      <Buyout
-        r={buyout}
-        cut={cut}
-        hrefFor={(k) => {
-          const p = new URLSearchParams(
-            Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === 'string'),
-          );
-          p.set('kesim', k);
-          return `/analitika?${p}#buyout-title`;
-        }}
-      />
+      <Buyout r={buyout} cut={cut} hrefFor={(k) => cutHref('kesim', k, 'buyout-title')} />
+      <Repeat r={repeat} cut={cut2} hrefFor={(k) => cutHref('qkesim', k, 'repeat-title')} />
 
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <BreakdownTable title="Manba bo‘yicha" rows={a.by_source} />

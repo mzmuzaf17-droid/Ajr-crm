@@ -239,6 +239,8 @@ export async function leadCard(tx: Tx, id: string) {
     items: { name: string; qty: number }[];
     order: Order | null;
     previous: { n: number; sum: number };
+    /** B2.2: delivered (paid) orders of this customer, all time; null before the first one */
+    value: { deliveries: number; ltv: number } | null;
     /** open tasks, soonest first (up to three) */
     tasks: OpenTask[];
     tasksTotal: number;
@@ -265,6 +267,8 @@ export async function leadCard(tx: Tx, id: string) {
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
+       (select jsonb_build_object('deliveries', v.deliveries, 'ltv', v.ltv)
+          from public.v_customer_value v where v.customer_id = c.customer_id) as value,
        (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id) filter (where t.n <= 3), '[]'::jsonb)
           from (select id, kind, title, due_at, row_number() over (order by due_at, id) as n from public.tasks
                  where lead_id = c.id and done_at is null and canceled_at is null) t) as tasks,
@@ -274,14 +278,14 @@ export async function leadCard(tx: Tx, id: string) {
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, tasks, tasksTotal, ...lead } = row;
+  const { events, profile, items, order, previous, value, tasks, tasksTotal, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
     if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
   }
   for (const task of tasks) task.due_at = new Date(task.due_at);
-  return { lead, events, profile, items, order, previous, tasks, tasksTotal };
+  return { lead, events, profile, items, order, previous, value, tasks, tasksTotal };
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

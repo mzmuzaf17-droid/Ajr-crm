@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { Card, cx } from '@/components/ui';
+import { CutNav } from './cut-nav';
 import { money, number, pct } from '@/lib/format';
 
 /** One line of public.buyout_report() (B1.3, docs/loyiha.md 17). */
@@ -66,21 +66,7 @@ export function Buyout({ r, cut, hrefFor }: { r: BuyoutReport; cut: Cut; hrefFor
             Shu davrda tasdiqlangan buyurtmalar. Vykup = yetkazildi ÷ kuryerga berildi
           </p>
         </div>
-        <nav className="flex flex-wrap rounded-xl border border-line bg-card p-1" aria-label="Kesim">
-          {CUTS.map(([k, l]) => (
-            <Link
-              key={k}
-              href={hrefFor(k)}
-              aria-current={cut === k ? 'page' : undefined}
-              className={cx(
-                'flex min-h-8 items-center rounded-lg px-3 text-sm font-semibold',
-                cut === k ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
-              )}
-            >
-              {l}
-            </Link>
-          ))}
-        </nav>
+        <CutNav cuts={CUTS} cut={cut} hrefFor={hrefFor} />
       </div>
 
       <dl className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-4 [&>div]:bg-card [&>div]:px-5 [&>div]:py-3">

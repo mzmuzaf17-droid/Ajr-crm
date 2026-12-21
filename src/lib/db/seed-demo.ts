@@ -359,6 +359,19 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
         return_reason = case when x.n % 8 = 3 then 'refused' when x.n % 8 = 6 then 'phone_off' end,
         delivery_version = case when x.n % 8 = 6 then 3 else 2 end
       from older x where x.id = o.id`);
+    // B2.2: repeat buyers. Some later delivered orders go to a customer who already bought from the same
+    // operator (no extra leads, so every other demo number stays); the customers left without a lead are removed.
+    await tx.exec(`
+      with d as (
+        select l.id, l.customer_id, l.owner_id, row_number() over w as n, count(*) over (partition by l.owner_id) / 2 as half
+        from public.orders o join public.leads l on l.id = o.lead_id
+        where o.delivery_state = 'delivered' and o.confirmed_at < now() - interval '2 days'
+        window w as (partition by l.owner_id order by o.delivered_at, o.id)
+      )
+      update public.leads l set customer_id = first.customer_id, is_repeat = true
+      from d as later join d as first on first.owner_id = later.owner_id and first.n = later.n - later.half
+      where later.n > later.half and later.n % 3 = 0 and l.id = later.id;
+      delete from public.customers c where not exists (select 1 from public.leads where customer_id = c.id)`);
     // B2.1: delivered demo orders get their course end, like set_order_delivery does.
     await tx.exec(`
       update public.orders set course_end = app_private.course_end(id, (delivered_at at time zone 'Asia/Tashkent')::date)

@@ -13,6 +13,7 @@ const pending = [
   '20261219010000_plan_today_round.sql',
   '20261220000000_b1_buyout_report.sql',
   '20261221000000_b2_course.sql',
+  '20261222000000_b2_repeat_ltv.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
