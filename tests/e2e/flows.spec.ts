@@ -708,6 +708,8 @@ test('desktop manual Baza card is not listed under new Lidlar', async ({ page })
     .getByRole('link', { name: 'Baza', exact: true })
     .click();
   await menu.locator('a[href="/lidlar"]').click();
+  // Baza has the same search box: type only after Lidlar has replaced it.
+  await expect(page).toHaveURL(/\/lidlar$/);
   const search = page.getByPlaceholder('Ism yoki telefon');
   await search.fill('Eski mijoz E2E');
   await search.press('Enter');
@@ -1253,9 +1255,10 @@ test('lead card opens full screen: no sidebar or top bar, only the way back', as
   await expect(page.getByRole('button', { name: /^Bildirishnomalar/ })).toHaveCount(0);
   const header = page.locator('[data-workspace-header="card"]');
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(46);
-  const client = (await page.getByRole('region', { name: 'Mijoz tafsilotlari' }).boundingBox())!;
+  // The shell's left padding (sidebar room) slides away in 200 ms when the card opens: measure after it.
+  const clientPane = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
+  await expect.poll(async () => (await clientPane.boundingBox())!.x).toBeLessThan(24);
   const history = (await page.getByRole('region', { name: 'Mijoz tarixi' }).boundingBox())!;
-  expect(client.x).toBeLessThan(24);
   // The browser keeps room for the scrollbar on the right (scrollbar-gutter: stable).
   expect(1920 - (history.x + history.width)).toBeLessThan(40);
   const note = (await page.getByLabel('Ichki izoh').boundingBox())!;
@@ -1490,7 +1493,9 @@ test('V7 lead card: the client pane resizes between 20% and 30% and remembers it
   await page.keyboard.press('ArrowRight');
   await expect(split).toHaveAttribute('aria-valuenow', '21');
 
-  // Mouse: dragging far to the right stops at 30%.
+  // Mouse: dragging far to the right stops at 30%. The shell's left padding (sidebar room) slides away
+  // in 200 ms when the card opens, so wait until the splitter stands still before taking its position.
+  await expect.poll(async () => (await grid.boundingBox())!.x).toBeLessThan(24);
   const s = (await split.boundingBox())!;
   await page.mouse.move(s.x + s.width / 2, s.y + 100);
   await page.mouse.down();
