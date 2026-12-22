@@ -6,6 +6,8 @@ import { DateField } from '@/components/date-time-fields';
 import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { fromLocal, localDateISO, money } from '@/lib/format';
 import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
+import type { Caution } from './card/caution-rows';
+import { Cautions } from './card/cautions';
 import { DuePicker, quickDue } from './due-picker';
 import { allowedActions, type Action } from './stage-rules';
 
@@ -22,12 +24,15 @@ export function StageForm({
   stage,
   lead,
   products,
+  cautions = [],
   pending,
   onSubmit,
 }: {
   stage: Action;
   lead: FormLead;
   products: ProductOption[];
+  /** B3.1: questionnaire warnings, shown for the products being ordered */
+  cautions?: Caution[];
   pending: boolean;
   onSubmit: Submit;
 }) {
@@ -45,7 +50,8 @@ export function StageForm({
   if (stage === 'almost') return <AlmostForm pending={pending} onSubmit={onSubmit} />;
   if (stage === 'refused') return <ReasonForm reasons={REFUSE_REASONS} pending={pending} onSubmit={onSubmit} />;
   if (stage === 'invalid') return <ReasonForm reasons={INVALID_REASONS} pending={pending} onSubmit={onSubmit} />;
-  if (stage === 'confirmed') return <OrderForm lead={lead} products={products} pending={pending} onSubmit={onSubmit} />;
+  if (stage === 'confirmed')
+    return <OrderForm lead={lead} products={products} cautions={cautions} pending={pending} onSubmit={onSubmit} />;
   return null;
 }
 
@@ -198,11 +204,13 @@ function ReasonForm({ reasons, pending, onSubmit }: { reasons: LostReason[]; pen
 function OrderForm({
   lead,
   products,
+  cautions,
   pending,
   onSubmit,
 }: {
   lead: FormLead;
   products: ProductOption[];
+  cautions: Caution[];
   pending: boolean;
   onSubmit: Submit;
 }) {
@@ -289,6 +297,7 @@ function OrderForm({
           </Button>
         )}
       </div>
+      <Cautions rows={cautions} productIds={items.map((i) => i.product_id).filter(Boolean)} products={products} />
       <div className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-subtle">
         Narx jadvali:{' '}
         {PRICE_HINT.map(([q, t]) => `${q} — ${money(t)}${q.startsWith('6') ? ' donasi' : ''}`).join(' · ')}

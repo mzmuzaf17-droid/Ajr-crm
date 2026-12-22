@@ -53,6 +53,29 @@ export async function saveProduct(input: z.input<typeof productSchema>) {
   return run(() => db(me, (tx) => tx.q('select public.admin_save_product($1)', [parsed.data])), PAGES);
 }
 
+const ageText = z
+  .string()
+  .trim()
+  .regex(/^\d{0,3}$/, 'Yoshni raqam bilan yozing');
+const cautionText = z.string().trim().max(300, 'Har qoida 300 belgidan oshmasin');
+const cautionSchema = z.object({
+  product_id: z.uuid(),
+  pregnancy: cautionText,
+  chronic: cautionText,
+  allergy: cautionText,
+  min_age: ageText,
+  max_age: ageText,
+  age_note: cautionText,
+});
+
+/** B3.1: caution rules of one product (all empty — the rule is removed). */
+export async function saveProductCaution(input: z.input<typeof cautionSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = cautionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_product_caution($1)', [parsed.data])), PAGES);
+}
+
 const sourceSchema = z.object({
   name: z.string().trim().min(1, 'Nomini yozing').max(100),
   kind: z.enum(['website', 'facebook', 'instagram', 'telegram', 'other']),

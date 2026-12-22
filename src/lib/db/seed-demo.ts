@@ -142,6 +142,13 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       [DEMO_SOURCES.website, DEMO_SOURCES.facebook, DEMO_SOURCES.instagram, DEMO_SOURCES.telegram, tokenHash],
     );
     const products = (await tx.q<{ id: string }>('select id from public.products order by sort')).map((p) => p.id);
+    // B3.1: sample caution rules (demo text only, not medical advice).
+    await tx.q(
+      `insert into public.product_cautions (product_id, pregnancy, allergy, min_age, updated_by)
+       select id, 'Namuna: avval shifokoridan so‘rasin', 'Namuna: baliqqa allergiyasi bo‘lsa taklif qilmang', null, $1::uuid
+         from public.products where name = 'AJR Sedana Omega'`,
+      [DEMO_USERS.admin],
+    );
     const sources = [
       DEMO_SOURCES.website,
       DEMO_SOURCES.facebook,
@@ -254,8 +261,8 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
 
       if (i % 3 === 0) {
         await tx.q(
-          `insert into public.customer_profile (customer_id, for_whom, age, gender, problem, since, previous_product)
-           values ($1, $2, $3, $4, $5, $6, $7)`,
+          `insert into public.customer_profile (customer_id, for_whom, age, gender, problem, since, previous_product, chronic, allergy)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
           [
             c!.id,
             i % 2 ? 'O‘zi uchun' : 'Onasi uchun',
@@ -264,6 +271,8 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
             PROBLEMS[i % PROBLEMS.length],
             `${1 + (i % 5)} yil`,
             i % 4 ? null : 'Boshqa firma Omega',
+            i % 9 ? null : 'yo‘q',
+            i % 12 ? null : 'baliq',
           ],
         );
       }

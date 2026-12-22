@@ -379,7 +379,14 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 | B2.3 | Narx jadvali avtomatik | 4.6 dagi jadval bo'yicha summa o'zi chiqadi, eng past narx chegarasi bilan (Q7). **Muzaffar javobi kutilmoqda:** 2 va 3 dona narxi; aralash mahsulotlar donasi birga sanaladimi; chegaradan past summa taqiqlanadimi yoki ROP ruxsat beradimi | ☐ |
 
 ### B3 Sifatli sotuv
-Kartada anketa ogohlantirishlari (homiladorlik/emizish, surunkali kasallik, allergiya, yosh — mahsulot bo'yicha admin yozgan ehtiyot qoidalari); izoh va skriptlarda taqiqlangan va'dalar ogohlantirishi ("davolaydi", "100% kafolat", "dori"); mahsulot bo'yicha e'tirozlar kutubxonasi; mahsulot bo'yicha qo'ng'iroq skripti; keyin V6 AI maslahat. ☐
+
+| # | Band | Qoida | Holat |
+|---|---|---|---|
+| B3.1 | Anketa ogohlantirishlari | Admin Sozlamalar → **Ehtiyot qoidalari**'da har mahsulotga yozadi: homilador/emizikli bo'lsa, surunkali kasalligi bo'lsa, allergiyasi bo'lsa nima deyiladi (har biri ≤ 300 belgi), yosh chegarasi (dan/gacha, 0–120) va izohi; hammasi bo'sh bo'lsa qoida o'chadi. `lead_cautions()` funksiyasi mijoz anketasini qoidalar bilan solishtiradi. **"Ehtiyot bo'ling"**: anketada homiladorlik, surunkali kasallik yoki allergiyaga "yo'q"dan boshqa javob yozilgan (noaniq javob ham ogohlantiradi; "yo'q, lekin…" — "yo'q" emas) yoki yosh chegaradan tashqarida. Mahsulotga qoida yozilmagan bo'lsa: "Qoida yozilmagan. Avval shifokor bilan maslahatlashsin". **"Mijozdan so'rang"** (faqat ochiq lidda): mahsulotda qoida bor, anketada javob yo'q (erkakdan homiladorlik so'ralmaydi). Kartada telefon ostida — lid mahsuloti yoki buyurtmadagi mahsulotlar bo'yicha; zakaz oynasida — tanlangan mahsulotlar bo'yicha. Faqat ogohlantiradi, zakazni **to'xtatmaydi**. Sog'liq javobi tarix, eksport va logga tushmaydi; faqat lidni ko'ra oladigan xodim ko'radi | ✅ 2026-12-23 |
+| B3.2 | Taqiqlangan va'dalar | Izoh va skriptlarda "davolaydi", "100% kafolat", "dori" kabi so'zlarga ogohlantirish | ☐ |
+| B3.3 | E'tirozlar kutubxonasi | Mahsulot bo'yicha e'tiroz va javoblar, kartada ko'rinadi | ☐ |
+| B3.4 | Qo'ng'iroq skripti | Mahsulot bo'yicha skript, kartada ko'rinadi | ☐ |
+| B3.5 | AI maslahat | V6 reja (16-bo'lim) | ☐ |
 
 ### B4 Marketing va boshqaruv
 Manba bo'yicha kunlik reklama xarajati (qo'lda yoki Excel) → lid, tasdiqlangan va **yetkazilgan** buyurtma narxi (haqiqiy CPA), ROMI; birinchi qo'ng'iroq SLA (≤ 15 ish daqiqasi) hisobot va kechikish ogohlantirishi bilan; xavfli mijozlar (ko'p qaytish/rad) kartada belgilanadi, yangi zakazga ROP tasdig'i; xonadagi ishlayotgan operatorlarga avtomatik lid taqsimlash; dubl va spamdan himoya. ☐

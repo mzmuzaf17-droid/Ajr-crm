@@ -236,7 +236,7 @@ export async function leadCard(tx: Tx, id: string) {
   type CardDetails = CardLead & {
     events: EventRow[];
     profile: Profile | null;
-    items: { name: string; qty: number }[];
+    items: { product_id: string; name: string; qty: number }[];
     order: Order | null;
     previous: { n: number; sum: number };
     /** B2.2: delivered (paid) orders of this customer, all time; null before the first one */
@@ -257,7 +257,7 @@ export async function leadCard(tx: Tx, id: string) {
        (select to_jsonb(p) from
          (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
-       (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
+       (select coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
           from public.order_items i join public.products p on p.id = i.product_id
           where i.order_id = c.order_id) as items,
        (select to_jsonb(o) from

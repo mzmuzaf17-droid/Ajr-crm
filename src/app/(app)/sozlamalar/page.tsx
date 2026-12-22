@@ -18,6 +18,9 @@ export default async function SettingsPage() {
     const products = await tx.q<SettingsData['products'][number]>(
       'select id, name, price, is_active, sort, course_days from public.products order by sort, name',
     );
+    const cautions = await tx.q<SettingsData['cautions'][number]>(
+      'select product_id, pregnancy, chronic, allergy, min_age, max_age, age_note from public.product_cautions',
+    );
     const couriers = await tx.q<SettingsData['couriers'][number]>(
       'select id, full_name, phone, is_active from public.couriers order by is_active desc, full_name',
     );
@@ -38,6 +41,7 @@ export default async function SettingsPage() {
       users,
       rooms,
       products,
+      cautions,
       couriers,
       sources,
       settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
