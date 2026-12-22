@@ -97,20 +97,26 @@ describe('questionnaire warnings (B3.1)', () => {
         await profile(tx, lead, { chronic: no });
         expect(await cautions(tx, lead), no).toEqual([]);
       }
-      for (const no of ['homilador emas', 'Homilador emas, emizmaydi']) {
+      for (const no of ['Homilador emas, emizmaydi', 'homilador emas va emizmaydi']) {
         await profile(tx, lead, { chronic: '', pregnancy: no });
         expect(await cautions(tx, lead), no).toEqual([]);
       }
       await profile(tx, lead, { pregnancy: '' });
-      for (const yes of ['gastrit', 'yo‘q, lekin bosimi bor', 'qandli diabet', 'bilmaydi']) {
+      for (const yes of ['gastrit', 'yo‘q, lekin bosimi bor', 'qandli diabet', 'bilmaydi', 'yo‘q?']) {
         await profile(tx, lead, { chronic: yes });
         expect(
           (await cautions(tx, lead)).map((r) => r.status),
           yes,
         ).toContain('warn');
       }
-      await profile(tx, lead, { chronic: '', pregnancy: 'homilador emas, emizadi' });
-      expect((await cautions(tx, lead)).map((r) => r.status)).toContain('warn');
+      // Half an answer (only pregnancy or only breastfeeding) is unclear too.
+      for (const yes of ['homilador emas, emizadi', 'emizmaydi', 'homilador emas']) {
+        await profile(tx, lead, { chronic: '', pregnancy: yes });
+        expect(
+          (await cautions(tx, lead)).map((r) => r.status),
+          yes,
+        ).toContain('warn');
+      }
     });
   });
 

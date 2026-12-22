@@ -65,17 +65,16 @@ revoke execute on function public.admin_save_product_caution(jsonb) from public,
 grant execute on function public.admin_save_product_caution(jsonb) to authenticated;
 
 -- Is a free-text answer a plain "no" ("yo'q", "hozir yo'q", "-", "нет")? Only whole answers count:
--- "yo'q, lekin bosimi bor" is not a "no". Unclear answers warn, on purpose.
+-- "yo'q, lekin bosimi bor" is not a "no". Unclear answers ("yo'q?", only "emizmaydi") warn, on purpose.
 create function app_private.answer_is_no(p text) returns boolean
 language sql immutable set search_path = '' as $$
   select btrim(p) ~ '^[-–—]+$' or s.v ~ ('^(' ||
     '((hozir|hozircha|hech|qanday|umuman|surunkali|kasallik|kasalligi|kasalliklari|allergiya|allergiyasi|homiladorlik|emizish) )*' ||
       '(yoq|yo q|no|net|0|[Нн][Ее][Тт]|[Йй][ЎўУу][ҚқКк])' ||
-    '|homilador emas( (va )?(emizmaydi|emizmayapti))?' ||
-    '|emizmaydi' ||
+    '|homilador emas (va )?(emizmaydi|emizmayapti)' ||
     ')$')
   from (select btrim(regexp_replace(
-    regexp_replace(lower(p), '[''‘’ʻʼ`´]', '', 'g'), '[[:space:].,;:!?()/–—-]+', ' ', 'g')) as v) s
+    regexp_replace(lower(p), '[''‘’ʻʼ`´]', '', 'g'), '[[:space:].,;:!()/–—-]+', ' ', 'g')) as v) s
 $$;
 
 -- Warnings of one lead for every product (product_id null = no product chosen yet; the card picks the rows it needs).
