@@ -55,6 +55,8 @@ test('B3.1: caution rules from Sozlamalar warn on the card and in the order form
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Ehtiyot Mijoz' })).toBeVisible();
 
+  const card = page.url();
+
   // The questions were not asked yet.
   const warn = page.getByRole('region', { name: 'Ehtiyot bo‘ling' });
   await expect(warn).toContainText('Mijozdan so‘rang: surunkali kasallik, yosh');
@@ -70,6 +72,23 @@ test('B3.1: caution rules from Sozlamalar warn on the card and in the order form
   await expect(warn).toContainText('Yosh: 67');
   await expect(warn).not.toContainText('Mijozdan so‘rang');
   await fits('karta');
+
+  // An order can also be confirmed from Vazifalar and from the Lidlar board: the same warning there.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/vazifalar?qongiroq=1');
+  await page.getByRole('button', { name: 'Natija: E2E Ehtiyot Mijoz' }).click();
+  const result = page.getByRole('dialog', { name: /E2E Ehtiyot Mijoz/ });
+  await result.getByRole('button', { name: 'Zakaz', exact: true }).click();
+  await expect(result.getByRole('region', { name: 'Ehtiyot bo‘ling' })).toContainText('qandli diabet');
+  if (shots) await page.screenshot({ path: `${shots}/vazifalar-dark-1366.png` });
+  await page.goto('/lidlar?q=E2E+Ehtiyot');
+  await page
+    .locator('[data-lead]')
+    .filter({ hasText: 'E2E Ehtiyot Mijoz' })
+    .dragTo(page.getByRole('region', { name: 'Zakaz', exact: true }));
+  const board = page.getByRole('dialog', { name: /E2E Ehtiyot Mijoz/ });
+  await expect(board.getByRole('region', { name: 'Ehtiyot bo‘ling' })).toContainText('qandli diabet');
+  await page.goto(card);
 
   // The order form follows the chosen product: no rule for another one, only the general advice.
   await page.setViewportSize({ width: 1366, height: 768 });
