@@ -76,7 +76,7 @@ test('U31 a stage arrow opens its short form under the row; Esc closes it; savin
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await newLeadCard(page, 'E2E Etap strelkasi', '97 004 31 01');
+  await newLeadCard(page, 'E2E Sardor Birinchi', '97 004 31 01');
   const now = stages(page).locator('[aria-current="step"]');
   await expect(now).toContainText('Yangi lead');
   await expect(stages(page).getByRole('button', { name: /Yangi lead/ })).toBeEnabled();
@@ -115,7 +115,7 @@ test('U31 "Buyurtma urish" stays at the bottom of the client panel and the order
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await newLeadCard(page, 'E2E Buyurtma tugmasi', '97 004 31 02');
+  await newLeadCard(page, 'E2E Sardor Ikkinchi', '97 004 31 02');
   const order = page.getByRole('button', { name: 'Buyurtma urish' });
   await expect(order).toBeInViewport({ ratio: 1 });
   const tabs = page.getByRole('tablist', { name: 'Bo‘limlar' });
@@ -146,7 +146,7 @@ test('U31 "Buyurtma urish" stays at the bottom of the client panel and the order
 test('U31 chat: one column, own notes on their own colour, days as headings, one filter', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await newLeadCard(page, 'E2E Bitta ustun', '97 004 31 03');
+  await newLeadCard(page, 'E2E Sardor Uchinchi', '97 004 31 03');
   const url = page.url();
   await page.getByLabel('Ichki izoh').fill('Operator izohi');
   await page.getByLabel('Ichki izoh').press('Control+Enter');
@@ -215,7 +215,7 @@ test('U31 tasks sit above the note box: late ones red, the others calm, closed w
 
 test('U31 note box: the focus shows on the whole pill, not as a box around the text', async ({ page }) => {
   await login(page);
-  await newLeadCard(page, 'E2E Yozuv qatori', '97 004 31 07');
+  await newLeadCard(page, 'E2E Sardor Beshinchi', '97 004 31 07');
   const pill = page.locator('[data-composer]');
   const edge = () => pill.evaluate((el) => getComputedStyle(el).borderTopColor);
   const calm = await edge();
@@ -229,7 +229,7 @@ test('U31 note box: the focus shows on the whole pill, not as a box around the t
 test('U31 client data: a missing answer is a link that opens its own field', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await newLeadCard(page, 'E2E Kiritish', '97 004 31 04');
+  await newLeadCard(page, 'E2E Sardor To‘rtinchi', '97 004 31 04');
   const pane = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
   await expect(pane.getByRole('heading', { name: /^Asosiy ma’lumotlar/ })).toBeVisible();
   await pane.getByRole('button', { name: 'Allergiya: kiritish' }).click();
