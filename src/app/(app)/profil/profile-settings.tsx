@@ -1,12 +1,14 @@
 'use client';
-import { KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import { KeyRound, LogOut } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 import { PasswordForm } from '@/app/(auth)/parol/password-form';
 import { browserStore, clearAllDrafts } from '@/lib/drafts';
 import { Overlay } from '@/components/overlay';
+import { ThemeSample } from '@/components/theme-menu';
 import { Card, CardTitle, cx } from '@/components/ui';
 import { logout } from '@/features/auth/actions';
+import { AUTO_THEME, THEMES } from '@/lib/themes';
 import { useMounted } from '@/lib/use-now';
 
 const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold hover:bg-muted';
@@ -22,28 +24,25 @@ export function ProfileSettings() {
         <button type="button" className={row} onClick={() => setPwd(true)}>
           <KeyRound className="size-4 text-subtle" aria-hidden /> Parolni almashtirish
         </button>
-        <div className="flex items-center gap-3 px-3 py-1.5 text-sm font-semibold">
-          <span className="flex-1">Ko‘rinish</span>
-          <span className="flex rounded-xl border border-line p-1" role="group" aria-label="Ko‘rinish">
-            {(
-              [
-                ['light', 'Kunduzgi', Sun],
-                ['dark', 'Tungi', Moon],
-                ['system', 'Avto', Monitor],
-              ] as const
-            ).map(([t, label, Icon]) => (
+        <div className="flex flex-col gap-2 px-3 py-1.5 text-sm font-semibold">
+          <span>Rang</span>
+          <span className="grid grid-cols-2 gap-2" role="group" aria-label="Rang">
+            {[...THEMES, AUTO_THEME].map((t) => (
               <button
-                key={t}
+                key={t.id}
                 type="button"
-                aria-pressed={mounted ? theme === t : undefined}
-                title={t === 'system' ? 'Kompyuter sozlamasiga qarab' : undefined}
-                onClick={() => setTheme(t)}
+                aria-label={t.name}
+                aria-pressed={mounted ? theme === t.id : undefined}
+                title={t.hint}
+                onClick={() => setTheme(t.id)}
                 className={cx(
-                  'flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold',
-                  mounted && theme === t ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
+                  'flex min-h-11 min-w-0 items-center gap-2 rounded-xl border px-2 text-xs font-semibold',
+                  mounted && theme === t.id
+                    ? 'border-primary bg-primary-soft text-primary-strong'
+                    : 'border-line text-fg hover:bg-muted',
                 )}
               >
-                <Icon className="size-3.5" aria-hidden /> {label}
+                <ThemeSample id={t.id} /> {t.name}
               </button>
             ))}
           </span>

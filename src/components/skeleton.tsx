@@ -19,7 +19,10 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: 'cards' | 'board
       {variant === 'board' && (
         <div className="flex gap-3 overflow-hidden">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex w-72 shrink-0 flex-col gap-2.5 rounded-[20px] border border-line bg-card p-3">
+            <div
+              key={i}
+              className="flex w-72 shrink-0 flex-col gap-2.5 rounded-card border border-panel-line bg-card p-3"
+            >
               <Bone className="h-5 w-32" />
               {Array.from({ length: 3 }, (_, j) => (
                 <Bone key={j} className="h-28 rounded-2xl" />
@@ -31,23 +34,23 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: 'cards' | 'board
       {variant === 'card' && (
         <div className="grid gap-3.5 lg:grid-cols-[380px_minmax(0,1fr)]">
           <div className="flex flex-col gap-3">
-            <Bone className="h-64 rounded-[20px]" />
-            <Bone className="h-72 rounded-[20px]" />
+            <Bone className="h-64 rounded-2xl" />
+            <Bone className="h-72 rounded-2xl" />
           </div>
-          <Bone className="h-[560px] rounded-[20px]" />
+          <Bone className="h-[560px] rounded-2xl" />
         </div>
       )}
       {variant === 'cards' && (
         <>
-          <Bone className="h-48 rounded-[20px]" />
+          <Bone className="h-48 rounded-2xl" />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Bone key={i} className="h-24 rounded-2xl" />
             ))}
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
-            <Bone className="h-72 rounded-[20px] lg:col-span-2" />
-            <Bone className="h-72 rounded-[20px]" />
+            <Bone className="h-72 rounded-2xl lg:col-span-2" />
+            <Bone className="h-72 rounded-2xl" />
           </div>
         </>
       )}

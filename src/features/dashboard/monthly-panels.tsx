@@ -140,7 +140,7 @@ export function CallQueue({ tasks, now }: { tasks: CallItem[]; now: Date }) {
         </h2>
         <Link
           href="/vazifalar?qongiroq=1"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-fg hover:bg-primary-hover"
         >
           Vazifalarga o‘tish <ArrowUpRight className="size-3.5" aria-hidden />
         </Link>

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { DateField } from '@/components/date-time-fields';
-import { Card, CardTitle, cx, Kpi, PageHeader } from '@/components/ui';
+import { buttonClass, Card, CardTitle, Kpi, PageHeader, segItem, segTrack } from '@/components/ui';
 import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/buyout';
 import { Repeat, REPEAT_CUTS, type RepeatCut, type RepeatReport } from '@/features/analytics/repeat';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
@@ -114,16 +114,13 @@ export default async function AnalyticsPage({
       />
 
       <div className="flex flex-wrap items-end gap-2">
-        <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="Davr">
+        <div className={segTrack()} role="group" aria-label="Davr">
           {PERIODS.map(([k, l]) => (
             <Link
               key={k}
               href={link({ davr: k })}
               aria-current={r.key === k ? 'page' : undefined}
-              className={cx(
-                'flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold',
-                r.key === k ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
-              )}
+              className={segItem(r.key === k)}
             >
               {l}
             </Link>
@@ -136,7 +133,7 @@ export default async function AnalyticsPage({
             name="manba"
             defaultValue={source ?? ''}
             aria-label="Manba"
-            className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+            className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
           >
             <option value="">Barcha manbalar</option>
             {sources.map((s) => (
@@ -149,7 +146,7 @@ export default async function AnalyticsPage({
             name="mahsulot"
             defaultValue={product ?? ''}
             aria-label="Mahsulot"
-            className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+            className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
           >
             <option value="">Barcha mahsulotlar</option>
             {products.map((s) => (
@@ -160,10 +157,7 @@ export default async function AnalyticsPage({
           </select>
           {cut !== 'operator' && <input type="hidden" name="kesim" value={cut} />}
           {cut2 !== 'operator' && <input type="hidden" name="qkesim" value={cut2} />}
-          <button
-            type="submit"
-            className="min-h-10 rounded-[12px] border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
-          >
+          <button type="submit" className={buttonClass('outline')}>
             Ko‘rsatish
           </button>
         </form>
@@ -199,10 +193,10 @@ export default async function AnalyticsPage({
                   </span>
                 </span>
               </div>
-              <div className="h-7 overflow-hidden rounded-lg bg-muted">
+              <div className="h-2.5 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-lg bg-primary"
-                  style={{ width: f.leads ? `${Math.max(1, (100 * s.n) / f.leads)}%` : '0%', opacity: 1 - i * 0.15 }}
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: f.leads ? `${Math.max(1, (100 * s.n) / f.leads)}%` : '0%' }}
                 />
               </div>
             </li>

@@ -155,7 +155,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
             </ul>
             <div className="overflow-x-auto max-lg:hidden">
               <table className="w-full min-w-[860px] text-sm">
-                <thead className="border-b border-line bg-muted text-left text-xs text-subtle">
+                <thead className="border-b border-line text-left text-xs text-subtle">
                   <tr>
                     {selecting && (
                       <th className="w-10 pl-4">
@@ -228,7 +228,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                 <span className="flex gap-2">
                   {page > 1 && (
                     <Link
-                      className="rounded-lg border border-line px-3 py-1.5 hover:bg-muted"
+                      className="rounded-full border border-line px-4 py-1.5 hover:bg-muted"
                       href={qs({ view: 'list', sahifa: page - 1 })}
                     >
                       Oldingi
@@ -236,7 +236,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                   )}
                   {page < pages && (
                     <Link
-                      className="rounded-lg border border-line px-3 py-1.5 hover:bg-muted"
+                      className="rounded-full border border-line px-4 py-1.5 hover:bg-muted"
                       href={qs({ view: 'list', sahifa: page + 1 })}
                     >
                       Keyingi
@@ -257,7 +257,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         href={qs({ navbat: '', view })}
         aria-current={!f.queue ? 'page' : undefined}
         className={cx(
-          'inline-flex min-h-7 items-center rounded-lg border px-2 text-xs font-semibold',
+          'inline-flex min-h-7 items-center rounded-full border px-3 text-xs font-semibold',
           !f.queue ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted',
         )}
       >
@@ -271,7 +271,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
             href={qs({ navbat: key, view: 'list', tanlash: '' })}
             aria-current={f.queue === key ? 'page' : undefined}
             className={cx(
-              'inline-flex min-h-7 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold',
+              'inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
               f.queue === key
                 ? 'border-primary bg-primary-soft text-primary-strong'
                 : 'border-line bg-card hover:bg-muted',
@@ -293,14 +293,14 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   const extra = baza ? (
     <Link
       href="/baza/xaridorlar"
-      className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold hover:bg-muted"
+      className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-line bg-card px-3.5 text-xs font-semibold hover:bg-muted"
     >
       Eski xaridorlar
     </Link>
   ) : canAssign ? (
     <Link
       href="/lidlar/import"
-      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold hover:bg-muted"
+      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-semibold hover:bg-muted"
     >
       <Upload className="size-3.5" aria-hidden /> Import
     </Link>
@@ -319,14 +319,14 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
           <div
             role="group"
             aria-label="Ko‘rinish"
-            className="flex shrink-0 rounded-lg border border-line bg-card p-0.5"
+            className="flex shrink-0 rounded-full border border-panel-line bg-card p-0.5"
           >
             <Link
               href={qs({ view: 'kanban' })}
               aria-current={view === 'kanban' ? 'page' : undefined}
               className={cx(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold',
-                view === 'kanban' ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted',
+                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold',
+                view === 'kanban' ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
               )}
             >
               <KanbanSquare className="size-3.5" aria-hidden /> Kanban
@@ -335,8 +335,8 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
               href={qs({ view: 'list' })}
               aria-current={view === 'list' ? 'page' : undefined}
               className={cx(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold',
-                view === 'list' ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted',
+                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold',
+                view === 'list' ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
               )}
             >
               <List className="size-3.5" aria-hidden /> Ro‘yxat
@@ -384,7 +384,7 @@ function NextStep({ r, now, empty, short }: { r: LeadRow; now: Date; empty?: str
 
 function RowActions({ r, dial, size }: { r: LeadRow; dial: string; size: string }) {
   const action = cx(
-    'relative z-10 flex shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary',
+    'relative z-10 flex shrink-0 items-center justify-center rounded-full text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary',
     size,
   );
   return (

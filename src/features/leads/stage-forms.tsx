@@ -251,7 +251,7 @@ function OrderForm({
                 </option>
               ))}
             </Select>
-            <div className="flex items-center rounded-[10px] border border-line bg-card">
+            <div className="flex items-center rounded-xl border border-line bg-card">
               <button
                 type="button"
                 aria-label="Kamaytirish"

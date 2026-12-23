@@ -502,20 +502,15 @@ export function Kanban({
                 aria-label={STAGE_LABEL[col.stage]}
                 data-stage={col.stage}
                 className={cx(
-                  'ajr-kanban-column flex min-h-0 w-[min(258px,82vw)] shrink-0 flex-col rounded-xl border border-t-2 bg-muted/65 transition-[opacity,box-shadow,background-color] duration-150',
+                  'ajr-kanban-column flex min-h-0 w-[min(258px,82vw)] shrink-0 flex-col rounded-2xl border bg-lane transition-[opacity,box-shadow,background-color] duration-150',
                   isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
                   isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
-                  !isOver && 'border-line',
+                  !isOver && 'border-panel-line',
                   dragging && mode?.kind === 'blocked' && 'opacity-45',
                 )}
-                style={
-                  {
-                    '--ajr-stage-accent': st.dot,
-                    ...(isOver && mode && mode.kind !== 'same' ? {} : { borderTopColor: st.dot }),
-                  } as CSSProperties
-                }
+                style={{ '--ajr-stage-accent': st.dot } as CSSProperties}
               >
-                <header className="ajr-kanban-column-header flex min-h-10 items-center justify-between gap-1.5 rounded-t-xl px-2.5 py-1.5">
+                <header className="ajr-kanban-column-header flex min-h-10 items-center justify-between gap-1.5 rounded-t-[19px] px-3 py-1.5">
                   <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
                     <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
                     <span className="break-words">{STAGE_LABEL[col.stage]}</span>
@@ -573,7 +568,7 @@ export function Kanban({
                   <Link
                     data-more
                     href={listHref(col.stage)}
-                    className="mx-1.5 mb-1.5 flex min-h-8 shrink-0 items-center justify-center rounded-lg border border-dashed border-line bg-card px-2 text-xs font-semibold text-primary hover:border-primary hover:underline"
+                    className="mx-1.5 mb-1.5 flex min-h-8 shrink-0 items-center justify-center rounded-full border border-dashed border-line bg-card px-2 text-xs font-semibold text-primary hover:border-primary hover:underline"
                   >
                     yana {col.count - col.cards.length} ta — ro‘yxatda ko‘rish
                   </Link>
@@ -683,7 +678,7 @@ function CardButton({
     .filter(Boolean)
     .join(' · ');
   const action =
-    'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong';
+    'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-full text-subtle hover:bg-primary-soft hover:text-primary-strong';
   const chip = 'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap';
   return (
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
@@ -694,7 +689,7 @@ function CardButton({
       aria-busy={saving || undefined}
       title={hint}
       className={cx(
-        'ajr-kanban-card group relative rounded-lg border border-line bg-card transition-[opacity,border-color,box-shadow] select-none [-webkit-touch-callout:none] hover:border-primary/60',
+        'ajr-kanban-card group relative rounded-xl border border-panel-line bg-card transition-[opacity,border-color,box-shadow] select-none [-webkit-touch-callout:none] hover:border-primary/60',
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         lifted && 'border-dashed border-primary opacity-40',
         saving && 'opacity-70',
@@ -705,7 +700,7 @@ function CardButton({
         onClick={onOpen}
         aria-label={`${c.full_name} — kartani ochish. ${hint}`}
         className={cx(
-          'absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary',
+          'absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-primary',
           draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
         )}
       />

@@ -8,22 +8,20 @@ import {
   LayoutDashboard,
   ListChecks,
   Menu,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
   Sparkles,
-  Sun,
   Truck,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { ThemeMenu } from '@/components/theme-menu';
 import { WorkspaceToolbarTarget } from '@/components/workspace-toolbar';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { CommandSearch } from '@/features/leads/command-search';
 import { NewLeadButton } from '@/features/leads/new-lead';
@@ -34,7 +32,6 @@ import { when } from '@/lib/format';
 import { taskLeadHref } from '@/features/tasks/links';
 import { ROLE_LABEL, TASK_LABEL } from '@/lib/labels';
 import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
-import { useMounted } from '@/lib/use-now';
 import { Avatar, cx } from './ui';
 
 export type ProductOption = { id: string; name: string; price: number };
@@ -95,7 +92,7 @@ export function AppShell({
     <div
       className={cx(
         'min-h-screen transition-[padding] duration-200 print:pl-0!',
-        !cardPage && (pinned ? 'lg:pl-64' : 'lg:pl-[76px]'),
+        !cardPage && (pinned ? 'lg:pl-[254px]' : 'lg:pl-[78px]'),
       )}
     >
       {!cardPage && (
@@ -113,9 +110,9 @@ export function AppShell({
               if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
             }}
             className={cx(
-              'fixed inset-y-0 left-0 z-40 hidden flex-col gap-4 print:hidden! overflow-hidden bg-sidebar p-3 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
-              expanded ? 'w-64' : 'w-[76px]',
-              hover && !pinned && 'shadow-[8px_0_32px_rgb(0_0_0/0.35)]',
+              'fixed inset-y-2.5 left-2.5 z-40 hidden flex-col gap-4 print:hidden! overflow-hidden rounded-[22px] border border-panel-line bg-sidebar p-2 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
+              expanded ? 'w-[244px]' : 'w-[62px]',
+              hover && !pinned && 'shadow-[0_12px_40px_rgb(0_0_0/0.35)]',
             )}
           >
             <div className="flex items-center gap-1">
@@ -127,7 +124,7 @@ export function AppShell({
                   aria-pressed={pinned}
                   title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
                   aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-sidebar-fg hover:bg-white/10 hover:text-white"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-sidebar-fg hover:bg-white/10 hover:text-white"
                 >
                   {pinned ? (
                     <PanelLeftClose className="size-[18px]" aria-hidden />
@@ -169,8 +166,11 @@ export function AppShell({
       )}
 
       {cardPage ? (
-        <header data-workspace-header="card" className="sticky top-0 z-30 border-b border-line bg-bg">
-          <div ref={setToolbar} className="flex min-h-11 min-w-0 items-center gap-2 px-3 py-1 lg:px-4" />
+        <header data-workspace-header="card" className="ajr-bar sticky top-0 z-30">
+          <div className="flex min-h-11 items-center gap-2 px-3 py-1 lg:px-4">
+            <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2" />
+            <ThemeMenu className="flex size-10 shrink-0 items-center justify-center rounded-full border border-panel-line bg-card text-fg hover:bg-muted lg:size-8" />
+          </div>
         </header>
       ) : (
         <TopBar
@@ -192,8 +192,8 @@ export function AppShell({
           cardPage
             ? 'w-full px-3 pt-2 pb-3 lg:px-4'
             : boardPage
-              ? 'w-full px-4 py-2 lg:px-6'
-              : 'mx-auto max-w-[1500px] px-4 py-5 lg:px-8 lg:py-6',
+              ? 'w-full px-4 pt-1 pb-2'
+              : 'mx-auto max-w-[1500px] px-4 pt-3 pb-6 lg:px-6',
         )}
       >
         <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
@@ -214,7 +214,7 @@ function ProfileLink({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean
       title={collapsed ? `${me.full_name} — profil` : undefined}
       aria-current={active ? 'page' : undefined}
       className={cx(
-        'flex min-w-0 flex-1 items-center gap-2.5 rounded-xl p-1.5 hover:bg-white/10',
+        'flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl p-1 hover:bg-white/10',
         active && 'bg-white/10',
         collapsed && 'justify-center',
       )}
@@ -288,12 +288,11 @@ function SideNav({
         title={collapsed ? n.label : undefined}
         aria-current={active ? 'page' : undefined}
         className={cx(
-          'relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
+          'relative flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-sm font-medium transition-colors',
           collapsed && 'justify-center px-0',
-          active ? 'bg-white/10 text-white' : 'text-sidebar-fg hover:bg-white/5 hover:text-white',
+          active ? 'bg-action text-action-fg' : 'text-sidebar-fg hover:bg-white/10 hover:text-white',
         )}
       >
-        {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />}
         <Icon className="size-[18px] shrink-0" aria-hidden />
         <span className={cx('flex-1', collapsed && 'sr-only')}>{n.label}</span>
         {n.badge && n.badge.n > 0 && (
@@ -301,8 +300,12 @@ function SideNav({
             title={`${n.badge.n} ta ${n.badge.title}`}
             className={cx(
               'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold',
-              n.badge.tone === 'danger' ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
-              collapsed && 'absolute top-0.5 right-1 min-w-4 px-1 text-[10px] leading-4',
+              n.badge.tone === 'danger'
+                ? 'bg-danger-solid text-danger-solid-fg'
+                : active
+                  ? 'bg-action-fg text-action'
+                  : 'bg-action text-action-fg',
+              collapsed && 'absolute top-0 right-0 min-w-4 px-1 text-[10px] leading-4',
             )}
           >
             <span className="sr-only">{n.badge.title}: </span>
@@ -333,7 +336,7 @@ function SideNav({
 }
 
 const iconBtn =
-  'relative flex size-10 shrink-0 items-center justify-center rounded-xl border border-line bg-card text-fg hover:bg-muted';
+  'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-panel-line bg-card text-fg hover:bg-muted';
 
 function TopBar({
   me,
@@ -360,15 +363,12 @@ function TopBar({
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
-    <header
-      data-workspace-header={board ? 'board' : undefined}
-      className="sticky top-0 z-30 border-b border-line bg-bg print:hidden"
-    >
+    <header data-workspace-header={board ? 'board' : undefined} className="ajr-bar sticky top-0 z-30 print:hidden">
       <div
         className={cx(
-          'flex items-center gap-2 px-4 lg:gap-2.5 lg:px-6',
+          'flex items-center gap-2 px-4',
           // The board uses the whole width (more lanes on a wide screen); other pages keep a readable width.
-          board ? 'min-h-14 flex-wrap py-2' : 'mx-auto h-16 max-w-[1500px] lg:px-8',
+          board ? 'min-h-14 flex-wrap py-2' : 'mx-auto h-16 max-w-[1500px] lg:px-6',
         )}
       >
         <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
@@ -383,7 +383,7 @@ function TopBar({
             onClick={() => window.dispatchEvent(new Event('ajr:search'))}
             aria-label="Qidirish (Ctrl K)"
             title="Umumiy qidiruv (Ctrl K)"
-            className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-card px-3 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"
+            className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-panel-line bg-card px-4 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"
           >
             <Search className="size-4 shrink-0" aria-hidden />
             <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
@@ -401,7 +401,7 @@ function TopBar({
         )}
         {sipExt && (
           <span
-            className="hidden h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold md:flex"
+            className="hidden h-10 items-center gap-2 rounded-full border border-panel-line bg-card px-4 text-sm font-semibold md:flex"
             title={`Ichki raqam (MicroSIP): ${sipExt}`}
           >
             <span aria-hidden className="size-2 rounded-full bg-success" />
@@ -415,7 +415,10 @@ function TopBar({
           </Suspense>
         )}
         <NotificationBell initial={notifications} />
-        <ThemeButton />
+        {/* Phones: the look is picked in Profil (and on the card). */}
+        <span className="hidden sm:block">
+          <ThemeMenu className={iconBtn} />
+        </span>
         <span className="hidden sm:block">
           <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
         </span>
@@ -581,23 +584,5 @@ function NotificationBell({ initial }: { initial: Notifications }) {
         </div>
       )}
     </div>
-  );
-}
-
-export function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useMounted();
-  const dark = mounted && resolvedTheme === 'dark';
-  const label = dark ? 'Kunduzgi rejim' : 'Tungi rejim';
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(dark ? 'light' : 'dark')}
-      className={cx(iconBtn, 'hidden sm:flex')}
-      aria-label={label}
-      title={label}
-    >
-      {dark ? <Sun className="size-[18px]" aria-hidden /> : <Moon className="size-[18px]" aria-hidden />}
-    </button>
   );
 }

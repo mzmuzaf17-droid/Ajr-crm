@@ -2,49 +2,72 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens: design C "Firuza shisha" (turquoise glass). Light = :root, dark = .dark.
+/* Tokens of the three looks (U30, src/lib/themes.ts): "Muz" = :root / .light, "Asal" = .asal, "Tun" = .dark.
+   A theme class also works on a part of the page (the colour samples in the menu).
    Contrast is checked by src/app/theme-contrast.test.ts. */
-:root {
-  --background: #e8eef5;
-  --background-end: #dfe7f0;
+:root,
+.light {
+  --background: #edf1fd;
+  --page:
+    radial-gradient(
+      ellipse 62% 78% at 0% 0%,
+      rgb(116 132 255 / 0.36),
+      rgb(130 146 255 / 0.24) 30%,
+      rgb(150 164 255 / 0.12) 62%,
+      rgb(170 182 255 / 0)
+    ),
+    radial-gradient(
+      ellipse 58% 72% at 100% 100%,
+      rgb(96 214 186 / 0.36),
+      rgb(120 222 198 / 0.22) 32%,
+      rgb(150 230 212 / 0.09) 64%,
+      rgb(170 236 220 / 0)
+    ),
+    linear-gradient(#edf1fd, #edf1fd);
   --card: #ffffff;
-  --card-shadow: 0 6px 20px rgb(20 40 70 / 0.06);
-  --muted: #f1f5f9;
-  --border: #d7e1eb;
-  --foreground: #10243a;
-  --muted-foreground: #526b85;
-  --primary: #0a7d8f;
-  --primary-hover: #086a7a;
+  --card-shadow: 0 10px 28px rgb(64 80 190 / 0.09);
+  /* Panels lie softly on the page: no line in the light looks, a quiet one in the dark. */
+  --panel-line: transparent;
+  /* Board columns: half see-through over the page colour. */
+  --lane: rgb(255 255 255 / 0.5);
+  --muted: #eff2fc;
+  --border: #dce2f5;
+  --foreground: #141b3a;
+  --muted-foreground: #48517a;
+  /* --primary fills buttons and the chosen tab; --link is the same idea as text, icon and focus ring. */
+  --primary: #4657d8;
+  --primary-hover: #3a4ac2;
   --primary-foreground: #ffffff;
-  --primary-strong: #075866;
-  --primary-soft: #dcf3f6;
-  --sidebar: #0e2a44;
-  --sidebar-foreground: #b7c3d6;
-  --destructive: #b42323;
+  --link: #3646bd;
+  --primary-strong: #3443b8;
+  --primary-soft: #dfe5fe;
+  /* The one main action of a screen. */
+  --action: #5866ea;
+  --action-end: #4150cc;
+  --action-hover: #3a49c0;
+  --action-foreground: #ffffff;
+  --sidebar: #17256e;
+  --sidebar-foreground: #c3cbf1;
+  --destructive: #a81e1e;
   --success: #12703a;
   --warning: #9a4708;
   /* Soft notices and solid buttons for the three status tones. */
-  --danger-bg: #fdecec; --danger-fg: #9f1d1d; --danger-border: #f3b4b4;
+  --danger-bg: #ffe6e4; --danger-fg: #96231c; --danger-border: #f0c0bd;
   --danger-solid: #b91c1c; --danger-solid-hover: #991b1b; --danger-solid-fg: #ffffff;
-  --warning-bg: #fff4dc; --warning-fg: #8a4a06; --warning-border: #f1d08a;
-  --success-bg: #e3f6ea; --success-fg: #146534; --success-border: #9fd9b4;
+  --warning-bg: #fff1d6; --warning-fg: #7a4206; --warning-border: #f1d08a;
+  --success-bg: #dff5e7; --success-fg: #146534; --success-border: #9fd9b4;
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
-  --own-note: #dcf3f6;
-  --pane-scroll-thumb: #7d93a8;
+  --own-note: #dfe8ff;
+  --pane-scroll-thumb: #a9b4e2;
   /* Kanban board: the horizontal scroll bar is a real control, always shown. */
-  --board-scroll-thumb: #5b738c;
-  --board-scroll-track: #d3dee9;
-  /* Dashboard plan card: the one deep-navy card, the same in both themes. */
-  --hero-from: #123a5c;
-  --hero-to: #0b2640;
-  --hero-foreground: #f2f9fd;
-  --hero-muted: #a9c6da;
-  --hero-tile: #1a4870;
-  --hero-border: #24557d;
-  --hero-primary: #5fd6e6;
-  --hero-success: #5ee49a;
-  --hero-warning: #f5c862;
-  --hero-bar: linear-gradient(90deg, #2cc7da, #3d8bff);
+  --board-scroll-thumb: #6470ad;
+  --board-scroll-track: #dbe1f6;
+  /* Charts of the dashboard. */
+  --dash-placed: #4657d8;
+  --dash-kept: #087c68;
+  --dash-ordered: #7f8ce0;
+  --dash-none: #dce2f5;
+  --dash-grid: #e3e8f8;
   --st-new-dot: #16a34a; --st-new-bg: #dcfce7; --st-new-fg: #166534;
   --st-na-dot: #e11d48; --st-na-bg: #ffe4e6; --st-na-fg: #9f1239;
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
@@ -56,63 +79,113 @@
   color-scheme: light;
 }
 
+.asal {
+  --background: #f2eee2;
+  --page:
+    radial-gradient(
+      ellipse 80% 105% at 100% 42%,
+      rgb(255 212 92 / 0.78),
+      rgb(255 217 112 / 0.6) 22%,
+      rgb(255 224 140 / 0.36) 46%,
+      rgb(255 233 176 / 0.14) 72%,
+      rgb(255 240 205 / 0)
+    ),
+    linear-gradient(118deg, #dfe1e8, #e9e9e8 48%, #f5efdc);
+  --card: #fffefa;
+  --card-shadow: 0 8px 24px rgb(80 66 20 / 0.07);
+  --lane: rgb(255 254 250 / 0.5);
+  --muted: #f6f2e7;
+  --border: #e6dfcc;
+  --foreground: #222225;
+  --muted-foreground: #57565a;
+  --primary: #2a2a2d;
+  --primary-hover: #3f3f44;
+  --link: #6f4f00;
+  --primary-strong: #6f4f00;
+  --primary-soft: #ffedb5;
+  --action: #ffd45a;
+  --action-end: #ffd45a;
+  --action-hover: #f7c63c;
+  --action-foreground: #2a2410;
+  --sidebar: #2a2a2d;
+  --sidebar-foreground: #cfcac0;
+  --danger-bg: #fbdcd7;
+  --own-note: #e0e8f6;
+  --pane-scroll-thumb: #bdb59f;
+  --board-scroll-thumb: #85795a;
+  --board-scroll-track: #e9e1ca;
+  --dash-placed: #2a2a2d;
+  --dash-kept: #b07608;
+  --dash-ordered: #948b72;
+  --dash-none: #ebe4d0;
+  --dash-grid: #ece6d5;
+  color-scheme: light;
+}
+
 .dark {
-  --background: #071a2b;
-  --background-end: #061424;
-  --card: #0f2a40;
-  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --muted: #0c2236;
-  --border: #1d4664;
-  --foreground: #e3f3fb;
-  --muted-foreground: #8fb6cb;
-  --primary: #2cc7da;
-  --primary-hover: #4fd3e3;
-  --primary-foreground: #032029;
-  --primary-strong: #9fe8f2;
-  --primary-soft: #123a4c;
-  --sidebar: #06131f;
-  --sidebar-foreground: #a9bdd0;
-  --destructive: #ff8a8a;
-  --success: #4ade80;
-  --warning: #f2c14e;
-  --danger-bg: #3a1a24; --danger-fg: #fecaca; --danger-border: #7a2a3a;
+  --background: #0a1026;
+  --page:
+    radial-gradient(
+      ellipse 70% 90% at 100% 0%,
+      rgb(62 104 240 / 0.48),
+      rgb(58 96 226 / 0.3) 30%,
+      rgb(52 86 206 / 0.15) 62%,
+      rgb(48 80 196 / 0)
+    ),
+    radial-gradient(
+      ellipse 60% 70% at 0% 100%,
+      rgb(58 84 214 / 0.42),
+      rgb(54 78 200 / 0.24) 34%,
+      rgb(50 72 186 / 0.09) 66%,
+      rgb(48 68 180 / 0)
+    ),
+    linear-gradient(#0a1026, #0a1026);
+  --card: #131b37;
+  --card-shadow: inset 0 1px 0 rgb(164 186 255 / 0.1);
+  --panel-line: #26325b;
+  --lane: rgb(19 27 55 / 0.55);
+  --muted: #1b2547;
+  --border: #2a3763;
+  --foreground: #e6ebfa;
+  --muted-foreground: #a3afd2;
+  --primary: #3a5ae2;
+  --primary-hover: #4867ea;
+  --primary-foreground: #ffffff;
+  --link: #a3bcff;
+  --primary-strong: #b4c8ff;
+  --primary-soft: #223267;
+  --action: #3c5fe6;
+  --action-end: #2c4ccb;
+  --action-hover: #4867ea;
+  --action-foreground: #ffffff;
+  --sidebar: #0f1733;
+  --sidebar-foreground: #a9b5d8;
+  --destructive: #ff8f8a;
+  --success: #6fd998;
+  --warning: #f0b964;
+  --danger-bg: #48202c; --danger-fg: #ffc2bd; --danger-border: #7a3140;
   --danger-solid: #dc2626; --danger-solid-hover: #b91c1c; --danger-solid-fg: #ffffff;
-  --warning-bg: #3a2c12; --warning-fg: #fde68a; --warning-border: #7a5a1a;
-  --success-bg: #0f3328; --success-fg: #bbf7d0; --success-border: #1d6b45;
+  --warning-bg: #33270f; --warning-fg: #f3c98c; --warning-border: #6e5320;
+  --success-bg: #123222; --success-fg: #86dda6; --success-border: #1f5f3d;
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
-  --own-note: #134055;
-  --pane-scroll-thumb: #4f7d9c;
-  --board-scroll-thumb: #6f9bbb;
-  --board-scroll-track: #14334c;
+  --own-note: #223060;
+  --pane-scroll-thumb: #4a5f9e;
+  --board-scroll-thumb: #7389cf;
+  --board-scroll-track: #1b2650;
+  --dash-placed: #8ba8ff;
+  --dash-kept: #34d399;
+  --dash-ordered: #5f78cc;
+  --dash-none: #26325a;
+  --dash-grid: #222d50;
   --st-new-dot: #34c38f; --st-new-bg: #10352e; --st-new-fg: #7ee2b8;
   --st-na-dot: #ff6b8a; --st-na-bg: #3a1d2e; --st-na-fg: #ffb3c7;
   --st-cons-dot: #f5a524; --st-cons-bg: #382b17; --st-cons-fg: #fcd34d;
-  --st-cb-dot: #4c9dff; --st-cb-bg: #13325a; --st-cb-fg: #a8cbff;
+  --st-cb-dot: #6f9dfb; --st-cb-bg: #1a3066; --st-cb-fg: #a8cbff;
   --st-alm-dot: #f2c14e; --st-alm-bg: #36321a; --st-alm-fg: #f7dc8a;
   --st-ord-dot: #2dd4bf; --st-ord-bg: #0e3a3c; --st-ord-fg: #8ef0de;
   --st-lost-dot: #ef4444; --st-lost-bg: #3a1a22; --st-lost-fg: #fca5a5;
-  --st-inv-dot: #7f97ab; --st-inv-bg: #1a3247; --st-inv-fg: #bfd0dd;
+  --st-inv-dot: #8c9bae; --st-inv-bg: #222d4c; --st-inv-fg: #bfcbe4;
   color-scheme: dark;
-}
-
-/* Dashboard plan card. It re-points the base tokens, so text-subtle, bg-muted, text-success etc. inside it
-   read on navy without per-element overrides. */
-.ajr-hero {
-  --card: var(--hero-from);
-  --muted: var(--hero-tile);
-  --border: var(--hero-border);
-  --foreground: var(--hero-foreground);
-  --muted-foreground: var(--hero-muted);
-  --primary: var(--hero-primary);
-  --success: var(--hero-success);
-  --warning: var(--hero-warning);
-  background: linear-gradient(150deg, var(--hero-from), var(--hero-to));
-  border: 1px solid var(--hero-border);
-  color: var(--foreground);
-  box-shadow: 0 12px 32px rgb(8 28 50 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.06);
-}
-.ajr-hero-bar {
-  background: var(--hero-bar);
 }
 
 @theme inline {
@@ -120,6 +193,8 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-line: var(--border);
+  --color-panel-line: var(--panel-line);
+  --color-lane: var(--lane);
   --color-fg: var(--foreground);
   --color-subtle: var(--muted-foreground);
   --color-primary: var(--primary);
@@ -127,6 +202,14 @@
   --color-primary-fg: var(--primary-foreground);
   --color-primary-strong: var(--primary-strong);
   --color-primary-soft: var(--primary-soft);
+  /* The same class name, but words, icons and focus rings take the readable --link. */
+  --text-color-primary: var(--link);
+  --outline-color-primary: var(--link);
+  --ring-color-primary: var(--link);
+  --color-action: var(--action);
+  --color-action-end: var(--action-end);
+  --color-action-hover: var(--action-hover);
+  --color-action-fg: var(--action-foreground);
   --color-sidebar: var(--sidebar);
   --color-sidebar-fg: var(--sidebar-foreground);
   --color-danger: var(--destructive);
@@ -148,23 +231,56 @@
   --color-success-solid-hover: var(--success-solid-hover);
   --color-success-solid-fg: var(--success-solid-fg);
   --color-own: var(--own-note);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 16px;
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  /* One calm weight for headings and numbers; 700 is not used. */
+  --font-weight-bold: 600;
+  /* One set of corners: 8 chips, 12 rows, 14 fields and small cards, 20 panels; buttons and tabs are round. */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-card: 20px;
   --shadow-card: var(--card-shadow);
 }
 
-html {
-  scrollbar-gutter: stable;
+/* The page colour does not move with the scroll; sticky bars are opaque but show the same light.
+   (background-attachment on its own line: in the shorthand it would only apply to the last gradient.) */
+html,
+.ajr-bar {
+  background: var(--page);
+  background-attachment: fixed;
 }
-
 html {
-  background: var(--background-end);
   color: var(--foreground);
+  scrollbar-color: var(--pane-scroll-thumb) transparent;
 }
-
-body {
-  background: linear-gradient(180deg, var(--background), var(--background-end)) fixed;
-  color: var(--foreground);
+b,
+strong {
+  font-weight: 600;
+}
+/* Phones do not support a fixed background well: one fixed layer behind the page instead. The bar is always at
+   the top of the screen, so the same picture at the size of the screen meets the page without a seam. */
+@media (hover: none) {
+  html {
+    background: var(--background);
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 100lvh;
+    background: var(--page);
+  }
+  .ajr-bar {
+    background-attachment: scroll;
+    background-size: 100vw 100lvh;
+    background-repeat: no-repeat;
+  }
+}
+@media print {
+  html { background: none; }
+  body::before { display: none; }
 }
 
 body {
@@ -173,7 +289,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -282,7 +398,7 @@ body.kanban-dragging * {
 }
 .ajr-board-scroll::-webkit-scrollbar-thumb:hover,
 .ajr-board-scroll::-webkit-scrollbar-thumb:active {
-  background: var(--primary);
+  background: var(--link);
 }
 @supports not selector(::-webkit-scrollbar) {
   .ajr-board-scroll {
@@ -306,7 +422,7 @@ body.kanban-dragging * {
 .ajr-kanban-column-header {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ajr-stage-accent, var(--primary)) 15%, var(--card)),
+    color-mix(in srgb, var(--ajr-stage-accent, var(--primary)) 16%, transparent),
     transparent
   );
 }
@@ -326,61 +442,11 @@ body.kanban-dragging * {
   .ajr-kanban-column-header { background: Canvas; }
 }
 
-/* Dashboard-only styling. The customer workspace, global navigation and other routes stay as they are. */
-.ajr-report-dashboard {
-  --background: #f7f9fd;
-  --card: #ffffff;
-  --muted: #eff3fa;
-  --border: #dae2f1;
-  --foreground: #14203a;
-  --muted-foreground: #465774;
-  --primary: #1b49d0;
-  --primary-hover: #173cb0;
-  --primary-foreground: #ffffff;
-  --primary-strong: #1c3c9f;
-  --primary-soft: #e8eeff;
-  --danger-bg: #fcebee;
-  --danger-fg: #a52133;
-  /* Chart colours (lines, dots, donut, grid), so the graphs follow the theme too. */
-  --dash-placed: #1b49d0;
-  --dash-kept: #087c68;
-  --dash-ordered: #778bd4;
-  --dash-none: #dce3f2;
-  --dash-grid: #dee6f2;
-  --dash-dot: #ffffff;
-  --dash-area: #2452d7;
-  color-scheme: light;
-  background: var(--background);
-  color: var(--foreground);
-}
-/* Dark theme: the same dashboard, dark surfaces (it used to stay a white panel in the dark theme). */
-.dark .ajr-report-dashboard {
-  --background: #0a2136;
-  --card: #0f2a40;
-  --muted: #0c2236;
-  --border: #1d4664;
-  --foreground: #e3f3fb;
-  --muted-foreground: #8fb6cb;
-  --primary: #7fa2ff;
-  --primary-hover: #9bb7ff;
-  --primary-foreground: #06122b;
-  --primary-strong: #c9d7ff;
-  --primary-soft: #1a2f5e;
-  --danger-bg: #3a1a24;
-  --danger-fg: #fecaca;
-  --dash-placed: #7fa2ff;
-  --dash-kept: #34d399;
-  --dash-ordered: #5f74b8;
-  --dash-none: #1d3a55;
-  --dash-grid: #1d4058;
-  --dash-dot: #0f2a40;
-  --dash-area: #7fa2ff;
-  color-scheme: dark;
-}
 .ajr-dashboard-panel {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-card);
   background: var(--card);
+  box-shadow: var(--card-shadow);
 }
 /* Only animate the redraw, not the underlying layout or accessible values. */
 @media (prefers-reduced-motion: no-preference) {

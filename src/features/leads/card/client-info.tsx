@@ -90,7 +90,7 @@ export function ClientInfo({
       ));
   const anyProfile = profileRows.some(([, v]) => v);
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3">
+    <section className="flex flex-col gap-2 rounded-card border border-panel-line bg-card p-3 shadow-card">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Mijoz ma’lumoti</h2>
         <button

@@ -193,7 +193,7 @@ export function StagePicker({
         title={STAGE_HINT[st]}
         onClick={() => pick(st as Action)}
         className={cx(
-          'flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-left text-sm font-semibold transition-colors',
+          'flex min-h-10 items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors',
           current ? 'bg-primary-soft' : enabled && 'hover:bg-muted',
           // Only a stage that cannot be picked is dimmed: "Ko‘tarmadi" is the usual result of any call.
           !enabled && !done && !current && 'opacity-45',
@@ -406,7 +406,7 @@ export function OwnerTag({
             autoFocus
             defaultValue=""
             disabled={pending}
-            className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+            className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
             onChange={(e) => {
               const op = e.target.value;
               if (!op) return;

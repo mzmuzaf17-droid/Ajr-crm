@@ -25,6 +25,7 @@ export function NewLeadButton({
     <>
       <Button
         ref={trigger}
+        variant="action"
         size={compact ? 'sm' : 'md'}
         onClick={() => setOpen(true)}
         aria-label={baza ? 'Bazaga mijoz qo‘shish' : 'Yangi lid qo‘shish'}

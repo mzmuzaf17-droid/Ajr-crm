@@ -42,7 +42,7 @@ export function ImportForm() {
               name="file"
               required
               accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              className="rounded-[10px] border border-dashed border-line bg-muted p-3 text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:font-semibold file:text-primary-strong"
+              className="rounded-xl border border-dashed border-line bg-muted p-3 text-sm font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:font-semibold file:text-primary-strong"
             />
           </label>
           <div className="flex gap-2">

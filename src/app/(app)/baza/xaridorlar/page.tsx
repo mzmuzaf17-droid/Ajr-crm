@@ -94,7 +94,7 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
         actions={
           <Link
             href="/baza"
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
           >
             <ArrowLeft className="size-4" aria-hidden /> Baza Kanbani
           </Link>
@@ -130,7 +130,7 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
                 href={href({ oy: Number(key), sahifa: 0 })}
                 aria-current={current ? 'page' : undefined}
                 className={cx(
-                  'inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold',
+                  'inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold',
                   current ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted',
                 )}
               >
@@ -227,7 +227,7 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
           <div className="flex gap-2">
             {filter.page > 1 && (
               <Link
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-line px-3 hover:bg-muted"
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line px-4 hover:bg-muted"
                 href={href({ sahifa: Math.min(pages, filter.page - 1) })}
               >
                 <ChevronLeft className="size-4" aria-hidden /> Oldingi
@@ -235,7 +235,7 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
             )}
             {filter.page < pages && (
               <Link
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-line px-3 hover:bg-muted"
+                className="inline-flex min-h-10 items-center gap-1 rounded-full border border-line px-4 hover:bg-muted"
                 href={href({ sahifa: filter.page + 1 })}
               >
                 Keyingi <ChevronRight className="size-4" aria-hidden />

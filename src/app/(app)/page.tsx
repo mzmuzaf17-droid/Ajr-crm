@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, cx, PageHeader } from '@/components/ui';
+import { Card, PageHeader, segItem, segTrack } from '@/components/ui';
 import { CallQueue, MonthlyPanels, type CallItem } from '@/features/dashboard/monthly-panels';
 import { loadMonthlyDashboard } from '@/features/dashboard/monthly';
 import { loadRating, type RatingPeriod } from '@/features/rating/queries';
@@ -36,19 +36,12 @@ const firstName = (me: Me) => me.full_name.split(' ')[0];
 
 function Tabs({ active }: { active: 'umumiy' | 'reyting' }) {
   const tab = (key: 'umumiy' | 'reyting', label: string, href: string) => (
-    <Link
-      href={href}
-      aria-current={active === key ? 'page' : undefined}
-      className={cx(
-        'flex min-h-9 items-center rounded-lg px-4 text-sm font-semibold',
-        active === key ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
-      )}
-    >
+    <Link href={href} aria-current={active === key ? 'page' : undefined} className={segItem(active === key)}>
       {label}
     </Link>
   );
   return (
-    <nav aria-label="Dashboard bo‘limlari" className="flex rounded-xl border border-line bg-card p-1">
+    <nav aria-label="Dashboard bo‘limlari" className={segTrack()}>
       {tab('umumiy', 'Umumiy', '/')}
       {tab('reyting', 'Reyting', '/?tab=reyting')}
     </nav>
@@ -62,10 +55,7 @@ async function RatingView({ me, period }: { me: Me; period: RatingPeriod }) {
     <Link
       href={`/?tab=reyting&davr=${key === 'day' ? 'bugun' : 'oy'}`}
       aria-current={period === key ? 'page' : undefined}
-      className={cx(
-        'flex min-h-9 items-center rounded-lg px-3 text-sm font-semibold',
-        period === key ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted',
-      )}
+      className={segItem(period === key)}
     >
       {label}
     </Link>
@@ -91,7 +81,7 @@ async function RatingView({ me, period }: { me: Me; period: RatingPeriod }) {
               )}
             </p>
           </div>
-          <nav aria-label="Reyting davri" className="flex rounded-xl border border-line p-1">
+          <nav aria-label="Reyting davri" className={segTrack(true)}>
             {periodLink('day', 'Bugun')}
             {periodLink('month', 'Shu oy')}
           </nav>
@@ -137,7 +127,7 @@ export default async function DashboardPage({
   const operator = me.role === 'operator';
   const progress = plan.plan > 0 ? Math.min(100, Math.round((100 * plan.sold) / plan.plan)) : 0;
   return (
-    <div className="ajr-report-dashboard flex min-w-0 flex-col gap-3 rounded-2xl p-1 sm:p-3">
+    <div className="ajr-report-dashboard flex min-w-0 flex-col gap-3">
       <PageHeader
         title={`Salom, ${firstName(me)}!`}
         subtitle={`${month} oyi · Toshkent vaqti`}

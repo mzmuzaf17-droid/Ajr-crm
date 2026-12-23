@@ -45,8 +45,8 @@ function Pop({
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          'flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold',
-          count ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line bg-card hover:bg-muted',
+          'flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
+          count ? 'border-primary bg-primary-soft text-primary-strong' : 'border-panel-line bg-card hover:bg-muted',
         )}
       >
         {icon}
@@ -339,8 +339,8 @@ export function LeadFilters({
               router.push(`${pathname}?${p}`);
             }}
             className={cx(
-              'flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold',
-              selecting ? 'border-primary bg-primary text-primary-fg' : 'border-line bg-card hover:bg-muted',
+              'flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
+              selecting ? 'border-primary bg-primary text-primary-fg' : 'border-panel-line bg-card hover:bg-muted',
             )}
           >
             <CheckSquare className="size-4" aria-hidden /> <span className="hidden min-[480px]:inline">Tanlash</span>

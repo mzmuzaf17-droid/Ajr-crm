@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PageHeader } from '@/components/ui';
+import { PageHeader, segItem, segTrack } from '@/components/ui';
 import { TaskBoard } from '@/features/tasks/board';
 import { taskBoard } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
@@ -30,21 +30,14 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       <PageHeader
         title="Vazifalar"
         actions={
-          <nav
-            aria-label="Vazifa turi"
-            className="flex flex-wrap gap-1 rounded-lg border border-line bg-card p-1 text-xs font-semibold"
-          >
-            <Link
-              href="/vazifalar"
-              aria-current={!callsOnly ? 'page' : undefined}
-              className={`rounded-md px-3 py-2 ${!callsOnly ? 'bg-primary text-primary-fg' : 'hover:bg-muted'}`}
-            >
+          <nav aria-label="Vazifa turi" className={segTrack()}>
+            <Link href="/vazifalar" aria-current={!callsOnly ? 'page' : undefined} className={segItem(!callsOnly)}>
               Hammasi
             </Link>
             <Link
               href="/vazifalar?qongiroq=1"
               aria-current={callsOnly ? 'page' : undefined}
-              className={`rounded-md px-3 py-2 ${callsOnly ? 'bg-primary text-primary-fg' : 'hover:bg-muted'}`}
+              className={segItem(callsOnly)}
             >
               Qo‘ng‘iroqlar
             </Link>

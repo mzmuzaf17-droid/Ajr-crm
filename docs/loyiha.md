@@ -315,6 +315,18 @@ U28 **Lid ko'rinishi va karta:**
 - **Tarix:** yangi etap nomi qalin va doskadagi rang nuqtasi bilan.
 - Tekshirish: `tests/e2e/lead-u28.spec.ts`.
 
+### UX tuzatish 7 (2026-12-23) — U30 uchta rang va umumiy ko'rinish
+
+Muzaffar qarori: mijoz kartasi uchun tasdiqlangan ko'rinishlar butun CRM'ga qo'yiladi. Dizayn C (firuza) ranglari o'rniga endi uchta rang. Migratsiya yo'q.
+
+- **Ranglar:** **Muz** (och ko'k), **Asal** (sariq va qora), **Tun** (to'q ko'k, tungi). To'rtinchi tanlov — **Avto**: kompyuter sozlamasiga qarab Muz yoki Tun. Tanlash: tepadagi rang tugmasi (kartada ham) yoki Profil → Rang; tanlov brauzerda eslab qolinadi. Oldin "Kunduzgi" tanlagan odamda Muz, "Tungi" tanlaganda Tun ochiladi.
+- **Bitta uslub:** panellar yumshoq (20 px burchak, och ranglarda chiziqsiz), tugma va bo'lim tanlagichlar yumaloq, maydonlar 14 px. Yon menyu alohida panel, ochiq sahifa to'ldirilgan tugma bilan belgilanadi. Doska va vazifa ustunlari yarim shaffof; etap rangi ustun boshida va nuqtada. Shrift — Onest (tasdiqlangan rasmlardagi).
+- **O'qilishi:** matn fonning eng yorqin joyida ham kamida 4.5:1 (WCAG AA). Fon surilmaydi, xiralashtirilgan "shisha" yo'q.
+- **Qoida:** yangi ekranda rang faqat `globals.css` tokenlaridan, panel — `panelClass`, tanlagich — `segTrack`/`segItem` (`src/components/ui.tsx`).
+- Tekshirish: `src/app/theme-contrast.test.ts`, `tests/e2e/themes.spec.ts`.
+
+Keyingi bo'lak — U31: mijoz kartasining yangi joylashuvi (tasdiqlangan maket bo'yicha).
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).
@@ -322,10 +334,10 @@ Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6�
 | # | Bo'lak | Qisqacha | Holat |
 |---|---|---|---|
 | V1 | Kanban kartochkasi | Faqat: ism, telefon, operator, oxirgi izoh (2 qatorgacha), muddat (kechikkan — qizil, bugun — sariq, keyin — kulrang; qisqa: "10:32", "kecha", "7-dek"). Mahsulot, manba, urinish, to'liq vaqt — sichqoncha ustida. Tez tugmalar faqat sichqoncha kelganda (telefonda doim) | ✅ |
-| V2 | Rejim | Birinchi ochilishda kompyuter sozlamasi; tanlov eslab qolinadi; Profilda "Kunduzgi / Tungi / Avto" | ✅ |
+| V2 | Rejim | Birinchi ochilishda kompyuter sozlamasi; tanlov eslab qolinadi; Profilda "Muz / Asal / Tun / Avto" (U30; oldin "Kunduzgi / Tungi / Avto") | ✅ |
 | V3 | Dashboard eslatmalari | Faqat vaqt yorlig'i rangli (butun qator qizil emas) | ✅ |
 | V4 | Lid kartasi | Bir bosishda natija (Ko'tarmadi; Qayta qo'ng'iroq: 1 soat / ertaga 10:00 / tanlash; Maslahatlashadi; Most zakaz; Zakaz; Atkaz), pastda "Izoh \| Vazifa" yozuv qatori, klaviatura tugmalari; karta to'liq ekranda (yon menyu va tepa qatorsiz, faqat "← orqaga") | ✅ |
-| V5 | 3 dizayn varianti | Oq va qora; 3 variant (A Oltin tun, B Kosmos, C Firuza shisha) ko'rsatildi; C tanlandi va qo'llandi. Ranglar `globals.css` tokenlarida, kontrast testi `src/app/theme-contrast.test.ts` (WCAG AA) | ✅ C |
+| V5 | 3 dizayn varianti | Oq va qora; 3 variant (A Oltin tun, B Kosmos, C Firuza shisha) ko'rsatildi; C tanlandi va qo'llandi. Ranglar `globals.css` tokenlarida, kontrast testi `src/app/theme-contrast.test.ts` (WCAG AA). **2026-12-23 dan o'rniga U30: Muz, Asal, Tun** | ✅ C → U30 |
 | V6 | AI agent | CRM ichidagi vazifa va izohlarni o'qib savollarga javob beradi. Xizmat sozlamada (OpenAI / Gemini / Grok); ism va telefon "Mijoz #N" bilan almashtiriladi, anketa yuborilmaydi; har kim faqat o'z ko'radigan ma'lumotini so'raydi | ☐ reja tayyor (pastda) |
 | — | Telegram/Instagram chatlari | Keyingi bosqich | ☐ |
 

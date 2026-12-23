@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { cx } from '@/components/ui';
+import { segItem, segTrack } from '@/components/ui';
 
 /** "Kesim" buttons above a report table (Operator, Mahsulot, …). */
 export function CutNav<C extends string>({
@@ -12,16 +12,13 @@ export function CutNav<C extends string>({
   hrefFor: (cut: C) => string;
 }) {
   return (
-    <nav className="flex flex-wrap rounded-xl border border-line bg-card p-1" aria-label="Kesim">
+    <nav className={segTrack(true)} aria-label="Kesim">
       {cuts.map(([k, l]) => (
         <Link
           key={k}
           href={hrefFor(k)}
           aria-current={cut === k ? 'page' : undefined}
-          className={cx(
-            'flex min-h-8 items-center rounded-lg px-3 text-sm font-semibold',
-            cut === k ? 'bg-primary text-primary-fg' : 'text-subtle hover:bg-muted',
-          )}
+          className={segItem(cut === k, 'min-h-8 px-3')}
         >
           {l}
         </Link>

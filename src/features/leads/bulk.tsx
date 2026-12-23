@@ -135,7 +135,7 @@ function BulkBar({
           aria-label="Operatorga berish"
           defaultValue=""
           disabled={pending}
-          className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+          className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
           onChange={(e) => {
             const op = e.target.value;
             if (!op) return;
@@ -159,7 +159,7 @@ function BulkBar({
           setClose(e.target.value);
           setConfirm(false);
         }}
-        className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+        className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
       >
         <option value="">Yopish…</option>
         {CLOSE_OPTIONS.map((o) => (
