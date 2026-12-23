@@ -29,6 +29,12 @@ import { STAGES } from '@/lib/labels';
 
 export type SP = Record<string, string | string[] | undefined>;
 
+/** One section in the menu, two funnels on the board. */
+const FUNNELS = [
+  { pipeline: 'lidlar', path: '/lidlar', label: 'Lidlar' },
+  { pipeline: 'baza', path: '/baza', label: 'Baza' },
+] as const;
+
 export async function LeadBoard({ searchParams, pipeline }: { searchParams: Promise<SP>; pipeline: Pipeline }) {
   const baza = pipeline === 'baza';
   const boardPath = baza ? '/baza' : '/lidlar';
@@ -251,6 +257,14 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
     );
   }
 
+  // The other funnel opens in the same view with the same search; the remaining filters belong to this one.
+  const funnelHref = (path: string) => {
+    const p = new URLSearchParams();
+    if (view === 'list') p.set('view', 'list');
+    if (typeof sp.q === 'string' && sp.q) p.set('q', sp.q);
+    return p.size ? `${path}?${p}` : path;
+  };
+
   const queue = (
     <nav aria-label="Ish navbati" className="flex flex-wrap gap-1.5">
       <Link
@@ -311,7 +325,22 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
       <WorkspaceToolbar>
         <div className="ajr-kanban-toolbar flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
           <div className="flex shrink-0 items-center gap-1.5">
-            <h1 className="text-base leading-tight font-bold">{baza ? 'Baza' : 'Lidlar'}</h1>
+            <h1 className="sr-only">{baza ? 'Baza' : 'Lidlar'}</h1>
+            <nav aria-label="Voronka" className="flex shrink-0 rounded-lg border border-line bg-card p-0.5">
+              {FUNNELS.map((x) => (
+                <Link
+                  key={x.pipeline}
+                  href={funnelHref(x.path)}
+                  aria-current={x.pipeline === pipeline ? 'page' : undefined}
+                  className={cx(
+                    'inline-flex min-h-8 items-center rounded-md px-2.5 text-sm font-bold',
+                    x.pipeline === pipeline ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:bg-muted',
+                  )}
+                >
+                  {x.label}
+                </Link>
+              ))}
+            </nav>
             <span data-board-total className="whitespace-nowrap text-xs text-subtle">
               {number(total)} ta
             </span>

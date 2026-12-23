@@ -70,6 +70,8 @@ Yon panelga keyin bo'limlar qo'shiladi (ERP: Buyurtmalar, Ombor, Yetkazish, Moli
 
 ### 4.2 Lidlar — Kanban / Ro'yxat
 
+Bitta bo'lim, ikkita voronka: tepada `[Lidlar | Baza]` almashtirgich (U29).
+
 Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4 raqami) · filtr: etap, manba, mahsulot, sana · "Jami: N ta" (butun filtr bo'yicha).
 
 **Kanban** — ustunlar = etaplar (5-bo'lim). Kartochka: ism, mahsulot, manba, keyingi vazifa vaqti, urinishlar soni. Kartochkani sudrab boshqa ustunga qo'yish = etapni o'zgartirish; kerakli ma'lumot so'raladi (masalan "O'ylab ko'radi" → qayta qo'ng'iroq vaqti; "Tasdiqlandi" → buyurtma formasi; "Rad etdi" → sabab). Yopilgan ustunlar (Rad etdi, Noto'g'ri raqam) yig'ilgan, faqat oxirgi 7 kun.
@@ -314,6 +316,15 @@ U28 **Lid ko'rinishi va karta:**
 - **Karta:** buyurtmasi bor lidda "Buyurtma" bloki "Mijoz ma'lumoti"dan tepada (telefonda tarixdan ham oldin), "Kuryerga berish" 1366×768 da surmasdan ko'rinadi. Chap bloklar matni bitta chiziqda. Ism ostidagi qator faktlar orasidan bukiladi.
 - **Tarix:** yangi etap nomi qalin va doskadagi rang nuqtasi bilan.
 - Tekshirish: `tests/e2e/lead-u28.spec.ts`.
+
+### UX tuzatish 7 (2026-12-23) — U29 Lidlar va Baza bitta bo'limda
+
+Muzaffar topshirig'i: chap panelda Lidlar va Baza alohida turmasin; bitta bo'lim ichida ikkita voronka bo'lsin. Migratsiya yo'q, ma'lumot va manzillar (`/lidlar`, `/baza`) o'zgarmaydi.
+
+- **Chap panel:** faqat "Lidlar"; Baza va Eski xaridorlar ochiq bo'lsa ham shu bo'lim belgilangan turadi.
+- **Doska tepasi:** sarlavha o'rnida `[Lidlar | Baza]`. Almashtirganda ko'rinish (Kanban yoki Ro'yxat) va qidiruv saqlanadi, qolgan filtrlar tozalanadi.
+- **Yig'iladigan panel:** bo'lim tanlangach o'zi yopiladi, aks holda almashtirgichni to'sib turardi.
+- Tekshirish: `tests/e2e/lead-funnels.spec.ts`.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
