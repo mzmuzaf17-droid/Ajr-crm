@@ -659,7 +659,8 @@ test('desktop Baza has its own Kanban and reactivates old buyers without changin
   await login(page);
   const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
   const nav = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
-  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  await menu.getByRole('link', { name: 'Lidlar' }).click();
+  await page.getByRole('navigation', { name: 'Voronka' }).getByRole('link', { name: 'Baza', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Baza', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kanban', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: 'Bazaga mijoz qo‘shish' })).toBeVisible();
@@ -696,7 +697,9 @@ test('desktop Baza has its own Kanban and reactivates old buyers without changin
 test('desktop manual Baza card is not listed under new Lidlar', async ({ page }) => {
   await login(page);
   const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
-  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  const funnels = page.getByRole('navigation', { name: 'Voronka' });
+  await menu.getByRole('link', { name: 'Lidlar' }).click();
+  await funnels.getByRole('link', { name: 'Baza', exact: true }).click();
   await page.getByRole('button', { name: 'Bazaga mijoz qo‘shish' }).click();
   const dialog = page.getByRole('dialog', { name: 'Bazaga mijoz qo‘shish' });
   await dialog.getByLabel('Mijoz ismi').fill('Eski mijoz E2E');
@@ -708,7 +711,7 @@ test('desktop manual Baza card is not listed under new Lidlar', async ({ page })
     .getByRole('navigation', { name: 'Lid navigatsiyasi' })
     .getByRole('link', { name: 'Baza', exact: true })
     .click();
-  await menu.locator('a[href="/lidlar"]').click();
+  await funnels.getByRole('link', { name: 'Lidlar', exact: true }).click();
   // Baza has the same search box: type only after Lidlar has replaced it.
   await expect(page).toHaveURL(/\/lidlar$/);
   const search = page.getByPlaceholder('Ism yoki telefon');
@@ -952,8 +955,9 @@ test('Ish navbati keeps Baza and new leads separate and preserves the working li
   await expect(page).toHaveURL(/navbat=kechikkan/);
   await expect(table).toBeVisible();
 
-  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
-  await expect(page).toHaveURL(/\/baza$/);
+  // The other funnel opens in the same view, without the queue filter.
+  await page.getByRole('navigation', { name: 'Voronka' }).getByRole('link', { name: 'Baza', exact: true }).click();
+  await expect(page).toHaveURL(/\/baza\?view=list$/);
   await openQueue();
   await nav.getByRole('link', { name: /^Kechikkan/ }).click();
   await expect(page).toHaveURL(/\/baza\?[^#]*navbat=kechikkan/);

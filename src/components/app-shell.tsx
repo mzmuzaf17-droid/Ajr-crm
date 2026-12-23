@@ -3,7 +3,6 @@ import {
   BarChart3,
   Bell,
   DoorOpen,
-  Database,
   Download,
   LayoutDashboard,
   ListChecks,
@@ -43,6 +42,8 @@ type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** other routes that belong to this section */
+  also?: string[];
   badge?: { n: number; tone: 'primary' | 'danger'; title: string };
 };
 
@@ -137,7 +138,13 @@ export function AppShell({
                 </button>
               )}
             </div>
-            <SideNav me={me} collapsed={!expanded} counts={notifications} />
+            <SideNav
+              me={me}
+              collapsed={!expanded}
+              counts={notifications}
+              // The opened rail lies over the page: a chosen section closes it, or it would hide the funnel switch.
+              onNavigate={() => !pinned && later(false, 0)}
+            />
           </aside>
         </>
       )}
@@ -252,9 +259,10 @@ function SideNav({
           href: '/lidlar',
           label: 'Lidlar',
           icon: Users,
+          // One section, two funnels: the board itself switches between Lidlar and Baza (docs/loyiha.md, U29).
+          also: ['/baza'],
           badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
         },
-        { href: '/baza', label: 'Baza', icon: Database },
         {
           href: '/vazifalar',
           label: 'Vazifalar',
@@ -279,7 +287,7 @@ function SideNav({
   ];
   const link = (n: NavItem) => {
     const Icon = n.icon;
-    const active = isActive(n.href);
+    const active = [n.href, ...(n.also ?? [])].some(isActive);
     return (
       <Link
         key={n.href}
