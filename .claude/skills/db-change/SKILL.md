@@ -1,61 +1,59 @@
 ---
 name: db-change
-description: Supabase bazasiga har qanday o'zgarish (jadval, ustun, indeks, RLS policy, funksiya, trigger, view, cron) kiritishda qo'llanadigan qoidalar va tekshiruv ro'yxati. Migratsiya yozishdan oldin avtomatik ishlating.
+description: Postgres bazasiga har qanday o'zgarish (jadval, ustun, indeks, RLS policy, funksiya, trigger, view, enum) kiritishda qo'llanadigan qoidalar va tekshiruv ro'yxati. Migratsiya yozishdan oldin avtomatik ishlating.
 ---
 
 # Baza o'zgarishi qoidalari
 
-## Fayl
-- Yangi migratsiya: `npx supabase migration new <qisqa_inglizcha_nom>`. Bir migratsiya — bitta mantiqiy o'zgarish.
+Oddiy Postgres: Vercel sinovida bulutda, keyin o'z serverimizda. Faqat Supabase'da bor narsalar (Realtime, pg_cron, `supabase` CLI) ishlatilmaydi. Namuna: `supabase/migrations/20261218000100_b1_delivery.sql` va `tests/db/delivery.test.ts`.
+
+## Migratsiya fayli
+- Yangi fayl: `supabase/migrations/<YYYYMMDDHHMMSS>_<qisqa_inglizcha_nom>.sql`, vaqti oxirgi fayldan keyin. Bir migratsiya — bitta mantiqiy o'zgarish.
+- **Fayl nomini `scripts/db-release-20261203.mjs` dagi `pending` ro'yxatiga qo'shing.** Aks holda production deploy "database baseline must be verified" xatosi bilan to'xtaydi. CI buni ushlamaydi.
+- `main`ga merge qilingan migratsiya Vercel production build'ida **production bazaga o'zi qo'llanadi**. Shuning uchun faqat qo'shuvchi migratsiya yozing. Ma'lumot o'chadigan yoki o'zgaradigan ish (`drop table/column`, tur almashtirish, ommaviy `update`/`delete`) kerak bo'lsa — merge'dan oldin Muzaffardan so'rang.
 - Commit qilingan migratsiyani hech qachon tahrirlamang (hook ham bloklaydi) — tuzatish uchun yangi migratsiya.
-- O'zgarishdan keyin har doim:
-  1. `npm run db:reset` — migratsiyalar noldan va seed;
-  2. `npm run test:db` — pgTAP;
-  3. `npm run db:types` — TypeScript turlari.
+- Yangi enum qiymati (`alter type ... add value if not exists`) — alohida faylda. Production'da kutayotgan hamma migratsiya bitta tranzaksiyada qo'llanadi, shuning uchun shu relizdagi SQL yangi qiymatni darhol ishlatmasin (qatorga yozish, view, indeks). plpgsql funksiya ichida nomini yozish mumkin.
 
 ## Jadval
-- `id uuid primary key default gen_random_uuid()`, `created_at timestamptz not null default now()`; o'zgaradigan jadvalda `updated_at` (trigger) va kerak bo'lsa `version int not null default 1`.
-- Pul — `bigint` (so'm), vaqt — `timestamptz`, telefon — `text` (E.164) + CHECK `~ '^\+998[0-9]{9}$'`.
-- Har tashqi kalit ustuniga indeks; filtrlash va tartiblash ustunlariga indeks; ochiq lidlar uchun qisman indeks.
-- Spec'dagi CHECK cheklovlarini bazada yozing (ekranga ishonmang).
+- `id uuid primary key default gen_random_uuid()`, `created_at timestamptz not null default now()`; o'zgaradigan jadvalda `updated_at` (uni funksiya yangilaydi).
+- Pul — `bigint` (so'm), vaqt — `timestamptz`, telefon — `text` + CHECK `~ '^\+998[0-9]{9}$'`.
+- Tashqi kalit, filtrlash va tartiblash ustunlariga kerakli indeks.
+- `docs/loyiha.md`dagi cheklovlarni CHECK bilan bazada yozing (ekranga ishonmang).
 
-## RLS
+## Ruxsat (RLS)
 - Darhol: `alter table ... enable row level security;`
-- Policy'lar har rol uchun alohida va aniq: `to authenticated`, `using (...)`, `with check (...)`. `anon` uchun policy yo'q.
-- Rol va xonani yordamchi funksiyalar orqali oling (`public.current_app_role()`, `public.current_room_id()`, `public.can_see_lead(id)`) — ular `stable`, `security definer`, `set search_path = ''`.
-- Policy ichida `auth.uid()` ni `(select auth.uid())` ko'rinishida yozing (har qatorda qayta hisoblanmasin).
-- `lead_events`, `audit_log`: faqat insert, update/delete policy yo'q.
+- Jadval yopiq boshlanadi: `revoke all on public.<jadval> from public, anon, authenticated;`, keyin faqat kerakli `grant select ... to authenticated`. `anon`ga hech narsa berilmaydi.
+- Policy aniq: `for select to authenticated using (...)`. Rol, xona va lid ruxsati: `public.current_app_role()`, `public.current_room_id()`, `public.can_see_lead(id)`. Operator faqat o'z lidini, ROP o'z xonasini, admin hammasini ko'radi.
+- Yozish — funksiya orqali; to'g'ridan-to'g'ri `insert/update/delete` ruxsati bermang (yagona istisno: `note_templates`da o'z qatorini o'chirish).
+- `customers` va `sources` jadvallarida ruxsat ustunma-ustun berilgan: yangi ustun ekranda kerak bo'lsa, `grant select (<ustun>)` yozing. `sources.secret_hash` hech qachon ochilmaydi.
+- Maxfiy narsa (parol, token xeshi) — `app_private` sxemasida.
 
 ## Funksiyalar (biznes qoidalari)
-- Har biri bitta tranzaksiyada ishlaydi va xatoda tushunarli `raise exception` beradi (xabar kodi + o'zbekcha matn, masalan `'CALLBACK_DUE_REQUIRED: Avval kun va soatni tanlang'`).
-- `security invoker` afzal. `security definer` kerak bo'lsa:
-  - `set search_path = ''`;
-  - barcha nomlar to'liq (`public.leads`);
-  - boshida `auth.uid()` va rol tekshiruvi.
-- Har funksiyadan keyin:
+- Har biri bitta tranzaksiyada ishlaydi. Xato: `perform app_private.fail('KOD', 'O‘zbekcha matn')` — ekranga shu matn chiqadi.
+- Ma'lumotni o'zgartiradigan funksiya — `security definer`; faqat o'qiydigani — odatda `security invoker`. Ikkalasida ham `set search_path = ''` va to'liq nomlar (`public.leads`).
+- `security definer` funksiya boshida ruxsatni tekshiradi: `app_private.require_user()`, `require_admin()` yoki `require_rop_of(room)`; lid bo'lsa — `app_private.lead_for_change(lead)` (ko'rish huquqini tekshiradi va qatorni bloklaydi).
+- Har yangi funksiyadan keyin:
   ```sql
   revoke execute on function public.fn_name(...) from public, anon;
   grant execute on function public.fn_name(...) to authenticated;
   ```
-- O'zgartiruvchi funksiyalar `p_version` qabul qiladi va mos kelmasa `VERSION_CONFLICT` xatosini beradi.
-- Har o'zgarish `lead_events`ga yoziladi (actor, kind, data).
+  `app_private` funksiyalari `authenticated`ga yopiq, ularni faqat `security definer` funksiya chaqira oladi.
+- Eski oynadan yozishni to'xtatish: `expected_version` qabul qiling va mos kelmasa `STALE_...` xatosini bering (`change_stage`, `set_order_delivery` kabi).
+- Lidga tegadigan har o'zgarish tarixga yoziladi: `app_private.event(...)`. Anketa javoblari (`customer_profile`) tarixga yozilmaydi.
 
 ## View
-- `create view ... with (security_invoker = true)`.
-- Ekrandagi har bir raqam shu yerdan olinadi.
+- `create or replace view ... with (security_invoker = true)`; yangi ustunlar faqat oxiriga qo'shiladi.
+- Ekrandagi har bir raqam view yoki funksiyadan olinadi.
+- TypeScript turlari avtomatik yaratilmaydi: o'zgargan ustunni tegishli `queries.ts` da qo'lda yangilang.
 
-## Realtime
-- Broadcast from Database: trigger ichida `realtime.broadcast_changes(...)` yoki `realtime.send(...)`, private kanallar (`room:<id>`, `user:<id>`, `lead:<id>`), `realtime.messages` jadvalida kanal bo'yicha RLS policy.
-
-## Cron
-- Supabase Cron (pg_cron): job nomi tushunarli; funksiya idempotent (ikki marta ishlasa ham bir xil natija, masalan `due_notified_at is null` sharti bilan).
-
-## pgTAP test (har o'zgarishga)
-- Fayl: `supabase/tests/database/<mavzu>.test.sql`, `begin; select plan(n); ... select * from finish(); rollback;`.
-- Har rol uchun ruxsat va taqiqni tekshiring: `set local role authenticated; set local request.jwt.claims = '{"sub":"<uuid>"}';`.
-- Funksiya uchun: muvaffaqiyatli holat va har bir xato sharti (`throws_ok`).
+## Test (har o'zgarishga)
+- Fayl: `tests/db/<mavzu>.test.ts`. `freshDb()` hamma migratsiyani noldan qo'llaydi, `asUser(db, DEMO_USERS.operator, ...)` foydalanuvchi nomidan ishlaydi va oxirida hammasini qaytaradi.
+- Har rol (operator, ROP, admin) uchun ruxsat **va** taqiqni tekshiring; funksiya uchun — muvaffaqiyatli holat va har bir xato kodi.
+- Bitta fayl: `npx vitest run --project db tests/db/<mavzu>.test.ts`; oxirida `npm run test:db`.
 - Test ma'lumotlari faqat soxta.
 
 ## Tekshiruv
-- Supabase MCP ulangan bo'lsa: `get_advisors` (security va performance) — ogohlantirish qolmasin yoki sababi `docs/decisions.md`da yozilsin.
-- Bulutga qo'llash (`supabase db push`) Claude qilmaydi — Muzaffar qiladi.
+- [ ] `npm run check` yashil.
+- [ ] Fayl nomi `pending` ro'yxatida.
+- [ ] Migratsiya faqat qo'shuvchi (yoki Muzaffar rozi bo'lgan).
+- [ ] `security-reviewer` agenti ko'rib chiqqan.
