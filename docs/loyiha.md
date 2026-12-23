@@ -290,6 +290,10 @@ Muzaffar: "ko'rinishni yaxshilash kerak: lidlar voronkasi va ichki mijoz kartasi
 - **Karta sarlavhasi:** "Sizga biriktirilgan / Siz yaratgan" alohida belgi emas, ism ostidagi qisqa qatorda: "Sizga biriktirilgan · 1 qo'ng'iroq · 35 kun oldin kelgan". ROP/admin uchun mas'ulni tanlash tugmasi shu qatorda.
 Test: `tests/e2e/lead-look.spec.ts`.
 
+### U26 ortiqcha bezaklar (2026-12-19)
+
+U26 **Ortiqcha bezaksiz:** oddiy ma'lumot "tabletka" ichida emas, oddiy matn: tarixdagi kun ("Bugun"), Vazifalar ustunlaridagi son, Xaridorlardagi zakazlar soni, Sozlamalardagi rol va ichki raqam (☎ belgisi o'rniga "ichki raqam 101"). Kartadagi "eski mijoz" U25 da ism ostidagi qatorga o'tgan. Holat yorliqlari (etap, yetkazish, "O'chirilgan") rangli qoladi — ular ma'no beradi. Shisha (blur), kamalak tugma, multfilm rasm ilovada yo'q.
+
 ### UX tuzatish 5 (2026-12-23) — U27 qo'ng'iroqlar bir joyda
 
 Maqsad: operator vazifadagi qo'ng'iroqni kamroq bosish bilan tugatsin. Migratsiya yo'q.

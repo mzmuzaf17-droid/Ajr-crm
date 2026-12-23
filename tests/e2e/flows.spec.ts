@@ -530,7 +530,7 @@ test('telephony: MicroSIP link on the card; PBX result marks Ko‘tarmadi and sh
   await users.locator('li', { hasText: 'Dilnoza Karimova' }).getByRole('button', { name: 'Tahrirlash' }).click();
   await page.getByLabel('Ichki raqam (MicroSIP)').fill('101');
   await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click();
-  await expect(users.getByText('☎ 101')).toBeVisible();
+  await expect(users.getByText('ichki raqam 101')).toBeVisible();
 
   expect(
     (await request.post('/api/telephony', { data: { call_id: 'x' }, headers: { 'x-ajr-token': 'wrong' } })).status(),

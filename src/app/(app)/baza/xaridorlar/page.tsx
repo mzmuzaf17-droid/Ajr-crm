@@ -1,6 +1,6 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Database, Phone, Search } from 'lucide-react';
 import Link from 'next/link';
-import { Badge, Button, Card, EmptyState, Input, PageHeader, cx } from '@/components/ui';
+import { Button, Card, EmptyState, Input, PageHeader, cx } from '@/components/ui';
 import { baseFilter, customerHistory, latestCustomerPurchase, listCustomers } from '@/features/customers/queries';
 import { ReactivateButton } from '@/features/customers/reactivate-button';
 import { CopyPhone } from '@/features/leads/copy-phone';
@@ -200,7 +200,7 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
                     </td>
                     <td className="px-4 py-3">{number(row.leads)}</td>
                     <td className="px-4 py-3">
-                      <Badge>{number(row.orders)}</Badge>
+                      {number(row.orders)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {row.deliveries ? `${number(row.deliveries)} marta` : '—'}
