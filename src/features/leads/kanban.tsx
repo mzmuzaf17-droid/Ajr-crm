@@ -616,7 +616,7 @@ export function Kanban({
             </p>
             <StageForm
               stage={form.stage}
-              lead={{ product_id: form.card.product_id, address: form.card.address }}
+              lead={{ id: form.card.id, product_id: form.card.product_id, address: form.card.address }}
               products={products}
               pending={pending}
               onSubmit={(p) => move(form.card, form.stage, p)}

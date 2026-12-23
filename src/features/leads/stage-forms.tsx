@@ -1,11 +1,12 @@
 'use client';
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { DateField } from '@/components/date-time-fields';
 import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { fromLocal, localDateISO, money } from '@/lib/format';
 import { INVALID_REASONS, PRICE_HINT, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
+import { leadCautions } from './actions';
 import type { Caution } from './card/caution-rows';
 import { Cautions } from './card/cautions';
 import { DuePicker, quickDue } from './due-picker';
@@ -15,6 +16,7 @@ export { allowedActions, type Action };
 type Submit = (p: Record<string, unknown>) => void;
 
 export interface FormLead {
+  id: string;
   product_id: string | null;
   address: string | null;
 }
@@ -24,14 +26,14 @@ export function StageForm({
   stage,
   lead,
   products,
-  cautions = [],
+  cautions,
   pending,
   onSubmit,
 }: {
   stage: Action;
   lead: FormLead;
   products: ProductOption[];
-  /** B3.1: questionnaire warnings, shown for the products being ordered */
+  /** B3.1: questionnaire warnings; the order form loads them itself when the page has not */
   cautions?: Caution[];
   pending: boolean;
   onSubmit: Submit;
@@ -204,19 +206,37 @@ function ReasonForm({ reasons, pending, onSubmit }: { reasons: LostReason[]; pen
 function OrderForm({
   lead,
   products,
-  cautions,
+  cautions: given,
   pending,
   onSubmit,
 }: {
   lead: FormLead;
   products: ProductOption[];
-  cautions: Caution[];
+  cautions?: Caution[];
   pending: boolean;
   onSubmit: Submit;
 }) {
   const [items, setItems] = useState<{ product_id: string; qty: number }[]>([
     { product_id: lead.product_id ?? products[0]?.id ?? '', qty: 1 },
   ]);
+  const [loaded, setLoaded] = useState<Caution[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = !given;
+  useEffect(() => {
+    if (!load) return;
+    let live = true;
+    leadCautions(lead.id)
+      .catch(() => ({ ok: false as const }))
+      .then((r) => {
+        if (!live) return;
+        if (r.ok) setLoaded(r.data ?? []);
+        else setFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [load, lead.id]);
+  const cautions = given ?? loaded ?? [];
   const [total, setTotal] = useState('');
   const [address, setAddress] = useState(lead.address ?? '');
   const [delivery, setDelivery] = useState('');
@@ -298,6 +318,11 @@ function OrderForm({
         )}
       </div>
       <Cautions rows={cautions} productIds={items.map((i) => i.product_id).filter(Boolean)} products={products} />
+      {failed && (
+        <p role="status" className="text-xs font-semibold text-warning">
+          Ehtiyot ogohlantirishlari yuklanmadi. Kartadagi anketani tekshiring.
+        </p>
+      )}
       <div className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-subtle">
         Narx jadvali:{' '}
         {PRICE_HINT.map(([q, t]) => `${q} — ${money(t)}${q.startsWith('6') ? ' donasi' : ''}`).join(' · ')}

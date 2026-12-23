@@ -19,7 +19,14 @@ export function ResultDialog({
   onPick,
   onClose,
 }: {
-  lead: { full_name: string; phone: string; stage: Stage; product_id: string | null; address: string | null };
+  lead: {
+    id: string;
+    full_name: string;
+    phone: string;
+    stage: Stage;
+    product_id: string | null;
+    address: string | null;
+  };
   products: ProductOption[];
   pending: boolean;
   error: string | null;

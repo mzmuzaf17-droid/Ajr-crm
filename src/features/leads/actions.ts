@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
 import { STAGES } from '@/lib/labels';
+import type { Caution } from './card/caution-rows';
 import { quickSearch } from './queries';
 
 const PAGES = ['/', '/lidlar', '/baza', '/baza/xaridorlar', '/vazifalar', '/analitika'];
@@ -161,6 +162,17 @@ export async function saveClient(lead: string, base: z.input<typeof editSchema>,
         await tx.q('select public.save_customer_profile($1, $2)', [id, p.data]);
       }),
     ['/lidlar', '/baza'],
+  );
+}
+
+/** B3.1: questionnaire warnings for an order form opened outside the card (Vazifalar, Lidlar board). */
+export async function leadCautions(lead: string) {
+  const me = await requireMe();
+  const id = uuid.parse(lead);
+  return run(() =>
+    db(me, (tx) =>
+      tx.q<Caution>('select product_id, kind, status, answer, rule from public.lead_cautions($1)', [id]),
+    ),
   );
 }
 

@@ -218,6 +218,7 @@ export function TaskBoard({
       {result && (
         <ResultDialog
           lead={{
+            id: result.lead_id!,
             full_name: result.full_name!,
             phone: result.phone!,
             stage: result.stage!,
