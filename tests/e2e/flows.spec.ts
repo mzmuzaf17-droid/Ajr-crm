@@ -346,6 +346,26 @@ test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page 
   await expect(page.getByText('Lid topilmadi')).toBeVisible();
 });
 
+test('D8: the sidebar opens when a dialog closes while the mouse is already over it', async ({ page }) => {
+  await login(page);
+  await page.goto('/profil');
+  const side = page.getByRole('complementary', { name: 'Yon panel' });
+  const width = async () => (await side.boundingBox())!.width;
+  const box = (await side.boundingBox())!;
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: 'Parolni almashtirish' }).click();
+    const d = page.getByRole('dialog', { name: 'Parolni almashtirish' });
+    await expect(d).toBeVisible();
+    await page.mouse.move(box.x + 30, box.y + 400); // over the backdrop, where the rail is
+    await page.keyboard.press('Escape');
+    await expect(d).toHaveCount(0);
+    await page.mouse.move(box.x + 34, box.y + 404);
+    await expect.poll(width).toBeGreaterThan(200);
+    await page.mouse.move(900, 500);
+    await expect.poll(width).toBeLessThan(100);
+  }
+});
+
 test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', async ({ page }) => {
   await login(page);
   await expect(page.getByRole('link', { name: 'Keyingi lid' })).toHaveCount(0);
@@ -384,6 +404,8 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
     await d.getByLabel('Yangi parol', { exact: true }).fill(to);
     await d.getByLabel('Yangi parolni takrorlang').fill(to);
     await d.getByRole('button', { name: 'Saqlash' }).click();
+    // The notice stays from the first change, so the closed dialog is what shows that this one is saved.
+    await expect(d).toHaveCount(0);
     await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
   }
 

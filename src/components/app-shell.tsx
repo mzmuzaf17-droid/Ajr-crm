@@ -87,6 +87,21 @@ export function AppShell({
   const pathname = usePathname();
   const cardPage = pathname.startsWith('/lid/');
   const boardPage = pathname === '/lidlar' || pathname === '/baza';
+  const rail = useRef<HTMLElement>(null);
+  // Browser events, not React's onMouseEnter: React misses the enter when a dialog under the mouse has just closed.
+  useEffect(() => {
+    const el = rail.current;
+    if (!el || pinned) return;
+    // Not while a kanban card is being dragged past it.
+    const enter = () => !document.body.classList.contains('kanban-dragging') && later(true, 120);
+    const leave = () => later(false, 220);
+    el.addEventListener('mouseenter', enter);
+    el.addEventListener('mouseleave', leave);
+    return () => {
+      el.removeEventListener('mouseenter', enter);
+      el.removeEventListener('mouseleave', leave);
+    };
+  }, [pinned, cardPage]);
   return (
     // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only the way back (docs/loyiha.md 16, V4).
     <div
@@ -100,11 +115,7 @@ export function AppShell({
           {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
           <aside
             aria-label="Yon panel"
-            onMouseEnter={() => {
-              // Not while a kanban card is being dragged past it.
-              if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
-            }}
-            onMouseLeave={() => !pinned && later(false, 220)}
+            ref={rail}
             onFocus={() => !pinned && later(true, 0)}
             onBlur={(e) => {
               if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
