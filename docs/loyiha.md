@@ -74,7 +74,7 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 
 **Kanban** — ustunlar = etaplar (5-bo'lim). Kartochka: ism, mahsulot, manba, keyingi vazifa vaqti, urinishlar soni. Kartochkani sudrab boshqa ustunga qo'yish = etapni o'zgartirish; kerakli ma'lumot so'raladi (masalan "O'ylab ko'radi" → qayta qo'ng'iroq vaqti; "Tasdiqlandi" → buyurtma formasi; "Rad etdi" → sabab). Yopilgan ustunlar (Rad etdi, Noto'g'ri raqam) yig'ilgan, faqat oxirgi 7 kun.
 
-**Ro'yxat** — jadval: Ism · Telefon (yashirin: +998 90 ***-**-67) · Mahsulot · Manba · Etap · Keyingi vazifa · Kelgan vaqti. Saralash, sahifalash (50 tadan).
+**Ro'yxat** — jadval: Ism · Telefon (to'liq, qaror 2026-11-30) · Mahsulot · Manba · Etap · Keyingi vazifa · Kelgan vaqti. Saralash, sahifalash (50 tadan).
 
 **Lid kartochkasi** (o'ng tomondan ochiladigan panel):
 - Mijoz: ism, telefon (ko'rsatish tugmasi — har ochilish logga yoziladi), viloyat/manzil, eski mijozmi.
@@ -91,7 +91,9 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 └────────────────────┘ └────────────────────┘ └─────────────────────┘
 ```
 - Ustun **avtomatik** hisoblanadi: muddat < hozir → Muddati o'tgan; bugun → Bugun; ertadan → Keyingi.
-- Kartochka: vazifa turi, lid ismi, vaqt, mahsulot. `✓ Bajarildi` tugmasi.
+- Kartochka: vazifa turi, etap, lid ismi, to'liq telefon, vaqt, mahsulot. Tugmalar: `Qo'ng'iroq`, nusxalash, `Ko'tarmadi` (bir bosishda), `Natija` (U27).
+- `Natija` — qo'ng'iroq vazifasida: etap shu joyning o'zida tanlanadi, sahifadan chiqilmaydi. `Bajarildi` — faqat boshqa vazifalarda.
+- Vaqt ustiga bosilsa yangi vaqt tanlanadi (telefonda ham ishlaydi).
 - Sudrash: Keyingi → Bugun (muddat bugunga ko'chadi), Bugun → Keyingi (vaqt so'raladi). Muddati o'tganga sudrab bo'lmaydi.
 - Vazifa turlari: `Qo'ng'iroq qilish` (yangi lid), `Qayta qo'ng'iroq`, `Ko'tarmadi — qayta urinish`, `Boshqa` (qo'lda).
 - Lidning etapi o'zgarsa, uning eski ochiq vazifasi avtomatik yopiladi.
@@ -162,7 +164,7 @@ Qoidalar:
 | Jadval | Asosiy ustunlar |
 |---|---|
 | `users` | login, parol xeshi, ism, rol (operator/admin), faol |
-| `customers` | ism, telefon (E.164, yashirin), viloyat, manzil, birinchi kelgan sana |
+| `customers` | ism, telefon (E.164), viloyat, manzil, birinchi kelgan sana |
 | `products` | nom, bir dona narxi (so'm), faol |
 | `sources` | nom, webhook kaliti |
 | `leads` | customer, product, source, etap, urinishlar soni, rad sababi, kelgan vaqt, birinchi qo'ng'iroq vaqti |
@@ -287,6 +289,15 @@ Muzaffar: "ko'rinishni yaxshilash kerak: lidlar voronkasi va ichki mijoz kartasi
 - **Karta, telefon:** tarix bo'sh bo'lsa, ekranning yarmini egallamaydi — balandlik yozuvlarga qarab (eng ko'pi ekran balandligi).
 - **Karta sarlavhasi:** "Sizga biriktirilgan / Siz yaratgan" alohida belgi emas, ism ostidagi qisqa qatorda: "Sizga biriktirilgan · 1 qo'ng'iroq · 35 kun oldin kelgan". ROP/admin uchun mas'ulni tanlash tugmasi shu qatorda.
 Test: `tests/e2e/lead-look.spec.ts`.
+
+### UX tuzatish 5 (2026-12-23) — U27 qo'ng'iroqlar bir joyda
+
+Maqsad: operator vazifadagi qo'ng'iroqni kamroq bosish bilan tugatsin. Migratsiya yo'q.
+
+- **Vazifalar:** kartochkaning o'zida to'liq telefon, `Qo'ng'iroq`, nusxalash, `Ko'tarmadi` va `Natija` (4.3). Etap formasi Kanbandagi bilan bitta.
+- **Navbat:** Vazifalar yoki qo'ng'iroqchadan ochilgan lid kartasida orqaga — "Vazifalar"; `Keyingi` — vaqt bo'yicha navbatdagi qo'ng'iroq. Natija saqlangach ham joyi yo'qolmaydi (manzilda `from=vazifalar&due=…`), `Keyingi` asosiy tugmaga aylanadi. "Bugunga yana N ta" — muddati o'tgan va bugungi qo'ng'iroqlar. J/K ham shu navbatda yuradi.
+- **Etap ro'yxati:** tanlash mumkin bo'lgan etap xira ko'rinmaydi; ro'yxat 1366×768 ekranga to'liq sig'adi.
+- **Eski xaridorlar:** to'liq telefon, qo'ng'iroq va nusxalash (qaror 2026-11-30 bu ekranda bajarilmagan edi).
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 

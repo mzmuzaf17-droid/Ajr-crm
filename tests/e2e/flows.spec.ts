@@ -671,8 +671,9 @@ test('desktop Baza has its own Kanban and reactivates old buyers without changin
   await page.getByRole('link', { name: 'Hammasi', exact: true }).click();
   const table = page.getByRole('table');
   await expect(table.getByRole('columnheader', { name: 'Oxirgi xarid' })).toBeVisible();
-  await expect(table.getByRole('cell', { name: /\*\*\*/ }).first()).toBeVisible();
-  const first = table.locator('tbody tr').first().getByRole('link');
+  // The full number, everywhere (decision 2026-11-30).
+  await expect(table.getByRole('cell', { name: /\+998 \d\d \d{3} \d\d \d\d/ }).first()).toBeVisible();
+  const first = table.locator('tbody tr').first().getByRole('link').first();
   const name = (await first.innerText()).trim();
   await page.getByRole('searchbox', { name: 'Bazada qidirish' }).fill(name);
   await page.getByRole('button', { name: 'Qidirish', exact: true }).click();

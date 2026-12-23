@@ -1,5 +1,5 @@
 'use client';
-import { Check, Copy, Loader2, MessageSquareText, Phone, PhoneMissed } from 'lucide-react';
+import { Loader2, MessageSquareText, Phone, PhoneMissed } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -21,7 +21,8 @@ import { date, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type LostReason, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
-import { changeStage, logPhoneCopy } from './actions';
+import { changeStage } from './actions';
+import { CopyPhone } from './copy-phone';
 import { cardStatus } from './kanban-status';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
@@ -668,7 +669,6 @@ function CardButton({
   /** "Ko‘tarmadi" in one press (only where that move is allowed) */
   onNoAnswer?: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
   const status = cardStatus(c, new Date(now));
   const avatarAccent = ['violet', 'blue', 'teal', 'rose'][c.id.charCodeAt(0) % 4];
   // Product, source and attempts are kept off the card face (operators asked for a calm card); they show on hover.
@@ -780,29 +780,7 @@ function CardButton({
             >
               <Phone className="size-4" aria-hidden />
             </a>
-            <button
-              type="button"
-              data-action
-              className={cx(
-                action,
-                copied && 'bg-success-solid text-success-solid-fg hover:bg-success-solid hover:text-success-solid-fg',
-              )}
-              aria-label={copied ? 'Nusxalandi' : `${c.full_name} raqamini nusxalash`}
-              title="Raqamni nusxalash"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(c.phone);
-                } catch {
-                  // Clipboard blocked: nothing was copied (the number is on the card), so nothing to log.
-                  return;
-                }
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-                void logPhoneCopy(c.id);
-              }}
-            >
-              {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-            </button>
+            <CopyPhone lead={c.id} phone={c.phone} name={c.full_name} className={action} />
             {onNoAnswer && (
               <button
                 type="button"
