@@ -156,7 +156,9 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{formatPhone(r.phone_e164)}</td>
+                        <td className="px-4 py-2.5 text-[13px] whitespace-nowrap tabular-nums">
+                          {formatPhone(r.phone_e164)}
+                        </td>
                         <td className="px-4 py-2.5">{r.product_name ?? '—'}</td>
                         <td className="px-4 py-2.5 text-subtle">{r.source_name}</td>
                         <td className="px-4 py-2.5">
