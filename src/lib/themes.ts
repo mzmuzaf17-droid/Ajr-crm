@@ -1,6 +1,6 @@
 /**
- * The looks of the CRM (U29). `id` is the class on <html> and the value kept in the browser: "light" and "dark"
- * keep their old names, so a choice made before U29 still works. Colours: src/app/globals.css.
+ * The looks of the CRM (U30). `id` is the class on <html> and the value kept in the browser: "light" and "dark"
+ * keep their old names, so a choice made before U30 still works. Colours: src/app/globals.css.
  */
 export const THEMES = [
   { id: 'light', name: 'Muz', hint: 'Och ko‘k' },

@@ -1,10 +1,10 @@
 import { expect, login, test } from './helpers';
 
-/** U29: three looks for the whole CRM — "Muz" (light), "Asal" (yellow and black), "Tun" (dark). */
+/** U30: three looks for the whole CRM — "Muz" (light), "Asal" (yellow and black), "Tun" (dark). */
 
 const NAMES = ['Muz', 'Asal', 'Tun', 'Avto'];
 
-test('U29 the look is picked by name in the top bar and stays on every page', async ({ page }) => {
+test('U30 the look is picked by name in the top bar and stays on every page', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -36,7 +36,7 @@ test('U29 the look is picked by name in the top bar and stays on every page', as
   expect(errors).toEqual([]);
 });
 
-test('U29 the look menu works from the keyboard', async ({ page }) => {
+test('U30 the look menu works from the keyboard', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await login(page);
   const button = page.getByRole('button', { name: /^Rang/ });
@@ -56,7 +56,7 @@ test('U29 the look menu works from the keyboard', async ({ page }) => {
   await expect(button).toBeFocused();
 });
 
-test('U29 the customer card and the profile have the same choice', async ({ page }) => {
+test('U30 the customer card and the profile have the same choice', async ({ page }) => {
   await login(page);
   await page.goto('/profil');
   const group = page.getByRole('group', { name: 'Rang' });
@@ -78,7 +78,7 @@ test('U29 the customer card and the profile have the same choice', async ({ page
 });
 
 for (const theme of ['light', 'asal', 'dark']) {
-  test(`U29 no sideways scroll on a phone, and the card has the choice there too (${theme})`, async ({ page }) => {
+  test(`U30 no sideways scroll on a phone, and the card has the choice there too (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await login(page);
     await page.evaluate((t) => localStorage.setItem('theme', t), theme);
@@ -97,7 +97,7 @@ for (const theme of ['light', 'asal', 'dark']) {
   });
 }
 
-test('U29 one shape everywhere: soft panels, round buttons, a floating menu, no empty strip at the edge', async ({
+test('U30 one shape everywhere: soft panels, round buttons, a floating menu, no empty strip at the edge', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -130,7 +130,7 @@ test('U29 one shape everywhere: soft panels, round buttons, a floating menu, no 
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('auto');
 });
 
-test('U29 the page does not jump sideways when a dialog opens', async ({ page }) => {
+test('U30 the page does not jump sideways when a dialog opens', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 600 });
   await login(page);
   await page.goto('/analitika');

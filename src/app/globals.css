@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens of the three looks (U29, src/lib/themes.ts): "Muz" = :root / .light, "Asal" = .asal, "Tun" = .dark.
+/* Tokens of the three looks (U30, src/lib/themes.ts): "Muz" = :root / .light, "Asal" = .asal, "Tun" = .dark.
    A theme class also works on a part of the page (the colour samples in the menu).
    Contrast is checked by src/app/theme-contrast.test.ts. */
 :root,
