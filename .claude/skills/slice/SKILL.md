@@ -33,7 +33,7 @@ Rejani Muzaffarga 5–8 qatorda oddiy tilda ko'rsating va tasdiq oling. Reja `do
 - Testlarni yashil qilish uchun kerakli minimal kodni yozing. CLAUDE.md qoidalari amal qiladi.
 - Har mantiqiy qadamdan keyin tegishli testni ishga tushiring.
 - Oxirida: `npm run check`, keyin `npm run build && npm run test:e2e`.
-- Ekran o'zgargan bo'lsa, uni brauzerda ko'ring: 1366×768, 1920×1080 va telefon (375 px), tungi va kunduzgi rejimda.
+- Ekran o'zgargan bo'lsa, `impeccable` skill bo'yicha ishlang va uni brauzerda ko'ring: 1366×768, 1920×1080 va telefon (375 px), tungi va kunduzgi rejimda.
 
 ## 4. Mustaqil tekshiruv
 - `/code-review` — har doim.
