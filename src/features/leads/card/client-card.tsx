@@ -41,8 +41,8 @@ export function PhoneCopy({
   useCardShortcut(['copy'], () => void copy());
   return (
     <div className="@container flex min-w-0 items-center gap-2 max-[360px]:grid max-[360px]:grid-cols-[minmax(0,1fr)_44px]">
-      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-line bg-muted pl-2.5">
-        <span className="min-w-0 flex-1 text-[13px] font-semibold whitespace-nowrap tabular-nums select-all @min-[240px]:text-sm @min-[300px]:text-[15px] @min-[350px]:text-base">
+      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-line bg-muted pl-2.5 @max-[230px]:pl-1.5">
+        <span className="min-w-0 flex-1 text-[13px] font-semibold whitespace-nowrap tabular-nums select-all @max-[230px]:text-xs @min-[240px]:text-sm @min-[300px]:text-[15px] @min-[350px]:text-base">
           {formatPhone(phone)}
         </span>
         <button
@@ -51,7 +51,7 @@ export function PhoneCopy({
           aria-keyshortcuts="C"
           title="Nusxalash (C)"
           className={cx(
-            'flex size-10 shrink-0 items-center justify-center rounded-r-lg focus-visible:outline focus-visible:outline-primary max-sm:size-11',
+            'flex size-10 shrink-0 items-center justify-center rounded-r-lg @max-[260px]:w-8 focus-visible:outline focus-visible:outline-primary max-sm:size-11',
             copied ? 'bg-success text-card' : 'text-subtle hover:bg-card hover:text-fg',
           )}
           onClick={() => void copy()}
@@ -365,10 +365,7 @@ export function OwnerTag({
       <span
         data-owner-tag
         title={since ?? undefined}
-        className={cx(
-          'font-semibold',
-          mine === 'created' ? 'text-primary-strong' : mine === 'assigned' ? 'text-fg' : 'text-warning',
-        )}
+        className={cx('whitespace-nowrap', mine === 'none' && 'font-semibold text-warning')}
       >
         {text}
       </span>

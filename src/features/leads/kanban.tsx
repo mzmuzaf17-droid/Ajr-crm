@@ -23,6 +23,7 @@ import { STAGE_LABEL, stageStyle, type LostReason, type Stage } from '@/lib/labe
 import { useNow } from '@/lib/use-now';
 import { changeStage } from './actions';
 import { CopyPhone } from './copy-phone';
+import { DueChip, NoTaskChip } from './due-chip';
 import { cardStatus } from './kanban-status';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
@@ -596,7 +597,7 @@ export function Kanban({
             <Avatar name={ghost.card.full_name} size={32} />
             <span className="flex min-w-0 flex-col">
               <span className="font-semibold break-words">{ghost.card.full_name}</span>
-              <span className="font-mono text-xs text-subtle">{formatPhone(ghost.card.phone)}</span>
+              <span className="text-[13px] tabular-nums text-subtle">{formatPhone(ghost.card.phone)}</span>
             </span>
           </span>
           {over && <span className="mt-2 block text-xs font-semibold text-primary">→ {STAGE_LABEL[over]}</span>}
@@ -741,23 +742,13 @@ function CardButton({
             and the quick buttons. */}
         <span className="relative flex min-h-7 min-w-0 items-center gap-1.5">
           {status.kind === 'due' ? (
-            <span
-              data-due={status.tone}
-              className={cx(
-                chip,
-                'tabular-nums',
-                status.tone === 'overdue' && 'bg-danger/15 text-danger',
-                status.tone === 'today' && 'bg-warning/15 text-warning',
-                status.tone === 'later' && 'bg-muted text-subtle',
-              )}
-              title={status.title}
-            >
-              {status.label}
-            </span>
+            <DueChip tone={status.tone} label={status.label} title={status.title} />
           ) : status.kind === 'money' ? (
             <span data-sum className={cx(chip, 'bg-success/15 text-success')}>
               {status.label}
             </span>
+          ) : status.kind === 'none' && status.label ? (
+            <NoTaskChip />
           ) : status.label ? (
             <span className={cx(chip, 'min-w-0 truncate bg-muted text-subtle')}>{status.label}</span>
           ) : null}
