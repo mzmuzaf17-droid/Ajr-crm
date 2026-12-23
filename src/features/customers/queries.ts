@@ -6,7 +6,7 @@ import type { Stage } from '@/lib/labels';
 export interface CustomerRow {
   customer_id: string;
   full_name: string;
-  phone_masked: string;
+  phone_e164: string;
   region: string | null;
   lead_id: string;
   stage: Stage;
@@ -37,11 +37,13 @@ export async function listCustomers(tx: Tx, filter: ReturnType<typeof baseFilter
   if (filter.months) params.push(filter.months);
   const having = filter.months
     ? `having max(confirmed_at) filter (where order_id is not null) <= now() - make_interval(months => $${params.length}::int)`
-    : filter.onlyBuyers ? 'having count(order_id) > 0' : '';
+    : filter.onlyBuyers
+      ? 'having count(order_id) > 0'
+      : '';
   // The invoker-security view applies exactly the same RLS as Lidlar. A customer
   // is never exposed through a lead or order this operator cannot already see.
   const source = `with visible as (
-    select id, customer_id, full_name, phone_masked, region, stage, created_at, order_id, confirmed_at
+    select id, customer_id, full_name, phone_e164, region, stage, created_at, order_id, confirmed_at
     from public.v_leads ${condition}
   ), grouped as (
     select customer_id, count(*)::int as leads, count(order_id)::int as orders, max(confirmed_at) filter (where order_id is not null) as last_order
@@ -51,7 +53,7 @@ export async function listCustomers(tx: Tx, filter: ReturnType<typeof baseFilter
     tx.q<{ n: number }>(`${source} select count(*)::int as n from grouped`, params),
     tx.q<CustomerRow>(
       `${source}, latest as (
-       select distinct on (customer_id) id as lead_id, customer_id, full_name, phone_masked, region, stage,
+       select distinct on (customer_id) id as lead_id, customer_id, full_name, phone_e164, region, stage,
          created_at as updated
        from visible order by customer_id, created_at desc, id desc
      )
@@ -76,7 +78,7 @@ export async function customerHistory(tx: Tx, id: string) {
   return tx.q<{
     id: string;
     full_name: string;
-    phone_masked: string;
+    phone_e164: string;
     source_name: string;
     stage: Stage;
     product_name: string | null;
@@ -84,7 +86,7 @@ export async function customerHistory(tx: Tx, id: string) {
     order_total: number | null;
     pipeline: 'lidlar' | 'baza';
   }>(
-    `select id, full_name, phone_masked, source_name, stage, product_name, created_at, order_total, pipeline
+    `select id, full_name, phone_e164, source_name, stage, product_name, created_at, order_total, pipeline
      from public.v_leads where customer_id=$1 order by created_at desc, id desc limit 50`,
     [id],
   );
@@ -94,7 +96,8 @@ export async function latestCustomerPurchase(tx: Tx, customerId: string) {
   if (!UUID.test(customerId)) return null;
   const [row] = await tx.q<{ id: string }>(
     `select id from public.v_leads where customer_id = $1 and order_id is not null
-     order by confirmed_at desc nulls last, id desc limit 1`, [customerId],
+     order by confirmed_at desc nulls last, id desc limit 1`,
+    [customerId],
   );
   return row ?? null;
 }

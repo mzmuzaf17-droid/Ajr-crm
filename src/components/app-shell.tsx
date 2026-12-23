@@ -31,6 +31,7 @@ import { getNotifications } from '@/features/notifications/actions';
 import type { Notifications } from '@/features/notifications/queries';
 import type { Me } from '@/lib/auth';
 import { when } from '@/lib/format';
+import { taskLeadHref } from '@/features/tasks/links';
 import { ROLE_LABEL, TASK_LABEL } from '@/lib/labels';
 import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
 import { useMounted } from '@/lib/use-now';
@@ -552,7 +553,7 @@ function NotificationBell({ initial }: { initial: Notifications }) {
               {data.items.map((t) => (
                 <Link
                   key={t.id}
-                  href={t.lead_id ? `/lid/${t.lead_id}` : '/vazifalar'}
+                  href={t.lead_id ? taskLeadHref(t.lead_id, t.due_at) : '/vazifalar'}
                   onClick={close}
                   className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm hover:bg-muted"
                 >

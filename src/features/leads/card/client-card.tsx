@@ -116,7 +116,6 @@ export function StagePicker({
   const [suggestClose, setSuggestClose] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const s = stageStyle(lead.stage);
-  const idx = FUNNEL.indexOf(lead.stage);
   const meta = lead.stage === 'no_answer' ? `${lead.attempts}/5 urinish · ${lead.stageFor}` : lead.stageFor;
 
   useEffect(() => {
@@ -184,8 +183,6 @@ export function StagePicker({
     const current = st === lead.stage;
     const enabled = st !== 'new' && (allowed as Stage[]).includes(st);
     const done = !current ? lead.spent?.[st] : undefined;
-    const fi = FUNNEL.indexOf(st);
-    const skipped = !current && !done && fi >= 0 && fi < idx;
     return (
       <button
         key={st}
@@ -198,7 +195,8 @@ export function StagePicker({
         className={cx(
           'flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-left text-sm font-semibold transition-colors',
           current ? 'bg-primary-soft' : enabled && 'hover:bg-muted',
-          (skipped || (!enabled && !done && !current)) && 'opacity-45',
+          // Only a stage that cannot be picked is dimmed: "Ko‘tarmadi" is the usual result of any call.
+          !enabled && !done && !current && 'opacity-45',
           !enabled && 'cursor-default',
         )}
       >
@@ -254,7 +252,7 @@ export function StagePicker({
             <div
               role="listbox"
               aria-label="Etapni tanlash"
-              className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex max-h-[45dvh] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
+              className="absolute inset-x-0 top-[calc(100%+6px)] z-20 flex max-h-[min(26rem,60dvh)] flex-col gap-0.5 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-2xl"
             >
               {FUNNEL.map((st) => option(st))}
               <span className="mx-1 my-1.5 h-px bg-line" aria-hidden />

@@ -20,15 +20,14 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { DateField, TimeField } from '@/components/date-time-fields';
-import { Overlay } from '@/components/overlay';
 import { Avatar, Button, cx } from '@/components/ui';
-import { completeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
+import { completeTask, createTask } from '@/features/tasks/actions';
+import { RescheduleDialog } from '@/features/tasks/reschedule-dialog';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { fromLocal, localDateISO, minutesSince, time, when } from '@/lib/format';
 import { NOTE_TEMPLATES } from '@/lib/labels';
 import { addNote, addNoteTemplate, deleteNoteTemplate, pinNote } from '../actions';
-import { DuePicker, quickDue } from '../due-picker';
-import { quickChoices } from '../due-times';
+import { quickChoices, quickDue } from '../due-times';
 import { useNow } from '@/lib/use-now';
 import { useCardShortcut } from './card-keys';
 import { noteContinuations } from './note-groups';
@@ -379,7 +378,6 @@ const DUE_ICON: Record<DueTone, string> = {
 export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
   const router = useRouter();
   const [moving, setMoving] = useState<CardTask | null>(null);
-  const [due, setDue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -407,17 +405,6 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
       router.refresh();
     });
   };
-
-  const move = () =>
-    start(async () => {
-      if (!moving) return;
-      if (!due) return setError('Sana va vaqtni tanlang');
-      const r = await rescheduleTask(moving.id, due).catch(() => ({ ok: false as const, error: NETWORK }));
-      if (!r.ok) return setError(r.error);
-      setMoving(null);
-      setError(null);
-      router.refresh();
-    });
 
   const small =
     'inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50';
@@ -469,7 +456,6 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
                 onClick={() => {
                   setError(null);
                   setHint(null);
-                  setDue(quickDue('1h'));
                   setMoving(t);
                 }}
                 className={cx(small, 'text-subtle hover:bg-muted hover:text-fg')}
@@ -493,33 +479,7 @@ export function TaskList({ tasks, more }: { tasks: CardTask[]; more: number }) {
           {error}
         </p>
       )}
-      {moving && (
-        <Overlay title="Vazifa vaqti" onClose={() => setMoving(null)}>
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              move();
-            }}
-          >
-            <p className="text-sm font-semibold">{moving.label}</p>
-            <DuePicker value={due} onChange={setDue} label="Qachon?" />
-            {error && (
-              <p role="alert" className="text-sm font-semibold text-danger">
-                {error}
-              </p>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setMoving(null)}>
-                Bekor qilish
-              </Button>
-              <Button type="submit" disabled={pending}>
-                Saqlash
-              </Button>
-            </div>
-          </form>
-        </Overlay>
-      )}
+      {moving && <RescheduleDialog id={moving.id} label={moving.label} onClose={() => setMoving(null)} />}
     </div>
   );
 }

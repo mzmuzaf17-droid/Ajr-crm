@@ -1,14 +1,19 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Database, Search } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Database, Phone, Search } from 'lucide-react';
 import Link from 'next/link';
 import { Badge, Button, Card, EmptyState, Input, PageHeader, cx } from '@/components/ui';
 import { baseFilter, customerHistory, latestCustomerPurchase, listCustomers } from '@/features/customers/queries';
 import { ReactivateButton } from '@/features/customers/reactivate-button';
+import { CopyPhone } from '@/features/leads/copy-phone';
 import { StageBadge } from '@/features/leads/stage-badge';
+import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number } from '@/lib/format';
+import { formatPhone } from '@/lib/phone';
 
 export const metadata = { title: 'Eski xaridorlar' };
 type SP = Record<string, string | string[] | undefined>;
+const ICON =
+  'flex size-9 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary';
 
 export default async function CustomerBase({ searchParams }: { searchParams: Promise<SP> }) {
   const [me, sp] = await Promise.all([requireMe(), searchParams]);
@@ -27,7 +32,9 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
   };
 
   if (selected) {
-    const [rows, latestOrder] = await db(me, (tx) => Promise.all([customerHistory(tx, selected), latestCustomerPurchase(tx, selected)]));
+    const [rows, latestOrder] = await db(me, (tx) =>
+      Promise.all([customerHistory(tx, selected), latestCustomerPurchase(tx, selected)]),
+    );
     return (
       <>
         <Link
@@ -40,8 +47,11 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
           <EmptyState title="Mijoz topilmadi">Mijoz ro‘yxatda yo‘q yoki sizga biriktirilmagan.</EmptyState>
         ) : (
           <>
-            <PageHeader title={rows[0]!.full_name} subtitle={`${rows[0]!.phone_masked} · oxirgi 50 tagacha murojaat`}
-              actions={latestOrder && <ReactivateButton leadId={latestOrder.id} />} />
+            <PageHeader
+              title={rows[0]!.full_name}
+              subtitle={`${formatPhone(rows[0]!.phone_e164)} · oxirgi 50 tagacha murojaat`}
+              actions={latestOrder && <ReactivateButton leadId={latestOrder.id} />}
+            />
             <Card className="min-w-0">
               <h2 className="mb-2 text-base font-semibold">Murojaatlar tarixi</h2>
               <ul className="divide-y divide-line">
@@ -70,13 +80,25 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
     );
   }
 
-  const { rows, total, pages } = await db(me, (tx) => listCustomers(tx, filter));
+  const [{ rows, total, pages }, [tel]] = await db(me, (tx) =>
+    Promise.all([
+      listCustomers(tx, filter),
+      tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
+    ]),
+  );
   return (
     <>
       <PageHeader
         title="Eski xaridorlar"
         subtitle="Avval xarid qilgan mijozni topib, uning tarixidan qayta sotuvni boshlang."
-        actions={<Link href="/baza" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"><ArrowLeft className="size-4" aria-hidden /> Baza Kanbani</Link>}
+        actions={
+          <Link
+            href="/baza"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-semibold hover:bg-muted"
+          >
+            <ArrowLeft className="size-4" aria-hidden /> Baza Kanbani
+          </Link>
+        }
       />
       <Card className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <form action="/baza/xaridorlar" className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
@@ -157,7 +179,22 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
                       </Link>
                       {row.region && <div className="text-xs text-subtle">{row.region}</div>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">{row.phone_masked}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <span className="inline-flex items-center gap-1">
+                        <span data-phone className="mr-1 text-[13px] tabular-nums">
+                          {formatPhone(row.phone_e164)}
+                        </span>
+                        <a
+                          href={dialHref(row.phone_e164, tel?.v ?? DEFAULT_DIAL)}
+                          aria-label={`${row.full_name}ga qo‘ng‘iroq qilish`}
+                          title="Qo‘ng‘iroq qilish"
+                          className={ICON}
+                        >
+                          <Phone className="size-4" aria-hidden />
+                        </a>
+                        <CopyPhone lead={row.lead_id} phone={row.phone_e164} name={row.full_name} className={ICON} />
+                      </span>
+                    </td>
                     <td className="px-4 py-3">
                       <span className="text-xs text-subtle">{row.last_order ? date(row.last_order) : '—'}</span>
                     </td>
