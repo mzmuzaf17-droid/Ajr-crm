@@ -26,15 +26,7 @@ import { callQueue } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, dueTone, local, minutesSince, money, time, when } from '@/lib/format';
-import {
-  OPEN_STAGES,
-  REASON_LABEL,
-  ROLE_LABEL,
-  STAGE_LABEL,
-  TASK_LABEL,
-  type LostReason,
-  type Stage,
-} from '@/lib/labels';
+import { OPEN_STAGES, REASON_LABEL, ROLE_LABEL, TASK_LABEL, type LostReason, type Stage } from '@/lib/labels';
 import { CARD_SPLIT_COOKIE, parseSplit } from '@/lib/ui-prefs';
 
 export const metadata = { title: 'Mijoz kartasi' };
@@ -61,7 +53,8 @@ function eventText(e: EventRow, sourceName: string, now: Date, meId: string): st
       return `Qayta ariza qoldirdi${e.note ? ` · “${e.note}”` : ''}`;
     case 'stage':
     case 'order': {
-      const parts = [`${e.from_stage ? STAGE_LABEL[e.from_stage] : ''} → ${e.to_stage ? STAGE_LABEL[e.to_stage] : ''}`];
+      // The stages themselves come from `move` (feed below); here only what goes with them.
+      const parts: string[] = [];
       if (d.attempt) parts.push(`${String(d.attempt)}-urinish`);
       if (d.reason) parts.push(REASON_LABEL[d.reason as LostReason]);
       if (d.total) parts.push(money(Number(d.total)));
@@ -144,7 +137,15 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
         : e.kind === 'stage' || e.kind === 'created' || e.kind === 'repeat'
           ? 'etap'
           : 'boshqa';
-    return { ...base, type: 'event' as const, tab: tab as FeedItem['tab'], text: eventText(e, sourceName, now, me.id) };
+    return {
+      ...base,
+      type: 'event' as const,
+      tab: tab as FeedItem['tab'],
+      text: eventText(e, sourceName, now, me.id),
+      ...((e.kind === 'stage' || e.kind === 'order') && e.to_stage
+        ? { move: { from: e.from_stage, to: e.to_stage } }
+        : {}),
+    };
   });
 }
 
@@ -241,6 +242,80 @@ export default async function LeadCardPage({
     events.filter((e) => e.kind === 'call').length ||
     events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
+
+  const infoBlock = (
+    <div key="info" className="order-4 min-w-0 shrink-0 lg:order-none">
+      <ClientInfo
+        lead={lead.id}
+        base={{
+          full_name: lead.full_name,
+          region: lead.region,
+          address: lead.address,
+          product_id: lead.product_id,
+          product_name: lead.product_name,
+          note: lead.note,
+          source_name: lead.source_name,
+          created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
+        }}
+        profile={profile}
+        products={products}
+      />
+    </div>
+  );
+  // Only when there is something to show. A placed order is what to work on next, so it goes above the client data;
+  // earlier orders alone stay below it.
+  const orderBlock = (order || previous.n > 0) && (
+    <section
+      key="order"
+      className={cx(
+        'flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3 lg:order-none',
+        order ? 'order-2' : 'order-5',
+      )}
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-semibold">Buyurtma</h2>
+        {previous.n > 0 && (
+          <span className="text-xs text-subtle">
+            Oldingi: {previous.n} ta · {money(previous.sum)}
+          </span>
+        )}
+      </div>
+      {value && (
+        <p
+          className="text-xs text-subtle"
+          data-testid="customer-ltv"
+          title="Yetkazilgan (puli olingan) buyurtmalar, hamma vaqt"
+        >
+          Mijoz olgan: <b className="text-fg">{value.deliveries} marta</b> · jami to‘lagan{' '}
+          <b className="text-fg">{money(value.ltv)}</b>
+        </p>
+      )}
+      {order && (
+        <>
+          <ul className="text-sm">
+            {items.map((i) => (
+              <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">
+                <span className="min-w-0 break-words">{i.name}</span>
+                <span className="shrink-0 text-subtle">× {i.qty}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs text-subtle">Jami</span>
+            <span className="text-lg font-semibold">{money(order.total)}</span>
+          </div>
+          {(order.delivery_date || order.address) && (
+            <p className="text-xs break-words text-subtle">
+              Yetkazish: {order.delivery_date ? date(order.delivery_date) : 'sana yo‘q'}
+              {order.address ? ` · ${order.address}` : ''}
+            </p>
+          )}
+          {order.note && <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>}
+          <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
+        </>
+      )}
+    </section>
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-2 max-lg:overflow-x-clip">
@@ -361,7 +436,7 @@ export default async function LeadCardPage({
           >
             <section
               aria-label="Mijozning asosiy ma’lumotlari"
-              className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-xl border border-line bg-card p-3 lg:order-none lg:p-2.5"
+              className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-xl border border-line bg-card p-3 lg:order-none"
             >
               <div className="flex items-start gap-2.5">
                 <Avatar name={lead.full_name} size={34} />
@@ -380,15 +455,26 @@ export default async function LeadCardPage({
                       }
                     />
                     {' · '}
-                    {lead.is_repeat && <span className="font-semibold text-fg">eski mijoz · </span>}
+                    {lead.is_repeat && (
+                      <>
+                        <span className="font-semibold whitespace-nowrap text-fg">eski mijoz</span>
+                        {' · '}
+                      </>
+                    )}
                     <span
+                      data-fact
+                      className="whitespace-nowrap"
                       title={
                         lead.first_call_at
                           ? `1-qo‘ng‘iroq kelgandan ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)} keyin`
                           : undefined
                       }
                     >
-                      {calls} qo‘ng‘iroq · {duration(minutesSince(lead.created_at, now))} oldin kelgan
+                      {calls} qo‘ng‘iroq
+                    </span>
+                    {' · '}
+                    <span data-fact className="whitespace-nowrap">
+                      {duration(minutesSince(lead.created_at, now))} oldin kelgan
                     </span>
                   </div>
                 </div>
@@ -428,79 +514,15 @@ export default async function LeadCardPage({
               )}
             </section>
 
-            <div className="order-3 min-w-0 shrink-0 lg:order-none">
-              <ClientInfo
-                lead={lead.id}
-                base={{
-                  full_name: lead.full_name,
-                  region: lead.region,
-                  address: lead.address,
-                  product_id: lead.product_id,
-                  product_name: lead.product_name,
-                  note: lead.note,
-                  source_name: lead.source_name,
-                  created: `${date(lead.created_at)}, ${time(lead.created_at)}`,
-                }}
-                profile={profile}
-                products={products}
-              />
-            </div>
-
-            {/* Only when there is something to show: this order or earlier ones. */}
-            {(order || previous.n > 0) && (
-              <section className="order-4 flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3.5 lg:order-none">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-sm font-semibold">Buyurtma</h2>
-                  {previous.n > 0 && (
-                    <span className="text-xs text-subtle">
-                      Oldingi: {previous.n} ta · {money(previous.sum)}
-                    </span>
-                  )}
-                </div>
-                {value && (
-                  <p
-                    className="text-xs text-subtle"
-                    data-testid="customer-ltv"
-                    title="Yetkazilgan (puli olingan) buyurtmalar, hamma vaqt"
-                  >
-                    Mijoz olgan: <b className="text-fg">{value.deliveries} marta</b> · jami to‘lagan{' '}
-                    <b className="text-fg">{money(value.ltv)}</b>
-                  </p>
-                )}
-                {order && (
-                  <>
-                    <ul className="text-sm">
-                      {items.map((i) => (
-                        <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">
-                          <span className="min-w-0 break-words">{i.name}</span>
-                          <span className="shrink-0 text-subtle">× {i.qty}</span>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-xs text-subtle">Jami</span>
-                      <span className="text-lg font-semibold">{money(order.total)}</span>
-                    </div>
-                    {(order.delivery_date || order.address) && (
-                      <p className="text-xs break-words text-subtle">
-                        Yetkazish: {order.delivery_date ? date(order.delivery_date) : 'sana yo‘q'}
-                        {order.address ? ` · ${order.address}` : ''}
-                      </p>
-                    )}
-                    {order.note && (
-                      <p className="text-xs break-words whitespace-pre-wrap text-subtle">Izoh: {order.note}</p>
-                    )}
-                    <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
-                  </>
-                )}
-              </section>
-            )}
+            {order && orderBlock}
+            {infoBlock}
+            {!order && orderBlock}
           </div>
         }
         right={
           <section
             aria-label="Mijoz faoliyati"
-            className="order-2 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:order-none lg:h-auto lg:max-h-none"
+            className="order-3 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:order-none lg:h-auto lg:max-h-none"
           >
             <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} />
             <TaskList key={`tasks-${lead.id}`} tasks={cardTasks} more={moreTasks} />

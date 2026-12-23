@@ -299,6 +299,18 @@ Maqsad: operator vazifadagi qo'ng'iroqni kamroq bosish bilan tugatsin. Migratsiy
 - **Etap ro'yxati:** tanlash mumkin bo'lgan etap xira ko'rinmaydi; ro'yxat 1366×768 ekranga to'liq sig'adi.
 - **Eski xaridorlar:** to'liq telefon, qo'ng'iroq va nusxalash (qaror 2026-11-30 bu ekranda bajarilmagan edi).
 
+### UX tuzatish 6 (2026-12-23) — U28 lid ko'rinishi va mijoz kartasi
+
+Muzaffar topshirig'i: lid ko'rinishi va mijozning ichki kartasini yaxshilash (`ui-ux-pro-max` va Impeccable qoidalari bilan). Dizayn C o'zgarmaydi, baza o'zgarmaydi.
+
+U28 **Lid ko'rinishi va karta:**
+- **Vaqt belgisi** (doska, ro'yxat): kechikkan — qizil va "!" belgisi, bugun — sariq va soat belgisi, keyinroq — kulrang, belgisiz. Farq faqat rangda emas. Ochiq lidda vazifa bo'lmasa — "Vazifasiz" (sariq, uzuq chiziqli).
+- **Ro'yxat, kompyuter:** qatorda qo'ng'iroq va nusxalash tugmalari (doskadagidek: sichqoncha yoki klaviatura bilan, sensorli ekranda doim). Nusxalash tarixga yoziladi.
+- **Ro'yxat, telefon va planshet (1024 px gacha):** jadval o'rniga har lid uch qatorda: ism; telefon; etap va vaqt (yoki summa). Tugmalar 44 px. Yon tomonga surish yo'q.
+- **Karta:** buyurtmasi bor lidda "Buyurtma" bloki "Mijoz ma'lumoti"dan tepada (telefonda tarixdan ham oldin), "Kuryerga berish" 1366×768 da surmasdan ko'rinadi. Chap bloklar matni bitta chiziqda. Ism ostidagi qator faktlar orasidan bukiladi.
+- **Tarix:** yangi etap nomi qalin va doskadagi rang nuqtasi bilan.
+- Tekshirish: `tests/e2e/lead-u28.spec.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

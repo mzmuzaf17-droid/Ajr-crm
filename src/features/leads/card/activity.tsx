@@ -25,8 +25,9 @@ import { completeTask, createTask } from '@/features/tasks/actions';
 import { RescheduleDialog } from '@/features/tasks/reschedule-dialog';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { fromLocal, localDateISO, minutesSince, time, when } from '@/lib/format';
-import { NOTE_TEMPLATES } from '@/lib/labels';
+import { NOTE_TEMPLATES, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { addNote, addNoteTemplate, deleteNoteTemplate, pinNote } from '../actions';
+import { DUE_CHIP, type DueKind } from '../due-chip';
 import { quickChoices, quickDue } from '../due-times';
 import { useNow } from '@/lib/use-now';
 import { useCardShortcut } from './card-keys';
@@ -41,6 +42,8 @@ export interface FeedItem {
   time: string;
   at: string;
   text: string;
+  /** a stage change: shown before the text as "Yangi lead → ● Zakaz" */
+  move?: { from: Stage | null; to: Stage };
   author?: string;
   authorKey?: string;
   role?: string;
@@ -265,7 +268,10 @@ export function Activity({ items }: { items: FeedItem[] }) {
                         <span className="grid size-6 place-items-center rounded-md bg-muted text-primary-strong">
                           <Icon className="size-3.5" aria-hidden />
                         </span>
-                        <span className="leading-6 break-words">{i.text}</span>
+                        <span className="leading-6 break-words">
+                          {i.move && <StageMove {...i.move} />}
+                          {i.move && i.text ? ` · ${i.text}` : i.text}
+                        </span>
                         {i.audio && (
                           <audio
                             controls
@@ -351,24 +357,33 @@ export function Activity({ items }: { items: FeedItem[] }) {
   );
 }
 
-export type DueTone = 'overdue' | 'today' | 'later';
+/** "Yangi lead → ● Zakaz": the stage it moved to stands out, with the same colour dot as on the board. */
+function StageMove({ from, to }: { from: Stage | null; to: Stage }) {
+  return (
+    <>
+      {from ? `${STAGE_LABEL[from]} → ` : '→ '}
+      <span data-to-stage className="font-semibold whitespace-nowrap text-fg">
+        <span
+          aria-hidden
+          className="mr-1 inline-block size-2 rounded-full align-[0.05em]"
+          style={{ background: stageStyle(to).dot }}
+        />
+        {STAGE_LABEL[to]}
+      </span>
+    </>
+  );
+}
 
 export interface CardTask {
   id: string;
   label: string;
   when: string;
-  due: DueTone;
+  due: DueKind;
   /** false: a call task of an open lead, it closes with the call result (complete_task: NEED_RESULT) */
   canComplete: boolean;
 }
 
-/** Due chip colours, same as the Kanban card: overdue red, today orange, later grey. */
-const DUE_CHIP: Record<DueTone, string> = {
-  overdue: 'bg-danger/15 text-danger',
-  today: 'bg-warning/15 text-warning',
-  later: 'bg-muted text-subtle',
-};
-const DUE_ICON: Record<DueTone, string> = {
+const DUE_ICON: Record<DueKind, string> = {
   overdue: 'text-danger',
   today: 'text-warning',
   later: 'text-subtle',

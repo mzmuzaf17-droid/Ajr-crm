@@ -90,12 +90,16 @@ export function ClientInfo({
       ));
   const anyProfile = profileRows.some(([, v]) => v);
   return (
-    <section className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5">
+    <section className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Mijoz ma’lumoti</h2>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(true)} className="min-h-8 px-2 text-xs">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="-mr-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-subtle hover:bg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-primary max-sm:min-h-10"
+        >
           <Pencil className="size-3.5" aria-hidden /> Tahrirlash
-        </Button>
+        </button>
       </div>
       <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">{list(baseRows)}</dl>
       <div className="flex items-center justify-between border-t border-line pt-2">
@@ -107,7 +111,7 @@ export function ClientInfo({
         <div className="flex flex-wrap items-start gap-x-2 border-t border-line pt-1.5 text-xs">
           <details className="group min-w-0 flex-1">
             <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 font-semibold text-subtle hover:text-fg [&::-webkit-details-marker]:hidden">
-              <ChevronDown className="size-3.5 shrink-0 -rotate-90 group-open:rotate-0" aria-hidden />
+              <ChevronDown className="-ml-1 size-3.5 shrink-0 -rotate-90 group-open:rotate-0" aria-hidden />
               Kiritilmagan ma’lumotlar
             </summary>
             <ul className="list-inside list-disc py-1 pl-4 text-xs leading-5 text-subtle">
@@ -119,7 +123,7 @@ export function ClientInfo({
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="min-h-8 shrink-0 rounded px-1 font-semibold text-primary-strong hover:underline"
+            className="-mr-1 min-h-8 shrink-0 rounded px-1 font-semibold text-primary-strong hover:underline"
           >
             To‘ldirish
           </button>

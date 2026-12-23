@@ -1,8 +1,10 @@
-import { KanbanSquare, List, Upload } from 'lucide-react';
+import { KanbanSquare, List, Phone, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import { Card, cx, EmptyState } from '@/components/ui';
 import { LeadFilters } from '@/features/leads/filters';
+import { CopyPhone } from '@/features/leads/copy-phone';
+import { DueChip, NoTaskChip } from '@/features/leads/due-chip';
 import { Kanban } from '@/features/leads/kanban';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { AllCheck, BulkProvider, RowCheck } from '@/features/leads/bulk';
@@ -16,11 +18,12 @@ import {
   queueCounts,
   reasonCounts,
   type LeadQueue,
+  type LeadRow,
   type Pipeline,
 } from '@/features/leads/queries';
 import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
-import { date, money, number, oneLine, when } from '@/lib/format';
+import { date, dueTone, money, number, oneLine, shortWhen, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGES } from '@/lib/labels';
 
@@ -41,9 +44,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
       view === 'kanban' ? kanbanLeads(tx, f) : null,
       view === 'list' ? listLeads(tx, f, page) : null,
       reasonCounts(tx, f),
-      view === 'kanban'
-        ? tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`)
-        : Promise.resolve([] as { v: DialSettings | null }[]),
+      tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
       queueCounts(tx, f),
     ]);
     return { ...opts, by, list, reasons, queues, dial: tel?.v ?? DEFAULT_DIAL };
@@ -118,8 +119,42 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
           </EmptyState>
         ) : (
           <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-sm">
+            {/* Phones and tablets: one block per lead. The table needs about 860 px, so there the stage and the next call
+                were off the screen. */}
+            <ul aria-label={baza ? 'Baza ro‘yxati' : 'Lidlar ro‘yxati'} className="divide-y divide-line lg:hidden">
+              {rows.map((r) => (
+                <li key={r.id} className="relative flex items-center gap-3 px-3 py-2.5 hover:bg-muted">
+                  {selecting && (
+                    <span className="relative z-10 shrink-0">
+                      <RowCheck id={r.id} name={r.full_name} />
+                    </span>
+                  )}
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      {/* The whole row opens the lead; the buttons on the right sit on top. */}
+                      <Link
+                        href={cardHref(r.id)}
+                        className="min-w-0 text-sm font-semibold break-words after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+                      >
+                        {r.full_name}
+                      </Link>
+                      {r.is_repeat && <RepeatTag />}
+                    </span>
+                    <span className="flex min-w-0 items-baseline gap-2 text-[13px] text-subtle">
+                      <span className="whitespace-nowrap tabular-nums">{formatPhone(r.phone_e164)}</span>
+                      {r.product_name && <span className="min-w-0 truncate max-sm:hidden">· {r.product_name}</span>}
+                    </span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <StageBadge stage={r.stage} />
+                      <NextStep r={r} now={now} short />
+                    </span>
+                  </div>
+                  <RowActions r={r} dial={dialHref(r.phone_e164, dial)} size="size-11" />
+                </li>
+              ))}
+            </ul>
+            <div className="overflow-x-auto max-lg:hidden">
+              <table className="w-full min-w-[860px] text-sm">
                 <thead className="border-b border-line bg-muted text-left text-xs text-subtle">
                   <tr>
                     {selecting && (
@@ -127,50 +162,55 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                         <AllCheck />
                       </th>
                     )}
-                    <th className="px-4 py-2.5 font-semibold">Mijoz</th>
-                    <th className="px-4 py-2.5 font-semibold">Telefon</th>
-                    <th className="px-4 py-2.5 font-semibold">Mahsulot</th>
-                    <th className="px-4 py-2.5 font-semibold">Manba</th>
-                    <th className="px-4 py-2.5 font-semibold">Etap</th>
-                    <th className="px-4 py-2.5 font-semibold">Keyingi qadam</th>
-                    <th className="px-4 py-2.5 font-semibold">Kelgan</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Mijoz</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Telefon</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Mahsulot</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Manba</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Etap</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Keyingi qadam</th>
+                    <th className="px-3 py-2.5 xl:px-4 font-semibold">Kelgan</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => {
-                    const overdue = r.next_due && new Date(r.next_due) < now;
                     return (
-                      <tr key={r.id} className="border-b border-line last:border-0 hover:bg-muted">
+                      <tr key={r.id} className="group border-b border-line last:border-0 hover:bg-muted">
                         {selecting && (
                           <td className="w-10 pl-4">
                             <RowCheck id={r.id} name={r.full_name} />
                           </td>
                         )}
-                        <td className="px-4 py-2.5">
+                        <td className="px-3 py-2.5 xl:px-4">
                           <Link href={cardHref(r.id)} className="font-semibold hover:text-primary">
                             {r.full_name}
                           </Link>
                           {r.is_repeat && (
-                            <span className="ml-2 rounded bg-primary-soft px-1.5 text-xs font-semibold text-primary-strong">
-                              eski
+                            <span className="ml-2">
+                              <RepeatTag />
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-2.5 text-[13px] whitespace-nowrap tabular-nums">
-                          {formatPhone(r.phone_e164)}
+                        <td className="py-0 pr-1 pl-3 xl:pr-2 xl:pl-4 text-[13px] whitespace-nowrap tabular-nums">
+                          <span className="flex items-center gap-2">
+                            {formatPhone(r.phone_e164)}
+                            {/* Same as on a board card: shown on hover or keyboard focus, always on touch screens. */}
+                            <span className="[@media(hover:hover)]:invisible [@media(hover:hover)]:group-focus-within:visible [@media(hover:hover)]:group-hover:visible">
+                              <RowActions r={r} dial={dialHref(r.phone_e164, dial)} size="size-8" />
+                            </span>
+                          </span>
                         </td>
-                        <td className="px-4 py-2.5">{r.product_name ?? '—'}</td>
-                        <td className="px-4 py-2.5 text-subtle">{r.source_name}</td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-3 py-2.5 xl:px-4">{r.product_name ?? '—'}</td>
+                        <td className="px-3 py-2.5 xl:px-4 text-subtle">{r.source_name}</td>
+                        <td className="px-3 py-2.5 xl:px-4">
                           <StageBadge stage={r.stage} />
                           {r.order_total ? (
                             <span className="ml-2 text-xs font-semibold text-success">{money(r.order_total)}</span>
                           ) : null}
                         </td>
-                        <td className={cx('px-4 py-2.5', overdue ? 'font-semibold text-danger' : 'text-subtle')}>
-                          {r.next_due ? when(r.next_due, now) : '—'}
+                        <td className="px-3 py-2.5 xl:px-4 whitespace-nowrap text-subtle">
+                          <NextStep r={r} now={now} empty="—" />
                         </td>
-                        <td className="px-4 py-2.5 text-subtle">{date(r.created_at)}</td>
+                        <td className="px-3 py-2.5 xl:px-4 text-subtle">{date(r.created_at)}</td>
                       </tr>
                     );
                   })}
@@ -319,5 +359,40 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
       </WorkspaceToolbar>
       {body}
     </div>
+  );
+}
+
+function RepeatTag() {
+  return (
+    <span className="rounded bg-primary-soft px-1.5 text-xs font-semibold whitespace-nowrap text-primary-strong">
+      eski
+    </span>
+  );
+}
+
+/** When to call next; a closed lead has no next call (its sum, if any, is shown instead on a phone). */
+function NextStep({ r, now, empty, short }: { r: LeadRow; now: Date; empty?: string; short?: boolean }) {
+  if (r.is_open && !r.next_due) return <NoTaskChip />;
+  const tone = dueTone(r.next_due, now);
+  if (tone !== 'none') {
+    const full = when(r.next_due!, now);
+    return <DueChip tone={tone} label={short ? shortWhen(r.next_due!, now) : full} title={full} />;
+  }
+  if (empty) return empty;
+  return r.order_total ? <span className="font-semibold text-success">{money(r.order_total)}</span> : null;
+}
+
+function RowActions({ r, dial, size }: { r: LeadRow; dial: string; size: string }) {
+  const action = cx(
+    'relative z-10 flex shrink-0 items-center justify-center rounded-md text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary',
+    size,
+  );
+  return (
+    <span className="flex shrink-0 items-center gap-0.5">
+      <a href={dial} className={action} aria-label={`${r.full_name}ga qo‘ng‘iroq qilish`} title="Qo‘ng‘iroq qilish">
+        <Phone className="size-4" aria-hidden />
+      </a>
+      <CopyPhone lead={r.id} phone={r.phone_e164} name={r.full_name} className={action} />
+    </span>
   );
 }
