@@ -3,7 +3,7 @@ import { findClaims, type ClaimRule } from './match';
 
 /** The three phrases the migration starts with. */
 const RULES: ClaimRule[] = [
-  { phrase: 'davola', hint: 'h1', exceptions: 'davolan, davolamay' },
+  { phrase: 'davola', hint: 'h1', exceptions: 'davolanyapti, davolangan, davolanmoqda, davolamay' },
   { phrase: '100% kafolat', hint: 'h2', exceptions: null },
   {
     phrase: 'dori',

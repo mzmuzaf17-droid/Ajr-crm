@@ -1,5 +1,6 @@
 // B3.2 (docs/loyiha.md 17): forbidden promises. The admin keeps the list; every worker reads it.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { findClaims } from '@/features/claims/match';
 import type { Driver, Tx } from '@/lib/db/driver';
 import { DEMO_USERS } from '@/lib/db/seed-demo';
 import { asOwner, asUser, freshDb } from './helpers';
@@ -29,6 +30,17 @@ describe('forbidden promises (B3.2)', () => {
   it('starts with the three phrases from the plan', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       expect((await list(tx)).map((r) => r.phrase).sort()).toEqual(['100% kafolat', 'davola', 'dori']);
+    });
+  });
+
+  it('the starting list catches "davolanasiz" as a promise, but not "davolanyapti" (the client is being treated)', async () => {
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      const rules = await list(tx);
+      const hits = (text: string) => findClaims(text, rules).map((h) => h.found);
+      for (const promise of ['To‘liq davolanasiz', 'davolanib ketasiz', 'davolaydi', '100% kafolat', 'bu dori'])
+        expect(hits(promise), promise).toHaveLength(1);
+      for (const ok of ['Shifokorda davolanyapti', 'davolangan ekan', 'davolamaydi', 'dori emas', 'dori ichadi'])
+        expect(hits(ok), ok).toEqual([]);
     });
   });
 

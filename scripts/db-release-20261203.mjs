@@ -17,6 +17,7 @@ const pending = [
   '20261223000000_b3_cautions.sql',
   '20261224000000_b3_claim_rules.sql',
   '20261224000100_b3_objections.sql',
+  '20261224000200_b3_claim_exceptions.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
