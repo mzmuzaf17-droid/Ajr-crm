@@ -14,6 +14,9 @@ export interface CustomerRow {
   leads: number;
   orders: number;
   last_order: Date | null;
+  /** B2.2: delivered (paid) orders and what the customer paid, all time */
+  deliveries: number;
+  ltv: number;
 }
 
 export function baseFilter(raw: Record<string, string | string[] | undefined>) {
@@ -54,8 +57,15 @@ export async function listCustomers(tx: Tx, filter: ReturnType<typeof baseFilter
          created_at as updated
        from visible order by customer_id, created_at desc, id desc
      )
-     select latest.*, grouped.leads, grouped.orders, grouped.last_order from latest join grouped using(customer_id)
-     order by updated desc, lead_id desc limit ${SIZE} offset ${(filter.page - 1) * SIZE}`,
+     , page as (
+       select latest.*, grouped.leads, grouped.orders, grouped.last_order from latest join grouped using(customer_id)
+       order by updated desc, lead_id desc limit ${SIZE} offset ${(filter.page - 1) * SIZE}
+     )
+     select page.*, coalesce(v.deliveries, 0) as deliveries, coalesce(v.ltv, 0)::bigint as ltv
+     from page left join lateral (
+       select deliveries, ltv from public.v_customer_value where customer_id = page.customer_id
+     ) v on true
+     order by updated desc, lead_id desc`,
       params,
     ),
   ]);

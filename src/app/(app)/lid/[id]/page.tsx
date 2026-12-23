@@ -14,6 +14,8 @@ import {
 } from '@/features/leads/card/activity';
 import { CardShortcuts } from '@/features/leads/card/card-keys';
 import { CardSplit } from '@/features/leads/card/card-split';
+import type { Caution } from '@/features/leads/card/caution-rows';
+import { Cautions } from '@/features/leads/card/cautions';
 import { OwnerTag, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
 import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
@@ -92,6 +94,7 @@ function eventText(e: EventRow, sourceName: string, now: Date, meId: string): st
       if (d.courier) parts.push(`kuryer ${String(d.courier)}`);
       if (d.delivery_date) parts.push(date(String(d.delivery_date)));
       if (d.reason) parts.push(RETURN_REASON_LABEL[d.reason as ReturnReason]);
+      if (d.course_end) parts.push(`kurs ${date(String(d.course_end))} gacha`);
       if (e.note) parts.push(`“${e.note}”`);
       parts.push(who);
       return parts.join(' · ');
@@ -173,7 +176,7 @@ export default async function LeadCardPage({
   // U27: opened from "Vazifalar" — next and previous follow the calls by time, not the lead list.
   const fromTasks = sp.from === 'vazifalar';
   const data = await db(me, async (tx) => {
-    const [card, nav, products, operators, [tel], templates, couriers] = await Promise.all([
+    const [card, nav, products, operators, [tel], templates, couriers, cautions] = await Promise.all([
       leadCard(tx, id),
       fromTasks
         ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
@@ -193,12 +196,16 @@ export default async function LeadCardPage({
       tx.q<MyTemplate>('select id, text from public.note_templates order by created_at, id'),
       // B1: active couriers for "Kuryerga berish".
       tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
+      // B3.1: questionnaire answers against the product caution rules.
+      tx.q<Caution>('select product_id, kind, status, answer, rule from public.lead_cautions($1)', [id]),
     ]);
-    return card ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, couriers } : null;
+    return card
+      ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, couriers, cautions }
+      : null;
   });
   if (!data) notFound();
-  const { card, nav, products, operators, dial, templates, couriers } = data;
-  const { lead, events, profile, items, order, previous, tasks, tasksTotal } = card;
+  const { card, nav, products, operators, dial, templates, couriers, cautions } = data;
+  const { lead, events, profile, items, order, previous, value, tasks, tasksTotal } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
   const cardTasks: CardTask[] = tasks.map((t) => {
@@ -387,6 +394,16 @@ export default async function LeadCardPage({
                 </div>
               </div>
               <PhoneCopy lead={lead.id} phone={lead.phone_e164} dial={dialHref(lead.phone_e164, dial)} />
+              <Cautions
+                rows={cautions}
+                productIds={order ? items.map((i) => i.product_id) : lead.product_id ? [lead.product_id] : []}
+                products={[
+                  ...products,
+                  ...items.map((i) => ({ id: i.product_id, name: i.name })),
+                  ...(lead.product_id ? [{ id: lead.product_id, name: lead.product_name ?? 'Mahsulot' }] : []),
+                ]}
+                ask={open}
+              />
               <StagePicker
                 lead={{
                   id: lead.id,
@@ -399,6 +416,7 @@ export default async function LeadCardPage({
                   spent: stageSpent(events, lead.created_at, lead.stage),
                 }}
                 products={products}
+                cautions={cautions}
                 isAdmin={me.role === 'admin'}
                 initial={typeof sp.do === 'string' ? sp.do : undefined}
               />
@@ -439,6 +457,16 @@ export default async function LeadCardPage({
                     </span>
                   )}
                 </div>
+                {value && (
+                  <p
+                    className="text-xs text-subtle"
+                    data-testid="customer-ltv"
+                    title="Yetkazilgan (puli olingan) buyurtmalar, hamma vaqt"
+                  >
+                    Mijoz olgan: <b className="text-fg">{value.deliveries} marta</b> · jami to‘lagan{' '}
+                    <b className="text-fg">{money(value.ltv)}</b>
+                  </p>
+                )}
                 {order && (
                   <>
                     <ul className="text-sm">

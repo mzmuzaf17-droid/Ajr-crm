@@ -3,11 +3,12 @@ import { Copy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useMemo, useState, useTransition } from 'react';
 import { Overlay } from '@/components/overlay';
-import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select } from '@/components/ui';
+import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select, Textarea } from '@/components/ui';
 import {
   createSource,
   saveCourier,
   saveProduct,
+  saveProductCaution,
   saveRoom,
   saveSettingsBatch,
   saveTelephony,
@@ -33,7 +34,16 @@ export interface SettingsData {
     sip_ext: string | null;
   }[];
   rooms: { id: string; name: string; is_active: boolean }[];
-  products: { id: string; name: string; price: number; is_active: boolean; sort: number }[];
+  products: { id: string; name: string; price: number; is_active: boolean; sort: number; course_days: number }[];
+  cautions: {
+    product_id: string;
+    pregnancy: string | null;
+    chronic: string | null;
+    allergy: string | null;
+    min_age: number | null;
+    max_age: number | null;
+    age_note: string | null;
+  }[];
   couriers: { id: string; full_name: string; phone: string; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   settings: Record<string, number>;
@@ -65,7 +75,7 @@ const MONEY_KEYS: PayKey[] = ['bonus_step', 'bonus_amount'];
 /** Edits of existing rows, saved together by one "Saqlash" (strings as typed; digits are grouped). */
 interface Draft {
   rooms: Record<string, { name: string; is_active: boolean }>;
-  products: Record<string, { name: string; price: string; is_active: boolean }>;
+  products: Record<string, { name: string; price: string; course_days: string; is_active: boolean }>;
   pay: Record<PayKey, string>;
   dial: DialSettings;
 }
@@ -74,7 +84,15 @@ function initialDraft(d: SettingsData): Draft {
   return {
     rooms: Object.fromEntries(d.rooms.map((r) => [r.id, { name: r.name, is_active: r.is_active }])),
     products: Object.fromEntries(
-      d.products.map((p) => [p.id, { name: p.name, price: groupDigits(String(p.price)), is_active: p.is_active }]),
+      d.products.map((p) => [
+        p.id,
+        {
+          name: p.name,
+          price: groupDigits(String(p.price)),
+          course_days: String(p.course_days),
+          is_active: p.is_active,
+        },
+      ]),
     ),
     pay: Object.fromEntries(
       PAY_KEYS.map((k) => [
@@ -108,7 +126,13 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
       .map((r) => ({ id: r.id, ...draft.rooms[r.id]! }));
     const products = data.products
       .filter((p) => JSON.stringify(draft.products[p.id]) !== JSON.stringify(base.products[p.id]))
-      .map((p) => ({ id: p.id, sort: p.sort, ...draft.products[p.id]!, price: num(draft.products[p.id]!.price) }));
+      .map((p) => ({
+        id: p.id,
+        sort: p.sort,
+        ...draft.products[p.id]!,
+        price: num(draft.products[p.id]!.price),
+        course_days: num(draft.products[p.id]!.course_days),
+      }));
     const settings = Object.fromEntries(
       PAY_KEYS.filter((k) => draft.pay[k] !== base.pay[k]).map((k) => [k, num(draft.pay[k])]),
     );
@@ -130,6 +154,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Rooms data={data} />
         <Users data={data} />
         <Products data={data} />
+        <ProductCautions data={data} />
         <Couriers data={data} />
         <Sources data={data} />
         <Telephony data={data} />
@@ -334,21 +359,36 @@ function Products({ data }: { data: SettingsData }) {
   const { pending, error, save } = useSave();
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [days, setDays] = useState('30');
   const edit = (id: string, patch: Partial<Draft['products'][string]>) =>
     set((d) => ({ ...d, products: { ...d.products, [id]: { ...d.products[id]!, ...patch } } }));
   return (
     <Card>
       <CardTitle>Mahsulotlar</CardTitle>
       <div className="flex flex-col gap-2 px-5 pb-5">
+        <div className="grid grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_auto] gap-2 text-xs text-subtle" aria-hidden="true">
+          <span>Nomi</span>
+          <span className="text-right">1 dona narxi</span>
+          <span className="text-right">1 dona, kun</span>
+          <span className="invisible">faol</span>
+        </div>
         {data.products.map((p) => {
           const v = draft.products[p.id]!;
           return (
-            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2">
+            <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_auto] items-center gap-2">
               <Input value={v.name} onChange={(e) => edit(p.id, { name: e.target.value })} aria-label="Mahsulot nomi" />
               <Input
                 value={v.price}
                 onChange={(e) => edit(p.id, { price: groupDigits(e.target.value) })}
                 aria-label={`${p.name}: bir dona narxi (so‘m)`}
+                inputMode="numeric"
+                className="text-right"
+              />
+              <Input
+                value={v.course_days}
+                onChange={(e) => edit(p.id, { course_days: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+                aria-label={`${p.name}: 1 dona necha kun`}
+                title="1 dona necha kunga yetadi"
                 inputMode="numeric"
                 className="text-right"
               />
@@ -365,14 +405,22 @@ function Products({ data }: { data: SettingsData }) {
           );
         })}
         <form
-          className="mt-1 grid grid-cols-[minmax(0,1fr)_7.5rem_auto] items-center gap-2 border-t border-line pt-3"
+          className="mt-1 grid grid-cols-[minmax(0,1fr)_7.5rem_4.5rem_auto] items-center gap-2 border-t border-line pt-3"
           onSubmit={(e) => {
             e.preventDefault();
             save(
-              () => saveProduct({ name, price: num(price) || 0, is_active: true, sort: data.products.length + 1 }),
+              () =>
+                saveProduct({
+                  name,
+                  price: num(price) || 0,
+                  course_days: num(days) || 30,
+                  is_active: true,
+                  sort: data.products.length + 1,
+                }),
               () => {
                 setName('');
                 setPrice('');
+                setDays('30');
               },
             );
           }}
@@ -392,14 +440,155 @@ function Products({ data }: { data: SettingsData }) {
             inputMode="numeric"
             className="text-right"
           />
+          <Input
+            value={days}
+            onChange={(e) => setDays(e.target.value.replace(/\D/g, '').slice(0, 3))}
+            aria-label="Yangi mahsulot: 1 dona necha kun"
+            title="1 dona necha kunga yetadi"
+            inputMode="numeric"
+            className="text-right"
+          />
           <Button size="sm" type="submit" disabled={pending}>
             Qo‘shish
           </Button>
         </form>
         <Err error={error} />
-        <p className="text-xs text-subtle">Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi.</p>
+        <p className="text-xs text-subtle">
+          Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi. «1 dona, kun» — bir dona necha kunga yetadi:
+          yetkazilgach kurs tugash sanasi va «Qayta sotuv» vazifasi shundan hisoblanadi.
+        </p>
       </div>
     </Card>
+  );
+}
+
+type CautionRow = SettingsData['cautions'][number];
+
+/** Which questions a product has a rule for: "homiladorlik, 18–60 yosh". */
+function cautionSummary(c: CautionRow | undefined): string {
+  if (!c) return 'Qoida yozilmagan';
+  const age =
+    c.min_age !== null && c.max_age !== null
+      ? `${c.min_age}–${c.max_age} yosh`
+      : c.min_age !== null
+        ? `${c.min_age} yoshdan`
+        : c.max_age !== null
+          ? `${c.max_age} yoshgacha`
+          : null;
+  return [c.pregnancy && 'homiladorlik', c.chronic && 'surunkali kasallik', c.allergy && 'allergiya', age]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** B3.1: caution rules per product; the lead card compares them with the client's questionnaire. */
+function ProductCautions({ data }: { data: SettingsData }) {
+  const [edit, setEdit] = useState<SettingsData['products'][number] | null>(null);
+  const rule = (id: string) => data.cautions.find((c) => c.product_id === id);
+  return (
+    <Card aria-label="Ehtiyot qoidalari">
+      <CardTitle>Ehtiyot qoidalari</CardTitle>
+      <ul className="flex flex-col px-3">
+        {data.products.map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 hover:bg-muted">
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold break-words">{p.name}</span>
+              <span className="block text-xs text-subtle">{cautionSummary(rule(p.id))}</span>
+            </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`${p.name}: ehtiyot qoidalari`}
+              className="shrink-0"
+              onClick={() => setEdit(p)}
+            >
+              Tahrirlash
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className="px-5 pt-2 pb-5 text-xs text-subtle">
+        Mijoz anketasidagi javob qoidaga to‘g‘ri kelsa, kartada va zakaz oynasida ogohlantirish chiqadi. Sotuv
+        to‘xtatilmaydi.
+      </p>
+      {edit && <CautionDialog product={edit} rule={rule(edit.id)} onClose={() => setEdit(null)} />}
+    </Card>
+  );
+}
+
+function CautionDialog({
+  product,
+  rule,
+  onClose,
+}: {
+  product: SettingsData['products'][number];
+  rule: CautionRow | undefined;
+  onClose: () => void;
+}) {
+  const { pending, error, save } = useSave();
+  return (
+    <Overlay title={`Ehtiyot qoidalari: ${product.name}`} onClose={onClose}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const v = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+          save(
+            () =>
+              saveProductCaution({
+                product_id: product.id,
+                pregnancy: v.pregnancy ?? '',
+                chronic: v.chronic ?? '',
+                allergy: v.allergy ?? '',
+                min_age: v.min_age ?? '',
+                max_age: v.max_age ?? '',
+                age_note: v.age_note ?? '',
+              }),
+            onClose,
+          );
+        }}
+      >
+        {(
+          [
+            ['pregnancy', 'Homilador yoki emizikli bo‘lsa', 'Masalan: sotilmaydi'],
+            ['chronic', 'Surunkali kasalligi bo‘lsa', 'Masalan: avval shifokoridan so‘rasin'],
+            ['allergy', 'Allergiyasi bo‘lsa', 'Masalan: tarkibida nima borligini ayting'],
+          ] as const
+        ).map(([k, label, ph]) => (
+          <Field key={k} label={label} htmlFor={`pc-${k}`}>
+            <Textarea
+              id={`pc-${k}`}
+              name={k}
+              rows={2}
+              maxLength={300}
+              defaultValue={rule?.[k] ?? ''}
+              placeholder={ph}
+              className="min-h-14"
+            />
+          </Field>
+        ))}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Yosh: dan" htmlFor="pc-min">
+            <Input id="pc-min" name="min_age" inputMode="numeric" maxLength={3} defaultValue={rule?.min_age ?? ''} />
+          </Field>
+          <Field label="Yosh: gacha" htmlFor="pc-max">
+            <Input id="pc-max" name="max_age" inputMode="numeric" maxLength={3} defaultValue={rule?.max_age ?? ''} />
+          </Field>
+        </div>
+        <Field label="Yosh to‘g‘ri kelmasa nima deyiladi (ixtiyoriy)" htmlFor="pc-age-note">
+          <Input id="pc-age-note" name="age_note" maxLength={300} defaultValue={rule?.age_note ?? ''} />
+        </Field>
+        <p className="text-xs text-subtle">Bo‘sh qoldirilgan savol bo‘yicha qoida bo‘lmaydi.</p>
+        <Err error={error} />
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Bekor qilish
+          </Button>
+          <Button type="submit" disabled={pending}>
+            Saqlash
+          </Button>
+        </div>
+      </form>
+    </Overlay>
   );
 }
 

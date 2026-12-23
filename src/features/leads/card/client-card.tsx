@@ -11,6 +11,7 @@ import { assignLeads } from '@/features/room/actions';
 import { changeStage, logPhoneCopy } from '../actions';
 import { allowedActions, StageForm, type Action } from '../stage-forms';
 import { useCardShortcut } from './card-keys';
+import type { Caution } from './caution-rows';
 
 const FUNNEL: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
 
@@ -90,11 +91,13 @@ export interface PickerLead {
 export function StagePicker({
   lead,
   products,
+  cautions,
   isAdmin,
   initial,
 }: {
   lead: PickerLead;
   products: ProductOption[];
+  cautions: Caution[];
   isAdmin: boolean;
   initial?: string;
 }) {
@@ -288,6 +291,7 @@ export function StagePicker({
             stage={action}
             lead={lead}
             products={products}
+            cautions={cautions}
             pending={saving}
             onSubmit={(p) => void send(action, p)}
           />

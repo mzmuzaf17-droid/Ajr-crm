@@ -28,7 +28,7 @@ const monthNames = [
   'Dekabr',
 ];
 
-export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: boolean }) {
+export function MonthlyPanels({ data }: { data: MonthlyDashboard }) {
   const month = monthNames[Number(data.month.slice(5, 7)) - 1];
   const percent = retainedPercent(data.delivered_sum, data.placed_sum);
   const delivered = data.leads_delivered ?? 0;
@@ -57,7 +57,7 @@ export function MonthlyPanels({ data, demo }: { data: MonthlyDashboard; demo: bo
     {
       label: 'Yetkazilgan sotuv summasi',
       value: data.delivered_sum === null ? '—' : money(data.delivered_sum),
-      help: demo ? 'Sinovda mijoz olib qolgan summa' : 'Yetkazilgan, qaytarilmagan buyurtmalar',
+      help: 'Kuryer yetkazib, pul olingan buyurtmalar',
       icon: CircleCheck,
     },
     { label: 'Yangi lidlar', value: number(data.leads), help: 'Shu davrda Lidlar bo‘limiga kelgan', icon: Users },

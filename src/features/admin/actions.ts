@@ -37,6 +37,13 @@ const productSchema = z.object({
   price: z.coerce.number().int().min(0),
   is_active: z.boolean(),
   sort: z.coerce.number().int().min(0).max(1000),
+  /** B2.1: "1 dona necha kun" */
+  course_days: z.coerce
+    .number()
+    .int('Kun soni butun bo‘lsin')
+    .min(1, '1 dona necha kunga yetishini yozing (1–365)')
+    .max(365, '1 dona necha kunga yetishini yozing (1–365)')
+    .optional(),
 });
 
 export async function saveProduct(input: z.input<typeof productSchema>) {
@@ -44,6 +51,29 @@ export async function saveProduct(input: z.input<typeof productSchema>) {
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
   return run(() => db(me, (tx) => tx.q('select public.admin_save_product($1)', [parsed.data])), PAGES);
+}
+
+const ageText = z
+  .string()
+  .trim()
+  .regex(/^\d{0,3}$/, 'Yoshni raqam bilan yozing');
+const cautionText = z.string().trim().max(300, 'Har qoida 300 belgidan oshmasin');
+const cautionSchema = z.object({
+  product_id: z.uuid(),
+  pregnancy: cautionText,
+  chronic: cautionText,
+  allergy: cautionText,
+  min_age: ageText,
+  max_age: ageText,
+  age_note: cautionText,
+});
+
+/** B3.1: caution rules of one product (all empty — the rule is removed). */
+export async function saveProductCaution(input: z.input<typeof cautionSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = cautionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_product_caution($1)', [parsed.data])), PAGES);
 }
 
 const sourceSchema = z.object({

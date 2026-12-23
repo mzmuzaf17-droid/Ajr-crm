@@ -34,9 +34,6 @@ export async function loadMonthlyDashboard(tx: Tx, demo: boolean, now: Date): Pr
        select o.id, o.lead_id, o.total, (o.confirmed_at at time zone 'Asia/Tashkent')::date as day,
          case
            when o.status = 'canceled' then 'canceled'
-           when $1::boolean then
-             case row_number() over (order by o.confirmed_at, o.id) % 5
-               when 0 then 'shipped' when 1 then 'refused' else 'delivered' end
            else to_jsonb(o)->>'delivery_state'
          end as outcome
        from public.orders o cross join bounds b

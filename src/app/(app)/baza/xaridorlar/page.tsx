@@ -153,11 +153,15 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
       {rows.length ? (
         <Card className="min-w-0 overflow-hidden p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[660px] border-collapse text-sm">
+            <table className="w-full min-w-[820px] border-collapse text-sm">
               <thead className="bg-muted text-left text-xs text-subtle">
                 <tr>
-                  {['Mijoz', 'Telefon', 'Oxirgi xarid', 'Lidlar', 'Buyurtmalar'].map((label) => (
-                    <th key={label} scope="col" className="px-4 py-3 font-semibold">
+                  {['Mijoz', 'Telefon', 'Oxirgi xarid', 'Lidlar', 'Buyurtmalar', 'Olgan', 'Jami to‘lagan'].map((label) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className={cx('px-4 py-3 font-semibold', label === 'Jami to‘lagan' && 'text-right')}
+                    >
                       {label}
                     </th>
                   ))}
@@ -197,6 +201,12 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
                     <td className="px-4 py-3">{number(row.leads)}</td>
                     <td className="px-4 py-3">
                       <Badge>{number(row.orders)}</Badge>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {row.deliveries ? `${number(row.deliveries)} marta` : '—'}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
+                      {row.deliveries ? money(row.ltv) : '—'}
                     </td>
                   </tr>
                 ))}
