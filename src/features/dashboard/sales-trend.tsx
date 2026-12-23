@@ -101,8 +101,8 @@ export function SalesTrend({
           >
             <defs>
               <linearGradient id="ajr-sales-area" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" style={{ stopColor: 'var(--dash-area)' }} stopOpacity=".18" />
-                <stop offset="100%" style={{ stopColor: 'var(--dash-area)' }} stopOpacity=".015" />
+                <stop offset="0%" style={{ stopColor: 'var(--dash-placed)' }} stopOpacity=".18" />
+                <stop offset="100%" style={{ stopColor: 'var(--dash-placed)' }} stopOpacity=".015" />
               </linearGradient>
             </defs>
             {Array.from({ length: LABELS + 1 }, (_, i) => {
@@ -142,7 +142,7 @@ export function SalesTrend({
                 cx={point.x}
                 cy={point.y}
                 r={days.length > 12 ? 2.5 : 3.7}
-                style={{ fill: 'var(--dash-dot)', stroke: 'var(--dash-placed)' }}
+                style={{ fill: 'var(--card)', stroke: 'var(--dash-placed)' }}
                 strokeWidth="1.7"
                 vectorEffect="non-scaling-stroke"
               >
@@ -155,7 +155,7 @@ export function SalesTrend({
                 cx={point.x}
                 cy={point.y}
                 r={days.length > 12 ? 2 : 3}
-                style={{ fill: 'var(--dash-dot)', stroke: 'var(--dash-kept)' }}
+                style={{ fill: 'var(--card)', stroke: 'var(--dash-kept)' }}
                 strokeWidth="1.5"
                 vectorEffect="non-scaling-stroke"
               >

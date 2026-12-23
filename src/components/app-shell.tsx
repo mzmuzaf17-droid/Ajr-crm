@@ -8,22 +8,20 @@ import {
   LayoutDashboard,
   ListChecks,
   Menu,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
   Sparkles,
-  Sun,
   Truck,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
+import { ThemeMenu } from '@/components/theme-menu';
 import { WorkspaceToolbarTarget } from '@/components/workspace-toolbar';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { CommandSearch } from '@/features/leads/command-search';
 import { NewLeadButton } from '@/features/leads/new-lead';
@@ -34,7 +32,6 @@ import { when } from '@/lib/format';
 import { taskLeadHref } from '@/features/tasks/links';
 import { ROLE_LABEL, TASK_LABEL } from '@/lib/labels';
 import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
-import { useMounted } from '@/lib/use-now';
 import { Avatar, cx } from './ui';
 
 export type ProductOption = { id: string; name: string; price: number };
@@ -169,8 +166,11 @@ export function AppShell({
       )}
 
       {cardPage ? (
-        <header data-workspace-header="card" className="sticky top-0 z-30 border-b border-line bg-bg">
-          <div ref={setToolbar} className="flex min-h-11 min-w-0 items-center gap-2 px-3 py-1 lg:px-4" />
+        <header data-workspace-header="card" className="ajr-bar sticky top-0 z-30 border-b border-line">
+          <div className="flex min-h-11 items-center gap-2 px-3 py-1 lg:px-4">
+            <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2" />
+            <ThemeMenu className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-fg hover:bg-muted lg:size-8" />
+          </div>
         </header>
       ) : (
         <TopBar
@@ -293,7 +293,7 @@ function SideNav({
           active ? 'bg-white/10 text-white' : 'text-sidebar-fg hover:bg-white/5 hover:text-white',
         )}
       >
-        {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />}
+        {active && <span aria-hidden className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-action" />}
         <Icon className="size-[18px] shrink-0" aria-hidden />
         <span className={cx('flex-1', collapsed && 'sr-only')}>{n.label}</span>
         {n.badge && n.badge.n > 0 && (
@@ -301,7 +301,7 @@ function SideNav({
             title={`${n.badge.n} ta ${n.badge.title}`}
             className={cx(
               'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold',
-              n.badge.tone === 'danger' ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
+              n.badge.tone === 'danger' ? 'bg-danger-solid text-danger-solid-fg' : 'bg-action text-action-fg',
               collapsed && 'absolute top-0.5 right-1 min-w-4 px-1 text-[10px] leading-4',
             )}
           >
@@ -362,7 +362,7 @@ function TopBar({
   return (
     <header
       data-workspace-header={board ? 'board' : undefined}
-      className="sticky top-0 z-30 border-b border-line bg-bg print:hidden"
+      className="ajr-bar sticky top-0 z-30 border-b border-line print:hidden"
     >
       <div
         className={cx(
@@ -415,7 +415,10 @@ function TopBar({
           </Suspense>
         )}
         <NotificationBell initial={notifications} />
-        <ThemeButton />
+        {/* Phones: the look is picked in Profil (and on the card). */}
+        <span className="hidden sm:block">
+          <ThemeMenu className={iconBtn} />
+        </span>
         <span className="hidden sm:block">
           <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
         </span>
@@ -581,23 +584,5 @@ function NotificationBell({ initial }: { initial: Notifications }) {
         </div>
       )}
     </div>
-  );
-}
-
-export function ThemeButton() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const mounted = useMounted();
-  const dark = mounted && resolvedTheme === 'dark';
-  const label = dark ? 'Kunduzgi rejim' : 'Tungi rejim';
-  return (
-    <button
-      type="button"
-      onClick={() => setTheme(dark ? 'light' : 'dark')}
-      className={cx(iconBtn, 'hidden sm:flex')}
-      aria-label={label}
-      title={label}
-    >
-      {dark ? <Sun className="size-[18px]" aria-hidden /> : <Moon className="size-[18px]" aria-hidden />}
-    </button>
   );
 }

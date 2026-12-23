@@ -5,9 +5,12 @@ export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
 }
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'danger' | 'success' | 'soft';
+type Variant = 'primary' | 'action' | 'outline' | 'ghost' | 'danger' | 'success' | 'soft';
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-primary-fg hover:bg-primary-hover border border-transparent',
+  // The one main action of a screen ("+ Yangi lid"): yellow in "Asal".
+  action:
+    'bg-action bg-linear-120 from-action to-action-end text-action-fg hover:from-action-hover hover:to-action-hover border border-transparent',
   outline: 'bg-card text-fg border border-line hover:bg-muted',
   ghost: 'bg-transparent text-fg border border-transparent hover:bg-muted',
   danger: 'bg-danger-solid text-danger-solid-fg border border-transparent hover:bg-danger-solid-hover',
@@ -174,7 +177,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 export function Avatar({ name, size = 32 }: { name: string | null | undefined; size?: number }) {
-  const parts = (name ?? '?').replace(/[^\p{L}\s]/gu, '').trim().split(/\s+/);
+  const parts = (name ?? '?')
+    .replace(/[^\p{L}\s]/gu, '')
+    .trim()
+    .split(/\s+/);
   const ini = ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
   return (
     <span

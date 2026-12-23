@@ -1,15 +1,16 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { THEMES } from '@/lib/themes';
 
 /**
- * Theme tokens live in globals.css (`:root` = light, `.dark` = dark).
+ * Theme tokens live in globals.css: "Muz" (`:root, .light`), "Asal" (`.asal`) and "Tun" (`.dark`).
  * This test reads them as text and checks WCAG 2.x contrast for the pairs the UI really uses.
  */
 const css = readFileSync(path.resolve(import.meta.dirname, 'globals.css'), 'utf8');
 
 function block(selector: string): Record<string, string> {
-  const re = new RegExp(`(^|\\n)${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`);
+  const re = new RegExp(`(^|\\n)${selector.replaceAll('.', '\\.')}\\s*\\{([^}]*)\\}`);
   const m = re.exec(css);
   if (!m) throw new Error(`No ${selector} block in globals.css`);
   const out: Record<string, string> = {};
@@ -44,8 +45,8 @@ function over(fg: Rgb, alpha: number, bg: Rgb): Rgb {
   return fg.map((c, i) => Math.round(c * alpha + bg[i]! * (1 - alpha))) as Rgb;
 }
 
-const root = block(':root');
-const themes = { light: root, dark: { ...root, ...block('.dark') } } as const;
+const root = block(':root,\n.light');
+const themes = { light: root, asal: { ...root, ...block('.asal') }, dark: { ...root, ...block('.dark') } } as const;
 
 const AA = 4.5;
 const pairs: [fg: string, bg: string, min: number][] = [
@@ -58,8 +59,17 @@ const pairs: [fg: string, bg: string, min: number][] = [
   ['--muted-foreground', '--muted', AA],
   ['--primary-foreground', '--primary', AA],
   ['--primary-foreground', '--primary-hover', AA],
-  ['--primary', '--card', AA],
+  // Links and coloured words use --link; --primary is only a filled surface, so a dark theme can keep a deep blue.
+  ['--link', '--card', AA],
+  ['--link', '--background', AA],
+  ['--link', '--muted', AA],
+  ['--link', '--primary-soft', AA],
   ['--primary-strong', '--primary-soft', AA],
+  ['--primary-strong', '--card', AA],
+  // The one main action of a screen ("+ Yangi lid", "Buyurtma urish"): both ends of its gradient.
+  ['--action-foreground', '--action', AA],
+  ['--action-foreground', '--action-end', AA],
+  ['--action-foreground', '--action-hover', AA],
   ['--destructive', '--card', AA],
   ['--success', '--card', AA],
   ['--warning', '--card', AA],
@@ -72,7 +82,7 @@ const pairs: [fg: string, bg: string, min: number][] = [
   // Kanban board scroll bar (a control): thumb on its track and on the page, and the hover thumb.
   ['--board-scroll-thumb', '--board-scroll-track', 3],
   ['--board-scroll-thumb', '--background', 3],
-  ['--primary', '--board-scroll-track', 3],
+  ['--link', '--board-scroll-track', 3],
 ];
 const stages = Object.keys(root)
   .filter((k) => /^--st-[a-z]+-fg$/.test(k))
@@ -98,61 +108,34 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
   });
 
   // Due-time chips on the dashboard and kanban: `bg-danger/15 text-danger` and `bg-warning/15 text-warning` on a card.
-  it.each(['--destructive', '--warning', '--success'])('%s text on its own 15 percent tint over a card ≥ 4.5:1', (k) => {
-    expect(contrast(c(k), over(c(k), 0.15, c('--card')))).toBeGreaterThanOrEqual(AA);
-  });
+  it.each(['--destructive', '--warning', '--success'])(
+    '%s text on its own 15 percent tint over a card ≥ 4.5:1',
+    (k) => {
+      expect(contrast(c(k), over(c(k), 0.15, c('--card')))).toBeGreaterThanOrEqual(AA);
+    },
+  );
 });
 
-// The dashboard plan card (.ajr-hero) is navy in both themes and re-points the base tokens to these.
-describe('plan card (.ajr-hero) contrast', () => {
-  const c = (k: string) => hex(root[k] ?? '');
-  const text = ['--hero-foreground', '--hero-muted', '--hero-primary', '--hero-success', '--hero-warning'];
-  const cases = ['--hero-from', '--hero-to'].flatMap((bg) => text.map((fg) => [fg, bg] as const));
-  cases.push(['--hero-foreground', '--hero-tile'], ['--hero-muted', '--hero-tile']);
-
-  it.each(cases)('%s on %s ≥ 4.5:1', (fg, bg) => {
-    expect(contrast(c(fg), c(bg))).toBeGreaterThanOrEqual(AA);
-  });
-
-  it('re-points the base tokens', () => {
-    const hero = block('.ajr-hero');
-    expect(hero['--foreground']).toBe('var(--hero-foreground)');
-    expect(hero['--muted-foreground']).toBe('var(--hero-muted)');
-    expect(hero['--muted']).toBe('var(--hero-tile)');
-  });
-});
-
-// Dashboard (U19): the light look stays as reviewed; in the dark theme it has its own dark tokens instead of a
-// white panel. Chart colours are tokens too, so lines, dots and the donut follow the theme.
-describe.each([
-  ['light', '.ajr-report-dashboard'],
-  ['dark', '.dark .ajr-report-dashboard'],
-] as const)('dashboard (%s) contrast', (name, selector) => {
-  const t = { ...(name === 'dark' ? themes.dark : root), ...block('.ajr-report-dashboard'), ...block(selector) };
-  const c = (k: string) => {
-    const v = t[k];
-    if (!v) throw new Error(`Token ${k} is missing`);
-    return hex(v);
-  };
-  const text: [string, string][] = [
-    ['--foreground', '--background'],
-    ['--foreground', '--card'],
-    ['--muted-foreground', '--card'],
-    ['--muted-foreground', '--muted'],
-    ['--primary-foreground', '--primary'],
-    ['--primary', '--card'],
-    ['--primary-strong', '--primary-soft'],
-    ['--danger-fg', '--danger-bg'],
-  ];
-  it.each(text)('%s on %s ≥ 4.5:1', (fg, bg) => {
-    expect(contrast(c(fg), c(bg))).toBeGreaterThanOrEqual(AA);
-  });
-  // Lines and the donut are graphics: WCAG 1.4.11 asks 3:1 against the card.
+// Dashboard charts are graphics: WCAG 1.4.11 asks 3:1 against the card for lines and the donut.
+describe.each(Object.entries(themes))('dashboard charts (%s)', (_name, t) => {
   it.each(['--dash-placed', '--dash-kept', '--dash-ordered'])('%s on the card ≥ 3:1', (k) => {
-    expect(contrast(c(k), c('--card'))).toBeGreaterThanOrEqual(3);
+    expect(contrast(hex(t[k] ?? ''), hex(t['--card'] ?? ''))).toBeGreaterThanOrEqual(3);
   });
-  it('declares its colour scheme', () => {
+});
+
+describe('themes', () => {
+  it.each([
+    [':root,\n.light', 'light'],
+    ['.asal', 'light'],
+    ['.dark', 'dark'],
+  ])('%s declares its colour scheme', (selector, scheme) => {
     const body = css.slice(css.indexOf(`\n${selector} {`)).split('}')[0]!;
-    expect(/color-scheme:\s*(\w+)/.exec(body)?.[1]).toBe(name);
+    expect(/color-scheme:\s*(\w+)/.exec(body)?.[1]).toBe(scheme);
+  });
+
+  it('every theme in the menu has its own block', () => {
+    expect(THEMES.map((t) => t.id)).toEqual(['light', 'asal', 'dark']);
+    expect(THEMES.map((t) => t.name)).toEqual(['Muz', 'Asal', 'Tun']);
+    for (const t of THEMES) expect(css).toMatch(new RegExp(`\\n\\.${t.id} \\{`));
   });
 });

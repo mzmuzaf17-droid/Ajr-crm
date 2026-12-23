@@ -137,7 +137,7 @@ export default async function DashboardPage({
   const operator = me.role === 'operator';
   const progress = plan.plan > 0 ? Math.min(100, Math.round((100 * plan.sold) / plan.plan)) : 0;
   return (
-    <div className="ajr-report-dashboard flex min-w-0 flex-col gap-3 rounded-2xl p-1 sm:p-3">
+    <div className="ajr-report-dashboard flex min-w-0 flex-col gap-3">
       <PageHeader
         title={`Salom, ${firstName(me)}!`}
         subtitle={`${month} oyi · Toshkent vaqti`}
