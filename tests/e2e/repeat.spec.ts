@@ -66,7 +66,7 @@ test('B2.2: Analitika shows repeat % and LTV; old customers and the card show wh
     .first();
   await expect(row).toBeVisible();
   const paid = (await row.getByRole('cell').last().textContent())!.trim();
-  await row.getByRole('link').click();
+  await row.getByRole('link').first().click();
   await page.locator('a[href^="/lid/"]').first().click();
   const ltv = page.getByTestId('customer-ltv');
   await expect(ltv).toContainText('Mijoz olgan: 2 marta');
