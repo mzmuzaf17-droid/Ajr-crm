@@ -20,6 +20,7 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { DateField, TimeField } from '@/components/date-time-fields';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import { Avatar, Button, cx } from '@/components/ui';
 import { completeTask, createTask } from '@/features/tasks/actions';
 import { RescheduleDialog } from '@/features/tasks/reschedule-dialog';
@@ -795,6 +796,7 @@ export function Composer({ lead, templates = [] }: { lead: string; templates?: M
           </Button>
         </div>
       </div>
+      <ClaimWarning text={mode === 'izoh' ? note : taskText} />
       {error ? (
         <p role="alert" className="px-1 text-xs font-semibold text-danger">
           {error}

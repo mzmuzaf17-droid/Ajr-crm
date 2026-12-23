@@ -149,6 +149,18 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
          from public.products where name = 'AJR Sedana Omega'`,
       [DEMO_USERS.admin],
     );
+    // B3.3: sample objections (demo text only).
+    await tx.q(
+      `insert into public.product_objections (product_id, question, answer, sort, updated_by)
+       select p.id, v.question, v.answer, v.sort, $1::uuid
+         from (values
+           (null, 'O‘ylab ko‘raman', 'Namuna: albatta. Qaysi tomoni o‘ylantiryapti, narximi yoki tarkibi? Shunga javob beray.', 0),
+           (null, 'Kuryerga ishonmayman', 'Namuna: pulni mahsulotni qo‘lingizga olib, ko‘rgandan keyin berasiz.', 1),
+           ('AJR Sedana Men', 'Qimmat ekan', 'Namuna: bir dona necha kunga yetishini va kuniga qancha tushishini ayting.', 0)
+         ) v (product, question, answer, sort)
+         left join public.products p on p.name = v.product`,
+      [DEMO_USERS.admin],
+    );
     const sources = [
       DEMO_SOURCES.website,
       DEMO_SOURCES.facebook,

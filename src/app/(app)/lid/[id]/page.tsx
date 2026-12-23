@@ -20,6 +20,7 @@ import { OwnerTag, PhoneCopy, StagePicker } from '@/features/leads/card/client-c
 import { ClientInfo } from '@/features/leads/card/client-info';
 import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
 import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
+import { Objections, type Objection } from '@/features/objections/objections';
 import { leadCard, listParams, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
 import { dueCursor, taskLeadHref } from '@/features/tasks/links';
 import { callQueue } from '@/features/tasks/queries';
@@ -177,7 +178,7 @@ export default async function LeadCardPage({
   // U27: opened from "Vazifalar" — next and previous follow the calls by time, not the lead list.
   const fromTasks = sp.from === 'vazifalar';
   const data = await db(me, async (tx) => {
-    const [card, nav, products, operators, [tel], templates, couriers, cautions] = await Promise.all([
+    const [card, nav, products, operators, [tel], templates, couriers, cautions, objections] = await Promise.all([
       leadCard(tx, id),
       fromTasks
         ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
@@ -199,13 +200,17 @@ export default async function LeadCardPage({
       tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
       // B3.1: questionnaire answers against the product caution rules.
       tx.q<Caution>('select product_id, kind, status, answer, rule from public.lead_cautions($1)', [id]),
+      // B3.3: ready answers; the card shows the lead's product and the general ones.
+      tx.q<Objection>(
+        'select id, product_id, question, answer from public.product_objections order by sort, created_at',
+      ),
     ]);
     return card
-      ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, couriers, cautions }
+      ? { card, nav, products, operators, dial: tel?.v ?? DEFAULT_DIAL, templates, couriers, cautions, objections }
       : null;
   });
   if (!data) notFound();
-  const { card, nav, products, operators, dial, templates, couriers, cautions } = data;
+  const { card, nav, products, operators, dial, templates, couriers, cautions, objections } = data;
   const { lead, events, profile, items, order, previous, value, tasks, tasksTotal } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
@@ -490,6 +495,7 @@ export default async function LeadCardPage({
                 ]}
                 ask={open}
               />
+              {open && <Objections rows={objections} productIds={lead.product_id ? [lead.product_id] : []} />}
               <StagePicker
                 lead={{
                   id: lead.id,
