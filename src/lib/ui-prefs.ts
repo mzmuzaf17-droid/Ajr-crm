@@ -12,7 +12,7 @@ export const SIDEBAR_PINNED = 'pin';
 export const CARD_SPLIT_COOKIE = 'ajr_card_split';
 export const CARD_SPLIT_MIN = 20;
 export const CARD_SPLIT_MAX = 30;
-export const CARD_SPLIT_DEFAULT = 26;
+export const CARD_SPLIT_DEFAULT = 20;
 
 export function clampSplit(v: number): number {
   return Math.min(CARD_SPLIT_MAX, Math.max(CARD_SPLIT_MIN, Math.round(v)));

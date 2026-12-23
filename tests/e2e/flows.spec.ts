@@ -53,7 +53,7 @@ test('new lead → card page: copy phone, Ko‘tarmadi, Zakaz', async ({ page })
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByRole('button', { name: 'Ko‘paytirish' }).click();
   await page.getByLabel(/Jami summa \(4 dona\)/).fill('950000');
-  await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
+  await page.getByRole('dialog', { name: 'Buyurtma urish' }).getByLabel('Manzil').fill('Toshkent, Chilonzor');
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
   await expect(page.getByText('950 000 so‘m').first()).toBeVisible();
   await expect(page.getByText('AJR Sedana Kids').first()).toBeVisible();
@@ -120,7 +120,7 @@ test('kanban: drag a card — Ko‘tarmadi at once, other stages ask details; th
   await dialog.getByLabel('Viloyat (ixtiyoriy)').fill('Farg‘ona');
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page).toHaveURL(/\/lid\//);
-  await expect(page.getByText(/Instagram forma/).first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Mijoz tarixi' }).getByText(/Instagram forma/)).toBeVisible();
   // The note box remains readily usable without taking over the history.
   const note = page.getByLabel('Ichki izoh');
   await expect(note).toBeVisible();
@@ -585,7 +585,7 @@ test('customer card fits a mobile viewport and keeps the activity before seconda
       const activity = document.querySelector('[aria-label="Mijoz faoliyati"]')!.getBoundingClientRect();
       // The order block shows only with an order; the client details are always there.
       const details = Array.from(document.querySelectorAll('main h2'))
-        .find((e) => e.textContent === 'Mijoz ma’lumoti')!
+        .find((e) => e.textContent!.startsWith('Asosiy ma’lumotlar'))!
         .getBoundingClientRect();
       return {
         viewport: document.documentElement.clientWidth,
@@ -857,7 +857,7 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Ixcham karta' })).toBeVisible();
   const top = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
-  const tabs = page.getByRole('tablist', { name: 'Faoliyat filtri' });
+  const tabs = page.getByRole('tablist', { name: 'Bo‘limlar' });
   const task = page.getByRole('region', { name: 'Vazifalar' });
   const history = page.getByRole('region', { name: 'Mijoz tarixi' });
   const stage = page.getByRole('button', { name: /Yangi lead.*O‘zgartirish/ });
@@ -866,11 +866,11 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   const save = page.getByRole('button', { name: 'Saqlash', exact: true }).last();
   await expect(top.locator('xpath=ancestor::header')).toHaveCount(1);
   expect((await top.boundingBox())!.y).toBeLessThanOrEqual(20);
-  expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(50);
-  expect((await tabs.boundingBox())!.y).toBeLessThanOrEqual(84);
+  expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(64);
+  expect((await tabs.boundingBox())!.y).toBeLessThanOrEqual(96);
   expect((await stage.boundingBox())!.height).toBeLessThanOrEqual(40);
-  // V7-10: the stage colour edges the whole stage + results block.
-  expect(await stage.evaluate((el) => getComputedStyle(el.closest('[data-stage-block]')!).borderLeftWidth)).toBe('3px');
+  // U31: the current stage is a filled arrow in the top row.
+  await expect(page.getByRole('group', { name: 'Etaplar' }).locator('[aria-current="step"]')).toHaveText(/Yangi lead/);
   expect((await note.boundingBox())!.height).toBeLessThanOrEqual(56);
   expect(Math.abs((await save.boundingBox())!.y - (await note.boundingBox())!.y)).toBeLessThan(10);
   // V7-5: the open task is a compact line right above the note box (not a band at the top).
@@ -891,14 +891,19 @@ test('desktop card puts controls high, keeps the composer inline and exposes the
   await composer.getByRole('button', { name: 'Vazifa qo‘yish' }).click();
   await expect(composer.getByLabel('Vazifa matni')).toBeFocused();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await composer.getByRole('button', { name: 'Bekor qilish' }).click();
+  await composer.getByRole('button', { name: 'Izoh yozish' }).click();
   await expect(note).toBeVisible();
-  const all = tabs.getByRole('tab', { name: 'Hammasi' });
-  await all.focus();
-  await all.press('ArrowRight');
-  const notes = tabs.getByRole('tab', { name: 'Izohlar' });
+  // U31: one filter button instead of a row of tabs; the keyboard works in its menu.
+  const filter = page.getByRole('button', { name: /^Nimani ko‘rsatish/ });
+  await filter.press('Enter');
+  const all = page.getByRole('menuitemradio', { name: /^Hammasi/ });
+  await expect(all).toBeFocused();
+  await all.press('ArrowDown');
+  const notes = page.getByRole('menuitemradio', { name: /^Izohlar/ });
   await expect(notes).toBeFocused();
-  await expect(notes).toHaveAttribute('aria-selected', 'true');
+  await notes.press('Enter');
+  await expect(filter).toHaveAccessibleName('Nimani ko‘rsatish: Izohlar');
+  await expect(filter).toBeFocused();
   await expect(history.getByText('Birinchi ichki izohni pastda yozing.')).toBeVisible();
   await stage.click();
   await expect(page.getByRole('option', { name: /Qo‘ng‘iroq|Qayta aloqa/ }).first()).toBeVisible();
@@ -1059,14 +1064,14 @@ test('customer card keeps short notes compact and reveals missing details on dem
   await dialog.getByLabel('Telefon').fill('97 555 72 91');
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Ixcham izoh' })).toBeVisible();
-  const disclosure = page.locator('details').filter({ hasText: 'Kiritilmagan ma’lumotlar' });
-  const list = disclosure.getByRole('list');
-  await expect(list).toBeHidden();
-  await disclosure.locator('summary').press('Enter');
-  await expect(list.getByText('Viloyat', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'To‘ldirish', exact: true }).click();
+  // Less important answers are folded; a missing one opens the form on its own field.
+  const more = page.locator('details').filter({ hasText: 'Qo‘shimcha ma’lumotlar' });
+  await expect(more.getByText('Oldin ichgan', { exact: true })).toBeHidden();
+  await more.locator('summary').press('Enter');
+  await expect(more.getByText('Oldin ichgan', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Viloyat: kiritish' }).click();
   const edit = page.getByRole('dialog', { name: 'Mijoz ma’lumoti' });
-  await expect(edit.getByLabel('Viloyat, tuman')).toBeVisible();
+  await expect(edit.getByLabel('Viloyat, tuman')).toBeFocused();
   await edit.getByRole('button', { name: 'Bekor qilish' }).click();
   await expect(edit).toHaveCount(0);
 
@@ -1078,15 +1083,15 @@ test('customer card keeps short notes compact and reveals missing details on dem
   await expect(message).toBeInViewport();
   const bubble = await message.evaluate((el) => {
     const r = el.parentElement!.getBoundingClientRect();
-    return { width: r.width, x: r.x };
+    return { height: r.height, x: r.x };
   });
   const pane = (await history.boundingBox())!;
-  expect(bubble.width).toBeLessThan(pane.width * 0.6);
+  expect(bubble.height).toBeLessThan(48);
   expect(bubble.x - pane.x).toBeLessThan(84);
 
   const phone = page.getByText('+998 97 555 72 91', { exact: true });
   const call = page.getByRole('link', { name: 'Qo‘ng‘iroq qilish' });
-  await expect(call.getByText('Qo‘ng‘iroq')).toBeVisible();
+  await expect(call).toContainText('+998 97 555 72 91');
   for (const width of [1360, 1024, 390, 320]) {
     await page.setViewportSize({ width, height: 648 });
     await expect
@@ -1096,7 +1101,7 @@ test('customer card keeps short notes compact and reveals missing details on dem
   }
 });
 
-test('customer card shows my notes on the left and a coworker’s notes on the right', async ({ page }) => {
+test('customer card keeps all notes in one column and marks mine with their own colour', async ({ page }) => {
   await page.setViewportSize({ width: 1360, height: 648 });
   await login(page);
   await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
@@ -1136,16 +1141,17 @@ test('customer card shows my notes on the left and a coworker’s notes on the r
   await expect(noteB).toHaveAttribute('data-note-bubble', 'other');
   await expect(noteB.locator('[data-note-time]')).toHaveCount(1);
   await expect(noteB.getByText('Siz', { exact: true })).toHaveCount(0);
-  const frame = (await history.boundingBox())!;
-  const left = (await noteA.boundingBox())!;
-  const right = (await noteB.boundingBox())!;
-  expect(left.x - frame.x).toBeLessThan(84);
-  expect(frame.x + frame.width - (right.x + right.width)).toBeLessThan(84);
+  const a = (await noteA.boundingBox())!;
+  const b = (await noteB.boundingBox())!;
+  expect(a.x).toBe(b.x);
+  expect(a.width).toBe(b.width);
+  const colour = (l: typeof noteA) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await colour(noteA)).not.toBe(await colour(noteB));
 
   const nav = page.getByRole('navigation', { name: 'Lid navigatsiyasi' });
   await expect(nav.getByRole('link', { name: 'Lidlar', exact: true })).toBeVisible();
   expect((await nav.boundingBox())!.width).toBeLessThan(195);
-  expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(46);
+  expect((await page.locator('[data-workspace-header="card"]').boundingBox())!.height).toBeLessThanOrEqual(64);
 });
 
 test('lead card: results from the stage picker, keys 1 and 2, and a task from the composer', async ({ page }) => {
@@ -1175,7 +1181,10 @@ test('lead card: results from the stage picker, keys 1 and 2, and a task from th
 
   // Ko‘tarmadi from the picker: saved at once.
   await stage.click();
-  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await page
+    .getByRole('listbox', { name: 'Etapni tanlash' })
+    .getByRole('option', { name: /Ko‘tarmadi/ })
+    .click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
   await expect(history.getByText(/Yangi lead → Ko‘tarmadi/)).toBeVisible();
   await expect(stage).toContainText('1/5 urinish');
@@ -1212,10 +1221,10 @@ test('lead card: results from the stage picker, keys 1 and 2, and a task from th
   await expect(taskText).toHaveValue('');
   await expect(history.getByText(/Vazifa: Xabar yozish — Narx ro‘yxatini yuborish · ertaga 10:00/)).toBeVisible();
 
-  // "Boshqa" needs text; "Bekor qilish" brings the note box back (focused).
+  // "Boshqa" needs text; "Izoh" brings the note box back (focused).
   await page.getByLabel('Vazifa turi').selectOption({ label: 'Boshqa' });
   await expect(page.getByRole('button', { name: 'Saqlash', exact: true }).last()).toBeDisabled();
-  await page.getByRole('form', { name: 'Izoh va vazifa' }).getByRole('button', { name: 'Bekor qilish' }).click();
+  await page.getByRole('form', { name: 'Izoh va vazifa' }).getByRole('button', { name: 'Izoh yozish' }).click();
   const note = page.getByLabel('Ichki izoh');
   await expect(note).toBeFocused();
   await note.fill('Tez natija izohi');
@@ -1255,7 +1264,7 @@ test('lead card opens full screen: no sidebar or top bar, only the way back', as
   await expect(page.getByRole('complementary', { name: 'Yon panel' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Bildirishnomalar/ })).toHaveCount(0);
   const header = page.locator('[data-workspace-header="card"]');
-  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(46);
+  expect((await header.boundingBox())!.height).toBeLessThanOrEqual(64);
   // The shell's left padding (sidebar room) slides away in 200 ms when the card opens: measure after it.
   const clientPane = page.getByRole('region', { name: 'Mijoz tafsilotlari' });
   await expect.poll(async () => (await clientPane.boundingBox())!.x).toBeLessThan(24);
@@ -1379,7 +1388,7 @@ test('V7 lead card: a task line above the note box, coloured by due time, closes
   const history = page.getByRole('region', { name: 'Mijoz tarixi' });
   const composer = page.getByRole('form', { name: 'Izoh va vazifa' });
 
-  // The first call of a new lead is due now: red (overdue) or orange (today), never grey.
+  // The first call of a new lead is due now; red once it is late, calm until then (U31).
   const call = tasks.locator('[data-task]').first();
   await expect(call).toHaveAttribute('data-due', /^(overdue|today)$/);
 
@@ -1394,7 +1403,7 @@ test('V7 lead card: a task line above the note box, coloured by due time, closes
   await expect(chip).toHaveText(/ertaga 10:00/);
   expect(await chip.evaluate((el) => el.className)).toContain('text-subtle');
   const callChip = await call.locator('time').evaluate((el) => el.className);
-  expect(callChip).toMatch(/text-danger|text-warning/);
+  expect(callChip).toMatch((await call.getAttribute('data-due')) === 'overdue' ? /text-danger/ : /text-subtle/);
 
   // Closing it: the line goes, the history says so, the call task stays.
   await mine.getByRole('button', { name: 'Bajarildi' }).click();
@@ -1553,11 +1562,11 @@ test('V7 lead card: owner tag instead of the "Mas’ul" row; admin reassigns fro
   await expect(page.getByText('Mas’ul:', { exact: true })).toHaveCount(0);
 });
 
-test('V7 lead card: one stage block with the picker; nothing cut at 1366×768', async ({ page }) => {
+test('V7 lead card: one place for the stage with the picker; nothing cut on any screen', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await newLeadCard(page, 'E2E Natija bloki', '97 555 93 06');
-  const block = page.locator('[data-stage-block]');
+  const block = page.locator('[data-workspace-header="card"]');
   const stage = block.locator('[data-stage-trigger]');
   await expect(block).toHaveCount(1);
   await expect(block.getByRole('button', { name: /Yangi lead.*O‘zgartirish/ })).toBeVisible();
@@ -1571,19 +1580,15 @@ test('V7 lead card: one stage block with the picker; nothing cut at 1366×768', 
   await list.getByRole('option', { name: /Ko‘tarmadi/ }).click();
   await expect(block.getByRole('button', { name: /Ko‘tarmadi.*1\/5 urinish.*O‘zgartirish/ })).toBeVisible();
 
-  // The header is not cut at any pane width.
-  const split = page.getByRole('separator', { name: 'Panel kengligi' });
-  for (const key of ['Home', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'End'] as const) {
-    await split.focus();
-    await page.keyboard.press(key);
-    const now = Number(await split.getAttribute('aria-valuenow'));
+  // The stage is whole on every screen.
+  for (const width of [1920, 1366, 1280, 1024, 390]) {
+    await page.setViewportSize({ width, height: 768 });
     const cut = await stage.evaluate((el) =>
       [el, ...Array.from(el.querySelectorAll('span:not(.sr-only)'))]
         .filter((e) => e.scrollWidth > e.clientWidth + 1)
         .map((e) => e.textContent),
     );
-    expect(cut, `cut at ${now}%`).toEqual([]);
+    expect(cut, `cut at ${width}px`).toEqual([]);
     await expect(stage).toBeInViewport({ ratio: 1 });
   }
-  await expect(split).toHaveAttribute('aria-valuenow', '30');
 });

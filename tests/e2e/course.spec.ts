@@ -36,7 +36,7 @@ test('B2.1: admin sets course days; a delivered order shows the course end and t
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
   await page.getByRole('option', { name: /^Zakaz/ }).click();
   await page.getByLabel(/Jami summa/).fill('400000');
-  await page.getByLabel('Manzil').fill('Toshkent, Chilonzor');
+  await page.getByRole('dialog', { name: 'Buyurtma urish' }).getByLabel('Manzil').fill('Toshkent, Chilonzor');
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
 
   const delivery = page.getByLabel('Yetkazish', { exact: true });

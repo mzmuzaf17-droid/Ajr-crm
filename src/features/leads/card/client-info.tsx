@@ -1,10 +1,10 @@
 'use client';
-import { ChevronDown, Pencil } from 'lucide-react';
+import { ChevronDown, CircleAlert, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
-import { Button, Field, Input, Select } from '@/components/ui';
+import { Button, cx, Field, Input, Select } from '@/components/ui';
 import { REGIONS } from '@/lib/labels';
 import { saveClient } from '../actions';
 import type { Profile } from '../queries';
@@ -31,11 +31,23 @@ export interface InfoBase {
   created?: string;
 }
 
-/** "Mijoz ma’lumoti": compact rows + one edit dialog (base data and the BAD questionnaire). */
+interface Row {
+  label: string;
+  value: string | null;
+  /** the field of the edit dialog it opens; none: filled by the system */
+  field?: string;
+  /** a question to ask before selling */
+  ask?: boolean;
+}
+
+/**
+ * What is known about the client (U31): main facts, address, the rest. A value opens the edit dialog on its own
+ * field; a missing one says "Kiritish", so the operator sees at a glance what is still to ask.
+ */
 export function ClientInfo({
   lead,
   base,
-  profile,
+  profile: p,
   products,
 }: {
   lead: string;
@@ -43,96 +55,103 @@ export function ClientInfo({
   profile: Profile | null;
   products: ProductOption[];
 }) {
-  const [open, setOpen] = useState(false);
-  const p = profile;
-  const filled = [
-    p?.for_whom,
-    p?.age,
-    p?.problem,
-    p?.since,
-    p?.previous_product,
-    p?.chronic,
-    p?.pregnancy,
-    p?.allergy,
-  ].filter((x) => x !== null && x !== undefined && x !== '').length;
-  const baseRows: [string, string | null][] = [
-    ['Viloyat', base.region],
-    ['Manzil', base.address],
-    ['Mahsulot', base.product_name],
-    ['Manba', base.source_name ?? null],
-    ['Kelgan', base.created ?? null],
-    ['Ariza izohi', base.note ?? null],
+  /** null: closed; otherwise the field to start from ('' — the first one) */
+  const [edit, setEdit] = useState<string | null>(null);
+  const main: Row[] = [
+    { label: 'Muammosi', value: [p?.problem, p?.since].filter(Boolean).join(', ') || null, field: 'problem' },
+    { label: 'Kim uchun', value: p?.for_whom ?? null, field: 'for_whom' },
+    { label: 'Yoshi, jinsi', value: [p?.age, p?.gender].filter(Boolean).join(', ') || null, field: 'age' },
+    { label: 'Mahsulot', value: base.product_name, field: 'product' },
+    { label: 'Allergiya', value: p?.allergy ?? null, field: 'allergy', ask: true },
+    { label: 'Surunkali kasallik', value: p?.chronic ?? null, field: 'chronic', ask: true },
   ];
-  const profileRows: [string, string | null][] = [
-    [
-      'Kim uchun',
-      [p?.for_whom, p?.age ? `${p.age}${p.gender ? `, ${p.gender}` : ''}` : p?.gender].filter(Boolean).join(' · ') ||
-        null,
-    ],
-    ['Muammo', [p?.problem, p?.since].filter(Boolean).join(', ') || null],
-    ['Oldin ichgan', p?.previous_product ?? null],
-    ['Surunkali', p?.chronic ?? null],
-    ['Homiladorlik', p?.pregnancy ?? null],
-    ['Allergiya', p?.allergy ?? null],
+  const place: Row[] = [
+    { label: 'Viloyat', value: base.region, field: 'region' },
+    { label: 'Manzil', value: base.address, field: 'address' },
   ];
-  // Keep filled values visible; reveal missing field names on request.
-  const missing = [...baseRows, ...profileRows]
-    .filter(([k, v]) => !v && !['Ariza izohi', 'Manba', 'Kelgan'].includes(k))
-    .map(([k]) => k);
-  const list = (rows: [string, string | null][]) =>
-    rows
-      .filter(([, v]) => v)
-      .map(([k, v]) => (
-        <div key={k} className="contents">
-          <dt className="text-xs leading-5 text-subtle">{k}</dt>
-          <dd className="min-w-0 text-[13px] leading-5 break-words whitespace-pre-wrap">{v}</dd>
+  const more: Row[] = [
+    { label: 'Oldin ichgan', value: p?.previous_product ?? null, field: 'previous_product' },
+    ...(p?.gender === 'erkak'
+      ? []
+      : [{ label: 'Homiladorlik', value: p?.pregnancy ?? null, field: 'pregnancy', ask: true }]),
+    { label: 'Manba', value: base.source_name ?? null },
+    { label: 'Kelgan', value: base.created ?? null },
+    ...(base.note ? [{ label: 'Ariza izohi', value: base.note }] : []),
+  ];
+  const count = (rows: Row[]) => `${rows.filter((r) => r.value).length} / ${rows.length}`;
+  const list = (rows: Row[]) => (
+    <dl className="flex flex-col">
+      {rows.map((r) => (
+        <div key={r.label} className="grid grid-cols-[6.25rem_minmax(0,1fr)] items-start gap-x-2">
+          <dt className="py-1 text-[13px] leading-5 text-subtle">{r.label}</dt>
+          <dd className="min-w-0 text-[13px] leading-5">
+            {r.field ? (
+              <button
+                type="button"
+                aria-label={`${r.label}: ${r.value ?? 'kiritish'}`}
+                title={r.value ? 'O‘zgartirish' : r.ask ? 'Sotishdan oldin so‘rang' : 'Kiritish'}
+                onClick={() => setEdit(r.field!)}
+                className={cx(
+                  '-mx-1.5 inline-flex max-w-full min-h-7 items-center gap-1.5 rounded-md px-1.5 py-1 text-left font-semibold hover:bg-muted max-lg:min-h-9',
+                  !r.value && 'text-primary',
+                )}
+              >
+                <span className="min-w-0 break-words whitespace-pre-wrap">{r.value ?? 'Kiritish'}</span>
+                {!r.value && r.ask && <CircleAlert className="size-3.5 shrink-0 text-warning" aria-hidden />}
+              </button>
+            ) : (
+              <span className="block py-1 font-medium break-words whitespace-pre-wrap">{r.value ?? '—'}</span>
+            )}
+          </dd>
         </div>
-      ));
-  const anyProfile = profileRows.some(([, v]) => v);
+      ))}
+    </dl>
+  );
+  const head = (title: string, rows: Row[]) => (
+    <h2 className="flex items-baseline gap-2 text-sm font-semibold">
+      {title}
+      <span className="text-xs font-medium text-subtle tabular-nums">{count(rows)}</span>
+    </h2>
+  );
   return (
-    <section className="flex flex-col gap-2 rounded-card border border-panel-line bg-card p-3 shadow-card">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">Mijoz ma’lumoti</h2>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="-mr-2 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-subtle hover:bg-muted hover:text-fg focus-visible:outline-2 focus-visible:outline-primary max-sm:min-h-10"
-        >
-          <Pencil className="size-3.5" aria-hidden /> Tahrirlash
-        </button>
-      </div>
-      <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">{list(baseRows)}</dl>
-      <div className="flex items-center justify-between border-t border-line pt-2">
-        <h3 className="text-xs font-semibold text-subtle">Anketa</h3>
-        <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums text-subtle">{filled} / 8</span>
-      </div>
-      {anyProfile && <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1">{list(profileRows)}</dl>}
-      {missing.length > 0 && (
-        <div className="flex flex-wrap items-start gap-x-2 border-t border-line pt-1.5 text-xs">
-          <details className="group min-w-0 flex-1">
-            <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 font-semibold text-subtle hover:text-fg [&::-webkit-details-marker]:hidden">
-              <ChevronDown className="-ml-1 size-3.5 shrink-0 -rotate-90 group-open:rotate-0" aria-hidden />
-              Kiritilmagan ma’lumotlar
-            </summary>
-            <ul className="list-inside list-disc py-1 pl-4 text-xs leading-5 text-subtle">
-              {missing.map((label) => (
-                <li key={label}>{label}</li>
-              ))}
-            </ul>
-          </details>
+    <>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          {head('Asosiy ma’lumotlar', main)}
           <button
             type="button"
-            onClick={() => setOpen(true)}
-            className="-mr-1 min-h-8 shrink-0 rounded px-1 font-semibold text-primary-strong hover:underline"
+            aria-label="Tahrirlash"
+            title="Hammasini tahrirlash"
+            onClick={() => setEdit('')}
+            className="-mr-1.5 grid size-8 shrink-0 place-items-center rounded-full text-subtle hover:bg-muted hover:text-fg max-lg:size-10"
           >
-            To‘ldirish
+            <Pencil className="size-4" aria-hidden />
           </button>
         </div>
+        {list(main)}
+      </div>
+      <div className="flex flex-col gap-1 border-t border-line pt-3">
+        {head('Manzil', place)}
+        {list(place)}
+      </div>
+      <details className="group border-t border-line pt-1.5">
+        <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          {head('Qo‘shimcha ma’lumotlar', more)}
+          <ChevronDown className="size-4 shrink-0 text-subtle transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        {list(more)}
+      </details>
+      {edit !== null && (
+        <EditDialog
+          lead={lead}
+          base={base}
+          profile={p}
+          products={products}
+          start={edit}
+          onClose={() => setEdit(null)}
+        />
       )}
-      {open && (
-        <EditDialog lead={lead} base={base} profile={profile} products={products} onClose={() => setOpen(false)} />
-      )}
-    </section>
+    </>
   );
 }
 
@@ -141,20 +160,28 @@ function EditDialog({
   base,
   profile,
   products,
+  start: field,
   onClose,
 }: {
   lead: string;
   base: InfoBase;
   profile: Profile | null;
   products: ProductOption[];
+  /** field to start from */
+  start: string;
   onClose: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (field) form.current?.querySelector<HTMLElement>(`#ci-${field}`)?.focus();
+  }, [field]);
   return (
     <Overlay title="Mijoz ma’lumoti" onClose={onClose} wide>
       <form
+        ref={form}
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();

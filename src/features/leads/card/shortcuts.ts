@@ -1,11 +1,13 @@
 /**
  * Lead card keyboard shortcuts: one key, no modifiers, never while typing or in a dialog.
- * 1 Ko‘tarmadi · 2 Qayta qo‘ng‘iroq · N izoh · T vazifa · C raqamni nusxalash · J / K keyingi / oldingi lid.
+ * 1 Ko‘tarmadi · 2 Qayta qo‘ng‘iroq · N izoh · T vazifa · C raqamni nusxalash · B buyurtma · J / K keyingi / oldingi lid.
  * No help window (V7-6): each button names its key in its hint (title, aria-keyshortcuts).
  */
-export type CardShortcut = 'note' | 'task' | 'no_answer' | 'callback' | 'copy' | 'next' | 'prev';
+export type CardShortcut = 'note' | 'task' | 'no_answer' | 'callback' | 'copy' | 'order' | 'next' | 'prev';
+/** What one part of the card can ask of another: a shortcut, or "show the orders" (a button, no key). */
+export type CardAction = CardShortcut | 'orders';
 
-/** Window event the card parts listen to (detail: CardShortcut). */
+/** Window event the card parts listen to (detail: CardAction). */
 export const SHORTCUT_EVENT = 'ajr:card-shortcut';
 
 /** Physical keys, so the Cyrillic layout works the same. */
@@ -17,6 +19,7 @@ const BY_CODE: Record<string, CardShortcut> = {
   Digit2: 'callback',
   Numpad2: 'callback',
   KeyC: 'copy',
+  KeyB: 'order',
   KeyJ: 'next',
   KeyK: 'prev',
 };
@@ -27,6 +30,7 @@ const BY_KEY: Record<string, CardShortcut> = {
   '1': 'no_answer',
   '2': 'callback',
   c: 'copy',
+  b: 'order',
   j: 'next',
   k: 'prev',
 };

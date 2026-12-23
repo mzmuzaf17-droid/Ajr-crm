@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { cx } from '@/components/ui';
-import { isTypingTarget, SHORTCUT_EVENT, shortcutFor, type CardShortcut } from './shortcuts';
+import { isTypingTarget, SHORTCUT_EVENT, shortcutFor, type CardAction } from './shortcuts';
 
 /** Small key hint next to a button label (hidden from screen readers: aria-keyshortcuts carries it). */
 export function Kbd({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -19,8 +19,13 @@ export function Kbd({ children, className }: { children: React.ReactNode; classN
   );
 }
 
+/** Ask another part of the card to do something, the same way a key does. */
+export function cardAction(detail: CardAction) {
+  window.dispatchEvent(new CustomEvent<CardAction>(SHORTCUT_EVENT, { detail }));
+}
+
 /** Run `handler` when one of `actions` is pressed on the lead card. */
-export function useCardShortcut(actions: CardShortcut[], handler: (a: CardShortcut) => void) {
+export function useCardShortcut(actions: CardAction[], handler: (a: CardAction) => void) {
   const ref = useRef(handler);
   useEffect(() => {
     ref.current = handler;
@@ -29,7 +34,7 @@ export function useCardShortcut(actions: CardShortcut[], handler: (a: CardShortc
   useEffect(() => {
     const list = key.split(',');
     const on = (e: Event) => {
-      const a = (e as CustomEvent<CardShortcut>).detail;
+      const a = (e as CustomEvent<CardAction>).detail;
       if (list.includes(a)) ref.current(a);
     };
     window.addEventListener(SHORTCUT_EVENT, on);
@@ -59,7 +64,7 @@ export function CardShortcuts({ prev, next }: { prev: string | null; next: strin
         return;
       }
       e.preventDefault();
-      window.dispatchEvent(new CustomEvent<CardShortcut>(SHORTCUT_EVENT, { detail: a }));
+      cardAction(a);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

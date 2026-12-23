@@ -12,8 +12,7 @@ async function newLeadCard(page: Page, name: string, phone: string) {
   await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
-const top = async (page: Page, name: string) =>
-  (await page.getByRole('heading', { name, exact: true }).boundingBox())!.y;
+const top = async (page: Page, name: RegExp) => (await page.getByRole('heading', { name }).boundingBox())!.y;
 
 test('U24 card: history sits by the note box, no empty order block, saved notice floats and goes away', async ({
   page,
@@ -28,7 +27,7 @@ test('U24 card: history sits by the note box, no empty order block, saved notice
   // A short history is anchored at the bottom, right above the task line and the note box.
   const history = page.getByRole('region', { name: 'Mijoz tarixi' });
   const box = (await history.boundingBox())!;
-  const last = (await history.locator('[data-history-items] > div').last().boundingBox())!;
+  const last = (await history.locator('[data-history-items] > section').last().boundingBox())!;
   expect(box.y + box.height - (last.y + last.height)).toBeLessThan(48);
 
   // Stage names in the picker are written as everywhere else (not in capitals).
@@ -37,11 +36,11 @@ test('U24 card: history sits by the note box, no empty order block, saved notice
   expect(await option.evaluate((el) => getComputedStyle(el).textTransform)).toBe('none');
 
   // "Saqlandi" floats over the page: the blocks below the stage do not move, and it goes away by itself.
-  const before = await top(page, 'Mijoz ma’lumoti');
+  const before = await top(page, /^Asosiy ma’lumotlar/);
   await option.click();
   const saved = page.getByRole('status').filter({ hasText: 'Saqlandi' });
   await expect(saved).toContainText('Ko‘tarmadi');
-  expect(await top(page, 'Mijoz ma’lumoti')).toBe(before);
+  expect(await top(page, /^Asosiy ma’lumotlar/)).toBe(before);
   await expect(saved).toHaveCount(0, { timeout: 8000 });
 });
 
@@ -112,7 +111,10 @@ test('U24 card: key 2 right after a result opens a working form, even when the p
   });
   const stage = page.locator('[data-stage-trigger]');
   await stage.click();
-  await page.getByRole('listbox', { name: 'Etapni tanlash' }).getByRole('option', { name: /Ko‘tarmadi/ }).click();
+  await page
+    .getByRole('listbox', { name: 'Etapni tanlash' })
+    .getByRole('option', { name: /Ko‘tarmadi/ })
+    .click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Ko‘tarmadi');
   await expect(stage).toContainText('1/5 urinish');
 

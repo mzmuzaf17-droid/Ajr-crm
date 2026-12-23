@@ -58,6 +58,13 @@
   --success-bg: #dff5e7; --success-fg: #146534; --success-border: #9fd9b4;
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #dfe8ff;
+  /* The customer card: the phone button, own name, and names by role. */
+  --call: #17256e;
+  --call-hover: #24368c;
+  --call-foreground: #ffffff;
+  --own-name: #2f50c6;
+  --role-rop: #5a3da0;
+  --role-admin: #0f5d57;
   --pane-scroll-thumb: #a9b4e2;
   /* Kanban board: the horizontal scroll bar is a real control, always shown. */
   --board-scroll-thumb: #6470ad;
@@ -111,6 +118,9 @@
   --sidebar-foreground: #cfcac0;
   --danger-bg: #fbdcd7;
   --own-note: #e0e8f6;
+  --call: #2a2a2d;
+  --call-hover: #3f3f44;
+  --own-name: #2350a8;
   --pane-scroll-thumb: #bdb59f;
   --board-scroll-thumb: #85795a;
   --board-scroll-track: #e9e1ca;
@@ -169,6 +179,11 @@
   --success-bg: #123222; --success-fg: #86dda6; --success-border: #1f5f3d;
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #223060;
+  --call: #33468f;
+  --call-hover: #4055a8;
+  --own-name: #a3bcff;
+  --role-rop: #c3aaf6;
+  --role-admin: #6fd3c0;
   --pane-scroll-thumb: #4a5f9e;
   --board-scroll-thumb: #7389cf;
   --board-scroll-track: #1b2650;
@@ -231,6 +246,12 @@
   --color-success-solid-hover: var(--success-solid-hover);
   --color-success-solid-fg: var(--success-solid-fg);
   --color-own: var(--own-note);
+  --color-own-name: var(--own-name);
+  --color-rop: var(--role-rop);
+  --color-admin: var(--role-admin);
+  --color-call: var(--call);
+  --color-call-hover: var(--call-hover);
+  --color-call-fg: var(--call-foreground);
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   /* One calm weight for headings and numbers; 700 is not used. */
   --font-weight-bold: 600;
@@ -293,18 +314,46 @@ body {
   outline-offset: 2px;
 }
 
+/* Typing a note: the whole pill shows the focus, not a hard box around the text inside it. */
+[data-composer] textarea:focus-visible {
+  outline: none;
+}
+[data-composer]:has(textarea:focus-visible) {
+  border-color: var(--link);
+  box-shadow: 0 0 0 1px var(--link);
+}
+/* A short form takes focus itself when it opens (so Esc and Tab work): nothing to mark on it. */
+[data-stage-form]:focus-visible {
+  outline: none;
+}
+
 dialog::backdrop {
   background: rgb(4 16 28 / 0.55);
 }
 
+/* Stage arrows of the customer card: each one tucks into the notch of the next with a thin gap. */
 .stage-seg {
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%, 11px 50%);
+}
+.stage-seg:not(:first-child) {
+  margin-left: -7px;
 }
 .stage-seg:first-child {
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%);
 }
 .stage-seg:last-child {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 11px 50%);
+}
+.stage-seg:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: -5px;
+  border-radius: 14px;
+}
+@media (forced-colors: active) {
+  .stage-seg {
+    clip-path: none;
+    border: 1px solid;
+  }
 }
 
 .dots {
@@ -376,7 +425,7 @@ body.kanban-dragging * {
    pane (the scroll bar stays at the pane edge). --feed-pad is the side padding on a narrower pane. */
 @media (min-width: 64rem) {
   .ajr-feed-col {
-    padding-inline: max(var(--feed-pad, 0.75rem), calc((100% - 60rem) / 2));
+    padding-inline: max(var(--feed-pad, 0.75rem), calc((100% - 72rem) / 2));
   }
 }
 

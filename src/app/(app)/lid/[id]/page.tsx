@@ -2,8 +2,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ThemeMenu } from '@/components/theme-menu';
 import { Avatar, buttonClass, cx } from '@/components/ui';
-import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import {
   Activity,
   Composer,
@@ -16,8 +16,11 @@ import { CardShortcuts } from '@/features/leads/card/card-keys';
 import { CardSplit } from '@/features/leads/card/card-split';
 import type { Caution } from '@/features/leads/card/caution-rows';
 import { Cautions } from '@/features/leads/card/cautions';
-import { OwnerTag, PhoneCopy, StagePicker } from '@/features/leads/card/client-card';
+import { OwnerTag, PhoneCopy } from '@/features/leads/card/client-card';
 import { ClientInfo } from '@/features/leads/card/client-info';
+import { OrderButton, StageBar } from '@/features/leads/card/stage-bar';
+import { OrdersLink } from '@/features/leads/card/orders-link';
+import { allowedActions } from '@/features/leads/stage-rules';
 import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
 import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
 import { leadCard, listParams, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
@@ -117,6 +120,7 @@ function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedIt
         author: e.actor_name ?? 'Tizim',
         authorKey: e.actor_id ?? undefined,
         role: e.actor_role ? ROLE_LABEL[e.actor_role as Me['role']] : '',
+        roleKey: (e.actor_role as Me['role']) ?? undefined,
         mine: e.actor_id === me.id,
         pinned: !!e.pinned_at,
       };
@@ -206,7 +210,7 @@ export default async function LeadCardPage({
   });
   if (!data) notFound();
   const { card, nav, products, operators, dial, templates, couriers, cautions } = data;
-  const { lead, events, profile, items, order, previous, value, tasks, tasksTotal } = card;
+  const { lead, events, profile, items, order, previous, orders, value, tasks, tasksTotal } = card;
   const now = new Date();
   const open = OPEN_STAGES.includes(lead.stage);
   const cardTasks: CardTask[] = tasks.map((t) => {
@@ -243,8 +247,24 @@ export default async function LeadCardPage({
     events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
   const stageFor = duration(minutesSince(lead.stage_changed_at, now));
 
+  const isAdmin = me.role === 'admin';
+  const canOrder = allowedActions(lead.stage, isAdmin).includes('confirmed');
+  const locked = lead.stage === 'confirmed' && !isAdmin;
+  const backLabel = fromTasks
+    ? 'Vazifalar'
+    : fromDirectory
+      ? 'Eski xaridorlar'
+      : lead.pipeline === 'baza'
+        ? 'Baza'
+        : 'Lidlar';
+
+  // One panel on a computer; on a phone each part is its own panel, so the chat can come between them.
+  const part =
+    'flex min-w-0 shrink-0 flex-col gap-3 p-4 max-lg:rounded-card max-lg:border max-lg:border-panel-line max-lg:bg-card max-lg:shadow-card';
+  const next = 'lg:mx-4 lg:border-t lg:border-line lg:px-0';
+
   const infoBlock = (
-    <div key="info" className="order-4 min-w-0 shrink-0 lg:order-none">
+    <section key="info" aria-label="Mijoz ma’lumotlari" className={cx(part, next, 'order-4 lg:order-none')}>
       <ClientInfo
         lead={lead.id}
         base={{
@@ -260,47 +280,27 @@ export default async function LeadCardPage({
         profile={profile}
         products={products}
       />
-    </div>
+    </section>
   );
   // Only when there is something to show. A placed order is what to work on next, so it goes above the client data;
   // earlier orders alone stay below it.
   const orderBlock = (order || previous.n > 0) && (
-    <section
-      key="order"
-      className={cx(
-        'flex min-w-0 shrink-0 flex-col gap-2 rounded-card border border-panel-line bg-card p-3 shadow-card lg:order-none',
-        order ? 'order-2' : 'order-5',
-      )}
-    >
+    <section key="order" className={cx(part, next, 'gap-2 lg:order-none', order ? 'order-2' : 'order-5')}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold">Buyurtma</h2>
-        {previous.n > 0 && (
-          <span className="text-xs text-subtle">
-            Oldingi: {previous.n} ta · {money(previous.sum)}
-          </span>
-        )}
+        <h2 className="text-sm font-semibold">{order ? 'Buyurtma' : 'Savdo'}</h2>
+        {orders.length > 0 && <OrdersLink n={orders.length} />}
       </div>
-      {value && (
-        <p
-          className="text-xs text-subtle"
-          data-testid="customer-ltv"
-          title="Yetkazilgan (puli olingan) buyurtmalar, hamma vaqt"
-        >
-          Mijoz olgan: <b className="text-fg">{value.deliveries} marta</b> · jami to‘lagan{' '}
-          <b className="text-fg">{money(value.ltv)}</b>
-        </p>
-      )}
       {order && (
         <>
-          <ul className="text-sm">
+          <ul className="text-[13px]">
             {items.map((i) => (
-              <li key={i.name} className="flex justify-between gap-3 border-b border-line py-1.5">
+              <li key={i.name} className="flex justify-between gap-3 py-1">
                 <span className="min-w-0 break-words">{i.name}</span>
                 <span className="shrink-0 text-subtle">× {i.qty}</span>
               </li>
             ))}
           </ul>
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between border-t border-line pt-2">
             <span className="text-xs text-subtle">Jami</span>
             <span className="text-lg font-semibold">{money(order.total)}</span>
           </div>
@@ -314,217 +314,236 @@ export default async function LeadCardPage({
           <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
         </>
       )}
+      {previous.n > 0 && (
+        <p className="text-xs text-subtle">
+          Oldingi: {previous.n} ta · {money(previous.sum)}
+        </p>
+      )}
+      {value && (
+        <p
+          className="text-xs text-subtle"
+          data-testid="customer-ltv"
+          title="Yetkazilgan (puli olingan) buyurtmalar, hamma vaqt"
+        >
+          Mijoz olgan: <b className="text-fg">{value.deliveries} marta</b> · jami to‘lagan{' '}
+          <b className="text-fg">{money(value.ltv)}</b>
+        </p>
+      )}
+      {locked && <p className="text-xs text-subtle">Zakaz tasdiqlangan. Uni faqat admin qaytara oladi.</p>}
     </section>
   );
 
+  const round = 'grid size-11 shrink-0 place-items-center rounded-full bg-muted text-fg hover:brightness-95 lg:size-10';
+  const arrow = 'grid size-11 place-items-center rounded-full hover:bg-card lg:h-10 lg:w-8';
   return (
-    <div className="flex min-w-0 flex-col gap-2 max-lg:overflow-x-clip">
-      <WorkspaceToolbar>
-        <div className="flex min-w-0 items-center gap-2">
-          <nav
-            aria-label="Lid navigatsiyasi"
-            className={cx(
-              'inline-flex max-w-full w-fit items-center rounded-lg border border-line text-xs',
-              // The next call's name gives way first, not "Vazifalar".
-              queue ? 'shrink-0' : 'min-w-0',
-            )}
-          >
-            <Link
-              href={backHref}
-              className="inline-flex min-h-10 min-w-0 items-center gap-1 rounded-l-lg px-2 font-semibold text-subtle hover:bg-muted hover:text-fg lg:min-h-7"
-            >
-              <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
-              {fromTasks
-                ? 'Vazifalar'
-                : fromDirectory
-                  ? 'Eski xaridorlar'
-                  : lead.pipeline === 'baza'
-                    ? 'Baza'
-                    : 'Lidlar'}
+    <div className="flex min-w-0 flex-col gap-2.5 max-lg:overflow-x-clip">
+      <StageBar
+        lead={{
+          id: lead.id,
+          stage: lead.stage,
+          stage_version: lead.stage_version,
+          attempts: lead.attempts,
+          product_id: lead.product_id,
+          address: lead.address,
+          stageFor,
+          spent: stageSpent(events, lead.created_at, lead.stage),
+        }}
+        products={products}
+        cautions={cautions}
+        isAdmin={isAdmin}
+        initial={typeof sp.do === 'string' ? sp.do : undefined}
+        back={
+          <nav aria-label="Lid navigatsiyasi" className="shrink-0">
+            <Link href={backHref} aria-label={backLabel} title={`${backLabel}ga qaytish`} className={round}>
+              <ArrowLeft className="size-[18px]" aria-hidden />
             </Link>
-            {nav.index >= 0 && (
-              <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
-                {nav.prev ? (
-                  <Link
-                    href={navHref(nav.prev)}
-                    aria-label="Ro‘yxatda oldingi"
-                    aria-keyshortcuts="K"
-                    title="Oldingi lid (K)"
-                    className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
-                  >
-                    <ChevronLeft className="size-4" aria-hidden />
-                  </Link>
-                ) : (
-                  <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
-                    <ChevronLeft className="size-4" aria-hidden />
-                  </span>
-                )}
-                <span className="inline-flex h-10 items-center px-1.5 whitespace-nowrap text-subtle tabular-nums lg:h-7">
-                  {nav.index + 1} / {nav.total}
-                </span>
-                {nav.next ? (
-                  <Link
-                    href={navHref(nav.next)}
-                    aria-label="Ro‘yxatda keyingi"
-                    aria-keyshortcuts="J"
-                    title="Keyingi lid (J)"
-                    className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
-                  >
-                    <ChevronRight className="size-4" aria-hidden />
-                  </Link>
-                ) : (
-                  <span className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 opacity-30">
-                    <ChevronRight className="size-4" aria-hidden />
-                  </span>
-                )}
+          </nav>
+        }
+      >
+        <ThemeMenu
+          boxClassName="lg:relative"
+          className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-fg hover:bg-muted lg:size-10"
+        />
+        {nav.index >= 0 && (
+          <nav
+            aria-label="Ro‘yxat bo‘yicha"
+            className="ml-auto flex shrink-0 items-center rounded-full bg-muted text-[13px] font-semibold lg:px-0.5"
+          >
+            {nav.prev ? (
+              <Link
+                href={navHref(nav.prev)}
+                aria-label="Ro‘yxatda oldingi"
+                aria-keyshortcuts="K"
+                title="Oldingi lid (K)"
+                className={arrow}
+              >
+                <ChevronLeft className="size-4" aria-hidden />
+              </Link>
+            ) : (
+              <span className={cx(arrow, 'opacity-35 hover:bg-transparent')}>
+                <ChevronLeft className="size-4" aria-hidden />
               </span>
             )}
-            {queue && (
-              <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
-                {prevCall && (
-                  <Link
-                    href={prevCall}
-                    aria-label={`Oldingi qo‘ng‘iroq: ${queue.prev!.full_name}`}
-                    aria-keyshortcuts="K"
-                    title={`Oldingi qo‘ng‘iroq (K): ${queue.prev!.full_name}`}
-                    className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
-                  >
-                    <ChevronLeft className="size-4" aria-hidden />
-                  </Link>
-                )}
-                <span
-                  data-calls-left
-                  className="inline-flex h-10 items-center px-2 whitespace-nowrap text-subtle tabular-nums max-sm:hidden lg:h-7"
-                >
-                  {queue.left ? `Bugunga yana ${queue.left} ta` : 'Bugunga boshqa yo‘q'}
-                </span>
+            <span className="whitespace-nowrap tabular-nums max-sm:hidden">
+              {nav.index + 1} / {nav.total}
+            </span>
+            {nav.next ? (
+              <Link
+                href={navHref(nav.next)}
+                aria-label="Ro‘yxatda keyingi"
+                aria-keyshortcuts="J"
+                title="Keyingi lid (J)"
+                className={arrow}
+              >
+                <ChevronRight className="size-4" aria-hidden />
+              </Link>
+            ) : (
+              <span className={cx(arrow, 'opacity-35 hover:bg-transparent')}>
+                <ChevronRight className="size-4" aria-hidden />
               </span>
             )}
           </nav>
-          {queue?.next && nextCall && (
-            <Link
-              href={nextCall}
-              aria-keyshortcuts="J"
-              title="Keyingi qo‘ng‘iroq (J)"
-              className={buttonClass(
-                queue.done ? 'primary' : 'outline',
-                'sm',
-                'min-w-0 shrink px-2.5 text-xs max-lg:min-h-10 lg:min-h-7',
-              )}
-            >
-              <span className="min-w-0 truncate">
-                Keyingi<span className="max-sm:hidden">: {queue.next.full_name}</span> · {when(queue.next.due_at, now)}
-              </span>
-              <ChevronRight className="size-4 shrink-0" aria-hidden />
-            </Link>
-          )}
-          <CardShortcuts
-            prev={prevCall ?? (nav.prev ? navHref(nav.prev) : null)}
-            next={nextCall ?? (nav.next ? navHref(nav.next) : null)}
-          />
-        </div>
-      </WorkspaceToolbar>
+        )}
+        {queue && (
+          <nav
+            aria-label="Qo‘ng‘iroqlar bo‘yicha"
+            className="flex min-w-0 items-center gap-1.5 text-[13px] max-lg:basis-full"
+          >
+            {prevCall && (
+              <Link
+                href={prevCall}
+                aria-label={`Oldingi qo‘ng‘iroq: ${queue.prev!.full_name}`}
+                aria-keyshortcuts="K"
+                title={`Oldingi qo‘ng‘iroq (K): ${queue.prev!.full_name}`}
+                className={round}
+              >
+                <ChevronLeft className="size-4" aria-hidden />
+              </Link>
+            )}
+            <span data-calls-left className="px-1 whitespace-nowrap text-subtle tabular-nums max-lg:flex-1">
+              {/* A small laptop needs the room for the stages; a screen reader still gets the whole line. */}
+              <span className="lg:max-2xl:sr-only">Bugunga </span>
+              {queue.left ? `yana ${queue.left} ta` : 'boshqa yo‘q'}
+            </span>
+            {queue.next && nextCall && (
+              <Link
+                href={nextCall}
+                aria-keyshortcuts="J"
+                title={`Keyingi qo‘ng‘iroq (J): ${queue.next.full_name}`}
+                className={buttonClass(
+                  queue.done ? 'primary' : 'outline',
+                  'sm',
+                  'min-w-0 shrink max-lg:min-h-11 lg:min-h-10 lg:max-w-56',
+                )}
+              >
+                <span className="min-w-0 truncate">
+                  Keyingi: {queue.next.full_name}
+                  <span className="font-medium lg:max-2xl:hidden"> · {when(queue.next.due_at, now)}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0" aria-hidden />
+              </Link>
+            )}
+          </nav>
+        )}
+      </StageBar>
+      <CardShortcuts
+        prev={prevCall ?? (nav.prev ? navHref(nav.prev) : null)}
+        next={nextCall ?? (nav.next ? navHref(nav.next) : null)}
+      />
 
       <CardSplit
         initial={split}
         left={
-          <div
-            role="region"
-            aria-label="Mijoz tafsilotlari"
-            tabIndex={0}
-            className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-y-contain lg:pr-1"
-          >
-            <section
-              aria-label="Mijozning asosiy ma’lumotlari"
-              className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-card border border-panel-line bg-card p-3 shadow-card lg:order-none"
+          <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:overflow-hidden lg:rounded-card lg:border lg:border-panel-line lg:bg-card lg:shadow-card">
+            <div
+              role="region"
+              aria-label="Mijoz tafsilotlari"
+              tabIndex={0}
+              className="crm-pane-scroll contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:overscroll-y-contain lg:-outline-offset-2"
             >
-              <div className="flex items-start gap-2.5">
-                <Avatar name={lead.full_name} size={34} />
-                <div className="min-w-0 flex-1">
-                  <h1 className="min-w-0 text-lg leading-snug font-semibold break-words">{lead.full_name}</h1>
-                  <div data-card-meta className="mt-0.5 text-xs leading-5 text-subtle">
-                    <OwnerTag
-                      lead={lead.id}
-                      mine={mine}
-                      operators={me.role === 'operator' ? undefined : operators}
-                      name={lead.owner_name}
-                      since={
-                        lead.assigned_at
-                          ? `${when(lead.assigned_at, now)} dan beri · ${duration(minutesSince(lead.assigned_at, now))}`
-                          : null
-                      }
-                    />
-                    {' · '}
-                    {lead.is_repeat && (
-                      <>
-                        <span className="font-semibold whitespace-nowrap text-fg">eski mijoz</span>
-                        {' · '}
-                      </>
-                    )}
-                    <span
-                      data-fact
-                      className="whitespace-nowrap"
-                      title={
-                        lead.first_call_at
-                          ? `1-qo‘ng‘iroq kelgandan ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)} keyin`
-                          : undefined
-                      }
-                    >
-                      {calls} qo‘ng‘iroq
-                    </span>
-                    {' · '}
-                    <span data-fact className="whitespace-nowrap">
-                      {duration(minutesSince(lead.created_at, now))} oldin kelgan
-                    </span>
+              <section aria-label="Mijozning asosiy ma’lumotlari" className={cx(part, 'order-1 lg:order-none')}>
+                <div className="flex items-center gap-3">
+                  <Avatar name={lead.full_name} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <h1 className="min-w-0 text-lg leading-snug font-semibold break-words">{lead.full_name}</h1>
+                    <div data-card-meta className="text-xs leading-5 text-subtle">
+                      <OwnerTag
+                        lead={lead.id}
+                        mine={mine}
+                        operators={me.role === 'operator' ? undefined : operators}
+                        name={lead.owner_name}
+                        since={
+                          lead.assigned_at
+                            ? `${when(lead.assigned_at, now)} dan beri · ${duration(minutesSince(lead.assigned_at, now))}`
+                            : null
+                        }
+                      />
+                      {' · '}
+                      {lead.is_repeat && (
+                        <>
+                          <span className="font-semibold whitespace-nowrap text-fg">eski mijoz</span>
+                          {' · '}
+                        </>
+                      )}
+                      <span
+                        data-fact
+                        className="whitespace-nowrap"
+                        title={
+                          lead.first_call_at
+                            ? `1-qo‘ng‘iroq kelgandan ${duration((new Date(lead.first_call_at).getTime() - new Date(lead.created_at).getTime()) / 60000)} keyin`
+                            : undefined
+                        }
+                      >
+                        {calls} qo‘ng‘iroq
+                      </span>
+                      {' · '}
+                      <span data-fact className="whitespace-nowrap">
+                        {duration(minutesSince(lead.created_at, now))} oldin kelgan
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <PhoneCopy lead={lead.id} phone={lead.phone_e164} dial={dialHref(lead.phone_e164, dial)} />
-              <Cautions
-                rows={cautions}
-                productIds={order ? items.map((i) => i.product_id) : lead.product_id ? [lead.product_id] : []}
-                products={[
-                  ...products,
-                  ...items.map((i) => ({ id: i.product_id, name: i.name })),
-                  ...(lead.product_id ? [{ id: lead.product_id, name: lead.product_name ?? 'Mahsulot' }] : []),
-                ]}
-                ask={open}
-              />
-              <StagePicker
-                lead={{
-                  id: lead.id,
-                  stage: lead.stage,
-                  stage_version: lead.stage_version,
-                  attempts: lead.attempts,
-                  product_id: lead.product_id,
-                  address: lead.address,
-                  stageFor,
-                  spent: stageSpent(events, lead.created_at, lead.stage),
-                }}
-                products={products}
-                cautions={cautions}
-                isAdmin={me.role === 'admin'}
-                initial={typeof sp.do === 'string' ? sp.do : undefined}
-              />
-              {lead.lost_reason && (
-                <p className="text-xs break-words text-subtle">
-                  Yopilish sababi: <span className="font-semibold text-fg">{REASON_LABEL[lead.lost_reason]}</span>
-                  {lead.lost_note ? ` · ${lead.lost_note}` : ''}
-                </p>
-              )}
-            </section>
+                <PhoneCopy lead={lead.id} phone={lead.phone_e164} dial={dialHref(lead.phone_e164, dial)} />
+                {canOrder && (
+                  <div className="lg:hidden">
+                    <OrderButton />
+                  </div>
+                )}
+                <Cautions
+                  rows={cautions}
+                  productIds={order ? items.map((i) => i.product_id) : lead.product_id ? [lead.product_id] : []}
+                  products={[
+                    ...products,
+                    ...items.map((i) => ({ id: i.product_id, name: i.name })),
+                    ...(lead.product_id ? [{ id: lead.product_id, name: lead.product_name ?? 'Mahsulot' }] : []),
+                  ]}
+                  ask={open}
+                />
+                {lead.lost_reason && (
+                  <p className="text-xs break-words text-subtle">
+                    Yopilish sababi: <span className="font-semibold text-fg">{REASON_LABEL[lead.lost_reason]}</span>
+                    {lead.lost_note ? ` · ${lead.lost_note}` : ''}
+                  </p>
+                )}
+              </section>
 
-            {order && orderBlock}
-            {infoBlock}
-            {!order && orderBlock}
+              {order && orderBlock}
+              {infoBlock}
+              {!order && orderBlock}
+            </div>
+            {canOrder && (
+              <div className="shrink-0 border-t border-line p-3 max-lg:hidden">
+                <OrderButton />
+              </div>
+            )}
           </div>
         }
         right={
           <section
             aria-label="Mijoz faoliyati"
-            className="order-3 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-card border border-panel-line bg-card shadow-card lg:order-none lg:h-auto lg:max-h-none"
+            className="order-3 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col rounded-card border border-panel-line bg-lane lg:order-none lg:h-auto lg:max-h-none"
           >
-            <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} />
+            <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} orders={orders} />
             <TaskList key={`tasks-${lead.id}`} tasks={cardTasks} more={moreTasks} />
             <Composer key={`composer-${lead.id}`} lead={lead.id} templates={templates} />
           </section>

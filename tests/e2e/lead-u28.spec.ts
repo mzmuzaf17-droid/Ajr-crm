@@ -126,7 +126,7 @@ test('U28 card: a placed order comes first, its courier buttons need no scrollin
   await page.goto('/lidlar?view=list&etap=confirmed');
   await page.locator('tbody tr').first().getByRole('link').first().click();
   const order = page.getByRole('heading', { name: 'Buyurtma', exact: true });
-  const info = page.getByRole('heading', { name: 'Mijoz ma’lumoti' });
+  const info = page.getByRole('heading', { name: /^Asosiy ma’lumotlar/ });
   await expect(order).toBeVisible();
   const y = async (l: typeof order) => (await l.boundingBox())!.y;
   expect(await y(order)).toBeLessThan(await y(info));
@@ -151,7 +151,7 @@ test('U28 card: one left edge in the client pane, and the line under the name br
   const edges = await page
     .getByRole('region', { name: 'Mijoz tafsilotlari' })
     .evaluate((el) =>
-      [el.querySelector('[data-stage-block]')!, ...Array.from(el.querySelectorAll('h2'))]
+      [el.querySelector('[href^="sip:"], [href^="tel:"], [href^="callto:"]')!, ...Array.from(el.querySelectorAll('h2'))]
         .filter((e) => !e.closest('[aria-label="Ehtiyot bo‘ling"]'))
         .map((e) => Math.round(e.getBoundingClientRect().x)),
     );
@@ -175,7 +175,7 @@ test('U28 card: one left edge in the client pane, and the line under the name br
     for (const key of ['Home', 'End'] as const) {
       await split.focus();
       await page.keyboard.press(key);
-      const cut = () => page.locator('.select-all').evaluate((el) => el.scrollWidth - el.clientWidth);
+      const cut = () => page.locator('[data-phone]').evaluate((el) => el.scrollWidth - el.clientWidth);
       await expect.poll(cut, { message: `phone at ${width}px, ${key}` }).toBeLessThanOrEqual(0);
     }
   }

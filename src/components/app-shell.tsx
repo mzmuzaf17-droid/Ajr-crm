@@ -88,7 +88,7 @@ export function AppShell({
   const cardPage = pathname.startsWith('/lid/');
   const boardPage = pathname === '/lidlar' || pathname === '/baza';
   return (
-    // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only the way back (docs/loyiha.md 16, V4).
+    // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only its own row with the way back (docs/loyiha.md 16, V4; U31).
     <div
       className={cx(
         'min-h-screen transition-[padding] duration-200 print:pl-0!',
@@ -165,14 +165,8 @@ export function AppShell({
         </div>
       )}
 
-      {cardPage ? (
-        <header data-workspace-header="card" className="ajr-bar sticky top-0 z-30">
-          <div className="flex min-h-11 items-center gap-2 px-3 py-1 lg:px-4">
-            <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2" />
-            <ThemeMenu className="flex size-10 shrink-0 items-center justify-center rounded-full border border-panel-line bg-card text-fg hover:bg-muted lg:size-8" />
-          </div>
-        </header>
-      ) : (
+      {/* The customer card brings its own top row (StageBar). */}
+      {!cardPage && (
         <TopBar
           me={me}
           demo={demo}
@@ -190,15 +184,13 @@ export function AppShell({
         className={cx(
           'flex flex-col gap-5',
           cardPage
-            ? 'w-full px-3 pt-2 pb-3 lg:px-4'
+            ? 'w-full px-2.5 pt-2.5 pb-2.5 sm:px-3'
             : boardPage
               ? 'w-full px-4 pt-1 pb-2'
               : 'mx-auto max-w-[1500px] px-4 pt-3 pb-6 lg:px-6',
         )}
       >
-        <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
-          {children}
-        </WorkspaceToolbarTarget.Provider>
+        <WorkspaceToolbarTarget.Provider value={boardPage ? toolbar : null}>{children}</WorkspaceToolbarTarget.Provider>
       </main>
       <CommandSearch />
     </div>

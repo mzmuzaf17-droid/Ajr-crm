@@ -35,6 +35,35 @@ describe('customer card data and filtered navigation', () => {
       expect(card?.tasksTotal).toBe(4);
       expect(card?.items).toEqual([]);
       expect(card?.order).toBeNull();
+      expect(card?.orders).toEqual([]);
+    });
+  });
+
+  it('lists all orders of the customer, newest first, with products and the delivery state (U31)', async () => {
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      const products = await tx.q<{ id: string; name: string }>(
+        'select id, name from public.products where is_active order by sort, name limit 2',
+      );
+      const ids: string[] = [];
+      for (const total of [950_000, 1_200_000]) {
+        const [created] = await tx.q<{ r: { id: string } }>('select public.create_lead($1) as r', [
+          { full_name: 'Zakazlar sinov', phone: '97 004 51 78' },
+        ]);
+        const id = created!.r.id;
+        ids.push(id);
+        await tx.q('select public.change_stage($1, $2, $3)', [
+          id,
+          'confirmed',
+          { order: { total, items: products.map((p, i) => ({ product_id: p.id, qty: i + 1 })) } },
+        ]);
+      }
+      const card = await leadCard(tx, ids[1]!);
+      expect(card!.orders.map((o) => o.lead_id)).toContain(ids[0]);
+      expect(card!.orders.map((o) => o.total).sort()).toEqual([1_200_000, 950_000].sort());
+      const at = card!.orders.map((o) => o.at.getTime());
+      expect(at).toEqual([...at].sort((a, b) => b - a));
+      expect(card!.orders[0]!.items).toEqual(products.map((p, i) => ({ name: p.name, qty: i + 1 })));
+      expect(card!.orders[0]!.delivery_state).toBeNull();
     });
   });
 

@@ -28,7 +28,7 @@ test('B1: admin adds a courier; the operator sends a Zakaz with a courier, it co
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
   await page.getByRole('option', { name: /^Zakaz/ }).click();
   await page.getByLabel(/Jami summa/).fill('390000');
-  await page.getByLabel('Manzil').fill('Toshkent, Yunusobod');
+  await page.getByRole('dialog', { name: 'Buyurtma urish' }).getByLabel('Manzil').fill('Toshkent, Yunusobod');
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
 
   const delivery = page.getByLabel('Yetkazish', { exact: true });

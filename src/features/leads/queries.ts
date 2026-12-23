@@ -221,6 +221,18 @@ export interface CardOrder {
   course_end: string | null;
 }
 
+/** One order of the customer ("Zakazlar" on the card). */
+export interface CustomerOrder {
+  id: string;
+  lead_id: string;
+  at: Date;
+  total: number;
+  address: string | null;
+  delivery_date: string | null;
+  delivery_state: DeliveryState | null;
+  items: { name: string; qty: number }[];
+}
+
 /** An open task of the lead (the card lists the soonest three above the note box). */
 export interface OpenTask {
   id: string;
@@ -239,6 +251,8 @@ export async function leadCard(tx: Tx, id: string) {
     items: { product_id: string; name: string; qty: number }[];
     order: Order | null;
     previous: { n: number; sum: number };
+    /** U31: all orders of this customer the reader may see, newest first (up to 50) */
+    orders: CustomerOrder[];
     /** B2.2: delivered (paid) orders of this customer, all time; null before the first one */
     value: { deliveries: number; ltv: number } | null;
     /** open tasks, soonest first (up to three) */
@@ -267,6 +281,12 @@ export async function leadCard(tx: Tx, id: string) {
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
           from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
+       (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
+         (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,
+                 (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'qty', i.qty) order by p.sort, p.name), '[]'::jsonb)
+                    from public.order_items i join public.products p on p.id = i.product_id where i.order_id = o.id) as items
+          from public.v_leads l join public.orders o on o.id = l.order_id
+          where l.customer_id = c.customer_id order by o.confirmed_at desc, o.id limit 50) r) as orders,
        (select jsonb_build_object('deliveries', v.deliveries, 'ltv', v.ltv)
           from public.v_customer_value v where v.customer_id = c.customer_id) as value,
        (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id) filter (where t.n <= 3), '[]'::jsonb)
@@ -278,14 +298,15 @@ export async function leadCard(tx: Tx, id: string) {
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, value, tasks, tasksTotal, ...lead } = row;
+  const { events, profile, items, order, previous, orders, value, tasks, tasksTotal, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
     if (event.pinned_at) event.pinned_at = new Date(event.pinned_at);
   }
   for (const task of tasks) task.due_at = new Date(task.due_at);
-  return { lead, events, profile, items, order, previous, value, tasks, tasksTotal };
+  for (const o of orders) o.at = new Date(o.at);
+  return { lead, events, profile, items, order, previous, orders, value, tasks, tasksTotal };
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

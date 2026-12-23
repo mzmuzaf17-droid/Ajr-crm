@@ -28,7 +28,7 @@ test('B1.2: an order handed to a courier today shows on the courier list with ph
   await page.getByRole('button', { name: /O‘zgartirish/ }).click();
   await page.getByRole('option', { name: /^Zakaz/ }).click();
   await page.getByLabel(/Jami summa/).fill('455000');
-  await page.getByLabel('Manzil').fill('Toshkent, Chilonzor 9');
+  await page.getByRole('dialog', { name: 'Buyurtma urish' }).getByLabel('Manzil').fill('Toshkent, Chilonzor 9');
   await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
   const delivery = page.getByLabel('Yetkazish', { exact: true });
   await delivery.getByRole('button', { name: 'Kuryerga berish' }).click();

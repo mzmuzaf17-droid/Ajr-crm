@@ -10,6 +10,7 @@ describe('lead card shortcuts', () => {
     expect(shortcutFor({ key: '1', code: 'Digit1' }, free)).toBe('no_answer');
     expect(shortcutFor({ key: '2', code: 'Digit2' }, free)).toBe('callback');
     expect(shortcutFor({ key: 'c', code: 'KeyC' }, free)).toBe('copy');
+    expect(shortcutFor({ key: 'b', code: 'KeyB' }, free)).toBe('order');
     expect(shortcutFor({ key: 'j', code: 'KeyJ' }, free)).toBe('next');
     expect(shortcutFor({ key: 'k', code: 'KeyK' }, free)).toBe('prev');
   });

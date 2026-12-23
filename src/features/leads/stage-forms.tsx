@@ -58,7 +58,7 @@ export function StageForm({
 function Box({ children, onSubmit }: { children: React.ReactNode; onSubmit: () => void }) {
   return (
     <form
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-muted p-4"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();

@@ -29,7 +29,7 @@ export function CardSplit({ initial, left, right }: { initial: number; left: Rea
       ref={grid}
       data-card-split
       style={{ '--client-w': `${width}%` } as CSSProperties}
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-70px))] lg:grid-cols-[minmax(15rem,var(--client-w))_0.75rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-0"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 lg:h-[max(24rem,calc(100dvh-88px))] lg:grid-cols-[minmax(17.5rem,var(--client-w))_0.75rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-0"
     >
       {left}
       <div
@@ -78,7 +78,7 @@ export function CardSplit({ initial, left, right }: { initial: number; left: Rea
       >
         <span
           aria-hidden
-          className="h-12 w-1 rounded-full bg-line transition-colors group-hover:bg-primary group-focus-visible:bg-primary group-active:bg-primary"
+          className="h-10 w-1 rounded-full bg-line/60 transition-colors group-hover:bg-primary group-focus-visible:bg-primary group-active:bg-primary"
         />
       </div>
       {right}

@@ -118,18 +118,21 @@ test('U27 narrow screens: nothing is cut or overlaps on the task card and in the
 
     await cards.nth(1).getByTitle('Kartani ochish').click();
     await expect(page.getByRole('link', { name: /^Keyingi/ })).toBeVisible();
-    const spill = await page
-      .locator('header, nav')
-      .filter({ has: page.getByRole('link', { name: 'Vazifalar', exact: true }) })
-      .last()
-      .evaluate(
-        (nav) =>
-          [...nav.querySelectorAll<HTMLElement>('a, span')].filter(
-            (el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0,
-          ).length + Number(nav.scrollWidth > nav.clientWidth + 1),
-      );
-    expect(spill, `card header at ${width}px`).toBe(0);
+    // The stage row scrolls on a narrow screen and a long name is shortened; everything else must be whole.
+    const spill = await page.locator('[data-workspace-header="card"]').evaluate((header) =>
+      [...header.querySelectorAll<HTMLElement>('nav, a, button, span')]
+        .filter(
+          (el) => !el.closest('[aria-label="Etaplar"]') && !el.matches('.truncate, .sr-only, .lg\\:max-2xl\\:sr-only'),
+        )
+        .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
+        .map((el) => el.textContent),
+    );
+    expect(spill, `card header at ${width}px`).toEqual([]);
   }
+  // The usual laptop: all six stages fit next to the queue, nothing to scroll.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const stages = page.getByRole('group', { name: 'Etaplar' });
+  await expect.poll(() => stages.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test('U27 stage list: a stage that can be picked is not dimmed, and the list fits a small laptop', async ({ page }) => {

@@ -7,6 +7,7 @@ import { date, localDateISO } from '@/lib/format';
 import { setOrderDelivery } from './actions';
 import {
   DELIVERY_LABEL,
+  DELIVERY_TONE,
   NOT_SENT_LABEL,
   RETURN_REASONS,
   RETURN_REASON_LABEL,
@@ -17,14 +18,6 @@ import {
 } from './rules';
 
 export type CourierOption = { id: string; full_name: string };
-
-const TONE: Record<DeliveryState | 'none', string> = {
-  none: 'bg-muted text-subtle',
-  with_courier: 'bg-primary-soft text-primary-strong',
-  delivered: 'bg-success-soft text-success-strong',
-  returned: 'bg-warning-soft text-warning-strong',
-  canceled: 'bg-danger-soft text-danger-strong',
-};
 
 const BUTTON: Record<DeliveryState, string> = {
   with_courier: 'Kuryerga berish',
@@ -84,7 +77,7 @@ export function DeliveryPanel({ order, couriers }: { order: CardOrder; couriers:
     <div className="flex flex-col gap-2 border-t border-line pt-2" aria-label="Yetkazish">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-subtle">Yetkazish</span>
-        <Badge className={cx('text-xs', TONE[state ?? 'none'])} data-testid="delivery-state">
+        <Badge className={cx('text-xs', DELIVERY_TONE[state ?? 'none'])} data-testid="delivery-state">
           {state ? DELIVERY_LABEL[state] : NOT_SENT_LABEL}
         </Badge>
       </div>

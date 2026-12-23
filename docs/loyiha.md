@@ -325,7 +325,20 @@ Muzaffar qarori: mijoz kartasi uchun tasdiqlangan ko'rinishlar butun CRM'ga qo'y
 - **Qoida:** yangi ekranda rang faqat `globals.css` tokenlaridan, panel — `panelClass`, tanlagich — `segTrack`/`segItem` (`src/components/ui.tsx`).
 - Tekshirish: `src/app/theme-contrast.test.ts`, `tests/e2e/themes.spec.ts`.
 
-Keyingi bo'lak — U31: mijoz kartasining yangi joylashuvi (tasdiqlangan maket bo'yicha).
+### UX tuzatish 8 (2026-12-23) — U31 mijoz kartasining yangi joylashuvi
+
+Muzaffar tasdiqlagan maket (Muz, Asal, Tun) haqiqiy kartaga qo'yildi. Migratsiya yo'q; etap, vazifa va zakaz qoidalari o'zgarmadi.
+
+- **Tepa qator (bitta qator):** orqaga · 6 ta etap strelkasi · Atkaz · Spam · rang · ro'yxatdagi o'rin (yoki "Keyingi" qo'ng'iroq). O'tilgan etapda belgi va qancha turgani. Strelka bosilsa etapning qisqa formasi shu strelka ostida ochiladi ("Ko'tarmadi" darhol saqlanadi), Esc yopadi. Joriy etap bosilsa — hamma natijalar ro'yxati. Chap paneldagi eski etap bloki olib tashlandi.
+- **Chap panel (boshlanishida 20%, tortib o'zgartiriladi):** ism, katta qo'ng'iroq tugmasi (raqam to'liq) va nusxalash, ogohlantirishlar, "Asosiy ma'lumotlar", "Manzil", "Qo'shimcha ma'lumotlar", "Savdo". Bo'sh joyda **"Kiritish"**: bosilsa oyna aynan shu maydondan ochiladi. Sotishdan oldin so'raladigan savollarda (allergiya, surunkali kasallik, homiladorlik) belgi bor. Pastda doim **"Buyurtma urish"** (B) — zakaz formasi alohida oynada.
+- **O'ng panel:** "Umumiy chat" va "Zakazlar" (mijozning hamma zakazlari). Chat bitta ustunda, kunlar bo'yicha; o'zi yozgani o'z rangida, yozuvchi belgisi bilan (o'zi, operator, ROP, admin). Etap va buyurtma o'zgarishlari fonsiz kulrang qator. Filtr bitta: "Hammasi" tugmasi.
+- **Vazifalar** yozuv qatori ustida: kechikkani qizil, qolgani sokin; doirasi — "Bajarildi", soat — vaqtini o'zgartirish. **Yozuv qatori:** "Izoh | Vazifa", tayyor izohlar, dumaloq saqlash tugmasi.
+- **Telefon:** etaplar (joriysi ko'rinib turadi) → mijoz va "Buyurtma urish" → zakaz → chat → ma'lumotlar.
+- Tekshirish: `tests/e2e/card-layout.spec.ts`, `tests/db/card-query.test.ts`, `src/app/theme-contrast.test.ts`.
+
+Hali yo'q (maketda bor, bazada joyi yo'q — alohida bo'laklar): @ bilan belgilash va xabar, javob yozish, qo'shimcha kontaktlar, tuman va ko'cha, suhbat yozuvi va AI xulosa, kasallik skriptlari.
+
+Keyingi bo'lak — U32: zakaz oynasi maketdagidek (mahsulot katakchalari va savat).
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 

@@ -22,7 +22,7 @@ test('U25 board: a wide screen uses the whole width and shows seven whole lanes'
   expect(whole).toBe(7);
 });
 
-test('U25 card: on a wide screen the history and the note box keep a readable width', async ({ page }) => {
+test('U25 card: on a wide screen the history and the note box do not stretch over the whole pane', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await login(page);
   await page.goto('/lidlar');
@@ -40,7 +40,7 @@ test('U25 card: on a wide screen the history and the note box keep a readable wi
   });
   const day = (await page.locator('[data-history-items]').boundingBox())!;
   for (const box of [note, day]) {
-    expect(box.width).toBeLessThanOrEqual(1000);
+    expect(box.width).toBeLessThanOrEqual(1160);
     // In the middle of the pane, not stuck to its left side.
     const left = box.x - pane.x;
     const right = pane.x + pane.width - (box.x + box.width);
