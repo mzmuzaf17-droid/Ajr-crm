@@ -1495,6 +1495,9 @@ test('V7 lead card: the client pane resizes between 20% and 30% and remembers it
   await expect(split).toHaveAttribute('aria-valuemin', '20');
   await expect(split).toHaveAttribute('aria-valuemax', '30');
 
+  // The shell's left padding (sidebar room) slides away in 200 ms when the card opens: measure after it.
+  await expect.poll(async () => (await grid.boundingBox())!.x).toBeLessThan(24);
+
   // Keyboard: ← narrows by 1%, never below 20%.
   await split.focus();
   for (let n = 0; n < 15; n++) await page.keyboard.press('ArrowLeft');
@@ -1503,9 +1506,7 @@ test('V7 lead card: the client pane resizes between 20% and 30% and remembers it
   await page.keyboard.press('ArrowRight');
   await expect(split).toHaveAttribute('aria-valuenow', '21');
 
-  // Mouse: dragging far to the right stops at 30%. The shell's left padding (sidebar room) slides away
-  // in 200 ms when the card opens, so wait until the splitter stands still before taking its position.
-  await expect.poll(async () => (await grid.boundingBox())!.x).toBeLessThan(24);
+  // Mouse: dragging far to the right stops at 30%.
   const s = (await split.boundingBox())!;
   await page.mouse.move(s.x + s.width / 2, s.y + 100);
   await page.mouse.down();
