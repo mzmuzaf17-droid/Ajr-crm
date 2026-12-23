@@ -2,7 +2,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Avatar } from '@/components/ui';
+import { Avatar, buttonClass, cx } from '@/components/ui';
 import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import {
   Activity,
@@ -19,6 +19,8 @@ import { ClientInfo } from '@/features/leads/card/client-info';
 import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
 import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
 import { leadCard, listParams, neighbours, parseFilter, type EventRow } from '@/features/leads/queries';
+import { dueCursor, taskLeadHref } from '@/features/tasks/links';
+import { callQueue } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, duration, dueTone, local, minutesSince, money, time, when } from '@/lib/format';
@@ -99,6 +101,9 @@ function eventText(e: EventRow, sourceName: string, now: Date, meId: string): st
   }
 }
 
+/** The card was not opened from a lead list: no "3 / 57" and no list neighbours. */
+const NO_LIST = { index: -1, total: 0, prev: null, next: null };
+
 function feed(events: EventRow[], me: Me, sourceName: string, now: Date): FeedItem[] {
   return events.map((e) => {
     const base = {
@@ -165,10 +170,16 @@ export default async function LeadCardPage({
   const split = parseSplit(jar.get(CARD_SPLIT_COOKIE)?.value);
   const f = parseFilter(sp);
   const fromDirectory = sp.from === 'xaridorlar';
+  // U27: opened from "Vazifalar" — next and previous follow the calls by time, not the lead list.
+  const fromTasks = sp.from === 'vazifalar';
   const data = await db(me, async (tx) => {
     const [card, nav, products, operators, [tel], templates, couriers] = await Promise.all([
       leadCard(tx, id),
-      fromDirectory ? { index: -1, total: 0, prev: null, next: null } : neighbours(tx, f, id, true),
+      fromTasks
+        ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
+        : fromDirectory
+          ? { ...NO_LIST, calls: null }
+          : neighbours(tx, f, id, true).then((n) => ({ ...n, calls: null })),
       tx.q<{ id: string; name: string; price: number }>(
         'select id, name, price from public.products where is_active order by sort, name',
       ),
@@ -210,8 +221,15 @@ export default async function LeadCardPage({
   if (typeof sp.bq === 'string' && sp.bq) baseParams.set('q', sp.bq);
   if (typeof sp.bo === 'string' && ['5', '6', '12'].includes(sp.bo)) baseParams.set('oy', sp.bo);
   if (typeof sp.bp === 'string' && /^[1-9]\d{0,5}$/.test(sp.bp)) baseParams.set('sahifa', sp.bp);
-  const backHref = fromDirectory ? `/baza/xaridorlar?${baseParams}` : `/${lead.pipeline}${qs.size ? `?${qs}` : ''}`;
+  const backHref = fromTasks
+    ? '/vazifalar'
+    : fromDirectory
+      ? `/baza/xaridorlar?${baseParams}`
+      : `/${lead.pipeline}${qs.size ? `?${qs}` : ''}`;
   const navHref = (to: string) => `/lid/${to}${qs.size ? `?${qs}` : ''}`;
+  const queue = nav.calls;
+  const prevCall = queue?.prev ? taskLeadHref(queue.prev.lead_id, queue.prev.due_at) : null;
+  const nextCall = queue?.next ? taskLeadHref(queue.next.lead_id, queue.next.due_at) : null;
   const calls =
     events.filter((e) => e.kind === 'call').length ||
     events.filter((e) => e.kind === 'stage' || e.kind === 'order').length;
@@ -223,14 +241,24 @@ export default async function LeadCardPage({
         <div className="flex min-w-0 items-center gap-2">
           <nav
             aria-label="Lid navigatsiyasi"
-            className="inline-flex max-w-full w-fit min-w-0 items-center rounded-lg border border-line text-xs"
+            className={cx(
+              'inline-flex max-w-full w-fit items-center rounded-lg border border-line text-xs',
+              // The next call's name gives way first, not "Vazifalar".
+              queue ? 'shrink-0' : 'min-w-0',
+            )}
           >
             <Link
               href={backHref}
               className="inline-flex min-h-10 min-w-0 items-center gap-1 rounded-l-lg px-2 font-semibold text-subtle hover:bg-muted hover:text-fg lg:min-h-7"
             >
               <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
-              {fromDirectory ? 'Eski xaridorlar' : lead.pipeline === 'baza' ? 'Baza' : 'Lidlar'}
+              {fromTasks
+                ? 'Vazifalar'
+                : fromDirectory
+                  ? 'Eski xaridorlar'
+                  : lead.pipeline === 'baza'
+                    ? 'Baza'
+                    : 'Lidlar'}
             </Link>
             {nav.index >= 0 && (
               <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
@@ -269,8 +297,49 @@ export default async function LeadCardPage({
                 )}
               </span>
             )}
+            {queue && (
+              <span className="flex shrink-0 items-center divide-x divide-line border-l border-line">
+                {prevCall && (
+                  <Link
+                    href={prevCall}
+                    aria-label={`Oldingi qo‘ng‘iroq: ${queue.prev!.full_name}`}
+                    aria-keyshortcuts="K"
+                    title={`Oldingi qo‘ng‘iroq (K): ${queue.prev!.full_name}`}
+                    className="flex h-10 w-9 items-center justify-center lg:h-7 lg:w-7 hover:bg-muted"
+                  >
+                    <ChevronLeft className="size-4" aria-hidden />
+                  </Link>
+                )}
+                <span
+                  data-calls-left
+                  className="inline-flex h-10 items-center px-2 whitespace-nowrap text-subtle tabular-nums max-sm:hidden lg:h-7"
+                >
+                  {queue.left ? `Bugunga yana ${queue.left} ta` : 'Bugunga boshqa yo‘q'}
+                </span>
+              </span>
+            )}
           </nav>
-          <CardShortcuts prev={nav.prev ? navHref(nav.prev) : null} next={nav.next ? navHref(nav.next) : null} />
+          {queue?.next && nextCall && (
+            <Link
+              href={nextCall}
+              aria-keyshortcuts="J"
+              title="Keyingi qo‘ng‘iroq (J)"
+              className={buttonClass(
+                queue.done ? 'primary' : 'outline',
+                'sm',
+                'min-w-0 shrink px-2.5 text-xs max-lg:min-h-10 lg:min-h-7 lg:rounded-lg',
+              )}
+            >
+              <span className="min-w-0 truncate">
+                Keyingi<span className="max-sm:hidden">: {queue.next.full_name}</span> · {when(queue.next.due_at, now)}
+              </span>
+              <ChevronRight className="size-4 shrink-0" aria-hidden />
+            </Link>
+          )}
+          <CardShortcuts
+            prev={prevCall ?? (nav.prev ? navHref(nav.prev) : null)}
+            next={nextCall ?? (nav.next ? navHref(nav.next) : null)}
+          />
         </div>
       </WorkspaceToolbar>
 

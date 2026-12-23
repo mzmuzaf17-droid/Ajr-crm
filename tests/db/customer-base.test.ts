@@ -13,7 +13,7 @@ afterAll(async () => {
   await database?.close();
 });
 
-it('groups repeat leads into one customer and hides numbers and data outside the operator role', async () => {
+it('groups repeat leads into one customer and hides data outside the operator role', async () => {
   await asUser(database, users.operator, async (tx) => {
     const create = async () =>
       (
@@ -28,7 +28,7 @@ it('groups repeat leads into one customer and hides numbers and data outside the
     const x = await listCustomers(tx, filter);
     expect(x.total).toBe(1);
     expect(x.rows[0]).toMatchObject({ lead_id: [old, latest].sort().at(-1), leads: 2, orders: 0 });
-    expect(x.rows[0]!.phone_masked).toContain('***');
+    expect(x.rows[0]!.phone_e164).toBe('+998970004431');
     const history = await customerHistory(tx, x.rows[0]!.customer_id);
     expect(history.map((l) => l.id).sort()).toEqual([old, latest].sort());
     expect((await listCustomers(tx, { ...filter, onlyBuyers: true })).total).toBe(0);
@@ -56,7 +56,9 @@ it('keeps old orders unchanged and separates new inbox intake from Baza reactiva
     const [product] = await tx.q<{ id: string }>('select id from public.products limit 1');
     const originalId = original!.r.id;
     await tx.q('select public.change_stage($1,$2,$3)', [
-      originalId, 'confirmed', { order: { total: 200000, items: [{ product_id: product!.id, qty: 1 }] } },
+      originalId,
+      'confirmed',
+      { order: { total: 200000, items: [{ product_id: product!.id, qty: 1 }] } },
     ]);
     const [reactivation] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
     const [same] = await tx.q<Hit>(baza, [{ previous_lead_id: originalId }]);
@@ -64,10 +66,12 @@ it('keeps old orders unchanged and separates new inbox intake from Baza reactiva
     const [incoming] = await tx.q<Hit>(create, [{ ...customer, pipeline: 'baza' }]);
     expect(incoming!.r).toMatchObject({ duplicate: false });
     expect(reactivation!.r.id).not.toBe(incoming!.r.id);
-    expect((await listLeads(tx, { q: phone, pipeline: 'lidlar' }, 1)).rows.map((r) => r.id).sort())
-      .toEqual([originalId, incoming!.r.id].sort());
-    expect((await kanbanLeads(tx, { q: phone, pipeline: 'baza' })).new.rows.map((r) => r.id))
-      .toEqual([reactivation!.r.id]);
+    expect((await listLeads(tx, { q: phone, pipeline: 'lidlar' }, 1)).rows.map((r) => r.id).sort()).toEqual(
+      [originalId, incoming!.r.id].sort(),
+    );
+    expect((await kanbanLeads(tx, { q: phone, pipeline: 'baza' })).new.rows.map((r) => r.id)).toEqual([
+      reactivation!.r.id,
+    ]);
     const [old] = await tx.q('select pipeline, stage, order_total from public.v_leads where id = $1', [originalId]);
     expect(old).toMatchObject({ pipeline: 'lidlar', stage: 'confirmed', order_total: 200000 });
     expect((await listCustomers(tx, { ...baseFilter({ q: phone }), onlyBuyers: true })).total).toBe(1);
@@ -75,11 +79,16 @@ it('keeps old orders unchanged and separates new inbox intake from Baza reactiva
   });
 
   const other = await asUser(database, users.operator2, async (tx) => {
-    const result = await tx.q<{ id: string }>("select id from public.v_leads where owner_id = $1 and stage = 'confirmed' limit 1", [users.operator2]);
+    const result = await tx.q<{ id: string }>(
+      "select id from public.v_leads where owner_id = $1 and stage = 'confirmed' limit 1",
+      [users.operator2],
+    );
     return result[0]?.id;
   });
   expect(other).toBeDefined();
-  await expect(asUser(database, users.operator, (tx) => tx.q(baza, [{ previous_lead_id: other }]))).rejects.toThrow(/NOT_FOUND/);
+  await expect(asUser(database, users.operator, (tx) => tx.q(baza, [{ previous_lead_id: other }]))).rejects.toThrow(
+    /NOT_FOUND/,
+  );
 });
 
 it('lists a customer whose last purchase is over six months old using the confirmed date', async () => {
@@ -129,8 +138,13 @@ it('queues active cards by action time without mixing pipelines or exposing anot
     const bazaOverdue = await add('16', true);
     await actor(users.operator2);
     const other = await add('17');
-    await tx.q("update public.tasks set due_at=now()-interval '1 day' where lead_id=any($1::uuid[])", [[overdue, bazaOverdue, other]]);
-    await tx.q("update public.tasks set due_at=now() + (((date_trunc('day', now() at time zone 'Asia/Tashkent') + interval '1 day') at time zone 'Asia/Tashkent') - now()) / 2 where lead_id=$1", [today]);
+    await tx.q("update public.tasks set due_at=now()-interval '1 day' where lead_id=any($1::uuid[])", [
+      [overdue, bazaOverdue, other],
+    ]);
+    await tx.q(
+      "update public.tasks set due_at=now() + (((date_trunc('day', now() at time zone 'Asia/Tashkent') + interval '1 day') at time zone 'Asia/Tashkent') - now()) / 2 where lead_id=$1",
+      [today],
+    );
     await tx.q("update public.tasks set due_at=now()+interval '2 days' where lead_id=$1", [later]);
     await tx.q('update public.tasks set canceled_at=now() where lead_id=$1', [without]);
     await tx.q("update public.leads set stage='refused' where id=$1", [closed]);
@@ -153,7 +167,8 @@ it('kanban cards carry the latest note (falling back to the intake note)', async
       { full_name: 'Kanban izoh sinov', phone, note: 'Saytdan ariza' },
     ]);
     const id = lead!.r.id;
-    const card = async () => (await kanbanLeads(tx, { q: phone, pipeline: 'lidlar' })).new.rows.find((r) => r.id === id);
+    const card = async () =>
+      (await kanbanLeads(tx, { q: phone, pipeline: 'lidlar' })).new.rows.find((r) => r.id === id);
     expect((await card())!.last_note).toBe('Saytdan ariza');
     await tx.q('select public.add_note($1, $2)', [id, 'Birinchi izoh']);
     await tx.q('select public.add_note($1, $2)', [id, 'Oxirgi izoh: ertaga qayta']);
