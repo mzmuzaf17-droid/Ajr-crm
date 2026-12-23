@@ -78,7 +78,7 @@ const pairs: [fg: string, bg: string, min: number][] = [
   ['--warning-fg', '--warning-bg', AA],
   ['--success-fg', '--success-bg', AA],
   ['--success-solid-fg', '--success-solid', AA],
-  ['--sidebar-foreground', '--sidebar', 3],
+  ['--sidebar-foreground', '--sidebar', AA],
   // Kanban board scroll bar (a control): thumb on its track and on the page, and the hover thumb.
   ['--board-scroll-thumb', '--board-scroll-track', 3],
   ['--board-scroll-thumb', '--background', 3],
@@ -114,6 +114,27 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
       expect(contrast(c(k), over(c(k), 0.15, c('--card')))).toBeGreaterThanOrEqual(AA);
     },
   );
+});
+
+/** The page is a soft gradient: text must read on its strongest spot too, straight on it and on a board column. */
+describe.each(Object.entries(themes))('text over the page gradient (%s)', (_name, t) => {
+  const rgba = (v: string) => {
+    const m = /rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/.exec(v);
+    if (!m) throw new Error(`Expected rgb(r g b / a), got "${v}"`);
+    return { colour: [Number(m[1]), Number(m[2]), Number(m[3])] as Rgb, alpha: Number(m[4]) };
+  };
+  const glows = [...(t['--page'] ?? '').matchAll(/radial-gradient\([^,]+,\s*(rgb\([^)]+\))/g)].map((m) => rgba(m[1]!));
+  const spots = glows.map((g) => over(g.colour, g.alpha, hex(t['--background'] ?? '')));
+  const lane = rgba(t['--lane'] ?? '');
+
+  it('has at least one glow', () => expect(spots.length).toBeGreaterThan(0));
+
+  it.each(['--foreground', '--muted-foreground', '--link', '--destructive'])('%s ≥ 4.5:1', (k) => {
+    for (const spot of spots) {
+      expect(contrast(hex(t[k] ?? ''), spot), 'on the page').toBeGreaterThanOrEqual(AA);
+      expect(contrast(hex(t[k] ?? ''), over(lane.colour, lane.alpha, spot)), 'on a column').toBeGreaterThanOrEqual(AA);
+    }
+  });
 });
 
 // Dashboard charts are graphics: WCAG 1.4.11 asks 3:1 against the card for lines and the donut.

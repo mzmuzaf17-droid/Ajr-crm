@@ -11,8 +11,8 @@
   --page:
     radial-gradient(
       ellipse 62% 78% at 0% 0%,
-      rgb(116 132 255 / 0.42),
-      rgb(130 146 255 / 0.27) 30%,
+      rgb(116 132 255 / 0.36),
+      rgb(130 146 255 / 0.24) 30%,
       rgb(150 164 255 / 0.12) 62%,
       rgb(170 182 255 / 0)
     ),
@@ -26,15 +26,19 @@
     linear-gradient(#edf1fd, #edf1fd);
   --card: #ffffff;
   --card-shadow: 0 10px 28px rgb(64 80 190 / 0.09);
+  /* Panels lie softly on the page: no line in the light looks, a quiet one in the dark. */
+  --panel-line: transparent;
+  /* Board columns: half see-through over the page colour. */
+  --lane: rgb(255 255 255 / 0.5);
   --muted: #eff2fc;
   --border: #dce2f5;
   --foreground: #141b3a;
-  --muted-foreground: #535c7d;
+  --muted-foreground: #48517a;
   /* --primary fills buttons and the chosen tab; --link is the same idea as text, icon and focus ring. */
   --primary: #4657d8;
   --primary-hover: #3a4ac2;
   --primary-foreground: #ffffff;
-  --link: #3f4fd0;
+  --link: #3646bd;
   --primary-strong: #3443b8;
   --primary-soft: #dfe5fe;
   /* The one main action of a screen. */
@@ -44,7 +48,7 @@
   --action-foreground: #ffffff;
   --sidebar: #17256e;
   --sidebar-foreground: #c3cbf1;
-  --destructive: #b42323;
+  --destructive: #a81e1e;
   --success: #12703a;
   --warning: #9a4708;
   /* Soft notices and solid buttons for the three status tones. */
@@ -89,6 +93,7 @@
     linear-gradient(118deg, #dfe1e8, #e9e9e8 48%, #f5efdc);
   --card: #fffefa;
   --card-shadow: 0 8px 24px rgb(80 66 20 / 0.07);
+  --lane: rgb(255 254 250 / 0.5);
   --muted: #f6f2e7;
   --border: #e6dfcc;
   --foreground: #222225;
@@ -122,8 +127,8 @@
   --page:
     radial-gradient(
       ellipse 70% 90% at 100% 0%,
-      rgb(62 104 240 / 0.62),
-      rgb(58 96 226 / 0.38) 30%,
+      rgb(62 104 240 / 0.48),
+      rgb(58 96 226 / 0.3) 30%,
       rgb(52 86 206 / 0.15) 62%,
       rgb(48 80 196 / 0)
     ),
@@ -137,6 +142,8 @@
     linear-gradient(#0a1026, #0a1026);
   --card: #131b37;
   --card-shadow: inset 0 1px 0 rgb(164 186 255 / 0.1);
+  --panel-line: #26325b;
+  --lane: rgb(19 27 55 / 0.55);
   --muted: #1b2547;
   --border: #2a3763;
   --foreground: #e6ebfa;
@@ -151,7 +158,7 @@
   --action-end: #2c4ccb;
   --action-hover: #4867ea;
   --action-foreground: #ffffff;
-  --sidebar: #070c1d;
+  --sidebar: #0f1733;
   --sidebar-foreground: #a9b5d8;
   --destructive: #ff8f8a;
   --success: #6fd998;
@@ -186,6 +193,8 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-line: var(--border);
+  --color-panel-line: var(--panel-line);
+  --color-lane: var(--lane);
   --color-fg: var(--foreground);
   --color-subtle: var(--muted-foreground);
   --color-primary: var(--primary);
@@ -222,13 +231,16 @@
   --color-success-solid-hover: var(--success-solid-hover);
   --color-success-solid-fg: var(--success-solid-fg);
   --color-own: var(--own-note);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --radius-card: 16px;
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  /* One calm weight for headings and numbers; 700 is not used. */
+  --font-weight-bold: 600;
+  /* One set of corners: 8 chips, 12 rows, 14 fields and small cards, 20 panels; buttons and tabs are round. */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-card: 20px;
   --shadow-card: var(--card-shadow);
-}
-
-html {
-  scrollbar-gutter: stable;
 }
 
 /* The page colour does not move with the scroll; sticky bars are opaque but show the same light.
@@ -240,19 +252,30 @@ html,
 }
 html {
   color: var(--foreground);
+  scrollbar-color: var(--pane-scroll-thumb) transparent;
 }
-/* Phones do not support a fixed background well: one fixed layer behind the page, plain bars. */
+b,
+strong {
+  font-weight: 600;
+}
+/* Phones do not support a fixed background well: one fixed layer behind the page instead. The bar is always at
+   the top of the screen, so the same picture at the size of the screen meets the page without a seam. */
 @media (hover: none) {
-  html,
-  .ajr-bar {
+  html {
     background: var(--background);
   }
   body::before {
     content: '';
     position: fixed;
-    inset: 0;
+    inset: 0 0 auto;
     z-index: -1;
+    height: 100lvh;
     background: var(--page);
+  }
+  .ajr-bar {
+    background-attachment: scroll;
+    background-size: 100vw 100lvh;
+    background-repeat: no-repeat;
   }
 }
 @media print {
@@ -399,7 +422,7 @@ body.kanban-dragging * {
 .ajr-kanban-column-header {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--ajr-stage-accent, var(--primary)) 15%, var(--card)),
+    color-mix(in srgb, var(--ajr-stage-accent, var(--primary)) 16%, transparent),
     transparent
   );
 }
@@ -420,9 +443,10 @@ body.kanban-dragging * {
 }
 
 .ajr-dashboard-panel {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius-card);
   background: var(--card);
+  box-shadow: var(--card-shadow);
 }
 /* Only animate the redraw, not the underlying layout or accessible values. */
 @media (prefers-reduced-motion: no-preference) {

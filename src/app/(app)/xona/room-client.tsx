@@ -55,7 +55,7 @@ export function RoomClient({ roomId, workdays, rows }: { roomId: string; workday
               aria-pressed={on}
               onClick={() => setDays(on ? days.filter((x) => x !== n) : [...days, n].sort())}
               className={cx(
-                'min-h-9 min-w-10 rounded-lg border px-2 text-sm font-semibold',
+                'min-h-9 min-w-10 rounded-full border px-2 text-sm font-semibold',
                 on ? 'border-primary bg-primary-soft text-primary-strong' : 'border-line text-subtle',
               )}
             >

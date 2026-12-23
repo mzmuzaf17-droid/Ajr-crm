@@ -26,7 +26,7 @@ export function ProfileSettings() {
         </button>
         <div className="flex flex-col gap-2 px-3 py-1.5 text-sm font-semibold">
           <span>Rang</span>
-          <span className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Rang">
+          <span className="grid grid-cols-2 gap-2" role="group" aria-label="Rang">
             {[...THEMES, AUTO_THEME].map((t) => (
               <button
                 key={t.id}

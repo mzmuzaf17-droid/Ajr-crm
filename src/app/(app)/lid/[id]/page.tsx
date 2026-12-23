@@ -268,7 +268,7 @@ export default async function LeadCardPage({
     <section
       key="order"
       className={cx(
-        'flex min-w-0 shrink-0 flex-col gap-2 rounded-xl border border-line bg-card p-3 lg:order-none',
+        'flex min-w-0 shrink-0 flex-col gap-2 rounded-card border border-panel-line bg-card p-3 shadow-card lg:order-none',
         order ? 'order-2' : 'order-5',
       )}
     >
@@ -409,7 +409,7 @@ export default async function LeadCardPage({
               className={buttonClass(
                 queue.done ? 'primary' : 'outline',
                 'sm',
-                'min-w-0 shrink px-2.5 text-xs max-lg:min-h-10 lg:min-h-7 lg:rounded-lg',
+                'min-w-0 shrink px-2.5 text-xs max-lg:min-h-10 lg:min-h-7',
               )}
             >
               <span className="min-w-0 truncate">
@@ -436,7 +436,7 @@ export default async function LeadCardPage({
           >
             <section
               aria-label="Mijozning asosiy ma’lumotlari"
-              className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-xl border border-line bg-card p-3 lg:order-none"
+              className="order-1 flex min-w-0 shrink-0 flex-col gap-2.5 rounded-card border border-panel-line bg-card p-3 shadow-card lg:order-none"
             >
               <div className="flex items-start gap-2.5">
                 <Avatar name={lead.full_name} size={34} />
@@ -522,7 +522,7 @@ export default async function LeadCardPage({
         right={
           <section
             aria-label="Mijoz faoliyati"
-            className="order-3 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:order-none lg:h-auto lg:max-h-none"
+            className="order-3 flex max-h-[max(27rem,calc(100dvh-5rem))] min-h-0 min-w-0 flex-col overflow-hidden rounded-card border border-panel-line bg-card shadow-card lg:order-none lg:h-auto lg:max-h-none"
           >
             <Activity key={lead.id} items={feed(events, me, lead.source_name, now)} />
             <TaskList key={`tasks-${lead.id}`} tasks={cardTasks} more={moreTasks} />

@@ -96,3 +96,50 @@ for (const theme of ['light', 'asal', 'dark']) {
     await expect(page.getByRole('menu', { name: 'Rang' })).toBeInViewport({ ratio: 1 });
   });
 }
+
+test('U29 one shape everywhere: soft panels, round buttons, a floating menu, no empty strip at the edge', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await login(page);
+  const menu = page.getByRole('complementary', { name: 'Yon panel' });
+  for (const path of ['/', '/vazifalar', '/analitika', '/profil', '/lidlar', '/lidlar?view=list']) {
+    await page.goto(path);
+    await expect(page.locator('main h1, header h1').first()).toBeVisible();
+    // The menu is a panel of its own with air around it, and the current page is a filled button in it.
+    const box = (await menu.boundingBox())!;
+    expect(box.x, path).toBeGreaterThanOrEqual(8);
+    expect(box.y, path).toBeGreaterThanOrEqual(8);
+    // The main button is round, panels are soft and have no hard line in the light looks.
+    const add = page.getByRole('button', { name: 'Yangi lid' }).first();
+    expect(await add.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)), path).toBeGreaterThan(18);
+    const panels = await page
+      .locator('main .shadow-card, main .ajr-dashboard-panel')
+      .evaluateAll((els) =>
+        els.map((el) => [parseFloat(getComputedStyle(el).borderTopLeftRadius), getComputedStyle(el).borderTopColor]),
+      );
+    for (const [radius, line] of panels) {
+      expect(radius, path).toBeGreaterThanOrEqual(14);
+      expect(line, path).toBe('rgba(0, 0, 0, 0)');
+    }
+  }
+  expect(await page.evaluate(() => document.fonts.check('600 14px "Onest Variable"', 'Lidlar o‘'))).toBe(true);
+  // The board fills the window: no strip is kept for a page scroll bar that never comes.
+  await page.goto('/lidlar');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe('auto');
+});
+
+test('U29 the page does not jump sideways when a dialog opens', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 600 });
+  await login(page);
+  await page.goto('/analitika');
+  const h1 = page.getByRole('heading', { level: 1 });
+  const x = (await h1.boundingBox())!.x;
+  await page.getByRole('button', { name: 'Yangi lid' }).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect((await h1.boundingBox())!.x).toBe(x);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await h1.boundingBox())!.x).toBe(x);
+});

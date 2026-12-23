@@ -152,8 +152,7 @@ export function TaskBoard({
                 drop(col.bucket);
               }}
               className={cx(
-                'flex min-w-0 flex-col rounded-2xl border',
-                col.bucket === 'overdue' ? 'border-line border-t-4 border-t-danger bg-muted' : 'border-line bg-muted',
+                'flex min-w-0 flex-col rounded-2xl border border-panel-line bg-lane',
                 over === col.bucket && 'ring-2 ring-primary/40',
               )}
             >
@@ -245,7 +244,7 @@ export function TaskBoard({
 }
 
 const ICON =
-  'flex size-9 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 [@media(hover:none)]:size-10';
+  'flex size-9 shrink-0 items-center justify-center rounded-full text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 [@media(hover:none)]:size-10';
 
 /** One task: who, which number, when — and the whole call from the same card (U27). */
 function TaskItem({
@@ -276,7 +275,7 @@ function TaskItem({
       draggable
       onDragStart={() => onDrag(t)}
       onDragEnd={onDragEnd}
-      className="flex cursor-grab flex-col gap-1 rounded-xl border border-line bg-card p-3 pb-2 shadow-sm active:cursor-grabbing"
+      className="flex cursor-grab flex-col gap-1 rounded-xl border border-panel-line bg-card p-3 pb-2 active:cursor-grabbing"
     >
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 text-xs leading-5 font-semibold break-words text-primary-strong">{taskLabel(t)}</span>

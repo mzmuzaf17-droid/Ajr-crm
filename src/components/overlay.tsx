@@ -5,6 +5,7 @@ import { cx } from './ui';
 
 const stack: symbol[] = [];
 let previousOverflow = '';
+let previousGutter = '';
 
 /** Centered dialog or right-side panel. Esc and the backdrop close it; focus moves inside and comes back. */
 export function Overlay({
@@ -37,6 +38,9 @@ export function Overlay({
     const root = document.documentElement;
     if (stack.length === 0) {
       previousOverflow = root.style.overflowY;
+      previousGutter = root.style.scrollbarGutter;
+      // The page keeps the room of its scroll bar while it cannot scroll, so nothing jumps sideways.
+      if (window.innerWidth > root.clientWidth) root.style.scrollbarGutter = 'stable';
       root.style.overflowY = 'hidden';
     }
     stack.push(me);
@@ -84,7 +88,10 @@ export function Overlay({
       const index = stack.indexOf(me);
       const wasTop = index === stack.length - 1;
       if (index >= 0) stack.splice(index, 1);
-      if (stack.length === 0) root.style.overflowY = previousOverflow;
+      if (stack.length === 0) {
+        root.style.overflowY = previousOverflow;
+        root.style.scrollbarGutter = previousGutter;
+      }
       if (wasTop && prev?.isConnected) prev.focus({ preventScroll: true });
     };
   }, []);
@@ -109,7 +116,7 @@ export function Overlay({
           'relative flex max-h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card shadow-2xl outline-none',
           side
             ? 'h-full w-full max-w-[640px] border-l border-line'
-            : cx('w-full rounded-[20px] border border-line', wide ? 'max-w-2xl' : 'max-w-lg'),
+            : cx('w-full rounded-2xl border border-line', wide ? 'max-w-2xl' : 'max-w-lg'),
         )}
       >
         <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-5 py-3">
@@ -117,7 +124,7 @@ export function Overlay({
           <button
             type="button"
             onClick={onClose}
-            className="flex size-9 items-center justify-center rounded-lg text-subtle hover:bg-muted"
+            className="flex size-9 items-center justify-center rounded-full text-subtle hover:bg-muted"
             aria-label="Yopish"
           >
             <X className="size-5" aria-hidden />

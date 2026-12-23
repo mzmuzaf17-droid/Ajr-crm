@@ -110,13 +110,13 @@ export default async function CouriersDayPage({
           name="kun"
           defaultValue={day}
           aria-label="Yetkazish sanasi"
-          className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+          className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
         />
         <select
           name="kuryer"
           defaultValue={courierId ?? ''}
           aria-label="Kuryer"
-          className="min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm"
+          className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
         >
           <option value="">Barcha kuryerlar</option>
           {couriers.map((c) => (
@@ -128,7 +128,7 @@ export default async function CouriersDayPage({
         </select>
         <button
           type="submit"
-          className="min-h-10 rounded-[12px] border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
+          className="min-h-10 rounded-full border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
         >
           Ko‘rsatish
         </button>
@@ -239,7 +239,7 @@ export default async function CouriersDayPage({
 
 function Total({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-line bg-card px-4 py-3 print:rounded-none print:px-2 print:py-1">
+    <div className="rounded-card border border-panel-line bg-card px-4 py-3 shadow-card print:rounded-none print:px-2 print:py-1">
       <div className="text-xs text-subtle">{label}</div>
       <div className="mt-1 text-lg font-bold whitespace-nowrap tabular-nums print:text-sm">{value}</div>
     </div>

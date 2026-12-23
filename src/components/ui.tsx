@@ -18,9 +18,9 @@ const VARIANTS: Record<Variant, string> = {
   soft: 'bg-primary-soft text-primary-strong border border-transparent hover:brightness-95',
 };
 const SIZES = {
-  sm: 'min-h-9 px-3 text-[13px] rounded-[10px]',
-  md: 'min-h-10 px-4 text-sm rounded-[12px]',
-  lg: 'min-h-12 px-5 text-[15px] rounded-[12px]',
+  sm: 'min-h-9 px-3 text-[13px] rounded-full',
+  md: 'min-h-10 px-4 text-sm rounded-full',
+  lg: 'min-h-12 px-5 text-[15px] rounded-full',
 };
 
 export function buttonClass(variant: Variant = 'primary', size: keyof typeof SIZES = 'md', extra?: string) {
@@ -51,8 +51,20 @@ export function LinkButton({
   return <Link className={buttonClass(variant, size, className)} {...props} />;
 }
 
+export const panelClass = 'rounded-card border border-panel-line bg-card shadow-card';
+
+/** A row of tabs or a switch: a round track with one filled choice. `inside` a panel the track is grey. */
+export const segTrack = (inside = false) =>
+  cx('flex flex-wrap rounded-[22px] border p-1', inside ? 'border-transparent bg-muted' : 'border-panel-line bg-card');
+export const segItem = (active: boolean, extra?: string) =>
+  cx(
+    'flex min-h-9 items-center justify-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
+    active ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
+    extra,
+  );
+
 export function Card({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cx('rounded-card border border-line bg-card shadow-card', className)} {...props} />;
+  return <section className={cx(panelClass, className)} {...props} />;
 }
 
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -65,7 +77,7 @@ export function CardTitle({ children, action }: { children: ReactNode; action?: 
 }
 
 export const inputClass =
-  'w-full min-h-10 rounded-[10px] border border-line bg-card px-3 text-sm text-fg placeholder:text-subtle/70 focus:border-primary focus:outline-none disabled:opacity-60';
+  'w-full min-h-10 rounded-xl border border-line bg-card px-3 text-sm text-fg placeholder:text-subtle/70 focus:border-primary focus:outline-none disabled:opacity-60';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cx(inputClass, className)} {...props} />;
@@ -131,8 +143,8 @@ export function Kpi({
   return (
     <div
       className={cx(
-        'min-w-0 rounded-2xl border px-4 py-3',
-        tone === 'dark' ? 'border-sidebar bg-sidebar text-white' : 'border-line bg-card shadow-card',
+        'min-w-0 rounded-card border px-4 py-3',
+        tone === 'dark' ? 'border-sidebar bg-sidebar text-white' : 'border-panel-line bg-card shadow-card',
       )}
     >
       <div className={cx('text-xs', tone === 'dark' ? 'text-sidebar-fg' : 'text-subtle')}>{label}</div>
@@ -158,7 +170,7 @@ function SoftUnit({ value }: { value: string }) {
 /** Small number tile. */
 export function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-xl border border-line bg-muted px-3 py-2.5">
+    <div className="min-w-0 rounded-xl bg-muted px-3 py-2.5">
       <div className="text-xs text-subtle">{label}</div>
       <div className="text-base font-bold sm:text-lg">
         <SoftUnit value={value} />
