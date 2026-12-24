@@ -1,4 +1,4 @@
-import { expect, login, test } from './helpers';
+import { clientPane, composer, expect, login, newLeadCard, talk, test } from './helpers';
 
 /** docs/loyiha.md, "UX tuzatish 4 (2026-12-19)": U25 board and card look. */
 
@@ -22,7 +22,7 @@ test('U25 board: a wide screen uses the whole width and shows seven whole lanes'
   expect(whole).toBe(7);
 });
 
-test('U25 card: on a wide screen the history and the note box keep a readable width', async ({ page }) => {
+test('U25 card: on a wide screen the talk and the note box share both edges', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await login(page);
   await page.goto('/lidlar');
@@ -30,43 +30,20 @@ test('U25 card: on a wide screen the history and the note box keep a readable wi
     .getByRole('button', { name: /kartani ochish/ })
     .first()
     .click();
-  const pane = (await page.getByRole('region', { name: 'Mijoz faoliyati' }).boundingBox())!;
-  // The bordered box around the note field.
-  const note = await page.getByLabel('Ichki izoh').evaluate((el) => {
-    let box: HTMLElement | null = el.parentElement;
-    while (box && getComputedStyle(box).borderTopWidth === '0px') box = box.parentElement;
-    const r = box!.getBoundingClientRect();
-    return { x: r.x, width: r.width };
-  });
-  const day = (await page.locator('[data-history-items]').boundingBox())!;
-  for (const box of [note, day]) {
-    expect(box.width).toBeLessThanOrEqual(1000);
-    // In the middle of the pane, not stuck to its left side.
-    const left = box.x - pane.x;
-    const right = pane.x + pane.width - (box.x + box.width);
-    expect(Math.abs(left - right)).toBeLessThan(160);
-  }
+  await expect(composer(page)).toBeVisible();
+  // The shell's left padding slides away when the card opens: measure once it has stopped.
+  await expect.poll(async () => (await clientPane(page).boundingBox())!.x).toBeLessThan(13);
+  const day = (await talk(page).locator('section').first().boundingBox())!;
+  const note = (await composer(page).boundingBox())!;
+  expect(Math.abs(day.x - note.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(day.x + day.width - (note.x + note.width))).toBeLessThanOrEqual(16);
 });
 
-test('U25 card: on a phone a new lead has no tall empty history, and the header reads on one line', async ({
-  page,
-}) => {
+test('U25 card: on a phone the line under the name is short and stays on one line', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
-  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
-  await dialog.getByLabel('Mijoz ismi').fill('E2E Telefon kartasi');
-  await dialog.getByLabel('Telefon').fill('97 004 71 99');
-  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
-  await expect(page.getByRole('heading', { name: 'E2E Telefon kartasi' })).toBeVisible();
-
-  const activity = (await page.getByRole('region', { name: 'Mijoz faoliyati' }).boundingBox())!;
-  expect(activity.height).toBeLessThan(420);
-
-  // Who owns the lead is part of the short line under the name, not a badge on a line of its own.
-  const meta = page.locator('[data-card-meta]');
-  await expect(meta).toHaveText(/^Siz yaratgan · 0 qo‘ng‘iroq · .+ oldin kelgan$/);
-  expect((await meta.boundingBox())!.height).toBeLessThanOrEqual(42);
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  expect((await meta.boundingBox())!.height).toBeLessThanOrEqual(22);
+  await newLeadCard(page, 'E2E Telefon kartasi', '97 004 71 99');
+  const line = clientPane(page).locator('[data-owner-tag]');
+  await expect(line).toHaveText('Yangi mijoz, mas’ul Siz');
+  expect((await line.boundingBox())!.height).toBeLessThanOrEqual(24);
 });

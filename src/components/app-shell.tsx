@@ -25,6 +25,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { CommandSearch } from '@/features/leads/command-search';
 import { NewLeadButton } from '@/features/leads/new-lead';
+import { ChatButton, ChatProvider } from '@/features/chat/chat-button';
+import type { ChatThread } from '@/features/leads/queries';
 import { getNotifications } from '@/features/notifications/actions';
 import type { Notifications } from '@/features/notifications/queries';
 import type { Me } from '@/lib/auth';
@@ -52,6 +54,7 @@ export function AppShell({
   sources,
   sipExt,
   notifications,
+  chat,
   pinned: initialPinned,
   children,
 }: {
@@ -61,6 +64,8 @@ export function AppShell({
   sources: SourceOption[];
   sipExt: string | null;
   notifications: Notifications;
+  /** messages colleagues wrote for me on client cards */
+  chat: ChatThread[];
   /** sidebar kept open (otherwise a narrow rail that opens on hover) */
   pinned: boolean;
   children: React.ReactNode;
@@ -87,132 +92,115 @@ export function AppShell({
   const pathname = usePathname();
   const cardPage = pathname.startsWith('/lid/');
   const boardPage = pathname === '/lidlar' || pathname === '/baza';
-  const rail = useRef<HTMLElement>(null);
-  // Browser events, not React's onMouseEnter: React misses the enter when a dialog under the mouse has just closed.
-  useEffect(() => {
-    const el = rail.current;
-    if (!el || pinned) return;
-    // Not while a kanban card is being dragged past it.
-    const enter = () => !document.body.classList.contains('kanban-dragging') && later(true, 120);
-    const leave = () => later(false, 220);
-    el.addEventListener('mouseenter', enter);
-    el.addEventListener('mouseleave', leave);
-    return () => {
-      el.removeEventListener('mouseenter', enter);
-      el.removeEventListener('mouseleave', leave);
-    };
-  }, [pinned, cardPage]);
   return (
-    // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only the way back (docs/loyiha.md 16, V4).
-    <div
-      className={cx(
-        'min-h-screen transition-[padding] duration-200 print:pl-0!',
-        !cardPage && (pinned ? 'lg:pl-[254px]' : 'lg:pl-[78px]'),
-      )}
-    >
-      {!cardPage && (
-        <>
-          {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
-          <aside
-            aria-label="Yon panel"
-            ref={rail}
-            onFocus={() => !pinned && later(true, 0)}
-            onBlur={(e) => {
-              if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
-            }}
-            className={cx(
-              'fixed inset-y-2.5 left-2.5 z-40 hidden flex-col gap-4 print:hidden! overflow-hidden rounded-[22px] border border-panel-line bg-sidebar p-2 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
-              expanded ? 'w-[244px]' : 'w-[62px]',
-              hover && !pinned && 'shadow-[0_12px_40px_rgb(0_0_0/0.35)]',
-            )}
-          >
-            <div className="flex items-center gap-1">
-              <ProfileLink me={me} collapsed={!expanded} />
-              {expanded && (
-                <button
-                  type="button"
-                  onClick={togglePin}
-                  aria-pressed={pinned}
-                  title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-                  aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-sidebar-fg hover:bg-white/10 hover:text-white"
-                >
-                  {pinned ? (
-                    <PanelLeftClose className="size-[18px]" aria-hidden />
-                  ) : (
-                    <PanelLeftOpen className="size-[18px]" aria-hidden />
-                  )}
-                </button>
-              )}
-            </div>
-            <SideNav me={me} collapsed={!expanded} counts={notifications} />
-          </aside>
-        </>
-      )}
-
-      {/* Mobile drawer */}
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menyu">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/40"
-            aria-label="Menyuni yopish"
-            onClick={() => setOpen(false)}
-          />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-4 bg-sidebar p-3">
-            <div className="flex items-center gap-1">
-              <ProfileLink me={me} collapsed={false} onNavigate={() => setOpen(false)} />
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/10"
-                aria-label="Yopish"
-              >
-                <X className="size-5" aria-hidden />
-              </button>
-            </div>
-            <SideNav me={me} collapsed={false} counts={notifications} onNavigate={() => setOpen(false)} />
-          </div>
-        </div>
-      )}
-
-      {cardPage ? (
-        <header data-workspace-header="card" className="ajr-bar sticky top-0 z-30">
-          <div className="flex min-h-11 items-center gap-2 px-3 py-1 lg:px-4">
-            <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-2" />
-            <ThemeMenu className="flex size-10 shrink-0 items-center justify-center rounded-full border border-panel-line bg-card text-fg hover:bg-muted lg:size-8" />
-          </div>
-        </header>
-      ) : (
-        <TopBar
-          me={me}
-          demo={demo}
-          products={products}
-          sources={sources}
-          sipExt={sipExt}
-          notifications={notifications}
-          onMenu={() => setOpen(true)}
-          board={boardPage}
-          toolbarRef={setToolbar}
-        />
-      )}
-
-      <main
+    // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only its own row with the way back (docs/loyiha.md 16, V4; U31).
+    <ChatProvider me={me.id} initial={chat}>
+      <div
         className={cx(
-          'flex flex-col gap-5',
-          cardPage
-            ? 'w-full px-3 pt-2 pb-3 lg:px-4'
-            : boardPage
-              ? 'w-full px-4 pt-1 pb-2'
-              : 'mx-auto max-w-[1500px] px-4 pt-3 pb-6 lg:px-6',
+          'min-h-screen transition-[padding] duration-200 print:pl-0!',
+          !cardPage && (pinned ? 'lg:pl-[254px]' : 'lg:pl-[78px]'),
         )}
       >
-        <WorkspaceToolbarTarget.Provider value={boardPage || cardPage ? toolbar : null}>
-          {children}
-        </WorkspaceToolbarTarget.Provider>
-      </main>
-      <CommandSearch />
-    </div>
+        {!cardPage && (
+          <>
+            {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
+            <aside
+              aria-label="Yon panel"
+              // Not onMouseEnter: React loses it when what was under the mouse has just been removed (a dialog that closed).
+              onMouseOver={(e) => {
+                if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                // Not while a kanban card is being dragged past it.
+                if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
+              }}
+              onMouseLeave={() => !pinned && later(false, 220)}
+              onFocus={() => !pinned && later(true, 0)}
+              onBlur={(e) => {
+                if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
+              }}
+              className={cx(
+                'fixed inset-y-2.5 left-2.5 z-40 hidden flex-col gap-4 print:hidden! overflow-hidden rounded-[22px] border border-panel-line bg-sidebar p-2 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
+                expanded ? 'w-[244px]' : 'w-[62px]',
+                hover && !pinned && 'shadow-[0_12px_40px_rgb(0_0_0/0.35)]',
+              )}
+            >
+              <div className="flex items-center gap-1">
+                <ProfileLink me={me} collapsed={!expanded} />
+                {expanded && (
+                  <button
+                    type="button"
+                    onClick={togglePin}
+                    aria-pressed={pinned}
+                    title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
+                    aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-sidebar-fg hover:bg-white/10 hover:text-white"
+                  >
+                    {pinned ? (
+                      <PanelLeftClose className="size-[18px]" aria-hidden />
+                    ) : (
+                      <PanelLeftOpen className="size-[18px]" aria-hidden />
+                    )}
+                  </button>
+                )}
+              </div>
+              <SideNav me={me} collapsed={!expanded} counts={notifications} />
+            </aside>
+          </>
+        )}
+
+        {/* Mobile drawer */}
+        {open && (
+          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menyu">
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/40"
+              aria-label="Menyuni yopish"
+              onClick={() => setOpen(false)}
+            />
+            <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-4 bg-sidebar p-3">
+              <div className="flex items-center gap-1">
+                <ProfileLink me={me} collapsed={false} onNavigate={() => setOpen(false)} />
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/10"
+                  aria-label="Yopish"
+                >
+                  <X className="size-5" aria-hidden />
+                </button>
+              </div>
+              <SideNav me={me} collapsed={false} counts={notifications} onNavigate={() => setOpen(false)} />
+            </div>
+          </div>
+        )}
+
+        {/* The customer card brings its own top row (CardHead). */}
+        {!cardPage && (
+          <TopBar
+            me={me}
+            demo={demo}
+            products={products}
+            sources={sources}
+            sipExt={sipExt}
+            notifications={notifications}
+            onMenu={() => setOpen(true)}
+            board={boardPage}
+            toolbarRef={setToolbar}
+          />
+        )}
+
+        <main
+          className={cx(
+            'flex flex-col gap-5',
+            cardPage ? 'w-full' : boardPage ? 'w-full px-4 pt-1 pb-2' : 'mx-auto max-w-[1500px] px-4 pt-3 pb-6 lg:px-6',
+          )}
+        >
+          <WorkspaceToolbarTarget.Provider value={boardPage ? toolbar : null}>
+            {children}
+          </WorkspaceToolbarTarget.Provider>
+        </main>
+        <CommandSearch />
+      </div>
+    </ChatProvider>
   );
 }
 
@@ -425,8 +413,9 @@ function TopBar({
             <ExportButton />
           </Suspense>
         )}
+        <ChatButton className={iconBtn} />
         <NotificationBell initial={notifications} />
-        {/* Phones: the look is picked in Profil (and on the card). */}
+        {/* Phones: the look is picked in Profil. */}
         <span className="hidden sm:block">
           <ThemeMenu className={iconBtn} />
         </span>

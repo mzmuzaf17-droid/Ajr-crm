@@ -1,7 +1,9 @@
 'use server';
 import { z } from 'zod';
+import { orderSchema } from '@/features/leads/schemas';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
+import { STAGES } from '@/lib/labels';
 
 const PAGES = ['/', '/vazifalar', '/lidlar', '/baza'];
 
@@ -16,6 +18,31 @@ export async function rescheduleTask(id: string, due: string) {
   const tid = z.uuid().parse(id);
   const at = z.iso.datetime({ offset: true }).parse(due);
   return run(() => db(me, (tx) => tx.q('select public.reschedule_task($1, $2)', [tid, at])), PAGES);
+}
+
+const closeSchema = z.object({
+  note: z.string().trim().max(2000, 'Izoh 2000 belgidan oshmasin').optional(),
+  next_due_at: z.iso.datetime({ offset: true }).optional(),
+  stage: z.enum(STAGES).optional(),
+  /** what the new stage asks (change_stage) */
+  data: z
+    .object({
+      expected_version: z.number().int().nonnegative().optional(),
+      due_at: z.iso.datetime({ offset: true }).optional(),
+      reason: z.string().max(40).optional(),
+      note: z.string().trim().max(2000).optional(),
+      order: orderSchema.optional(),
+    })
+    .optional(),
+});
+
+/** Close a task on the card: with words, with the next call, or together with a new stage (U31). */
+export async function closeTask(id: string, input: z.input<typeof closeSchema>) {
+  const me = await requireMe();
+  const tid = z.uuid().parse(id);
+  const p = closeSchema.safeParse(input);
+  if (!p.success) return { ok: false as const, error: p.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.close_task($1, $2)', [tid, p.data])), PAGES);
 }
 
 const taskSchema = z.object({

@@ -17,6 +17,7 @@ import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Toast } from '@/components/toast';
 import { Avatar, cx } from '@/components/ui';
+import type { ActionResult } from '@/lib/action';
 import { date, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type LostReason, type Stage } from '@/lib/labels';
@@ -25,6 +26,7 @@ import { changeStage } from './actions';
 import { CopyPhone } from './copy-phone';
 import { DueChip, NoTaskChip } from './due-chip';
 import { cardStatus } from './kanban-status';
+import { LeadOrderWindow } from './order-window';
 import { StageForm } from './stage-forms';
 import { allowedActions, dropMode, type Action } from './stage-rules';
 
@@ -177,47 +179,54 @@ export function Kanban({
   };
 
   /** Saves the new stage; the card is already in its new column, it goes back if the server refuses. */
-  function move(card: KanbanCard, stage: Action, payload: Record<string, unknown> = {}) {
+  async function saveMove(
+    card: KanbanCard,
+    stage: Action,
+    payload: Record<string, unknown> = {},
+  ): Promise<ActionResult> {
     setError(null);
     setNotice(null);
     setMoved((m) => ({ ...m, [card.id]: stage }));
     setSaving((s) => new Set(s).add(card.id));
-    start(async () => {
-      const r = await changeStage({ ...payload, lead: card.id, stage, expected_version: card.stage_version }).catch(
-        () => ({
-          ok: false as const,
-          code: 'NETWORK',
-          error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
-        }),
-      );
-      setSaving((s) => {
-        const n = new Set(s);
-        n.delete(card.id);
+    const r = await changeStage({ ...payload, lead: card.id, stage, expected_version: card.stage_version }).catch(
+      () => ({
+        ok: false as const,
+        code: 'NETWORK',
+        error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
+      }),
+    );
+    setSaving((s) => {
+      const n = new Set(s);
+      n.delete(card.id);
+      return n;
+    });
+    if (!r.ok) {
+      setMoved((m) => {
+        const n = { ...m };
+        delete n[card.id];
         return n;
       });
-      if (!r.ok) {
-        setMoved((m) => {
-          const n = { ...m };
-          delete n[card.id];
-          return n;
-        });
-        if (r.code === 'STALE_STAGE') {
-          setForm(null);
-          setError(`${card.full_name}: ${r.error}`);
-          router.refresh();
-        } else if (form) setFormError(r.error);
-        else setError(`${card.full_name}: ${r.error}`);
-        return;
-      }
-      setForm(null);
-      setNotice(
-        r.data?.suggest_close
-          ? `${card.full_name} — 5 marta ko‘tarmadi. Kartada “Spam” deb yopish mumkin.`
-          : `Saqlandi: ${card.full_name} → ${STAGE_LABEL[stage]}`,
-      );
-      router.refresh();
-    });
+      if (r.code === 'STALE_STAGE') {
+        setForm(null);
+        setError(`${card.full_name}: ${r.error}`);
+        router.refresh();
+      } else if (form) setFormError(r.error);
+      else setError(`${card.full_name}: ${r.error}`);
+      return r;
+    }
+    setForm(null);
+    setNotice(
+      r.data?.suggest_close
+        ? `${card.full_name} — 5 marta ko‘tarmadi. Kartada “Spam” deb yopish mumkin.`
+        : `Saqlandi: ${card.full_name} → ${STAGE_LABEL[stage]}`,
+    );
+    router.refresh();
+    return { ok: true };
   }
+  const move = (card: KanbanCard, stage: Action, payload?: Record<string, unknown>) =>
+    start(async () => {
+      await saveMove(card, stage, payload);
+    });
 
   const drop = useEffectEvent((card: KanbanCard, stage: Stage | null) => {
     if (!stage) return;
@@ -599,7 +608,15 @@ export function Kanban({
         </div>
       )}
 
-      {form && (
+      {form?.stage === 'confirmed' && (
+        <LeadOrderWindow
+          lead={form.card.id}
+          products={products}
+          onSave={(order) => saveMove(form.card, 'confirmed', { order })}
+          onClose={() => setForm(null)}
+        />
+      )}
+      {form && form.stage !== 'confirmed' && (
         <Overlay
           title={`${form.card.full_name} → ${STAGE_LABEL[form.stage]}`}
           onClose={() => !pending && setForm(null)}
@@ -610,13 +627,7 @@ export function Kanban({
               <br />
               {STAGE_LABEL[form.card.stage]} → <b className="text-fg">{STAGE_LABEL[form.stage]}</b>
             </p>
-            <StageForm
-              stage={form.stage}
-              lead={{ product_id: form.card.product_id, address: form.card.address }}
-              products={products}
-              pending={pending}
-              onSubmit={(p) => move(form.card, form.stage, p)}
-            />
+            <StageForm stage={form.stage} pending={pending} onSubmit={(p) => move(form.card, form.stage, p)} />
             {formError && (
               <p role="alert" className="text-sm font-semibold text-danger">
                 {formError}

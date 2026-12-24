@@ -1,23 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { cx } from '@/components/ui';
 import { isTypingTarget, SHORTCUT_EVENT, shortcutFor, type CardShortcut } from './shortcuts';
-
-/** Small key hint next to a button label (hidden from screen readers: aria-keyshortcuts carries it). */
-export function Kbd({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <kbd
-      aria-hidden
-      className={cx(
-        'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded border border-line bg-card px-1 font-sans text-xs leading-none font-semibold text-subtle',
-        className,
-      )}
-    >
-      {children}
-    </kbd>
-  );
-}
 
 /** Run `handler` when one of `actions` is pressed on the lead card. */
 export function useCardShortcut(actions: CardShortcut[], handler: (a: CardShortcut) => void) {

@@ -38,3 +38,12 @@ export function deliveryChoices(state: DeliveryState | null): DeliveryState[] {
 }
 
 export const needsNote = (r: ReturnReason) => r === 'other';
+
+/** Badge colours of the delivery state (none: not given to a courier yet). */
+export const DELIVERY_TONE: Record<DeliveryState | 'none', string> = {
+  none: 'bg-muted text-subtle',
+  with_courier: 'bg-primary-soft text-primary-strong',
+  delivered: 'bg-success-soft text-success-strong',
+  returned: 'bg-warning-soft text-warning-strong',
+  canceled: 'bg-danger-soft text-danger-strong',
+};

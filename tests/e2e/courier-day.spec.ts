@@ -1,5 +1,5 @@
 // B1.2 (docs/loyiha.md 17): the courier's daily list — screen, totals, print view.
-import { expect, login, test } from './helpers';
+import { cardTab, expect, login, placeOrder, step, test } from './helpers';
 
 test('B1.2: an order handed to a courier today shows on the courier list with phone, address, sum and a print view', async ({
   page,
@@ -25,16 +25,17 @@ test('B1.2: an order handed to a courier today shows on the courier list with ph
   await dialog.getByLabel('Mahsulot').selectOption({ label: 'AJR Sedana Kids' });
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Kuryer Mijoz' })).toBeVisible();
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^Zakaz/ }).click();
-  await page.getByLabel(/Jami summa/).fill('455000');
-  await page.getByLabel('Manzil').fill('Toshkent, Chilonzor 9');
-  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
+  await step(page, 'Zakaz').click();
+  await placeOrder(page, { total: '455000', address: 'Toshkent, Chilonzor 9' });
+  await cardTab(page, 'Zakazlar').click();
   const delivery = page.getByLabel('Yetkazish', { exact: true });
   await delivery.getByRole('button', { name: 'Kuryerga berish' }).click();
   await delivery.getByLabel('Kuryer').selectOption({ label: 'E2E Kuryer Botir' });
+  // The order window offers tomorrow; this one goes out today.
+  const sent = delivery.getByLabel('Yetkazish sanasi');
+  await sent.fill((await sent.getAttribute('min'))!);
   await delivery.getByRole('button', { name: 'Saqlash' }).click();
-  await expect(delivery.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
+  await expect(page.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
 
   await login(page, 'admin');
   await page.getByRole('link', { name: 'Kuryerlar' }).first().click();

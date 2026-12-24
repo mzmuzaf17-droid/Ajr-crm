@@ -1,5 +1,5 @@
 // B1 (docs/loyiha.md 17): own couriers, delivery steps on the lead card, "Qayta aloqa" after a return.
-import { expect, login, test } from './helpers';
+import { cardTab, expect, login, placeOrder, step, talk, taskLines, test } from './helpers';
 
 test('B1: admin adds a courier; the operator sends a Zakaz with a courier, it comes back, a call-back task appears', async ({
   page,
@@ -25,29 +25,29 @@ test('B1: admin adds a courier; the operator sends a Zakaz with a courier, it co
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Yetkazish Mijoz' })).toBeVisible();
 
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^Zakaz/ }).click();
-  await page.getByLabel(/Jami summa/).fill('390000');
-  await page.getByLabel('Manzil').fill('Toshkent, Yunusobod');
-  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
+  await step(page, 'Zakaz').click();
+  await placeOrder(page, { total: '390000', address: 'Toshkent, Yunusobod' });
+  await cardTab(page, 'Zakazlar').click();
 
   const delivery = page.getByLabel('Yetkazish', { exact: true });
-  await expect(delivery.getByTestId('delivery-state')).toHaveText('Kuryerga berilmagan');
+  await expect(page.getByTestId('delivery-state')).toHaveText('Yangi');
   await delivery.getByRole('button', { name: 'Kuryerga berish' }).click();
   await delivery.getByLabel('Kuryer').selectOption({ label: 'E2E Kuryer Olim' });
   await delivery.getByRole('button', { name: 'Saqlash' }).click();
-  await expect(delivery.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
+  await expect(page.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
   await expect(delivery.getByText(/Kuryer: E2E Kuryer Olim · \+998907000007/)).toBeVisible();
-  await expect(page.getByText(/Yetkazish: Kuryerga berildi · kuryer E2E Kuryer Olim/)).toBeVisible();
 
   await delivery.getByRole('button', { name: 'Qaytdi' }).click();
   await delivery.getByLabel('Qaytish sababi').selectOption({ label: 'Uyda yo‘q' });
   await delivery.getByRole('button', { name: 'Saqlash' }).click();
-  await expect(delivery.getByTestId('delivery-state')).toHaveText('Qaytdi');
+  await expect(page.getByTestId('delivery-state')).toHaveText('Qaytdi');
   await expect(delivery.getByText('Sabab: Uyda yo‘q')).toBeVisible();
-  await expect(page.getByText('Qayta aloqa: buyurtma qaytdi (Uyda yo‘q)').first()).toBeVisible();
   // After the call it can go out again.
   await expect(delivery.getByRole('button', { name: 'Kuryerga berish' })).toBeVisible();
+  // The talk tells the whole way, and the call to make is among the tasks.
+  await cardTab(page, 'Umumiy chat').click();
+  await expect(talk(page).getByText(/Kuryerga berildi.*E2E Kuryer Olim/)).toBeVisible();
+  await expect(taskLines(page).filter({ hasText: /buyurtma qaytdi \(Uyda yo‘q\)/ })).toBeVisible();
 
   // Nothing is cut or pushed sideways on the common office screens.
   for (const size of [

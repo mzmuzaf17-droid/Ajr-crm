@@ -1,5 +1,5 @@
 // B3.2 and B3.3 (docs/loyiha.md 17): forbidden promises warn while a note is typed; ready answers on the lead card.
-import { expect, login, test } from './helpers';
+import { cardTab, composer, expect, login, newLeadCard, noteBox, orderWindow, step, talk, test } from './helpers';
 import type { Page } from '@playwright/test';
 
 const shots = process.env.SHOTS_DIR;
@@ -19,16 +19,6 @@ async function fits(page: Page, what: string, ready: () => Promise<void>) {
       if (shots) await page.screenshot({ path: `${shots}/${what}-${scheme}-${size.width}.png` });
     }
   }
-}
-
-async function newLead(page: Page, name: string, phone: string, product: string) {
-  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
-  await dialog.getByLabel('Mijoz ismi').fill(name);
-  await dialog.getByLabel('Telefon').fill(phone);
-  await dialog.getByLabel('Mahsulot').selectOption({ label: product });
-  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
-  await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
 test('B3.2: a forbidden promise in a note warns at once, the note is still saved; the admin edits the list', async ({
@@ -53,10 +43,9 @@ test('B3.2: a forbidden promise in a note warns at once, the note is still saved
   await expect(box.getByText('bir kunda tuzal')).toBeVisible();
 
   await login(page);
-  await newLead(page, 'E2E Vada Mijoz', '97 555 88 41', 'AJR Sedana Men');
-  const note = page.getByRole('textbox', { name: 'Ichki izoh' });
-  const composer = page.getByRole('form', { name: 'Izoh va vazifa' });
-  const warn = composer.getByRole('status', { name: 'Taqiqlangan va’da' });
+  await newLeadCard(page, 'E2E Vada Mijoz', '97 555 88 41', 'AJR Sedana Men');
+  const note = noteBox(page);
+  const warn = composer(page).getByRole('status', { name: 'Taqiqlangan va’da' });
   await note.fill('Bu dori emas dedim, dorixonada yo‘q');
   await expect(warn).toBeEmpty();
   const text = 'Bir kunda tuzalasiz, 100% kafolat dedim';
@@ -67,16 +56,15 @@ test('B3.2: a forbidden promise in a note warns at once, the note is still saved
   await fits(page, 'karta-vada', () => expect(warn).toContainText('100% kafolat'));
 
   await page.setViewportSize({ width: 1366, height: 768 });
-  await composer.getByRole('button', { name: /Saqlash|Yuborish/ }).click();
+  await note.press('Enter');
   await expect(note).toHaveValue('');
   await expect(warn).toBeEmpty();
-  await expect(page.getByText(text).first()).toBeVisible();
+  await expect(talk(page).getByText(text)).toBeVisible();
 
-  // The same warning in a stage form.
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^Zakaz/ }).click();
-  await page.getByLabel('Izoh (ixtiyoriy)').fill('davolaydi dedim');
-  await expect(page.getByText('Mijozga va’da qilmang: “davolaydi”.')).toBeVisible();
+  // The same warning in the order window.
+  await step(page, 'Zakaz').click();
+  await orderWindow(page).getByLabel('Kuryerga izoh').fill('davolaydi dedim');
+  await expect(orderWindow(page).getByText('Mijozga va’da qilmang: “davolaydi”.')).toBeVisible();
 
   await login(page, 'admin');
   await page.goto('/sozlamalar');
@@ -111,22 +99,19 @@ test('B3.3: the admin writes answers to objections; the card shows those of its 
 
   await login(page);
   await page.setViewportSize({ width: 1366, height: 768 });
-  await newLead(page, 'E2E Etiroz Mijoz', '97 555 88 42', 'AJR Sedana Omega');
-  const list = page.locator('[data-objections]');
+  await newLeadCard(page, 'E2E Etiroz Mijoz', '97 555 88 42', 'AJR Sedana Omega');
+  const list = page.getByRole('region', { name: 'E’tirozlarga javob' });
   const answer = list.getByText('E2E: kapsulada hid yo‘q');
   const open = async () => {
-    await list.getByText('E’tirozlarga javob').click();
+    await cardTab(page, 'Kasallik skriptlari').click();
+    await expect(answer).toBeHidden();
     await list.getByText('E2E: hidi yoqmaydi').click();
     await expect(answer).toBeVisible();
+    await answer.scrollIntoViewIfNeeded();
   };
-  await expect(answer).toBeHidden();
   await open();
   // The product's own answer is first, then the general ones; another product's answer is not here.
-  await expect(list.locator('li summary')).toHaveText([
-    'E2E: hidi yoqmaydi',
-    'O‘ylab ko‘raman',
-    'Kuryerga ishonmayman',
-  ]);
+  await expect(list.locator('summary')).toHaveText(['E2E: hidi yoqmaydi', 'O‘ylab ko‘raman', 'Kuryerga ishonmayman']);
   await expect(list.getByText('Qimmat ekan')).toHaveCount(0);
   await fits(page, 'karta-etiroz', open);
   expect(errors).toEqual([]);

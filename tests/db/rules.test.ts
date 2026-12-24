@@ -29,7 +29,7 @@ async function withProduct(tx: Tx) {
 }
 
 describe('migrations and demo seed', () => {
-  it('produce demo leads in every stage, each open lead with exactly one open task', async () => {
+  it('produce demo leads in every stage, each open lead with exactly one open call task', async () => {
     const rows = await asOwner(db, (tx) =>
       tx.q<{ stage: string; n: number }>('select stage::text, count(*)::int as n from public.leads group by 1'),
     );
@@ -38,7 +38,7 @@ describe('migrations and demo seed', () => {
     );
     const bad = await asOwner(db, (tx) =>
       tx.q(`select l.id from public.leads l where l.stage in ('new','no_answer','consulting','callback','almost')
-            and (select count(*) from public.tasks t where t.lead_id = l.id and t.done_at is null and t.canceled_at is null) <> 1`),
+            and (select count(*) from public.tasks t where t.lead_id = l.id and t.kind <> 'other' and t.done_at is null and t.canceled_at is null) <> 1`),
     );
     expect(bad).toHaveLength(0);
   });
@@ -925,6 +925,8 @@ describe('demo top-up (older demo databases)', () => {
       await tx.q(`update public.leads set owner_id = $1 where owner_id = $2`, [U.operator, U.operator2]);
       await tx.q(`update public.tasks set assignee_id = $1 where assignee_id = $2`, [U.operator, U.operator2]);
       await tx.q(`delete from public.plans`);
+      // Two people become one below: a note can call a person only once.
+      await tx.q(`delete from public.note_mentions`);
       // Every other reference to the two users goes to admin.
       const refs = await tx.q<{ t: string; c: string }>(
         `select format('%I.%I', n.nspname, r.relname) as t, a.attname as c

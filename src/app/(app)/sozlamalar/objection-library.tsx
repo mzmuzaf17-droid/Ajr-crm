@@ -59,7 +59,7 @@ export function ObjectionLibrary({ rows, products }: { rows: ObjectionRow[]; pro
         ))}
       </div>
       <p className="px-5 pt-2 pb-5 text-xs text-subtle">
-        Operator mijoz kartasida “E’tirozlarga javob”ni ochib, lid mahsuloti va hamma mahsulotlar uchun yozilganini
+        Operator mijoz kartasida “Kasallik skriptlari” ichida lid mahsuloti va hamma mahsulotlar uchun yozilganini
         ko‘radi.
       </p>
       {edit && <ObjectionDialog row={edit === 'new' ? null : edit} products={products} onClose={() => setEdit(null)} />}

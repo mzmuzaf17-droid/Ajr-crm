@@ -3,18 +3,22 @@ import { Copy } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select, Textarea } from '@/components/ui';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import {
   createSource,
+  deleteScript,
   saveCourier,
   saveProduct,
   saveProductCaution,
   saveRoom,
+  saveScript,
   saveSettingsBatch,
   saveTelephony,
   saveUser,
   setExtension,
   updateSource,
 } from '@/features/admin/actions';
+import type { SalesScript } from '@/features/leads/queries';
 import type { DialSettings } from '@/features/telephony/parse';
 import { groupDigits, money } from '@/lib/format';
 import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
@@ -50,6 +54,7 @@ export interface SettingsData {
   objections: ObjectionRow[];
   couriers: { id: string; full_name: string; phone: string; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
+  scripts: SalesScript[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
 }
@@ -144,6 +149,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <ObjectionLibrary rows={data.objections} products={data.products} />
         <ClaimRules rows={data.claims} />
         <Couriers data={data} />
+        <Scripts data={data} />
         <Sources data={data} />
         <Telephony data={data} />
         <Pay data={data} />
@@ -656,6 +662,108 @@ function CourierRow({ courier }: { courier: SettingsData['couriers'][number] }) 
       </div>
       <Err error={error} />
     </div>
+  );
+}
+
+/** U31: "Kasallik skriptlari" of the client card. Each one is opened, changed and saved by itself. */
+function Scripts({ data }: { data: SettingsData }) {
+  const [open, setOpen] = useState<SalesScript | 'new' | null>(null);
+  return (
+    <Card aria-label="Kasallik skriptlari">
+      <CardTitle>Kasallik skriptlari</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        {data.scripts.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setOpen(s)}
+            className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-line px-3.5 text-left text-sm font-semibold hover:bg-muted"
+          >
+            {s.title}
+            <span className="text-xs font-medium text-subtle">
+              {s.is_sample ? 'Namuna matn' : `${s.questions.length} ta savol`}
+            </span>
+          </button>
+        ))}
+        {data.scripts.length === 0 && <p className="text-sm text-subtle">Hali skript yo‘q.</p>}
+        <Button size="sm" variant="outline" className="self-start" onClick={() => setOpen('new')}>
+          Skript qo‘shish
+        </Button>
+        <p className="text-xs text-subtle">
+          Operator buni mijoz kartasidagi “Kasallik skriptlari”da ko‘radi. Hozirgi matnlar namuna: o‘zingiznikini
+          yozing.
+        </p>
+      </div>
+      {open && <ScriptForm script={open === 'new' ? null : open} onClose={() => setOpen(null)} />}
+    </Card>
+  );
+}
+
+function ScriptForm({ script, onClose }: { script: SalesScript | null; onClose: () => void }) {
+  const { pending, error, save } = useSave();
+  const [v, setV] = useState({
+    title: script?.title ?? '',
+    greeting: script?.greeting ?? '',
+    questions: (script?.questions ?? []).join('\n'),
+    explain: script?.explain ?? '',
+    objection: script?.objection ?? '',
+  });
+  const [sure, setSure] = useState(false);
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value });
+  return (
+    <Overlay title={script ? `Skript: ${script.title}` : 'Yangi skript'} onClose={() => !pending && onClose()}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(
+            () =>
+              saveScript({
+                ...(script ? { id: script.id } : {}),
+                ...v,
+                questions: v.questions.split('\n').filter((q) => q.trim()),
+              }),
+            onClose,
+          );
+        }}
+      >
+        <Field label="Kasallik" htmlFor="script-title">
+          <Input id="script-title" value={v.title} maxLength={60} onChange={set('title')} required />
+        </Field>
+        <Field label="Salomlashish" htmlFor="script-greeting" hint="{ism} o‘rniga mijoz ismi chiqadi">
+          <Textarea id="script-greeting" rows={2} maxLength={1000} value={v.greeting} onChange={set('greeting')} />
+        </Field>
+        <Field label="So‘rang" htmlFor="script-questions" hint="Har savol yangi qatordan">
+          <Textarea id="script-questions" rows={4} value={v.questions} onChange={set('questions')} />
+        </Field>
+        <Field label="Tushuntiring" htmlFor="script-explain">
+          <Textarea id="script-explain" rows={3} maxLength={1000} value={v.explain} onChange={set('explain')} />
+        </Field>
+        <Field label="«Qimmat» desa" htmlFor="script-objection">
+          <Textarea id="script-objection" rows={3} maxLength={1000} value={v.objection} onChange={set('objection')} />
+        </Field>
+        <ClaimWarning text={[v.greeting, v.questions, v.explain, v.objection].join('\n')} />
+        <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs text-warning-strong">
+          Yozmang: «davolaydi», «100% kafolat», «boshqasini ichmang». BAD dori emas.
+        </p>
+        <Err error={error} />
+        <div className="flex items-center justify-between gap-2">
+          <Button type="submit" disabled={pending}>
+            Saqlash
+          </Button>
+          {script &&
+            (sure ? (
+              <Button variant="danger" disabled={pending} onClick={() => save(() => deleteScript(script.id), onClose)}>
+                Ha, o‘chirilsin
+              </Button>
+            ) : (
+              <Button variant="ghost" onClick={() => setSure(true)}>
+                O‘chirish
+              </Button>
+            ))}
+        </div>
+      </form>
+    </Overlay>
   );
 }
 

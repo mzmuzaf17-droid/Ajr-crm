@@ -24,7 +24,14 @@ export function ThemeSample({ id }: { id: string }) {
 }
 
 /** The look of the CRM: a button with a short list. Up / Down move, Enter picks, Esc closes. */
-export function ThemeMenu({ className }: { className?: string }) {
+export function ThemeMenu({
+  className,
+  boxClassName = 'relative',
+}: {
+  className?: string;
+  /** what the list hangs from: the button itself, or (with "static") the panel around it */
+  boxClassName?: string;
+}) {
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
   const [open, setOpen] = useState(false);
@@ -51,7 +58,7 @@ export function ThemeMenu({ className }: { className?: string }) {
   return (
     <div
       ref={box}
-      className="relative"
+      className={boxClassName}
       onKeyDown={(e) => {
         if (!open) return;
         if (e.key === 'Escape') {

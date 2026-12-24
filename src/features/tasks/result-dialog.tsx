@@ -4,8 +4,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
+import { LeadOrderWindow } from '@/features/leads/order-window';
 import { StageForm } from '@/features/leads/stage-forms';
 import { allowedActions, type Action } from '@/features/leads/stage-rules';
+import type { OrderInput } from '@/features/leads/schemas';
+import type { ActionResult } from '@/lib/action';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 
@@ -17,14 +20,17 @@ export function ResultDialog({
   error,
   cardHref,
   onPick,
+  onOrder,
   onClose,
 }: {
-  lead: { full_name: string; phone: string; stage: Stage; product_id: string | null; address: string | null };
+  lead: { id: string; full_name: string; phone: string; stage: Stage };
   products: ProductOption[];
   pending: boolean;
   error: string | null;
   cardHref: string;
   onPick: (stage: Action, payload?: Record<string, unknown>) => void;
+  /** "Tasdiqladi": the order window waits for the answer and shows the error itself */
+  onOrder: (order: OrderInput) => Promise<ActionResult>;
   onClose: () => void;
 }) {
   const [stage, setStage] = useState<Action | null>(null);
@@ -39,6 +45,8 @@ export function ResultDialog({
     if (!stepped.current || box.current?.contains(document.activeElement)) return;
     box.current?.focus({ preventScroll: true });
   }, [stage]);
+  if (stage === 'confirmed')
+    return <LeadOrderWindow lead={lead.id} products={products} onSave={onOrder} onClose={() => step(null)} />;
   return (
     <Overlay
       title={stage ? `${lead.full_name} → ${STAGE_LABEL[stage]}` : `${lead.full_name}: qo‘ng‘iroq natijasi`}
@@ -50,13 +58,7 @@ export function ResultDialog({
           {STAGE_LABEL[lead.stage]}
         </p>
         {stage ? (
-          <StageForm
-            stage={stage}
-            lead={lead}
-            products={products}
-            pending={pending}
-            onSubmit={(p) => onPick(stage, p)}
-          />
+          <StageForm stage={stage} pending={pending} onSubmit={(p) => onPick(stage, p)} />
         ) : (
           <div role="group" aria-label="Natijani tanlang" className="grid grid-cols-2 gap-2">
             {allowedActions(lead.stage, false).map((a) => (
