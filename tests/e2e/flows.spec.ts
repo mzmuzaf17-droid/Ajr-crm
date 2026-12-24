@@ -32,7 +32,7 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   await expect(page.getByText('sotish kerak')).toBeVisible();
   await expect(page.getByText('Mening oyligim')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Qo‘ng‘iroq vazifalari' })).toBeVisible();
-  for (const item of ['Dashboard', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']) {
+  for (const item of ['Bosh ekran', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']) {
     await expect(
       page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: item }),
     ).toBeVisible();
@@ -201,15 +201,14 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   await page.goto('/lidlar');
   const column = (name: string) => page.getByRole('region', { name, exact: true });
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Tugma Mijoz' });
-  // The card shows the latest note in one line and the due time; product and source are in the hover hint.
+  // The card shows the latest note in one line and the due time; product, source and owner are in the hover hint.
   await expect(card.locator('[data-last-note]')).toHaveText('Qimmat dedi — o‘ylab ko‘radi');
   await expect(card.locator('[data-due]')).toHaveAttribute('data-due', /overdue|today|later/);
-  // The operator's board is all theirs: no "responsible person" on the cards.
-  await expect(card.locator('[data-owner]')).toHaveCount(0);
-  await expect(page.locator('[data-kanban-board] [data-owner]')).toHaveCount(0);
+  // The operator's board is all theirs: no "responsible person" on the cards, not even in the hint.
+  await expect(card).toHaveAttribute('title', /^(?!.*Mas’ul).*Manba: /);
   await expect(page.locator('[data-kanban-board]')).not.toContainText('Dilnoza Karimova');
-  // Quick buttons stay out of the way until the mouse is over the card.
-  await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toBeHidden();
+  // The call button is always there; the other two stay out of the way until the mouse is over the card (U33).
+  await expect(card.getByRole('button', { name: /raqamini nusxalash/ })).toBeHidden();
   await card.hover();
   await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /\+998975554422/);
   await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
@@ -343,25 +342,19 @@ test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page 
   await expect(page.getByText('Lid topilmadi')).toBeVisible();
 });
 
-test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', async ({ page }) => {
+test('D8: profile from the operator menu, top bar search, no "Keyingi lid"', async ({ page }) => {
   await login(page);
   await expect(page.getByRole('link', { name: 'Keyingi lid' })).toHaveCount(0);
   expect((await page.request.get('/keyingi')).status()).toBe(404);
 
-  // Top bar: search opens the Ctrl+K dialog; the bell lists what waits.
+  // Top bar: search opens the Ctrl+K dialog ("Xabarlar" and the panel itself: panel-board.spec.ts).
   await page.getByRole('button', { name: 'Qidirish (Ctrl K)' }).click();
   await expect(page.getByRole('dialog', { name: 'Lid qidirish' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Bildirishnomalar/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Bildirishnomalar' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Bildirishnomalar' })).toHaveCount(0);
 
-  // The name at the top of the sidebar opens the profile.
-  await page
-    .getByRole('link', { name: /Dilnoza Karimova/ })
-    .first()
-    .click();
+  // My name at the bottom of the panel opens my settings, the profile is the first of them.
+  await page.getByRole('button', { name: /^Dilnoza Karimova/ }).click();
+  await page.getByRole('menuitem', { name: 'Mening profilim' }).click();
   await expect(page).toHaveURL(/\/profil$/);
   await expect(page.getByRole('heading', { name: 'Dilnoza Karimova' })).toBeVisible();
   for (const t of ['Asosiy ma’lumot', 'Shu oy natijam', 'Reytingdagi o‘rnim', 'Mahsulotlar va narxlar', 'Sozlamalar'])
@@ -383,27 +376,6 @@ test('D8: profile in the sidebar, top bar search and bell, no "Keyingi lid"', as
     await d.getByRole('button', { name: 'Saqlash' }).click();
     await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
   }
-
-  // Sidebar: a narrow rail by default, opens over the page on hover, can be kept open (remembered).
-  const side = page.getByRole('complementary', { name: 'Yon panel' });
-  const width = async () => (await side.boundingBox())!.width;
-  await page.mouse.move(900, 500);
-  await expect.poll(width).toBeLessThan(100);
-  const mainLeft = (await page.locator('main').boundingBox())!.x;
-  await side.hover();
-  await expect.poll(width).toBeGreaterThan(200);
-  expect((await page.locator('main').boundingBox())!.x).toBe(mainLeft); // the page does not move
-  await page.mouse.move(900, 500);
-  await expect.poll(width).toBeLessThan(100);
-
-  await side.hover();
-  await page.getByRole('button', { name: 'Panelni ochiq qoldirish' }).click();
-  await page.mouse.move(900, 500);
-  await page.reload();
-  await expect.poll(width).toBeGreaterThan(200);
-  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
-  await page.mouse.move(900, 500);
-  await expect.poll(width).toBeLessThan(100);
 });
 
 test('D8: rating — today and this month, by orders, no pay', async ({ page }) => {
@@ -648,8 +620,9 @@ test('desktop Baza has its own Kanban and reactivates old buyers without changin
   page,
 }) => {
   await login(page);
-  const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
-  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  await page.goto('/lidlar');
+  const boards = page.getByRole('navigation', { name: 'Lidlar yoki Baza' });
+  await boards.getByRole('link', { name: 'Baza' }).click();
   await expect(page.getByRole('heading', { name: 'Baza', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Kanban', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: 'Bazaga mijoz qo‘shish' })).toBeVisible();
@@ -685,8 +658,9 @@ test('desktop Baza has its own Kanban and reactivates old buyers without changin
 
 test('desktop manual Baza card is not listed under new Lidlar', async ({ page }) => {
   await login(page);
-  const menu = page.getByRole('navigation', { name: 'Asosiy menyu' });
-  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
+  await page.goto('/lidlar');
+  const boards = page.getByRole('navigation', { name: 'Lidlar yoki Baza' });
+  await boards.getByRole('link', { name: 'Baza' }).click();
   await page.getByRole('button', { name: 'Bazaga mijoz qo‘shish' }).click();
   const dialog = page.getByRole('dialog', { name: 'Bazaga mijoz qo‘shish' });
   await dialog.getByLabel('Mijoz ismi').fill('Eski mijoz E2E');
@@ -695,7 +669,7 @@ test('desktop manual Baza card is not listed under new Lidlar', async ({ page })
   await expect(page.getByRole('heading', { name: 'Eski mijoz E2E' })).toBeVisible();
   // The card is full screen (no sidebar): go back first.
   await page.getByRole('link', { name: 'Bazaga qaytish' }).click();
-  await menu.locator('a[href="/lidlar"]').click();
+  await boards.getByRole('link', { name: 'Lidlar' }).click();
   // Baza has the same search box: type only after Lidlar has replaced it.
   await expect(page).toHaveURL(/\/lidlar$/);
   const search = page.getByPlaceholder('Ism yoki telefon');
@@ -703,7 +677,8 @@ test('desktop manual Baza card is not listed under new Lidlar', async ({ page })
   await search.press('Enter');
   await expect(page).toHaveURL(/q=Eski\+mijoz\+E2E/);
   await expect(page.locator('[data-board-total]')).toHaveText('0 ta');
-  await expect(page.getByText('Eski mijoz E2E', { exact: true })).toHaveCount(0);
+  // (The panel still has it under "Oxirgi ochilganlar".)
+  await expect(page.locator('main').getByText('Eski mijoz E2E', { exact: true })).toHaveCount(0);
 });
 
 test('desktop stale lead tab cannot overwrite a newer callback', async ({ page, context }) => {
@@ -882,8 +857,9 @@ test('Ish navbati keeps Baza and new leads separate and preserves the working li
   await expect(page).toHaveURL(/navbat=kechikkan/);
   await expect(table).toBeVisible();
 
-  await menu.getByRole('link', { name: 'Baza', exact: true }).click();
-  await expect(page).toHaveURL(/\/baza$/);
+  // The other board opens in the same view (a list stays a list), without the filters of this one.
+  await page.getByRole('navigation', { name: 'Lidlar yoki Baza' }).getByRole('link', { name: 'Baza' }).click();
+  await expect(page).toHaveURL(/\/baza\?view=list$/);
   await openQueue();
   await nav.getByRole('link', { name: /^Kechikkan/ }).click();
   await expect(page).toHaveURL(/\/baza\?[^#]*navbat=kechikkan/);
@@ -909,7 +885,7 @@ test('compact Kanban shows more stages and cards in a short desktop window witho
   await login(page);
   await page.goto('/lidlar');
   const board = page.locator('[data-kanban-board]');
-  const toolbar = page.locator('.ajr-kanban-toolbar');
+  const toolbar = page.locator('[data-strip]');
   const stage = board.locator('[data-stage="no_answer"]');
   const first = stage.locator('[data-lead]').first();
   const initial = await board.evaluate((el) => {
@@ -922,7 +898,7 @@ test('compact Kanban shows more stages and cards in a short desktop window witho
   });
   expect(initial.top).toBeLessThanOrEqual(105);
   expect(initial.full).toBeGreaterThanOrEqual(4);
-  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(52);
+  expect((await toolbar.boundingBox())!.height).toBeLessThanOrEqual(64);
   expect((await first.boundingBox())!.height).toBeLessThanOrEqual(138);
   await expect(stage.locator('[data-lead]').nth(2)).toBeInViewport({ ratio: 0.8 });
   await first.hover();
@@ -934,13 +910,10 @@ test('compact Kanban shows more stages and cards in a short desktop window witho
   await expect(page.getByRole('dialog', { name: 'Filtr' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Filtr' })).toHaveCount(0);
-  await page.evaluate(() => localStorage.setItem('theme', 'light'));
-  await page.reload();
-  await expect(page.locator('html')).toHaveClass(/light/);
-  expect(await stage.locator('header').evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('gradient');
   for (const width of [320, 390, 1024, 1360]) {
     await page.setViewportSize({ width, height: 648 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    // The room of the panel slides away in 200 ms: measure once it has stopped.
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   }
 });
 
@@ -1116,7 +1089,7 @@ test('lead card opens full screen: no sidebar or top bar, only the way back', as
   await newLeadCard(page, 'E2E Toliq ekran', '97 555 91 92');
 
   await expect(page.getByRole('complementary', { name: 'Yon panel' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Bildirishnomalar/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Xabarlar/ })).toHaveCount(0);
   // The shell's left padding (sidebar room) slides away in 200 ms when the card opens: measure after it.
   await expect.poll(async () => (await clientPane(page).boundingBox())!.x).toBeLessThan(24);
   const history = (await talk(page).boundingBox())!;
@@ -1141,7 +1114,7 @@ test('Kanban column counts match the cards; ROP still sees who is responsible', 
     const more = col.locator('[data-more]');
     expect(cards).toBeLessThanOrEqual(count);
     if (cards < count) {
-      await expect(more).toHaveText(`yana ${count - cards} ta — ro‘yxatda ko‘rish`);
+      await expect(more).toHaveText(`Yana ${count - cards} ta`);
       await expect(more).toHaveAttribute('href', new RegExp(`view=list.*etap=${await col.getAttribute('data-stage')}`));
     } else await expect(more).toHaveCount(0);
     total += count;
@@ -1150,9 +1123,12 @@ test('Kanban column counts match the cards; ROP still sees who is responsible', 
 
   await login(page, 'rop');
   await page.goto('/lidlar');
-  const owned = page.locator('[data-kanban-board] [data-lead] [data-owner]');
-  await expect(owned.first()).toBeVisible();
-  expect(await owned.count()).toBe(await page.locator('[data-kanban-board] [data-lead]').count());
+  // Not on the face of the card (U33: one calm look), but in its hint and in its name for a screen reader.
+  const cards = page.locator('[data-kanban-board] [data-lead]');
+  await expect(cards.first()).toBeVisible();
+  const hints = await cards.evaluateAll((els) => els.map((el) => el.getAttribute('title')!));
+  for (const h of hints) expect(h).toMatch(/^Mas’ul: \S/);
+  await expect(cards.first().getByRole('button', { name: /Mas’ul: / })).toBeAttached();
 });
 
 test('Kanban cards show the full phone with the due time on its own row; the board scroll bar stays on screen', async ({

@@ -200,7 +200,7 @@ export default async function LeadCardPage({
           attempts={lead.attempts}
           spent={stageSpent(events, lead.created_at, lead.stage)}
           start={STAGES.find((s) => s === sp.do) ?? null}
-          chat={<ChatButton word />}
+          chat={<ChatButton />}
           nav={
             queue ? (
               <CardNav

@@ -1,8 +1,8 @@
-import { KanbanSquare, List, Phone, Upload } from 'lucide-react';
+import { Download, Phone, Upload } from 'lucide-react';
 import Link from 'next/link';
 import { WorkspaceToolbar } from '@/components/workspace-toolbar';
 import { Card, cx, EmptyState } from '@/components/ui';
-import { LeadFilters } from '@/features/leads/filters';
+import { BoardToolbar } from '@/features/leads/filters';
 import { CopyPhone } from '@/features/leads/copy-phone';
 import { DueChip, NoTaskChip } from '@/features/leads/due-chip';
 import { Kanban } from '@/features/leads/kanban';
@@ -26,6 +26,9 @@ import { db, requireMe } from '@/lib/auth';
 import { date, dueTone, money, number, oneLine, shortWhen, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGES } from '@/lib/labels';
+
+/** The Excel file follows these filters of the page. */
+const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'navbat'];
 
 export type SP = Record<string, string | string[] | undefined>;
 
@@ -85,6 +88,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         owner_name: r.owner_name,
         lost_reason: r.lost_reason,
         created_at: new Date(r.created_at).toISOString(),
+        stage_changed_at: new Date(r.stage_changed_at).toISOString(),
         product_name: r.product_name,
         source_name: r.source_name,
         attempts: r.attempts,
@@ -97,6 +101,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
     }));
     body = (
       <Kanban
+        key={boardPath}
         boardPath={boardPath}
         columns={columns}
         isAdmin={me.role === 'admin'}
@@ -118,10 +123,13 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
               : 'Filtrni o‘zgartiring yoki “Yangi lid” tugmasi bilan qo‘shing.'}
           </EmptyState>
         ) : (
-          <Card className="overflow-hidden">
-            {/* Phones and tablets: one block per lead. The table needs about 860 px, so there the stage and the next call
-                were off the screen. */}
-            <ul aria-label={baza ? 'Baza ro‘yxati' : 'Lidlar ro‘yxati'} className="divide-y divide-line lg:hidden">
+          <Card className="@container overflow-hidden">
+            {/* Phones, tablets and a small laptop with the panel open: one block per lead. The table needs about 860 px,
+                so there the stage and the next call were off the screen. */}
+            <ul
+              aria-label={baza ? 'Baza ro‘yxati' : 'Lidlar ro‘yxati'}
+              className="divide-y divide-line @min-[860px]:hidden"
+            >
               {rows.map((r) => (
                 <li key={r.id} className="relative flex items-center gap-3 px-3 py-2.5 hover:bg-muted">
                   {selecting && (
@@ -153,7 +161,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                 </li>
               ))}
             </ul>
-            <div className="overflow-x-auto max-lg:hidden">
+            <div className="hidden overflow-x-auto @min-[860px]:block">
               <table className="w-full min-w-[860px] text-sm">
                 <thead className="border-b border-line text-left text-xs text-subtle">
                   <tr>
@@ -290,72 +298,57 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         ))}
     </nav>
   );
-  const extra = baza ? (
-    <Link
-      href="/baza/xaridorlar"
-      className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-line bg-card px-3.5 text-xs font-semibold hover:bg-muted"
-    >
-      Eski xaridorlar
-    </Link>
-  ) : canAssign ? (
-    <Link
-      href="/lidlar/import"
-      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-semibold hover:bg-muted"
-    >
-      <Upload className="size-3.5" aria-hidden /> Import
-    </Link>
-  ) : null;
+  const exportQs = new URLSearchParams(baza ? { oqim: 'baza' } : {});
+  for (const k of EXPORT_KEYS) if (typeof sp[k] === 'string' && sp[k]) exportQs.set(k, sp[k]);
+  const more =
+    'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-[13px] font-semibold hover:bg-muted';
+  const extra = (baza || canAssign) && (
+    <div className="flex flex-wrap gap-1.5">
+      {baza && (
+        <Link href="/baza/xaridorlar" className={more}>
+          Eski xaridorlar
+        </Link>
+      )}
+      {canAssign && !baza && (
+        <Link href="/lidlar/import" className={more}>
+          <Upload className="size-3.5" aria-hidden /> Import
+        </Link>
+      )}
+      {canAssign && (
+        <a
+          href={`/api/eksport${exportQs.size ? `?${exportQs}` : ''}`}
+          title="Filtr bo‘yicha ro‘yxat Excel faylda"
+          className={more}
+        >
+          <Download className="size-3.5" aria-hidden /> Excel eksport
+        </a>
+      )}
+    </div>
+  );
+  const keep = view === 'list' ? '?view=list' : '';
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col">
       <WorkspaceToolbar>
-        <div className="ajr-kanban-toolbar flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
-          <div className="flex shrink-0 items-center gap-1.5">
-            <h1 className="text-base leading-tight font-bold">{baza ? 'Baza' : 'Lidlar'}</h1>
-            <span data-board-total className="whitespace-nowrap text-xs text-subtle">
-              {number(total)} ta
-            </span>
-          </div>
-          <div
-            role="group"
-            aria-label="Ko‘rinish"
-            className="flex shrink-0 rounded-full border border-panel-line bg-card p-0.5"
-          >
-            <Link
-              href={qs({ view: 'kanban' })}
-              aria-current={view === 'kanban' ? 'page' : undefined}
-              className={cx(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold',
-                view === 'kanban' ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
-              )}
-            >
-              <KanbanSquare className="size-3.5" aria-hidden /> Kanban
-            </Link>
-            <Link
-              href={qs({ view: 'list' })}
-              aria-current={view === 'list' ? 'page' : undefined}
-              className={cx(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold',
-                view === 'list' ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
-              )}
-            >
-              <List className="size-3.5" aria-hidden /> Ro‘yxat
-            </Link>
-          </div>
-          <div className="min-w-0 flex-1 basis-full min-[620px]:basis-44">
-            <LeadFilters
-              sources={sources}
-              products={products}
-              operators={canAssign ? operators : undefined}
-              reasons={reasons}
-              selecting={selecting}
-              isList={view === 'list'}
-              queue={queue}
-              queueLabel={f.queue ? QUEUE_LABELS[f.queue] : undefined}
-              extra={extra}
-            />
-          </div>
-        </div>
+        <BoardToolbar
+          baza={baza}
+          view={view}
+          total={total}
+          links={{
+            lidlar: `/lidlar${keep}`,
+            baza: `/baza${keep}`,
+            kanban: qs({ view: 'kanban' }),
+            list: qs({ view: 'list' }),
+          }}
+          sources={sources}
+          products={products}
+          operators={canAssign ? operators : undefined}
+          reasons={reasons}
+          selecting={selecting}
+          queue={queue}
+          queueLabel={f.queue ? QUEUE_LABELS[f.queue] : undefined}
+          extra={extra}
+        />
       </WorkspaceToolbar>
       {body}
     </div>

@@ -6,37 +6,20 @@ import { clientPane, expect, login, stageNow, talk, test } from './helpers';
 const noSideScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-test('U28 board: late and today are told apart by an icon, not only by colour', async ({ page }) => {
+test('U28 board: a late call is told apart by an icon with a name, not only by colour', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await page.goto('/lidlar');
-  const chips = page.locator('[data-kanban-board] [data-due]');
+  const chips = page.locator('[data-kanban-board] [data-stage]:not([data-stage="new"]) [data-due]');
   await expect(chips.first()).toBeVisible();
   const seen = await chips.evaluateAll((els) =>
     els.map((el) => ({ tone: el.getAttribute('data-due')!, icon: el.querySelector('svg')?.innerHTML ?? '' })),
   );
-  const icons = (tone: string) => [...new Set(seen.filter((c) => c.tone === tone).map((c) => c.icon))];
-  expect(icons('overdue')).toHaveLength(1);
-  expect(icons('overdue')[0]).not.toBe('');
-  // Late at night no call may be left for today; then only the late icon is checked.
-  if (icons('today').length) {
-    expect(icons('today')).toHaveLength(1);
-    expect(icons('today')[0]).not.toBe('');
-    expect(icons('today')[0]).not.toBe(icons('overdue')[0]);
-  }
-  expect(icons('later')).toEqual(['']);
-});
-
-test('U28 board: ROP and admin still read the whole operator name next to the time', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await login(page, 'admin');
-  await page.goto('/lidlar');
-  const owners = page.locator('[data-kanban-board] [data-lead]:has([data-due]) [data-owner] > span:last-child');
-  await expect(owners.first()).toBeVisible();
-  const cut = await owners.evaluateAll((els) =>
-    els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.closest('[data-lead]')!.textContent),
-  );
-  expect(cut).toEqual([]);
+  const icons = (tones: string[]) => [...new Set(seen.filter((c) => tones.includes(c.tone)).map((c) => c.icon))];
+  // U33: a clock for every call that is still ahead, the red mark only for a missed one (a new lead has no mark).
+  expect(icons(['overdue'])).toHaveLength(1);
+  expect(icons(['today', 'later'])).toHaveLength(1);
+  expect(icons(['overdue'])[0]).not.toBe(icons(['today', 'later'])[0]);
 });
 
 test('U28 list: call and copy from the row, without opening the card', async ({ page }) => {
@@ -61,8 +44,13 @@ test('U28 list: call and copy from the row, without opening the card', async ({ 
   await page.keyboard.press('Tab');
   await expect(call).toBeFocused();
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
-  // The buttons do not push the table wider than the screen, on a small laptop either.
+  // The buttons do not push the table wider than the screen, on a small laptop either: with the panel open there is
+  // no room for the table, so the same leads are shown as blocks.
   await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.getByRole('table')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Lidlar ro‘yxati' }).getByRole('listitem').first()).toBeVisible();
+  expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
   await expect
     .poll(() => page.getByRole('table').evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth))
     .toBeLessThanOrEqual(0);

@@ -1,27 +1,71 @@
 import 'server-only';
 import type { Tx } from '@/lib/db/driver';
-import type { TaskKind } from '@/lib/labels';
+import type { Role, Stage } from '@/lib/labels';
 
-export interface Notifications {
-  overdue: number;
-  newLeads: number;
-  items: { id: string; lead_id: string | null; kind: TaskKind; title: string | null; due_at: string; full_name: string | null }[];
+/** A new lead waiting for the first call, as a line of "Xabarlar". */
+export interface NewLead {
+  id: string;
+  full_name: string;
+  /** when it came to me: created, or given to me later */
+  at: string;
+  unread: boolean;
 }
 
-/** Bell in the top bar: overdue tasks and new leads waiting for the first call (same views as the dashboard). */
-export async function loadNotifications(tx: Tx): Promise<Notifications> {
-  const [[c], items] = await Promise.all([
-    tx.q<{ overdue: number; new_leads: number }>(
-      `select (select count(*) from public.v_tasks where bucket = 'overdue')::int as overdue,
-              (select count(*) from public.v_leads where stage = 'new' and pipeline = 'lidlar')::int as new_leads`,
+/** What the side panel and "Xabarlar" show besides the messages of colleagues. */
+export interface News {
+  /** late tasks */
+  overdue: number;
+  /** all leads in "Yangi lead" */
+  newLeads: number;
+  /** of them, the ones that came after "Hammasi o‘qildi" */
+  unseen: number;
+  /** the newest of them */
+  leads: NewLead[];
+  /** "Oxirgi ochilganlar" */
+  recent: { id: string; full_name: string; stage: Stage }[];
+  /** "Oy rejasi" of an operator; `progress` is null when there is no plan this month */
+  plan: { progress: number | null; today: number } | null;
+}
+
+/** New leads shown one by one; the rest is one line ("Yana 6 ta mijoz…"). */
+const SHOWN = 3;
+
+export async function loadNews(tx: Tx, me: { id: string; role: Role }, recentIds: string[]): Promise<News> {
+  const [[late], leads, recent, [plan]] = await Promise.all([
+    tx.q<{ n: number }>(`select count(*)::int as n from public.v_tasks where bucket = 'overdue'`),
+    tx.q<{ id: string; full_name: string; at: Date; unread: boolean; n: number; unseen: number }>(
+      `select id, full_name, at, unread, count(*) over ()::int as n, count(*) filter (where unread) over ()::int as unseen
+         from (select l.id, l.full_name, l.at, l.at > coalesce(u.messages_seen_at, '-infinity') as unread
+                 from (select id, full_name, greatest(created_at, assigned_at) as at
+                         from public.v_leads where stage = 'new' and pipeline = 'lidlar') l
+                cross join (select messages_seen_at from public.users where id = $1) u) x
+        order by at desc, id limit ${SHOWN}`,
+      [me.id],
     ),
-    tx.q<Notifications['items'][number]>(
-      `select id, lead_id, kind, title, due_at, full_name from public.v_tasks where bucket = 'overdue' order by due_at limit 6`,
-    ),
+    recentIds.length
+      ? tx.q<News['recent'][number]>(
+          `select id, full_name, stage from public.v_leads where id = any($1::uuid[])
+            order by array_position($1::uuid[], id)`,
+          [recentIds],
+        )
+      : [],
+    me.role === 'operator'
+      ? tx.q<{ progress: number | null; today: number }>(
+          `select (p ->> 'progress')::int as progress, (p ->> 'sold_today')::bigint as today from public.plan_status() p`,
+        )
+      : [],
   ]);
   return {
-    overdue: c!.overdue,
-    newLeads: c!.new_leads,
-    items: items.map((i) => ({ ...i, due_at: new Date(i.due_at).toISOString() })),
+    overdue: late!.n,
+    newLeads: leads[0]?.n ?? 0,
+    unseen: leads[0]?.unseen ?? 0,
+    leads: leads.map((l) => ({
+      id: l.id,
+      full_name: l.full_name,
+      at: new Date(l.at).toISOString(),
+      unread: l.unread,
+    })),
+    recent,
+    plan: plan ? { progress: plan.progress, today: Number(plan.today) } : null,
   };
 }

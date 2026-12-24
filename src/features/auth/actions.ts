@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getMe } from '@/lib/auth';
 import { SESSION_COOKIE, SESSION_HOURS, signSession } from '@/lib/auth/token';
 import { asService } from '@/lib/db';
+import { RECENT_COOKIE } from '@/lib/ui-prefs';
 
 const DUMMY_HASH = '$2b$10$SWlcv9RdtiEZmC95vO1pO.TnGJtyf9RztInM34kg7bM2N/K6UmGla';
 const MAX_FAILED = 5;
@@ -96,5 +97,7 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
 export async function logout() {
   const store = await cookies();
   store.delete(SESSION_COOKIE);
+  // The next person at this computer does not see whose cards were opened.
+  store.delete(RECENT_COOKIE);
   redirect('/kirish');
 }

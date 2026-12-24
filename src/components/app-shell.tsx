@@ -1,588 +1,142 @@
 'use client';
-import {
-  BarChart3,
-  Bell,
-  DoorOpen,
-  Database,
-  Download,
-  LayoutDashboard,
-  ListChecks,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Settings,
-  Sparkles,
-  Truck,
-  Users,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
-import Link from 'next/link';
-import { ThemeMenu } from '@/components/theme-menu';
+import { Download, Search } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { WorkspaceToolbarTarget } from '@/components/workspace-toolbar';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { ChatProvider, useMessages, type Messages } from '@/features/chat/chat-button';
 import { CommandSearch } from '@/features/leads/command-search';
 import { NewLeadButton } from '@/features/leads/new-lead';
-import { ChatButton, ChatProvider } from '@/features/chat/chat-button';
-import type { ChatThread } from '@/features/leads/queries';
-import { getNotifications } from '@/features/notifications/actions';
-import type { Notifications } from '@/features/notifications/queries';
-import type { Me } from '@/lib/auth';
-import { when } from '@/lib/format';
-import { taskLeadHref } from '@/features/tasks/links';
-import { ROLE_LABEL, TASK_LABEL } from '@/lib/labels';
-import { SIDEBAR_COOKIE, SIDEBAR_PINNED } from '@/lib/ui-prefs';
-import { Avatar, cx } from './ui';
+import { MessagesButton } from '@/features/notifications/messages';
+import { SIDEBAR_COOKIE, SIDEBAR_FOLDED } from '@/lib/ui-prefs';
+import { BottomBar } from './bottom-bar';
+import type { Person } from './operator-menu';
+import { SidePanel } from './side-panel';
+import { cx } from './ui';
 
 export type ProductOption = { id: string; name: string; price: number };
 export type SourceOption = { id: string; name: string };
-type NavItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-  badge?: { n: number; tone: 'primary' | 'danger'; title: string };
-};
 
-const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'navbat'];
-
-export function AppShell({
-  me,
-  demo,
-  products,
-  sources,
-  sipExt,
-  notifications,
-  chat,
-  pinned: initialPinned,
-  children,
-}: {
-  me: Me;
+interface ShellProps {
+  me: Person;
   demo: boolean;
   products: ProductOption[];
   sources: SourceOption[];
-  sipExt: string | null;
-  notifications: Notifications;
-  /** messages colleagues wrote for me on client cards */
-  chat: ChatThread[];
-  /** sidebar kept open (otherwise a narrow rail that opens on hover) */
-  pinned: boolean;
+  /** side panel shown as a narrow row of icons */
+  folded: boolean;
   children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const [pinned, setPinned] = useState(initialPinned);
-  const [hover, setHover] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  const expanded = pinned || hover;
-  const togglePin = () => {
-    const next = !pinned;
-    setPinned(next);
-    setHover(false);
-    document.cookie = `${SIDEBAR_COOKIE}=${next ? SIDEBAR_PINNED : ''}; path=/; max-age=31536000; samesite=lax`;
-  };
-  // Opens a moment after the mouse arrives (a pass-by does not flash it) and closes a moment after it leaves.
-  const later = (open: boolean, ms: number) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setHover(open), ms);
-  };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+}
 
-  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
-  const pathname = usePathname();
-  const cardPage = pathname.startsWith('/lid/');
-  const boardPage = pathname === '/lidlar' || pathname === '/baza';
+export function AppShell({ messages, ...props }: ShellProps & { messages: Messages }) {
   return (
-    // The lead card is a focused, full-screen workspace: no sidebar, no top bar, only its own row with the way back (docs/loyiha.md 16, V4; U31).
-    <ChatProvider me={me.id} initial={chat}>
-      <div
-        className={cx(
-          'min-h-screen transition-[padding] duration-200 print:pl-0!',
-          !cardPage && (pinned ? 'lg:pl-[254px]' : 'lg:pl-[78px]'),
-        )}
-      >
-        {!cardPage && (
-          <>
-            {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
-            <aside
-              aria-label="Yon panel"
-              // Not onMouseEnter: React loses it when what was under the mouse has just been removed (a dialog that closed).
-              onMouseOver={(e) => {
-                if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-                // Not while a kanban card is being dragged past it.
-                if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
-              }}
-              onMouseLeave={() => !pinned && later(false, 220)}
-              onFocus={() => !pinned && later(true, 0)}
-              onBlur={(e) => {
-                if (!pinned && !e.currentTarget.contains(e.relatedTarget as Node | null)) later(false, 0);
-              }}
-              className={cx(
-                'fixed inset-y-2.5 left-2.5 z-40 hidden flex-col gap-4 print:hidden! overflow-hidden rounded-[22px] border border-panel-line bg-sidebar p-2 whitespace-nowrap transition-[width,box-shadow] duration-200 ease-out lg:flex',
-                expanded ? 'w-[244px]' : 'w-[62px]',
-                hover && !pinned && 'shadow-[0_12px_40px_rgb(0_0_0/0.35)]',
-              )}
-            >
-              <div className="flex items-center gap-1">
-                <ProfileLink me={me} collapsed={!expanded} />
-                {expanded && (
-                  <button
-                    type="button"
-                    onClick={togglePin}
-                    aria-pressed={pinned}
-                    title={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-                    aria-label={pinned ? 'Panelni yig‘ish' : 'Panelni ochiq qoldirish'}
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full text-sidebar-fg hover:bg-white/10 hover:text-white"
-                  >
-                    {pinned ? (
-                      <PanelLeftClose className="size-[18px]" aria-hidden />
-                    ) : (
-                      <PanelLeftOpen className="size-[18px]" aria-hidden />
-                    )}
-                  </button>
-                )}
-              </div>
-              <SideNav me={me} collapsed={!expanded} counts={notifications} />
-            </aside>
-          </>
-        )}
-
-        {/* Mobile drawer */}
-        {open && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menyu">
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/40"
-              aria-label="Menyuni yopish"
-              onClick={() => setOpen(false)}
-            />
-            <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-4 bg-sidebar p-3">
-              <div className="flex items-center gap-1">
-                <ProfileLink me={me} collapsed={false} onNavigate={() => setOpen(false)} />
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white hover:bg-white/10"
-                  aria-label="Yopish"
-                >
-                  <X className="size-5" aria-hidden />
-                </button>
-              </div>
-              <SideNav me={me} collapsed={false} counts={notifications} onNavigate={() => setOpen(false)} />
-            </div>
-          </div>
-        )}
-
-        {/* The customer card brings its own top row (CardHead). */}
-        {!cardPage && (
-          <TopBar
-            me={me}
-            demo={demo}
-            products={products}
-            sources={sources}
-            sipExt={sipExt}
-            notifications={notifications}
-            onMenu={() => setOpen(true)}
-            board={boardPage}
-            toolbarRef={setToolbar}
-          />
-        )}
-
-        <main
-          className={cx(
-            'flex flex-col gap-5',
-            cardPage ? 'w-full' : boardPage ? 'w-full px-4 pt-1 pb-2' : 'mx-auto max-w-[1500px] px-4 pt-3 pb-6 lg:px-6',
-          )}
-        >
-          <WorkspaceToolbarTarget.Provider value={boardPage ? toolbar : null}>
-            {children}
-          </WorkspaceToolbarTarget.Provider>
-        </main>
-        <CommandSearch />
-      </div>
+    <ChatProvider me={props.me.id} initial={messages}>
+      <Frame {...props} />
     </ChatProvider>
   );
 }
 
-function ProfileLink({ me, collapsed, onNavigate }: { me: Me; collapsed: boolean; onNavigate?: () => void }) {
-  const active = usePathname() === '/profil';
-  return (
-    <Link
-      href="/profil"
-      onClick={onNavigate}
-      title={collapsed ? `${me.full_name} — profil` : undefined}
-      aria-current={active ? 'page' : undefined}
-      className={cx(
-        'flex min-w-0 flex-1 items-center gap-2.5 rounded-2xl p-1 hover:bg-white/10',
-        active && 'bg-white/10',
-        collapsed && 'justify-center',
-      )}
-    >
-      <Avatar name={me.full_name} size={36} />
-      <span className={cx('min-w-0', collapsed && 'sr-only')}>
-        <span className="block truncate text-sm font-semibold text-white">{me.full_name}</span>
-        <span className="block text-xs text-sidebar-fg">{ROLE_LABEL[me.role]}</span>
-      </span>
-    </Link>
-  );
-}
-
-function SideNav({
-  me,
-  collapsed,
-  counts,
-  onNavigate,
-}: {
-  me: Me;
-  collapsed: boolean;
-  /** same numbers as the bell: new leads waiting for a call, overdue tasks */
-  counts: Pick<Notifications, 'newLeads' | 'overdue'>;
-  onNavigate?: () => void;
-}) {
+function Frame({ me, demo, products, sources, folded: initialFolded, children }: ShellProps) {
+  const [folded, setFolded] = useState(initialFolded);
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
-  const groups: { title: string; items: NavItem[] }[] = [
-    {
-      title: 'Ish',
-      items: [
-        { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-        {
-          href: '/lidlar',
-          label: 'Lidlar',
-          icon: Users,
-          badge: { n: counts.newLeads, tone: 'primary', title: 'yangi lid qo‘ng‘iroq kutmoqda' },
-        },
-        { href: '/baza', label: 'Baza', icon: Database },
-        {
-          href: '/vazifalar',
-          label: 'Vazifalar',
-          icon: ListChecks,
-          badge: { n: counts.overdue, tone: 'danger', title: 'kechikkan vazifa' },
-        },
-        ...(me.role !== 'operator'
-          ? [
-              { href: '/xona', label: 'Xona', icon: DoorOpen },
-              { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck },
-            ]
-          : []),
-      ],
-    },
-    {
-      title: 'O‘sish',
-      items: [
-        { href: '/analitika', label: 'Analitika', icon: BarChart3 },
-        { href: '/ai', label: 'AI agent', icon: Sparkles },
-      ],
-    },
-  ];
-  const link = (n: NavItem) => {
-    const Icon = n.icon;
-    const active = isActive(n.href);
-    return (
-      <Link
-        key={n.href}
-        href={n.href}
-        onClick={onNavigate}
-        title={collapsed ? n.label : undefined}
-        aria-current={active ? 'page' : undefined}
-        className={cx(
-          'relative flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-sm font-medium transition-colors',
-          collapsed && 'justify-center px-0',
-          active ? 'bg-action text-action-fg' : 'text-sidebar-fg hover:bg-white/10 hover:text-white',
-        )}
-      >
-        <Icon className="size-[18px] shrink-0" aria-hidden />
-        <span className={cx('flex-1', collapsed && 'sr-only')}>{n.label}</span>
-        {n.badge && n.badge.n > 0 && (
-          <span
-            title={`${n.badge.n} ta ${n.badge.title}`}
-            className={cx(
-              'min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-bold',
-              n.badge.tone === 'danger'
-                ? 'bg-danger-solid text-danger-solid-fg'
-                : active
-                  ? 'bg-action-fg text-action'
-                  : 'bg-action text-action-fg',
-              collapsed && 'absolute top-0 right-0 min-w-4 px-1 text-[10px] leading-4',
-            )}
-          >
-            <span className="sr-only">{n.badge.title}: </span>
-            {n.badge.n > 99 ? '99+' : n.badge.n}
-          </span>
-        )}
-      </Link>
-    );
+  const { news } = useMessages()!;
+  // The lead card is a focused, full-screen workspace: no panel, no top row, only its own (docs/loyiha.md 16, V4; U31).
+  const cardPage = pathname.startsWith('/lid/');
+  const boardPage = pathname === '/lidlar' || pathname === '/baza';
+  const fold = () => {
+    document.cookie = `${SIDEBAR_COOKIE}=${folded ? '' : SIDEBAR_FOLDED}; path=/; max-age=31536000; samesite=lax`;
+    setFolded(!folded);
   };
   return (
-    <nav aria-label="Asosiy menyu" className="flex flex-1 flex-col gap-4 overflow-y-auto">
-      {groups.map((g, i) => (
-        <div key={g.title} className="flex flex-col gap-1">
-          <div className={cx('px-3 text-xs font-semibold text-sidebar-fg/70', collapsed && 'sr-only')} aria-hidden>
-            {g.title}
-          </div>
-          {collapsed && i > 0 && <div aria-hidden className="mx-3 mb-1 h-px bg-white/10" />}
-          {g.items.map(link)}
-        </div>
-      ))}
-      {me.role === 'admin' && (
-        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-3">
-          {link({ href: '/sozlamalar', label: 'Sozlamalar', icon: Settings })}
-        </div>
+    <div
+      data-side={cardPage ? 'none' : folded ? 'folded' : 'open'}
+      className="ajr-shell min-h-screen transition-[padding] duration-[180ms] ease-[ease]"
+    >
+      {!cardPage && (
+        <>
+          <SidePanel me={me} demo={demo} news={news} folded={folded} onFold={fold} />
+          <TopBar me={me} products={products} sources={sources} board={boardPage} toolbarRef={setToolbar} />
+        </>
       )}
-    </nav>
+      <main
+        className={cx(
+          'flex flex-col',
+          cardPage
+            ? 'w-full gap-5'
+            : boardPage
+              ? 'w-full px-2 md:px-3 lg:pb-3'
+              : 'mx-auto max-w-[1660px] gap-5 px-2 pt-1 pb-2 md:px-3 lg:pb-6',
+        )}
+      >
+        <WorkspaceToolbarTarget.Provider value={boardPage ? toolbar : null}>{children}</WorkspaceToolbarTarget.Provider>
+      </main>
+      {!cardPage && <BottomBar me={me} demo={demo} news={news} />}
+      <CommandSearch />
+    </div>
   );
 }
 
 const iconBtn =
-  'relative flex size-10 shrink-0 items-center justify-center rounded-full border border-panel-line bg-card text-fg hover:bg-muted';
+  'flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-fg hover:bg-primary-soft hover:text-primary-strong';
 
+/** The top row: one white strip. "Lidlar" and "Baza" put their own tools into it, other pages have the search. */
 function TopBar({
   me,
-  demo,
   products,
   sources,
-  sipExt,
-  notifications,
-  onMenu,
   board,
   toolbarRef,
 }: {
-  me: Me;
-  demo: boolean;
+  me: Person;
   products: ProductOption[];
   sources: SourceOption[];
-  sipExt: string | null;
-  notifications: Notifications;
-  onMenu: () => void;
-  /** Lidlar / Baza: the board's own toolbar sits in the bar */
   board: boolean;
   toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
   const pathname = usePathname();
   const baza = pathname === '/baza' || pathname.startsWith('/baza/');
   return (
-    <header data-workspace-header={board ? 'board' : undefined} className="ajr-bar sticky top-0 z-30 print:hidden">
+    <header
+      data-workspace-header={board ? 'board' : undefined}
+      className="ajr-bar nv sticky top-0 z-30 p-2 text-sm leading-[1.35] md:p-3 print:hidden"
+    >
+      {/* Phones: the pop-ups of the row open across its whole width (they are placed against the strip). */}
       <div
+        data-strip
         className={cx(
-          'flex items-center gap-2 px-4',
-          // The board uses the whole width (more lanes on a wide screen); other pages keep a readable width.
-          board ? 'min-h-14 flex-wrap py-2' : 'mx-auto h-16 max-w-[1500px] lg:px-6',
+          '@container relative flex items-center gap-2 rounded-[22px] bg-n-strip p-2 shadow-n-strip md:gap-2.5 md:px-3 md:py-2.5',
+          board ? 'max-md:flex-wrap' : 'mx-auto max-w-[1636px]',
         )}
       >
-        <button type="button" onClick={onMenu} className={cx(iconBtn, 'lg:hidden')} aria-label="Menyuni ochish">
-          <Menu className="size-5" aria-hidden />
-        </button>
-        {/* The board has its own search box in the toolbar; Ctrl K still opens the global search there. */}
         {board ? (
-          <div ref={toolbarRef} className="order-last min-w-0 flex-1 basis-full xl:order-none xl:basis-0" />
+          <div ref={toolbarRef} className="contents" />
         ) : (
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('ajr:search'))}
             aria-label="Qidirish (Ctrl K)"
             title="Umumiy qidiruv (Ctrl K)"
-            className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-panel-line bg-card px-4 text-left text-sm text-subtle hover:bg-muted sm:max-w-md"
+            className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[22px] bg-muted px-4 text-left text-subtle hover:text-fg"
           >
-            <Search className="size-4 shrink-0" aria-hidden />
-            <span className="flex-1 truncate">Lid, mijoz yoki telefon…</span>
-            <kbd className="hidden rounded border border-line px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
+            <Search className="size-[17px] shrink-0" aria-hidden />
+            <span className="flex-1 truncate">Lid, mijoz yoki telefon</span>
+            <kbd className="hidden rounded-md border border-line px-1.5 font-sans text-xs sm:inline">Ctrl K</kbd>
           </button>
         )}
-        <span className={board ? 'flex-1 xl:hidden' : 'hidden flex-1 sm:block'} />
-        {demo && (
-          <span
-            className="hidden h-7 items-center rounded-full border border-dashed border-warning/60 px-2.5 text-xs font-semibold text-warning md:flex"
-            title="Demo rejim: barcha ma’lumotlar soxta"
+        {me.role !== 'operator' && !board && (
+          <a
+            href="/api/eksport"
+            className={cx(iconBtn, 'max-md:hidden')}
+            title="Excel eksport"
+            aria-label="Excel eksport"
           >
-            Demo
-          </span>
+            <Download className="size-[18px]" aria-hidden />
+          </a>
         )}
-        {sipExt && (
-          <span
-            className="hidden h-10 items-center gap-2 rounded-full border border-panel-line bg-card px-4 text-sm font-semibold md:flex"
-            title={`Ichki raqam (MicroSIP): ${sipExt}`}
-          >
-            <span aria-hidden className="size-2 rounded-full bg-success" />
-            <span className="sr-only">Ichki raqam:</span>
-            {sipExt}
-          </span>
-        )}
-        {me.role !== 'operator' && (
-          <Suspense fallback={null}>
-            <ExportButton />
-          </Suspense>
-        )}
-        <ChatButton className={iconBtn} />
-        <NotificationBell initial={notifications} />
-        {/* Phones: the look is picked in Profil. */}
-        <span className="hidden sm:block">
-          <ThemeMenu className={iconBtn} />
+        <span className={cx('flex-none', board && 'max-md:ml-auto')}>
+          <MessagesButton className={iconBtn} />
         </span>
-        <span className="hidden sm:block">
-          <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
-        </span>
-        <span className="sm:hidden">
-          <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} compact />
-        </span>
+        <NewLeadButton key={String(baza)} baza={baza} products={products} sources={sources} />
       </div>
     </header>
-  );
-}
-
-/** Excel export; on the leads page it follows the current filter. */
-function ExportButton() {
-  const pathname = usePathname();
-  const sp = useSearchParams();
-  const qs = new URLSearchParams();
-  if (pathname === '/baza') qs.set('oqim', 'baza');
-  if (pathname === '/lidlar' || pathname === '/baza') for (const k of EXPORT_KEYS) if (sp.get(k)) qs.set(k, sp.get(k)!);
-  const label =
-    pathname === '/baza'
-      ? 'Baza Excel eksporti'
-      : pathname === '/lidlar' && qs.size
-        ? 'Excel eksport (filtr bo‘yicha)'
-        : 'Excel eksport';
-  return (
-    <a
-      href={`/api/eksport${qs.size ? `?${qs}` : ''}`}
-      className={cx(iconBtn, 'hidden md:flex')}
-      title={label}
-      aria-label={label}
-    >
-      <Download className="size-[18px]" aria-hidden />
-    </a>
-  );
-}
-
-function NotificationBell({ initial }: { initial: Notifications }) {
-  const pathname = usePathname();
-  const [data, setData] = useState(initial);
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  const first = useRef(true);
-
-  // Fresh numbers after every page change (the layout itself is not re-rendered on navigation).
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    let alive = true;
-    getNotifications()
-      .then((n) => alive && setData(n))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        btn.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  const total = data.overdue + data.newLeads;
-  const now = new Date();
-  const close = () => setOpen(false);
-  return (
-    <div ref={box} className="relative">
-      <button
-        ref={btn}
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-label={total ? `Bildirishnomalar: ${total} ta` : 'Bildirishnomalar'}
-        title="Bildirishnomalar"
-        className={iconBtn}
-      >
-        <Bell className="size-[18px]" aria-hidden />
-        {total > 0 && (
-          <span
-            aria-hidden
-            className={cx(
-              'absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold',
-              data.overdue ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
-            )}
-          >
-            {total > 99 ? '99+' : total}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Bildirishnomalar"
-          className="absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-card shadow-xl"
-        >
-          <div className="border-b border-line px-4 py-3 text-sm font-bold">Bildirishnomalar</div>
-          {total === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-subtle">Kechikkan ish yo‘q. Hammasi joyida.</p>
-          ) : (
-            <div className="flex flex-col p-1.5">
-              {data.newLeads > 0 && (
-                <Link
-                  href="/lidlar?view=list&etap=new"
-                  onClick={close}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted"
-                >
-                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-primary" />
-                  <span className="flex-1">
-                    <b>{data.newLeads} ta</b> yangi lid qo‘ng‘iroq kutyapti
-                  </span>
-                </Link>
-              )}
-              {data.overdue > 0 && (
-                <div className="px-3 pt-2 pb-1 text-xs font-semibold text-danger">
-                  Kechikkan vazifalar: {data.overdue} ta
-                </div>
-              )}
-              {data.items.map((t) => (
-                <Link
-                  key={t.id}
-                  href={t.lead_id ? taskLeadHref(t.lead_id, t.due_at) : '/vazifalar'}
-                  onClick={close}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm hover:bg-muted"
-                >
-                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-danger" />
-                  <span className="min-w-0 flex-1 truncate">
-                    <span className="font-semibold">
-                      {t.kind === 'other' ? (t.title ?? TASK_LABEL.other) : TASK_LABEL[t.kind]}
-                    </span>
-                    {t.full_name && <span className="text-subtle"> · {t.full_name}</span>}
-                  </span>
-                  <span className="shrink-0 text-xs text-danger">{when(new Date(t.due_at), now)}</span>
-                </Link>
-              ))}
-              {data.overdue > data.items.length && (
-                <Link
-                  href="/vazifalar"
-                  onClick={close}
-                  className="rounded-xl px-3 py-2 text-sm font-semibold text-primary hover:bg-muted"
-                >
-                  Hammasini ko‘rish →
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
   );
 }

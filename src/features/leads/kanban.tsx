@@ -1,5 +1,5 @@
 'use client';
-import { Loader2, MessageSquareText, Phone, PhoneMissed } from 'lucide-react';
+import { CircleAlert, Clock, Loader2, Package, Phone, PhoneMissed, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -16,15 +16,15 @@ import {
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Toast } from '@/components/toast';
-import { Avatar, cx } from '@/components/ui';
+import { cx } from '@/components/ui';
 import type { ActionResult } from '@/lib/action';
-import { date, time } from '@/lib/format';
+import { date, initials, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { STAGE_LABEL, stageStyle, type LostReason, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
+import { useSessionValue } from '@/lib/use-session-value';
 import { changeStage } from './actions';
 import { CopyPhone } from './copy-phone';
-import { DueChip, NoTaskChip } from './due-chip';
 import { cardStatus } from './kanban-status';
 import { LeadOrderWindow } from './order-window';
 import { StageForm } from './stage-forms';
@@ -47,13 +47,14 @@ export interface KanbanCard {
   owner_name: string | null;
   lost_reason: LostReason | null;
   created_at: string;
+  stage_changed_at: string;
   /** latest note in one line (or the intake note) */
   last_note: string | null;
   /** MicroSIP / tel: link for the call button */
   dial: string;
 }
 
-/** Actual lane positions, both for responsive desktop columns and the narrower touch view. */
+/** Actual lane positions (the lanes grow a little on a very wide screen). */
 function boardStops(board: HTMLElement): number[] {
   const first = board.firstElementChild;
   if (!(first instanceof HTMLElement)) return [0];
@@ -96,10 +97,32 @@ interface Ghost {
   width: number;
 }
 
+/** The lane, the tile of the bottom bar, or (on a phone) the stage button under the pointer. */
 const stageAt = (x: number, y: number): Stage | null => {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-stage]');
-  return (el?.dataset.stage as Stage | undefined) ?? null;
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop], [data-stage]');
+  return ((el?.dataset.drop ?? el?.dataset.stage) as Stage | undefined) ?? null;
 };
+
+/** The ends of the way, always in reach while a card is being dragged. */
+const DROP_TILES: { stage: Stage; icon: LucideIcon }[] = [
+  { stage: 'confirmed', icon: Package },
+  { stage: 'refused', icon: X },
+  { stage: 'invalid', icon: CircleAlert },
+];
+
+const stageColor = (s: Stage) => ({ '--ajr-stage': stageStyle(s).dot }) as CSSProperties;
+
+function Count({ stage, n }: { stage: Stage; n: number }) {
+  return (
+    <span
+      data-count
+      className="h-[21px] min-w-[26px] shrink-0 rounded-[11px] px-[7px] text-center text-[12.5px] leading-[21px] font-semibold text-white tabular-nums"
+      style={{ background: stageStyle(stage).solid }}
+    >
+      {n}
+    </span>
+  );
+}
 
 export function Kanban({
   boardPath,
@@ -134,6 +157,14 @@ export function Kanban({
     setShown(columns);
     setMoved((m) => Object.fromEntries(Object.entries(m).filter(([id]) => saving.has(id))));
   }
+
+  /** Phones show one stage at a time; the choice is kept while the browser tab is open. */
+  const [picked, setPicked] = useSessionValue(`ajr_etap:${boardPath}`);
+  const tab = columns.some((c) => c.stage === picked) ? picked : columns[0]?.stage;
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    tabs.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [tab]);
 
   const board = useRef<HTMLDivElement>(null);
   const panHelpId = useId();
@@ -270,7 +301,7 @@ export function Kanban({
       const moved = pan.current?.moved;
       const from = b.scrollLeft;
       const closest =
-        moved && matchMedia('(min-width: 64rem)').matches
+        moved && matchMedia('(min-width: 48rem)').matches
           ? boardStops(b).reduce((best, x) => (Math.abs(x - from) < Math.abs(best - from) ? x : best), 0)
           : null;
       pan.current = null;
@@ -346,6 +377,14 @@ export function Kanban({
           b.scrollLeft += speed(r.right - s.x);
           moved = true;
         }
+      }
+      // Phones: the row of stages goes on under the finger.
+      const t = tabs.current;
+      const row = t?.getBoundingClientRect();
+      if (t && row && s.y > row.top && s.y < row.bottom) {
+        if (s.x < row.left + 60) t.scrollLeft -= 8;
+        else if (s.x > row.right - 60) t.scrollLeft += 8;
+        moved = true;
       }
       const list = document.elementFromPoint(s.x, s.y)?.closest<HTMLElement>('[data-stage-list]');
       if (list) {
@@ -450,9 +489,20 @@ export function Kanban({
   }
 
   const dragging = ghost?.card;
+  /** Whether the card in hand may go to this stage, and whether it is over it now. */
+  const target = (stage: Stage) => {
+    const mode = dragging ? dropMode(dragging.stage, stage, isAdmin).kind : null;
+    const can = mode === 'direct' || mode === 'form';
+    return {
+      can,
+      blocked: mode === 'blocked',
+      here: over === stage && can,
+      denied: over === stage && mode === 'blocked',
+    };
+  };
 
   return (
-    <div className="ajr-kanban flex min-w-0 flex-col gap-1.5">
+    <div className="nv flex min-w-0 flex-col text-sm leading-[1.35]">
       {/* Messages float over the board, so the board never jumps. */}
       {error && (
         <Toast key={error} tone="danger" onClose={() => setError(null)}>
@@ -464,11 +514,44 @@ export function Kanban({
           {notice}
         </Toast>
       )}
-      <div className="min-w-0">
-        <p id={panHelpId} className="sr-only">
-          Kartochkani boshqa ustunga sudrang (telefonda — bosib turib suring), bosib oching. Doskani yonga surish:
-          sichqonchaning o‘ng tugmasini bosib torting yoki ← → tugmalari.
-        </p>
+      <p id={panHelpId} className="sr-only">
+        Kartochkani boshqa ustunga sudrang (telefonda — bosib turib suring), bosib oching. Doskani yonga surish:
+        sichqonchaning o‘ng tugmasini bosib torting yoki ← → tugmalari.
+      </p>
+      <div
+        ref={tabs}
+        role="group"
+        aria-label="Etaplar"
+        className="no-scrollbar mb-2 flex gap-1 overflow-x-auto rounded-[22px] bg-n-strip p-1 shadow-n-strip md:hidden"
+      >
+        {view.map((col) => {
+          const t = target(col.stage);
+          return (
+            <button
+              key={col.stage}
+              type="button"
+              data-drop={col.stage}
+              aria-pressed={tab === col.stage}
+              onClick={() => setPicked(col.stage)}
+              className={cx(
+                'flex h-11 flex-none items-center gap-2 rounded-[18px] pr-3 pl-3.5 font-semibold whitespace-nowrap',
+                tab === col.stage && 'bg-primary-soft text-primary-strong',
+                t.here && 'bg-primary-soft ring-2 ring-primary ring-inset',
+                t.blocked && 'opacity-45',
+              )}
+            >
+              <span
+                aria-hidden
+                className="size-2 shrink-0 rounded-full"
+                style={{ background: stageStyle(col.stage).dot }}
+              />
+              {STAGE_LABEL[col.stage]}
+              <Count stage={col.stage} n={col.count} />
+            </button>
+          );
+        })}
+      </div>
+      <div className="relative min-w-0">
         <div
           ref={board}
           role="region"
@@ -497,53 +580,38 @@ export function Kanban({
                 ? (stops.findLast((stop) => stop < x - 2) ?? 0)
                 : (stops.find((stop) => stop > x + 2) ?? b.scrollWidth - b.clientWidth);
           }}
-          className="ajr-board-scroll relative flex h-[max(20rem,calc(100dvh-var(--board-top,7rem)-0.5rem))] gap-2.5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-0.5 pb-1.5"
+          className="ajr-board-scroll relative flex h-[max(20rem,calc(100dvh-var(--board-top,5.5rem)-var(--board-end)))] gap-2.5 overflow-x-auto overflow-y-hidden overscroll-x-contain md:pb-1"
           data-kanban-board
         >
           {view.map((col) => {
-            const st = stageStyle(col.stage);
-            const mode = dragging ? dropMode(dragging.stage, col.stage, isAdmin) : null;
-            const can = mode?.kind === 'direct' || mode?.kind === 'form';
-            const isOver = over === col.stage;
+            const t = target(col.stage);
             return (
               <section
                 key={col.stage}
                 aria-label={STAGE_LABEL[col.stage]}
                 data-stage={col.stage}
+                data-tab={tab === col.stage || undefined}
                 className={cx(
-                  'ajr-kanban-column flex min-h-0 w-[min(258px,82vw)] shrink-0 flex-col rounded-2xl border bg-lane transition-[opacity,box-shadow,background-color] duration-150',
-                  isOver && can && 'border-primary bg-primary-soft/40 ring-2 ring-primary/40',
-                  isOver && mode?.kind === 'blocked' && 'border-danger ring-2 ring-danger/40',
-                  !isOver && 'border-panel-line',
-                  dragging && mode?.kind === 'blocked' && 'opacity-45',
+                  'ajr-kanban-column relative flex min-h-0 flex-col rounded-[18px] bg-lane transition-[opacity,background-color] duration-150 max-md:pt-2',
+                  t.here &&
+                    'bg-primary-soft after:pointer-events-none after:absolute after:inset-0 after:rounded-[15px] after:border-2 after:border-k-accent',
+                  t.blocked && 'opacity-45',
                 )}
-                style={{ '--ajr-stage-accent': st.dot } as CSSProperties}
+                style={stageColor(col.stage)}
               >
-                <header className="ajr-kanban-column-header flex min-h-10 items-center justify-between gap-1.5 rounded-t-[19px] px-3 py-1.5">
-                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold">
-                    <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: st.dot }} />
-                    <span className="break-words">{STAGE_LABEL[col.stage]}</span>
-                  </span>
+                <header className="flex h-[42px] flex-none items-center gap-2 pr-2.5 pl-3.5 max-md:hidden">
                   <span
-                    data-count
-                    className="min-w-6 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold"
-                    style={{ background: st.bg, color: st.fg }}
-                  >
-                    {col.count}
-                  </span>
+                    aria-hidden
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: stageStyle(col.stage).dot }}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-semibold">{STAGE_LABEL[col.stage]}</span>
+                  <Count stage={col.stage} n={col.count} />
                 </header>
                 <ul
                   data-stage-list
-                  className="crm-pane-scroll flex min-h-14 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-y-contain px-1.5 pt-0.5 pb-1.5"
+                  className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2 pb-2"
                 >
-                  {isOver && can && dragging?.stage !== col.stage && (
-                    <li
-                      aria-hidden
-                      className="flex h-14 shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-primary/60 text-xs font-semibold text-primary"
-                    >
-                      Shu yerga qo‘yish
-                    </li>
-                  )}
                   {col.cards.map((c) => (
                     <li key={c.id} className="shrink-0">
                       <CardButton
@@ -568,43 +636,72 @@ export function Kanban({
                       />
                     </li>
                   ))}
-                  {col.count === 0 && !(isOver && can) && (
-                    <li className="px-2 py-4 text-center text-xs text-subtle">Bu bosqichda lid yo‘q</li>
+                  {col.count === 0 && (
+                    <li className="px-1.5 py-3.5 text-center text-[13px] text-subtle">Hozircha mijoz yo‘q</li>
+                  )}
+                  {/* The board shows the first cards only; the rest of the column is one click away. */}
+                  {col.count > col.cards.length && (
+                    <li className="shrink-0">
+                      <Link
+                        data-more
+                        href={listHref(col.stage)}
+                        title="Hammasini ro‘yxatda ko‘rish"
+                        className="flex h-9 items-center justify-center rounded-[14px] text-[13px] font-semibold text-primary hover:bg-n-card touch:h-11"
+                      >
+                        Yana {col.count - col.cards.length} ta
+                      </Link>
+                    </li>
                   )}
                 </ul>
-                {/* The board shows the first cards only; the rest of the column is one click away. */}
-                {col.count > col.cards.length && (
-                  <Link
-                    data-more
-                    href={listHref(col.stage)}
-                    className="mx-1.5 mb-1.5 flex min-h-8 shrink-0 items-center justify-center rounded-full border border-dashed border-line bg-card px-2 text-xs font-semibold text-primary hover:border-primary hover:underline"
-                  >
-                    yana {col.count - col.cards.length} ta — ro‘yxatda ko‘rish
-                  </Link>
-                )}
               </section>
             );
           })}
         </div>
+
+        {ghost && (
+          <div
+            data-drop-bar
+            aria-hidden
+            className="absolute inset-x-0 bottom-2 z-10 grid grid-cols-3 gap-2.5 rounded-[20px] bg-n-strip p-2.5 shadow-n-bar"
+          >
+            {DROP_TILES.map(({ stage, icon: Icon }) => {
+              const t = target(stage);
+              return (
+                <div
+                  key={stage}
+                  data-drop={stage}
+                  className={cx(
+                    'ajr-drop-tile flex h-[58px] items-center justify-center gap-3 rounded-[14px] font-semibold max-md:gap-2',
+                    t.here && 'ring-2 ring-primary',
+                    !t.can && 'opacity-45',
+                  )}
+                  style={stageColor(stage)}
+                >
+                  <span
+                    className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-white"
+                    style={{ background: stageStyle(stage).solid }}
+                  >
+                    <Icon className="size-[18px]" />
+                  </span>
+                  {STAGE_LABEL[stage]}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {ghost && (
         <div
+          data-ghost
           aria-hidden
-          className="pointer-events-none fixed top-0 left-0 z-[60] rounded-xl border border-primary bg-card p-3 shadow-2xl"
+          className={cx('pointer-events-none fixed top-0 left-0 z-[60]', CARD, 'shadow-n-ghost')}
           style={{
             width: ghost.width,
             transform: `translate(${ghost.x - ghost.dx}px, ${ghost.y - ghost.dy}px) rotate(2deg)`,
           }}
         >
-          <span className="flex items-center gap-2.5">
-            <Avatar name={ghost.card.full_name} size={32} />
-            <span className="flex min-w-0 flex-col">
-              <span className="font-semibold break-words">{ghost.card.full_name}</span>
-              <span className="text-[13px] tabular-nums text-subtle">{formatPhone(ghost.card.phone)}</span>
-            </span>
-          </span>
-          {over && <span className="mt-2 block text-xs font-semibold text-primary">→ {STAGE_LABEL[over]}</span>}
+          <CardFace card={ghost.card} now={now} />
         </div>
       )}
 
@@ -652,6 +749,105 @@ export function Kanban({
   );
 }
 
+const CARD =
+  'flex h-[122px] flex-col rounded-[14px] bg-n-card px-3 pt-[11px] pb-[5px] shadow-n-card touch:h-[134px] touch:pb-0';
+/** The visible circle of a quick button; the button around it is 44 px for fingers. */
+const DOT = 'flex size-7 items-center justify-center rounded-full';
+const HIT = 'pointer-events-auto relative flex size-7 shrink-0 items-center justify-center rounded-full touch:size-11';
+
+/** One look for every lead: who, phone, last words, when to call, call button. The rest is in the hint of the card. */
+function CardFace({
+  card: c,
+  now,
+  saving = false,
+  onNoAnswer,
+}: {
+  card: KanbanCard;
+  now: number;
+  saving?: boolean;
+  onNoAnswer?: () => void;
+}) {
+  const status = cardStatus(c, new Date(now));
+  return (
+    <>
+      <span className="flex items-center gap-2.5">
+        <span
+          aria-hidden
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-n-avatar text-[12.5px] font-semibold text-primary"
+        >
+          {initials(c.full_name)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate leading-[19px] font-semibold">{c.full_name}</span>
+          <span className="flex h-[18px] items-center">
+            {/* The phone has the whole row: it is never cut. */}
+            <span data-phone className="text-[13px] leading-[18px] whitespace-nowrap tabular-nums">
+              {formatPhone(c.phone)}
+            </span>
+            <span className="ajr-on-hover invisible group-focus-within:visible group-hover:visible touch:hidden">
+              <CopyPhone
+                lead={c.id}
+                phone={c.phone}
+                name={c.full_name}
+                className="pointer-events-auto relative flex size-6 items-center justify-center rounded-full text-subtle hover:text-primary [&_svg]:size-3.5"
+              />
+            </span>
+          </span>
+        </span>
+        {saving && <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />}
+      </span>
+      <span
+        data-last-note={c.last_note && !status.line ? '' : undefined}
+        data-sum={status.line && c.order_total ? '' : undefined}
+        className="mt-[5px] truncate text-[13px] leading-[19px] text-subtle"
+      >
+        {status.line ?? c.last_note ?? 'Izoh yo‘q'}
+      </span>
+      <span className="mt-auto flex h-[35px] items-center border-t border-line pt-1 touch:h-[47px] touch:pt-0">
+        <span
+          data-due={status.kind === 'due' ? status.tone : undefined}
+          data-no-task={status.kind === 'none' ? '' : undefined}
+          title={status.title}
+          className="flex min-w-0 flex-1 items-center gap-[5px] text-[13px] font-medium whitespace-nowrap text-subtle tabular-nums"
+        >
+          {status.late ? (
+            <CircleAlert className="size-3.5 shrink-0 text-danger" role="img" aria-label="Kechikkan" />
+          ) : (
+            <Clock className="size-3.5 shrink-0" aria-hidden />
+          )}
+          {status.label}
+        </span>
+        {/* "Ko‘tarmadi" comes with the mouse or the keyboard; under a finger it is always there. */}
+        {onNoAnswer && (
+          <button
+            type="button"
+            data-action
+            className={cx(HIT, 'ajr-on-hover invisible group-focus-within:visible group-hover:visible touch:visible')}
+            aria-label={`${c.full_name}: Ko‘tarmadi`}
+            title="Ko‘tarmadi"
+            onClick={onNoAnswer}
+          >
+            <span className={cx(DOT, 'text-subtle hover:bg-primary-soft hover:text-primary-strong')}>
+              <PhoneMissed className="size-[15px]" aria-hidden />
+            </span>
+          </button>
+        )}
+        <a
+          data-action
+          href={c.dial}
+          className={cx(HIT, 'touch:-mr-1')}
+          aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
+          title="Qo‘ng‘iroq qilish"
+        >
+          <span className={cx(DOT, 'bg-primary-soft text-primary-strong hover:bg-n-chip touch:size-9')}>
+            <Phone className="size-3.5 touch:size-4" aria-hidden />
+          </span>
+        </a>
+      </span>
+    </>
+  );
+}
+
 function CardButton({
   card: c,
   now,
@@ -677,20 +873,19 @@ function CardButton({
   onNoAnswer?: () => void;
 }) {
   const status = cardStatus(c, new Date(now));
-  const avatarAccent = ['violet', 'blue', 'teal', 'rose'][c.id.charCodeAt(0) % 4];
-  // Product, source and attempts are kept off the card face (operators asked for a calm card); they show on hover.
+  // Everything that is not on the face of the card (operators asked for one calm look) is said on hover.
   const hint = [
+    showOwner && `Mas’ul: ${c.owner_name ?? 'biriktirilmagan'}`,
+    c.is_repeat && 'Eski mijoz',
     c.product_name && `Mahsulot: ${c.product_name}`,
     `Manba: ${c.source_name}`,
-    status.kind === 'due' && status.title,
+    status.title,
     c.stage === 'no_answer' && c.attempts > 0 && `Urinish: ${c.attempts}/5`,
     `Kelgan: ${date(c.created_at)}, ${time(c.created_at)}`,
   ]
     .filter(Boolean)
     .join(' · ');
-  const action =
-    'pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-full text-subtle hover:bg-primary-soft hover:text-primary-strong';
-  const chip = 'shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap';
+  const cursor = draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer';
   return (
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
     <div
@@ -700,10 +895,10 @@ function CardButton({
       aria-busy={saving || undefined}
       title={hint}
       className={cx(
-        'ajr-kanban-card group relative rounded-xl border border-panel-line bg-card transition-[opacity,border-color,box-shadow] select-none [-webkit-touch-callout:none] hover:border-primary/60',
-        draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
-        lifted && 'border-dashed border-primary opacity-40',
-        saving && 'opacity-70',
+        'group relative select-none [-webkit-touch-callout:none]',
+        CARD,
+        cursor,
+        lifted ? 'opacity-40' : saving && 'opacity-70',
       )}
     >
       <button
@@ -711,88 +906,13 @@ function CardButton({
         onClick={onOpen}
         aria-label={`${c.full_name} — kartani ochish. ${hint}`}
         className={cx(
-          'absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-primary',
-          draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
+          'absolute inset-0 rounded-[14px] group-hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary',
+          cursor,
         )}
       />
-      <div className="pointer-events-none relative flex flex-col gap-1.5 px-2.5 py-2">
-        <span className="flex items-start gap-2">
-          <span data-kanban-avatar={avatarAccent} className="mt-0.5">
-            <Avatar name={c.full_name} size={30} />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex items-start gap-1.5">
-              <span className="line-clamp-2 min-w-0 text-sm leading-snug font-semibold break-words">{c.full_name}</span>
-              {c.is_repeat && (
-                <span className="mt-0.5 shrink-0 rounded bg-primary-soft px-1.5 text-xs font-semibold text-primary-strong">
-                  eski
-                </span>
-              )}
-            </span>
-            {/* The phone has the whole row: it is never cut. */}
-            <span data-phone className="block text-[13px] tabular-nums whitespace-nowrap text-subtle">
-              {formatPhone(c.phone)}
-            </span>
-          </span>
-          {saving && <Loader2 className="size-4 shrink-0 animate-spin text-primary" aria-label="Saqlanmoqda" />}
-        </span>
-        {c.last_note && (
-          <span className="flex min-w-0 items-start gap-1.5 text-xs leading-snug text-subtle">
-            <MessageSquareText className="mt-px size-3.5 shrink-0 opacity-70" aria-hidden />
-            <span data-last-note className="line-clamp-2 min-w-0 break-words">
-              {c.last_note}
-            </span>
-          </span>
-        )}
-        {/* Bottom row: when to call next (or the sum / reason of a closed lead), who is responsible (ROP / admin),
-            and the quick buttons. */}
-        <span className="relative flex min-h-7 min-w-0 items-center gap-1.5">
-          {status.kind === 'due' ? (
-            <DueChip tone={status.tone} label={status.label} title={status.title} />
-          ) : status.kind === 'money' ? (
-            <span data-sum className={cx(chip, 'bg-success/15 text-success')}>
-              {status.label}
-            </span>
-          ) : status.kind === 'none' && status.label ? (
-            <NoTaskChip />
-          ) : status.label ? (
-            <span className={cx(chip, 'min-w-0 truncate bg-muted text-subtle')}>{status.label}</span>
-          ) : null}
-          {showOwner && (
-            <span data-owner className="flex min-w-0 flex-1 items-center gap-1.5">
-              <Avatar name={c.owner_name ?? '?'} size={20} />
-              <span className={cx('min-w-0 truncate text-xs font-medium', !c.owner_name && 'text-warning')}>
-                {c.owner_name ?? 'Biriktirilmagan'}
-              </span>
-            </span>
-          )}
-          {/* Quick buttons appear on hover or keyboard focus; on touch screens they are always shown. */}
-          <span className="ml-auto flex shrink-0 items-center gap-0.5 rounded-md bg-card [@media(hover:hover)]:invisible [@media(hover:hover)]:absolute [@media(hover:hover)]:right-0 [@media(hover:hover)]:-bottom-1 [@media(hover:hover)]:pl-1 [@media(hover:hover)]:group-focus-within:visible [@media(hover:hover)]:group-hover:visible">
-            <a
-              data-action
-              href={c.dial}
-              className={action}
-              aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
-              title="Qo‘ng‘iroq qilish"
-            >
-              <Phone className="size-4" aria-hidden />
-            </a>
-            <CopyPhone lead={c.id} phone={c.phone} name={c.full_name} className={action} />
-            {onNoAnswer && (
-              <button
-                type="button"
-                data-action
-                className={action}
-                aria-label={`${c.full_name}: Ko‘tarmadi`}
-                title="Ko‘tarmadi"
-                onClick={onNoAnswer}
-              >
-                <PhoneMissed className="size-4" aria-hidden />
-              </button>
-            )}
-          </span>
-        </span>
-      </div>
+      <span className="pointer-events-none relative flex min-h-0 flex-1 flex-col">
+        <CardFace card={c} now={now} saving={saving} onNoAnswer={onNoAnswer} />
+      </span>
     </div>
   );
 }

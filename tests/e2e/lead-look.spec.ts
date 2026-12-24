@@ -2,7 +2,9 @@ import { clientPane, composer, expect, login, newLeadCard, talk, test } from './
 
 /** docs/loyiha.md, "UX tuzatish 4 (2026-12-19)": U25 board and card look. */
 
-test('U25 board: a wide screen uses the whole width and shows seven whole lanes', async ({ page }) => {
+test('U25 board: a wide screen uses the whole width: six whole lanes next to the open panel, seven when it is folded', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await login(page);
   await page.goto('/lidlar');
@@ -12,14 +14,17 @@ test('U25 board: a wide screen uses the whole width and shows seven whole lanes'
   const sidebar = (await page.getByRole('complementary', { name: 'Yon panel' }).boundingBox())!;
   expect(r.x - (sidebar.x + sidebar.width)).toBeLessThan(40);
   expect(1920 - (r.x + r.width)).toBeLessThan(40);
-  const whole = await board.evaluate((el) => {
-    const v = el.getBoundingClientRect();
-    return Array.from(el.querySelectorAll(':scope > [data-stage]')).filter((lane) => {
-      const l = lane.getBoundingClientRect();
-      return l.left >= v.left - 2 && l.right <= v.right + 2;
-    }).length;
-  });
-  expect(whole).toBe(7);
+  const whole = () =>
+    board.evaluate((el) => {
+      const v = el.getBoundingClientRect();
+      return Array.from(el.querySelectorAll(':scope > [data-stage]')).filter((lane) => {
+        const l = lane.getBoundingClientRect();
+        return l.left >= v.left - 2 && l.right <= v.right + 2;
+      }).length;
+    });
+  expect(await whole()).toBe(6);
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  await expect.poll(whole).toBe(7);
 });
 
 test('U25 card: on a wide screen the talk and the note box share both edges', async ({ page }) => {

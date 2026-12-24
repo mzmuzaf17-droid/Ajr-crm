@@ -1,59 +1,59 @@
+import type { Page } from '@playwright/test';
 import { expect, login, orderWindow, stageNow, test } from './helpers';
 
 /** U30: three looks for the whole CRM — "Muz" (light), "Asal" (yellow and black), "Tun" (dark). */
 
 const NAMES = ['Muz', 'Asal', 'Tun', 'Avto'];
 
-test('U30 the look is picked by name in the top bar and stays on every page', async ({ page }) => {
+/** U33: the looks are in the operator menu at the bottom of the side panel. */
+const settings = (page: Page) => page.getByRole('button', { name: /sozlamalar$/ });
+const menu = (page: Page) => page.getByRole('menu', { name: 'Operator sozlamalari' });
+
+test('U30 the look is picked by name in the operator menu and stays on every page', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await login(page);
   const html = page.locator('html');
-  const button = page.getByRole('button', { name: /^Rang/ });
+  const look = (name: string) => menu(page).getByRole('menuitemradio', { name });
   await expect(html).toHaveClass(/light/);
 
-  await button.click();
-  const menu = page.getByRole('menu', { name: 'Rang' });
-  await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
-  for (const n of NAMES) await expect(menu.getByRole('menuitemradio', { name: new RegExp(`^${n}`) })).toBeVisible();
-  await expect(menu.getByRole('menuitemradio', { name: /^Avto/ })).toHaveAttribute('aria-checked', 'true');
+  await settings(page).click();
+  await expect(menu(page).getByRole('menuitemradio')).toHaveText(NAMES);
+  await expect(look('Avto')).toHaveAttribute('aria-checked', 'true');
 
-  await menu.getByRole('menuitemradio', { name: /^Asal/ }).click();
-  await expect(menu).toHaveCount(0);
+  // The menu stays open: the looks are tried one after another.
+  await look('Asal').click();
   await expect(html).toHaveClass(/asal/);
-  await expect(button).toHaveAccessibleName('Rang: Asal');
+  await expect(look('Asal')).toHaveAttribute('aria-checked', 'true');
 
   await page.goto('/lidlar');
   await expect(html).toHaveClass(/asal/);
-  await expect(page.getByRole('button', { name: 'Rang: Asal' })).toBeVisible();
-
-  await page.getByRole('button', { name: /^Rang/ }).click();
-  await page.getByRole('menuitemradio', { name: /^Tun/ }).click();
+  await settings(page).click();
+  await look('Tun').click();
   await page.reload();
   await expect(html).toHaveClass(/dark/);
   await expect(html).not.toHaveClass(/asal/);
   expect(errors).toEqual([]);
 });
 
-test('U30 the look menu works from the keyboard', async ({ page }) => {
+test('U30 the look is picked from the keyboard', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await login(page);
-  const button = page.getByRole('button', { name: /^Rang/ });
-  await button.focus();
+  await settings(page).focus();
   await page.keyboard.press('Enter');
-  // Focus starts on the current choice ("Avto", the last one); Down wraps to the first.
-  await expect(page.getByRole('menuitemradio', { name: /^Avto/ })).toBeFocused();
+  await expect(menu(page).getByRole('menuitem', { name: 'Mening profilim' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitemradio', { name: /^Muz/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(menu(page).getByRole('menuitemradio', { name: 'Muz' })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveClass(/asal/);
-  await expect(button).toBeFocused();
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  await expect(menu(page).getByRole('menuitem', { name: 'Chiqish' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menu', { name: 'Rang' })).toHaveCount(0);
-  await expect(button).toBeFocused();
+  await expect(menu(page)).toHaveCount(0);
+  await expect(settings(page)).toBeFocused();
 });
 
 test('U30 the look chosen in the profile reaches the customer card and its order window', async ({ page }) => {
@@ -107,12 +107,12 @@ test('U30 one shape everywhere: soft panels, round buttons, a floating menu, no 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.emulateMedia({ colorScheme: 'light' });
   await login(page);
-  const menu = page.getByRole('complementary', { name: 'Yon panel' });
+  const side = page.getByRole('complementary', { name: 'Yon panel' });
   for (const path of ['/', '/vazifalar', '/analitika', '/profil', '/lidlar', '/lidlar?view=list']) {
     await page.goto(path);
     await expect(page.locator('main h1, header h1').first()).toBeVisible();
     // The menu is a panel of its own with air around it, and the current page is a filled button in it.
-    const box = (await menu.boundingBox())!;
+    const box = (await side.boundingBox())!;
     expect(box.x, path).toBeGreaterThanOrEqual(8);
     expect(box.y, path).toBeGreaterThanOrEqual(8);
     // The main button is round, panels are soft and have no hard line in the light looks.
