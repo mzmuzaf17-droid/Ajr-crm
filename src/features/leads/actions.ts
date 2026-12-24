@@ -157,6 +157,29 @@ export async function saveScriptAnswer(lead: string, question: string, answer: s
   return run(() => db(me, (tx) => tx.q('select public.save_script_answer($1, $2, $3)', [id, key, v.data])));
 }
 
+/** No control characters: Postgres would refuse them with an error that quotes the health data into the log. */
+const plainText = z
+  .string()
+  .trim()
+  .regex(/^\P{Cc}*$/u);
+const illnessSchema = z
+  .object({
+    symptoms: z.array(plainText.min(1).max(80)).max(20),
+    stage: plainText.max(80).nullable(),
+    /** fills an empty "Muammosi" */
+    name: plainText.max(100),
+  })
+  .nullable();
+
+/** What is marked for one illness of the client; null removes it. Health data, kept in the questionnaire. */
+export async function saveIllness(lead: string, illness: string, input: z.input<typeof illnessSchema>) {
+  const me = await requireMe();
+  const id = uuid.parse(lead);
+  const key = z.string().max(20).parse(illness);
+  const p = illnessSchema.parse(input);
+  return run(() => db(me, (tx) => tx.q('select public.save_illness($1, $2, $3)', [id, key, p])));
+}
+
 const contactSchema = z.object({
   id: uuid.optional(),
   name: z.string().trim().min(1, 'Ismini yozing').max(100),

@@ -54,6 +54,9 @@ interface Card {
   /** the answer of the client panel that is being typed */
   edit: CardField | null;
   setEdit: (field: CardField | null) => void;
+  /** the open illness page; null: the one of this client */
+  illness: string | null;
+  openIllness: (id: string) => void;
   /** "Ko‘tarmadi" for the 5th time: offer to close */
   suggest: boolean;
   setSuggest: (v: boolean) => void;
@@ -105,6 +108,7 @@ export function CardProvider({
   const [order, setOrder] = useState(startOrder);
   const [asked, ask] = useState<Action | null>(startAsk);
   const [edit, setEdit] = useState<CardField | null>(null);
+  const [illness, setIllness] = useState<string | null>(null);
   const busy = useRef(false);
   const count = useRef(0);
 
@@ -146,6 +150,11 @@ export function CardProvider({
     },
     [act, lead.id, lead.version, say],
   );
+
+  const openIllness = useCallback((id: string) => {
+    setIllness(id);
+    setTab('scripts');
+  }, []);
 
   const openOrder = useCallback(() => setOrder(true), []);
   const closeOrder = useCallback(() => setOrder(false), []);
@@ -219,6 +228,8 @@ export function CardProvider({
       ask,
       edit,
       setEdit,
+      illness,
+      openIllness,
       suggest,
       setSuggest,
       lit,
@@ -241,6 +252,8 @@ export function CardProvider({
       moving,
       asked,
       edit,
+      illness,
+      openIllness,
       suggest,
       lit,
       fresh,
