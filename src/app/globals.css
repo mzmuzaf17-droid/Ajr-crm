@@ -918,3 +918,104 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
 @keyframes ajr-nav-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .ajr-nav-line { position: fixed; inset: 0 0 auto; z-index: 80; height: 3px; overflow: hidden; pointer-events: none; background: var(--color-primary-soft); }
 .ajr-nav-line::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--color-primary); }
+
+/* ---- The sign-in page (U38): `.ks`. A stage with the black seed flower beside the form. The stage is deep in every
+   look, so the page is never plain white. Drawing: src/app/(auth)/kirish/sedana-flower.tsx. */
+.ks {
+  --ks-stage: #17256e;
+  --ks-stage-light: #3648a8;
+  --ks-fg: #f1f4ff;
+  --ks-petal-tip: #f4f6ff;
+  --ks-petal: #b9c5ff;
+  --ks-petal-deep: #6478e8;
+  --ks-petal-line: rgb(70 88 200 / 0.42);
+  --ks-stem: #5fae9b;
+  --ks-pod: #8fd0b4;
+  --ks-heart: #16245f;
+  --ks-gold: #f1cf7c;
+  --ks-seed: #0b1238;
+  --ks-seed-shine: rgb(190 202 255 / 0.4);
+}
+.asal .ks {
+  --ks-stage: #26241f;
+  --ks-stage-light: #57482a;
+  --ks-fg: #fff8e6;
+  --ks-petal-tip: #fffaf0;
+  --ks-petal: #ffe7a3;
+  --ks-petal-deep: #e9b233;
+  --ks-petal-line: rgb(150 104 8 / 0.4);
+  --ks-stem: #93a067;
+  --ks-pod: #c3cc8c;
+  --ks-heart: #35301f;
+  --ks-gold: #b9790c;
+  --ks-seed: #0f0e0b;
+  --ks-seed-shine: rgb(255 226 150 / 0.4);
+}
+.dark .ks {
+  --ks-stage: #111b41;
+  --ks-stage-light: #243a86;
+  --ks-fg: #e6ebfa;
+  --ks-petal-tip: #dbe4ff;
+  --ks-petal: #8fa8fb;
+  --ks-petal-deep: #3f5fdc;
+  --ks-petal-line: rgb(30 50 150 / 0.5);
+  --ks-stem: #4b9184;
+  --ks-pod: #7fc4aa;
+  --ks-heart: #0e1738;
+  --ks-seed: #050a1e;
+}
+.ks { display: flex; flex-direction: column; min-height: 100svh; }
+.ks-stage {
+  position: relative;
+  flex: none;
+  height: clamp(168px, 30svh, 300px);
+  overflow: hidden;
+  border-radius: 0 0 28px 28px;
+  color: var(--ks-fg);
+  background: radial-gradient(circle at 72% 34%, var(--ks-stage-light), var(--ks-stage) 68%) var(--ks-stage);
+}
+.ks-flower {
+  position: absolute;
+  top: -12%;
+  right: -9%;
+  height: 210%;
+  transform-origin: 53% 100%;
+  transition: rotate 900ms cubic-bezier(.21, .65, .3, 1);
+}
+/* The flower turns a little to the person who starts to type. */
+.ks:has(input:focus) .ks-flower { rotate: 2.5deg; }
+.ks-brand { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
+.ks-brand img { width: auto; height: 46px; }
+.ks-motto { position: absolute; bottom: 20px; left: 20px; font-size: 15px; line-height: 1.3; font-weight: 600; }
+.ks-seed { position: absolute; top: -40px; opacity: 0; }
+.ks-side { display: flex; flex: 1; justify-content: center; padding: 28px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.ks-form { width: 100%; max-width: 380px; }
+/* 16 px keeps phones from zooming into the field. */
+.ks-form input { min-height: 48px; font-size: 16px; }
+@media (width < 30rem) {
+  .ks-flower { right: -22%; }
+}
+@media (min-width: 64rem) {
+  .ks { flex-direction: row; }
+  .ks-stage { width: 54%; height: auto; margin: 14px 0 14px 14px; border-radius: 28px; }
+  .ks-flower { top: 1%; right: auto; left: 50%; height: 108%; translate: -44% 0; }
+  .ks-brand { top: 28px; left: 32px; font-size: 18px; }
+  .ks-brand img { height: 64px; }
+  .ks-motto { bottom: 32px; left: 36px; font-size: clamp(22px, 2vw, 30px); letter-spacing: -0.01em; }
+  .ks-side { align-items: center; padding: 24px 40px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks-petal { animation: ks-bloom 1100ms cubic-bezier(.2, .8, .25, 1) backwards; }
+  .ks-heart { animation: ks-bloom 700ms cubic-bezier(.2, .8, .25, 1) backwards; }
+  .ks-flower { animation: ks-sway 11s ease-in-out 1.2s infinite; }
+  .ks-seed { animation: ks-fall 20s linear infinite; }
+  .ks:has([data-busy]) .ks-stamens { animation: ks-spin 2.4s linear infinite; }
+}
+@keyframes ks-bloom { from { opacity: 0; transform: rotate(-38deg) scale(.22); } }
+@keyframes ks-sway { 25% { transform: rotate(1.1deg); } 75% { transform: rotate(-1.1deg); } }
+@keyframes ks-spin { to { transform: rotate(360deg); } }
+@keyframes ks-fall {
+  0% { opacity: 0; transform: translateY(0); }
+  8%, 85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(105svh) rotate(var(--ks-turn)); }
+}

@@ -421,6 +421,16 @@ Muzaffar topshirig'i (25-dekabr): bir qarashda tushunarli, ko'proq kasallik, mij
 - **Baza (faqat qo'shuvchi):** `20261225010000_u37_illnesses.sql`.
 - Tekshirish: `tests/db/illnesses.test.ts`, `src/features/leads/card/{illness,products}.test.ts`, `tests/e2e/card-layout.spec.ts`.
 
+### UX tuzatish 14 (2026-12-24) — U38: jonli kirish sahifasi
+
+Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; kirish usuli o'zgarmasin.
+
+- **Ko'rinish:** bir tomonda to'q sahna va ochiladigan **sedana guli**, ikkinchi tomonda "Xayrli tong / kun / kech" (Toshkent vaqti), login va parol. Telefonda gul tepada. Uch rang: Muz, Asal, Tun. Logotip va shior — ajrsedana.site'dan.
+- **Harakat:** gul sahifa ochilganda bir marta ochiladi, keyin sekin tebranadi, urug'lar tushadi; tekshirish paytida changchilari aylanadi. "Kamroq harakat" sozlamasida hammasi to'xtaydi. Rasm serverda chiziladi, brauzerga skript qo'shilmaydi.
+- **Qulaylik:** xatodan keyin login qoladi va kursor parolda turadi; Caps Lock yoqilgan bo'lsa aytiladi.
+- **O'zgarmadi:** login + parol, urinishlar cheklovi, sessiya. Baza o'zgarmadi, shuning uchun bitta commitni qaytarish kifoya.
+- Tekshirish: `tests/e2e/login.spec.ts`, `src/lib/greeting.test.ts`, `src/app/theme-contrast.test.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).
