@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clientPane, expect, login, stageNow, talk, test } from './helpers';
+import { clientPane, expect, login, newLeadCard, placeOrder, stageNow, step, talk, test } from './helpers';
 
 /** docs/loyiha.md, "UX tuzatish 6 (2026-12-23)": U28 lead board, list and card look. */
 
@@ -111,8 +111,10 @@ test('U28 list: rows can still be selected on a phone', async ({ page }) => {
 test('U28 card: a placed order is one press away, with its courier buttons', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await page.goto('/lidlar?view=list&etap=confirmed');
-  await page.locator('tbody tr').first().getByRole('link').first().click();
+  // Its own order: the first one in the list may already be with a courier after another test.
+  await newLeadCard(page, 'E2E Zakaz Kuryersiz', '97 555 28 11', 'AJR Sedana Men');
+  await step(page, 'Zakaz').click();
+  await placeOrder(page);
   await expect(stageNow(page)).toContainText('Zakaz');
   await clientPane(page).getByRole('button', { name: 'Zakazni ko‘rish' }).click();
   await expect(page.locator('[data-order="own"]')).toBeInViewport({ ratio: 1 });

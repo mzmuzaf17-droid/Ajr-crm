@@ -15,15 +15,16 @@ const pending = [
   '20261221000000_b2_course.sql',
   '20261222000000_b2_repeat_ltv.sql',
   '20261223000000_b3_cautions.sql',
+  '20261224000000_b3_claim_rules.sql',
+  '20261224000100_b3_objections.sql',
+  '20261224000200_b3_claim_exceptions.sql',
   '20261224000000_u31_contacts_address.sql',
   '20261224000100_u31_talk.sql',
   '20261224000200_u31_tasks_owner.sql',
   '20261224000300_u31_orders_scripts.sql',
   '20261224000400_u31_quick_notes.sql',
   '20261224000500_u33_messages_seen.sql',
-  '20261224000000_b3_claim_rules.sql',
-  '20261224000100_b3_objections.sql',
-  '20261224000200_b3_claim_exceptions.sql',
+  '20261224000600_u34_home.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
