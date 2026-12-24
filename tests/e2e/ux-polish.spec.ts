@@ -19,25 +19,22 @@ async function tashkentDay(page: Page, plusDays = 0) {
   }, plusDays);
 }
 
-test('U19 dashboard: no hydration error, dark in the dark theme, vykup label', async ({ page }) => {
+test('U19 dashboard: no hydration error, dark in the dark theme', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 1366, height: 768 });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await login(page);
   await page.reload();
-  await expect(page.locator('[data-dashboard-trend]')).toBeVisible();
+  await expect(page.locator('[data-sales-chart]')).toBeVisible();
   await page.waitForTimeout(300);
   expect(errors).toEqual([]);
 
-  const panel = page.locator('.ajr-dashboard-panel').first();
+  const panel = page.locator('main [data-panel]').first();
   const bg = await panel.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(luminance(bg)).toBeLessThan(0.1);
   const text = await panel.evaluate((el) => getComputedStyle(el).color);
   expect(luminance(text)).toBeGreaterThan(0.5);
-
-  await expect(page.locator('[data-monthly-value="Vykup (summa bo‘yicha)"]')).toBeVisible();
-  await expect(page.getByText('Buyurtma konversiyasi')).toHaveCount(0);
 
   // The light theme keeps the reviewed look: a light panel.
   await page.emulateMedia({ colorScheme: 'light' });
@@ -49,7 +46,7 @@ test('U19 dashboard: no hydration error, dark in the dark theme, vykup label', a
 test('U19 dashboard: no sideways scroll on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await login(page);
-  await expect(page.locator('[data-dashboard-trend]')).toBeVisible();
+  await expect(page.locator('[data-sales-chart]')).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

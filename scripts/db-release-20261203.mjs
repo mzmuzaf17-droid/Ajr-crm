@@ -21,6 +21,7 @@ const pending = [
   '20261224000300_u31_orders_scripts.sql',
   '20261224000400_u31_quick_notes.sql',
   '20261224000500_u33_messages_seen.sql',
+  '20261224000600_u34_home.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.

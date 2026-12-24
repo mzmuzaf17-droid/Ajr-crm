@@ -363,7 +363,26 @@ Muzaffar tasdiqlagan maket (Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 
 - **Baza (faqat qo'shuvchi):** `20261224000500_u33_messages_seen.sql` — `users.messages_seen_at`, `mark_messages_read()`.
 - Tekshirish: `tests/e2e/panel-board.spec.ts`, `tests/db/messages.test.ts`, `src/lib/ui-prefs.test.ts`, `src/features/leads/kanban-status.test.ts`, `src/app/theme-contrast.test.ts`.
 
-Hali yo'q (alohida bo'lak, tasdiq kerak): "Zakaz yo'li" (ROP tasdig'i, logistika, zakazdan keyin operator o'zgartira olmasligi) va **Uspeshka** ustuni; bosh ekranning yangi ko'rinishi.
+Hali yo'q (alohida bo'lak, tasdiq kerak): "Zakaz yo'li" (ROP tasdig'i, logistika, zakazdan keyin operator o'zgartira olmasligi) va **Uspeshka** ustuni.
+
+### UX tuzatish 10 (2026-12-24) — U34: yangi bosh ekran va xonalar reytingi
+
+Holat: ✅ 2026-12-24. Muzaffar tasdiqlagan maket ("Yangi: bosh ekran va reyting", Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 qo'yildi. 4.1 dagi eski rasm va 13.5 dagi "faqat o'z xonasi" qoidasi o'rniga shu bo'lim amal qiladi.
+
+- **Tepa qator:** "Salom, ism" va sana · Umumiy | Reyting · qidiruv · Xabarlar · Yangi lid.
+- **Shu oy (4 ta raqam):** Chiqargan zakaz va Tasdiqlangan zakaz (summasi katta, soni kichik), Olgan lidlar (bugun nechta yangi), Kutilayotgan zakaz (bugun nechtasi).
+  - **Chiqargan** — shu oy yozilgan hamma zakaz, keyin bekor qilingani ham. **Tasdiqlangan** — bekor bo'lmagani; oylik, reja va reyting shundan hisoblanadi. "Zakaz yo'li" (ROP tasdig'i) qurilganda faqat `home_summary` ichidagi shu ta'rif o'zgaradi.
+  - **Olgan lidlar** — shu oy "Lidlar"ga kelgan, hozir operatorga biriktirilgan lidlar (Bazaga qo'shilgani kirmaydi).
+  - **Kutilayotgan** — "Lidlar" doskasida "Most zakaz" etapidagi mijozlar (Bazadagilar o'z doskasida); "bugun" — keyingi aloqa vaqti bugun yoki o'tib ketgan.
+- **Shu oy oyligim:** jami oylik katta raqamda, ostida "Zakazlardan 10%" va "Fiksa", pastda "1 mln fiksagacha qoldi" va yo'lak (har 40 mln). Hisob — 4.5, `pay_calc`.
+- **Savdo:** Kunlik (soat sayin), Oylik (kun sayin) o'sib boradigan chiziq, Yillik — 12 oy ustuni. Taqqoslash: kun — kechagi shu payt bilan, oy — o'tgan oyning shu kuni bilan, yil — savdo bo'lgan birinchi oy bilan oxirgi tugagan oy. Summa — chiqarilgan zakazlar.
+- **Telefon qilish kerak** (kechikkan va bugungi qo'ng'iroqlar) va **Kutilayotgan zakazlar:** ism, telefon, vaqt, qo'ng'iroq tugmasi. Kompyuterda ro'yxat o'z ichida suriladi (30 tagacha), telefonda 6 tasi ko'rinadi.
+- **ROP va admin:** shu ekran, xona yoki hamma xonalar raqami bilan; oylik o'rnida operatorlar rejasi.
+  ROPda "Chiqargan" va "Tasdiqlangan" — xona lidlarining hamma zakazlari; reja va reyting — faqat faol operatorlar yozgani. Shuning uchun ROP o'zi yozgan yoki ishdan ketgan operator yozgan zakazda bu raqamlar farq qilishi mumkin.
+- **Reyting:** "Mening xonam" | "Xonalar", Bugun | Shu oy (ochilganda — Shu oy). Tartib o'zgarmadi: tasdiqlangan zakazlar soni, teng bo'lsa summa. "Xonalar"ni hamma ko'radi: xona, ROP, zakaz soni, summa, reja foizi; oylik va reja summasi ko'rinmaydi. Adminda "Operatorlar" | "Xonalar".
+- **Bosh ekrandan olindi:** vykup, yetkazilgan summa va lidlar doirasi — ular Analitikada; "Mening rejam" — yon panel va profilda.
+- **Baza (faqat qo'shuvchi):** `20261224000600_u34_home.sql` — `home_summary()`, `rooms_rating()`, ikkita indeks.
+- Tekshirish: `tests/db/home.test.ts`, `src/features/dashboard/chart.test.ts`, `tests/e2e/home.spec.ts`.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
