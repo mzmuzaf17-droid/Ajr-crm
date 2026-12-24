@@ -51,10 +51,10 @@ test('B2.1: admin sets course days; a delivered order shows the course end and t
   const mm = String(end.getUTCMonth() + 1).padStart(2, '0');
   await expect(delivery.getByTestId('course-end')).toHaveText(new RegExp(`^Kurs tugashi: ${end.getUTCDate()}-`));
   await cardTab(page, 'Umumiy chat').click();
-  await allTasks(page);
-  await expect(
+  await allTasks(
+    page,
     taskLines(page).filter({ hasText: `Qayta sotuv: kurs ${dd}.${mm}.${end.getUTCFullYear()} da tugaydi` }),
-  ).toBeVisible();
+  );
   await expect(taskLines(page).filter({ hasText: 'Natija qo‘ng‘irog‘i: foyda bormi, shikoyat bormi' })).toBeVisible();
   await expect(talk(page).getByText(/Yetkazildi.*kurs \d+-\S+ gacha/)).toBeVisible();
 

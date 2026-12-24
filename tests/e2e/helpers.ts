@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 export const PASSWORD = 'demo12345';
@@ -66,10 +66,16 @@ export const talk = (page: Page) => page.getByRole('region', { name: 'Mijoz tari
 export const noteBox = (page: Page) => page.getByLabel('Izoh', { exact: true });
 export const composer = (page: Page) => page.locator('[data-composer]');
 export const taskLines = (page: Page) => page.getByRole('region', { name: 'Vazifalar' }).locator('[data-task]');
-/** Only the nearest task stands above the note box: "yana 2 ta" opens the rest. */
-export async function allTasks(page: Page) {
+/**
+ * Only the nearest task stands above the note box: "yana 2 ta" opens the rest, until `wanted` is seen.
+ * A task just saved joins the list a moment after its "Vazifa qo‘yildi", so one look is not enough.
+ */
+export async function allTasks(page: Page, wanted: Locator) {
   const more = page.getByRole('region', { name: 'Vazifalar' }).getByRole('button', { name: /^yana \d+ ta/ });
-  if (await more.isVisible()) await more.click();
+  await expect(async () => {
+    if (await more.isVisible()) await more.click();
+    await expect(wanted).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
 }
 /** "+ Vazifa": opens the short form in place of the note box, fills it in and saves. */
 export async function addTask(page: Page, title: string, time = 'Ertaga') {

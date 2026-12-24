@@ -1061,8 +1061,9 @@ test('lead card: results from the stage row, keys 1, 2, N, T, C, and a task from
   await task.fill('Narx ro‘yxatini yuborish');
   await task.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Vazifa qo‘yildi' })).toBeVisible();
-  await allTasks(page);
-  await expect(taskLines(page).filter({ hasText: 'Narx ro‘yxatini yuborish' })).toHaveAttribute('data-due', 'later');
+  const price = taskLines(page).filter({ hasText: 'Narx ro‘yxatini yuborish' });
+  await allTasks(page, price);
+  await expect(price).toHaveAttribute('data-due', 'later');
 
   // N: back to the note box.
   await page.locator('body').click({ position: { x: 3, y: 3 } });
@@ -1211,8 +1212,8 @@ test('V7 lead card: a task line above the note box, red when late, closed with i
   await expect(tasks.first()).toHaveAttribute('data-due', /^(overdue|later)$/);
 
   await addTask(page, 'Hujjatni yuborish');
-  await allTasks(page);
   const mine = tasks.filter({ hasText: 'Hujjatni yuborish' });
+  await allTasks(page, mine);
   await expect(mine).toHaveAttribute('data-due', 'later');
   await expect(mine).toContainText('ertaga 10:00');
 

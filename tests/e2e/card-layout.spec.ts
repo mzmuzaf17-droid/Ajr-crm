@@ -330,7 +330,7 @@ test('U36 tasks: a late one is red above the note box and in the talk, the other
   await addTask(page, 'E2E sokin vazifa');
   const calm = taskLines(page).filter({ hasText: 'E2E sokin vazifa' });
   await expect(calm).toHaveCount(0);
-  await allTasks(page);
+  await allTasks(page, calm);
   await expect(calm).toHaveAttribute('data-due', 'later');
   const bg = (l: typeof calm) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await bg(calm)).not.toBe(await bg(late));
