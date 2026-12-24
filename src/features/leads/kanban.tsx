@@ -440,7 +440,9 @@ export function Kanban({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && session.current?.active) {
         end();
-        window.setTimeout(() => (suppressClick.current = false), 0);
+        // The button is still down: the click comes only when it is released, and it must not open the card.
+        const released = () => window.setTimeout(() => (suppressClick.current = false), 0);
+        window.addEventListener('pointerup', released, { once: true });
       }
     };
     const onTouchMove = (e: TouchEvent) => {
