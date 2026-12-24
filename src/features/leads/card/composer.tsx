@@ -345,7 +345,7 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
           onChange={(e) => type(e.target.value, e.target.selectionStart)}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={onKey}
-          className="field-sizing-content h-9 max-h-[110px] min-h-9 min-w-0 flex-[1_1_200px] resize-none rounded-lg bg-transparent px-2 py-[7px] text-[14px] leading-[1.55] text-fg max-[700px]:order-[-1] max-[700px]:flex-[1_1_100%] max-[700px]:text-[16px]"
+          className="field-sizing-content max-h-[110px] min-h-9 min-w-0 flex-[1_1_200px] resize-none rounded-lg bg-transparent px-2 py-[7px] text-[14px] leading-[1.55] text-fg max-[700px]:order-[-1] max-[700px]:flex-[1_1_100%] max-[700px]:text-[16px]"
         />
         <span className="ml-auto flex items-center gap-0.5">
           <button

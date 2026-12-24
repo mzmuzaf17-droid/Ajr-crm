@@ -1,5 +1,5 @@
 // B3.1 (docs/loyiha.md 17): the admin writes caution rules; the card and the order form warn from the questionnaire.
-import { expect, login, test } from './helpers';
+import { clientPane, expect, login, newLeadCard, orderWindow, placeOrder, stageNow, step, test } from './helpers';
 
 test('B3.1: caution rules from Sozlamalar warn on the card and in the order form, and never block the order', async ({
   page,
@@ -18,13 +18,7 @@ test('B3.1: caution rules from Sozlamalar warn on the card and in the order form
         await page.setViewportSize(size);
         const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
         expect(wide, `${what} ${scheme} ${size.width}`).toBe(false);
-        if (shots) {
-          await page
-            .getByRole('region', { name: /Ehtiyot/ })
-            .first()
-            .scrollIntoViewIfNeeded();
-          await page.screenshot({ path: `${shots}/${what}-${scheme}-${size.width}.png` });
-        }
+        if (shots) await page.screenshot({ path: `${shots}/${what}-${scheme}-${size.width}.png` });
       }
     }
   };
@@ -47,46 +41,49 @@ test('B3.1: caution rules from Sozlamalar warn on the card and in the order form
   await fits('sozlamalar');
 
   await login(page);
-  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
-  await dialog.getByLabel('Mijoz ismi').fill('E2E Ehtiyot Mijoz');
-  await dialog.getByLabel('Telefon').fill('97 555 77 31');
-  await dialog.getByLabel('Mahsulot').selectOption({ label: 'AJR Sedana Men' });
-  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
-  await expect(page.getByRole('heading', { name: 'E2E Ehtiyot Mijoz' })).toBeVisible();
+  await newLeadCard(page, 'E2E Ehtiyot Mijoz', '97 555 77 31', 'AJR Sedana Men');
+  const pane = clientPane(page);
+  const warn = orderWindow(page).getByRole('note', { name: 'Ehtiyot bo‘ling' });
+  const close = async () => {
+    await orderWindow(page).getByRole('button', { name: 'Yopish' }).click();
+    await expect(orderWindow(page)).toHaveCount(0);
+  };
 
-  // The questions were not asked yet.
-  const warn = page.getByRole('region', { name: 'Ehtiyot bo‘ling' });
-  await expect(warn).toContainText('Mijozdan so‘rang: surunkali kasallik, yosh');
+  // The questions were not asked yet: the order window says what to ask first.
+  await step(page, 'Zakaz').click();
+  await expect(warn).toContainText('Avval so‘rang:');
+  await expect(warn).toContainText(/surunkali kasallik/i);
+  await close();
 
-  await page.getByRole('button', { name: 'Tahrirlash' }).click();
-  const info = page.getByRole('dialog', { name: 'Mijoz ma’lumoti' });
-  await info.getByLabel('Yoshi').fill('67');
-  await info.getByLabel('Surunkali kasallik').fill('qandli diabet');
-  await info.getByRole('button', { name: 'Saqlash' }).click();
-  await expect(info).toBeHidden();
+  await pane.getByRole('button', { name: 'Kiritish: Yoshi, jinsi' }).click();
+  await pane.getByLabel('Yoshi, jinsi').fill('67, erkak');
+  await pane.getByLabel('Yoshi, jinsi').press('Enter');
+  await expect(pane.getByRole('button', { name: '67, erkak' })).toBeVisible();
+  await pane.getByRole('button', { name: 'Kiritish: Surunkali kasallik' }).click();
+  await pane.getByLabel('Surunkali kasallik').fill('qandli diabet');
+  await pane.getByLabel('Surunkali kasallik').press('Enter');
+  // On the card a risky answer carries a sign with the reason.
+  await expect(pane.getByRole('img', { name: /avval shifokoridan so‘rasin/ })).toBeVisible();
+  await fits('karta');
+
+  // The order window follows the chosen product: no rule for another one, only the general advice.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await step(page, 'Zakaz').click();
   await expect(warn).toContainText('Surunkali kasallik: qandli diabet');
   await expect(warn).toContainText('AJR Sedana Men: E2E: avval shifokoridan so‘rasin');
   await expect(warn).toContainText('Yosh: 67');
-  await expect(warn).not.toContainText('Mijozdan so‘rang');
-  await fits('karta');
-
-  // The order form follows the chosen product: no rule for another one, only the general advice.
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^Zakaz/ }).click();
-  const inForm = page.locator('form').getByRole('region', { name: 'Ehtiyot bo‘ling' });
-  await expect(inForm).toContainText('avval shifokoridan so‘rasin');
-  await page.getByLabel('1-mahsulot').selectOption({ label: 'AJR Sedana Kids' });
-  await expect(inForm).toContainText('Qoida yozilmagan. Avval shifokor bilan maslahatlashsin.');
-  await expect(inForm).not.toContainText('Yosh: 67');
-  await page.getByLabel('1-mahsulot').selectOption({ label: 'AJR Sedana Men' });
+  const w = orderWindow(page);
+  await w.getByRole('button', { name: 'Olib tashlash: AJR Sedana Men' }).click();
+  await w.getByRole('button', { name: 'Qo‘shish: AJR Sedana Kids' }).click();
+  await expect(warn).toContainText('Avval shifokor bilan maslahatlashsin.');
+  await expect(warn).not.toContainText('Yosh: 67');
+  await w.getByRole('button', { name: 'Qo‘shish: AJR Sedana Men' }).click();
+  await w.getByRole('button', { name: 'Olib tashlash: AJR Sedana Kids' }).click();
+  await expect(warn).toContainText('Yosh: 67');
   if (shots) await page.screenshot({ path: `${shots}/zakaz-dark-1366.png` });
 
   // A warning, not a block.
-  await page.getByLabel(/Jami summa/).fill('400000');
-  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
-  await expect(page.locator('[data-stage-trigger]')).toContainText('Zakaz');
-  await expect(warn).toContainText('qandli diabet');
+  await placeOrder(page, { total: '400000' });
+  await expect(stageNow(page)).toContainText('Zakaz');
   expect(errors).toEqual([]);
 });

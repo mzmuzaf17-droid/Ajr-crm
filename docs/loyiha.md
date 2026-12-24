@@ -325,20 +325,25 @@ Muzaffar qarori: mijoz kartasi uchun tasdiqlangan ko'rinishlar butun CRM'ga qo'y
 - **Qoida:** yangi ekranda rang faqat `globals.css` tokenlaridan, panel — `panelClass`, tanlagich — `segTrack`/`segItem` (`src/components/ui.tsx`).
 - Tekshirish: `src/app/theme-contrast.test.ts`, `tests/e2e/themes.spec.ts`.
 
-### UX tuzatish 8 (2026-12-23) — U31 mijoz kartasining yangi joylashuvi
+### UX tuzatish 8 (2026-12-23) — U31 va U32: mijoz kartasi tasdiqlangan rasmdagidek
 
-Muzaffar tasdiqlagan maket (Muz, Asal, Tun) haqiqiy kartaga qo'yildi. Migratsiya yo'q; etap, vazifa va zakaz qoidalari o'zgarmadi.
+Muzaffar tasdiqlagan maket (Muz, Asal, Tun) haqiqiy kartaga 1 ga 1 qo'yildi: joylashuv, ranglar va hamma ochiladigan oynalar. O'lchamlar va soyalar `globals.css`dagi `.kc` bo'limida, komponentlar `src/features/leads/card/`da.
 
-- **Tepa qator (bitta qator):** orqaga · 6 ta etap strelkasi · Atkaz · Spam · rang · ro'yxatdagi o'rin (yoki "Keyingi" qo'ng'iroq). O'tilgan etapda belgi va qancha turgani. Strelka bosilsa etapning qisqa formasi shu strelka ostida ochiladi ("Ko'tarmadi" darhol saqlanadi), Esc yopadi. Joriy etap bosilsa — hamma natijalar ro'yxati. Chap paneldagi eski etap bloki olib tashlandi.
-- **Chap panel (boshlanishida 20%, tortib o'zgartiriladi):** ism, katta qo'ng'iroq tugmasi (raqam to'liq) va nusxalash, ogohlantirishlar, "Asosiy ma'lumotlar", "Manzil", "Qo'shimcha ma'lumotlar", "Savdo". Bo'sh joyda **"Kiritish"**: bosilsa oyna aynan shu maydondan ochiladi. Sotishdan oldin so'raladigan savollarda (allergiya, surunkali kasallik, homiladorlik) belgi bor. Pastda doim **"Buyurtma urish"** (B) — zakaz formasi alohida oynada.
-- **O'ng panel:** "Umumiy chat" va "Zakazlar" (mijozning hamma zakazlari). Chat bitta ustunda, kunlar bo'yicha; o'zi yozgani o'z rangida, yozuvchi belgisi bilan (o'zi, operator, ROP, admin). Etap va buyurtma o'zgarishlari fonsiz kulrang qator. Filtr bitta: "Hammasi" tugmasi.
-- **Vazifalar** yozuv qatori ustida: kechikkani qizil, qolgani sokin; doirasi — "Bajarildi", soat — vaqtini o'zgartirish. **Yozuv qatori:** "Izoh | Vazifa", tayyor izohlar, dumaloq saqlash tugmasi.
-- **Telefon:** etaplar (joriysi ko'rinib turadi) → mijoz va "Buyurtma urish" → zakaz → chat → ma'lumotlar.
-- Tekshirish: `tests/e2e/card-layout.spec.ts`, `tests/db/card-query.test.ts`, `src/app/theme-contrast.test.ts`.
+- **Tepa qator:** orqaga · 6 ta etap strelkasi (o'tilganida belgi va vaqti) · Atkaz · Spam · **Chat** · ro'yxatdagi o'rin (yoki "Bugun yana N ta" qo'ng'iroq). Etap bosilsa savoli shu qator ostida bitta qatorda chiqadi va bir bosishda saqlanadi ("Ertaga 10:00"); "Ko'tarmadi" darhol, "Zakaz" — buyurtma oynasi. Esc yopadi.
+- **Chap panel (20–30%, tortiladi):** ism, "Yangi/Eski mijoz, mas'ul …", SIP tugmasi va nusxalash, **qo'shimcha kontaktlar** (ismi va raqami), "Asosiy ma'lumotlar", **"Manzil"** (viloyat → shahar/tuman ro'yxatdan, qidiruv bilan; ko'cha), "Qo'shimcha ma'lumotlar", "Savdo". Har javob o'z joyida tahrirlanadi: bosiladi, yoziladi, Enter. Pastda doim **"Buyurtma urish"** (B).
+- **Mas'ul xodim:** ROP va admin ism ostidagi nomni bosadi: kim qachondan ishlagan, kimning davrida qaysi buyurtma chiqqan, va **"Almashtirish"** (sababi bilan; ochiq vazifalar ham o'tadi). Operatorda tugma yo'q.
+- **"Umumiy chat":** bitta ustun, kunlar varaqda. O'zi yozgani ko'k, boshqalar oq; ism yonida roli va kichik belgisi. O'zgarishlar kun nomi yonida kulrang matn. **@** yozilsa xodimlar chiqadi (operatorning yonida "ROP Bobur"), **"Javob"** yozuvni javob bergan yozuvi ostiga qo'yadi. Filtr bitta: "Hammasi".
+- **Chat oynasi (hamma sahifada, qo'ng'iroqcha yonida):** meni belgilagan yoki menga javob yozgan suhbatlar, o'qilmagani soni bilan. Belgilangan xodim boshqa xonadan bo'lsa ham **shu bitta kartani ochadi, o'qiydi va javob yozadi**; etap, vazifa, zakaz va anketani o'zgartira olmaydi.
+- **Vazifalar** yozuv qatori ustida: kechikkani qizil, qolgani sokin. Doirachani bosib yopiladi, izoh shart emas. **Etapni o'zgartirish majburiy emas** ("O'zgartirish" bosilsa so'raladi); oxirgi qo'ng'iroq yopilsa keyingisining vaqti so'raladi.
+- **Kasallik skriptlari:** mijoz muammosiga mosi o'zi ochiladi ("shu mijoz"). Matnlarni admin **Sozlamalar → Kasallik skriptlari**da yozadi; hozirgilari namuna.
+- **"Zakazlar":** mijozning hamma buyurtmalari; shu lidnikida yetkazish tugmalari. "Mijoz olgan: N marta, jami …" ikkinchi buyurtmadan boshlab ko'rinadi.
+- **Buyurtma oynasi (U32)** kartada, doskada va "Vazifalar"da bir xil: mahsulotlar, soni, har mahsulot narxi (dona narxi × soni bilan to'ldiriladi, qo'lda o'zgaradi), "Narx jadvalida …" tugmasi (4.6), manzil, yetkazish kuni, kuryerga izoh. Ehtiyot qoidalari sariq qatorda, taqiqlamaydi.
+- **Telefon:** etaplar → mijoz → "Umumiy chat | Ma'lumot | Kasallik skriptlari | Zakazlar".
+- **Kartadan olib tashlandi** (rasmda yo'q): rang tugmasi (profilda va tepa qatorda bor), izohni ajratib qo'yish (pin), alohida "Ehtiyot bo'ling" bloki (endi javob yonida belgi va buyurtma oynasida).
+- **Baza (faqat qo'shuvchi):** `20261224000000…000300` — `customer_contacts`, `customers.district` va ko'cha, izohga javob va belgilash (`note_mentions`), o'qilganlik, `close_task`, egasi tarixi, buyurtma izohi, `sales_scripts`.
+- Tekshirish: `tests/db/card-people.test.ts`, `card-work.test.ts`, `card-query.test.ts`, `tests/e2e/card-layout.spec.ts`, `src/app/theme-contrast.test.ts`.
 
-Hali yo'q (maketda bor, bazada joyi yo'q — alohida bo'laklar): @ bilan belgilash va xabar, javob yozish, qo'shimcha kontaktlar, tuman va ko'cha, suhbat yozuvi va AI xulosa, kasallik skriptlari.
-
-Keyingi bo'lak — U32: zakaz oynasi maketdagidek (mahsulot katakchalari va savat).
+Tashqi narsa kerak (joyi kartada tayyor): suhbat yozuvi — SIP provayder; AI xulosa — AI xizmati va kaliti; kuryer va logistika chatda yozishi — ularga login va rol.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 

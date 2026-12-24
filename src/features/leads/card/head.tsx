@@ -25,6 +25,7 @@ const OPTION =
 export function CardHead({
   back,
   stageFor,
+  attempts,
   spent,
   start,
   chat,
@@ -33,6 +34,8 @@ export function CardHead({
   back: { href: string; label: string };
   /** time in the current stage */
   stageFor: string;
+  /** calls not answered so far, of 5; named in the hint of "Ko‘tarmadi" */
+  attempts: number;
   /** time in the stages already passed */
   spent: Partial<Record<Stage, string>>;
   /** a stage to ask about right away (a link from another page) */
@@ -101,7 +104,7 @@ export function CardHead({
         aria-current={now ? 'step' : undefined}
         aria-expanded={asked === st || undefined}
         aria-keyshortcuts={{ no_answer: '1', callback: '2', confirmed: 'B' }[st as string]}
-        title={STAGE_HINT[st]}
+        title={now && st === 'no_answer' && attempts ? `${attempts}/5 urinish. ${STAGE_HINT[st]}` : STAGE_HINT[st]}
         disabled={!allowed.includes(st) || moving}
         onClick={() => pick(st)}
         className={cx(

@@ -147,6 +147,74 @@ describe.each(Object.entries(themes))('text over the page gradient (%s)', (_name
   });
 });
 
+/** The customer card (U31) has its own surfaces, some of them see-through: each is laid over what is really under it. */
+const ownCard = { light: {}, asal: block('.asal .kc,\n.asal.kc'), dark: block('.dark .kc,\n.dark.kc') };
+describe.each(Object.entries(themes))('customer card (%s)', (name, t) => {
+  const card: Record<string, string> = { ...t, ...block('.kc'), ...ownCard[name as keyof typeof ownCard] };
+  const lay = (k: string, under: Rgb): Rgb => {
+    const v = card[k];
+    if (!v) throw new Error(`Token ${k} is missing`);
+    const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(v);
+    return m ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), under) : hex(v);
+  };
+  const page = hex(card['--background']!);
+  /** the accent at n% over the card's base: hovered rows, chosen answers */
+  const tint = (n: number) => over(lay('--link', page), (n / 100) * Number(card['--k-f']), lay('--k-base', page));
+  const side = lay('--k-side', page);
+  const sheet = lay('--k-sheet', side);
+  const at = {
+    panel: lay('--k-panel', page),
+    side,
+    sheet,
+    own: lay('--own-note', sheet),
+    task: lay('--k-task', side),
+    late: lay('--k-late', side),
+    passed: lay('--k-passed', page),
+    now: lay('--primary', page),
+    window: lay('--k-pop', page),
+    row: tint(10),
+    chosen: tint(13),
+    face: tint(18),
+    mention: lay('--k-me', sheet),
+    composer: lay('--card', page),
+  };
+  const words: [string, keyof typeof at][] = [
+    ...(['panel', 'side', 'sheet', 'own', 'task', 'passed', 'window', 'row', 'chosen'] as const).flatMap(
+      (on): [string, keyof typeof at][] => [
+        ['--foreground', on],
+        ['--muted-foreground', on],
+      ],
+    ),
+    ['--k-strong', 'sheet'],
+    ['--k-strong', 'task'],
+    ['--own-name', 'own'],
+    ['--role-rop', 'sheet'],
+    ['--role-admin', 'sheet'],
+    ['--k-courier', 'sheet'],
+    ['--k-logistics', 'sheet'],
+    ['--link', 'panel'],
+    ['--link', 'window'],
+    ['--link', 'row'],
+    ['--link', 'face'],
+    ['--link', 'mention'],
+    ['--k-late-fg', 'late'],
+    ['--k-late-fg', 'window'],
+    ['--k-now', 'now'],
+    ['--k-hint', 'composer'],
+  ];
+  it.each(words)('%s on the %s ≥ 4.5:1', (k, on) => {
+    expect(contrast(lay(k, at[on]), at[on])).toBeGreaterThanOrEqual(AA);
+  });
+  // Signs, not words: 3:1.
+  it.each([
+    ['--k-warn', 'panel'],
+    ['--link', 'passed'],
+    ['--k-late-fg', 'late'],
+  ] as [string, keyof typeof at][])('%s sign on the %s ≥ 3:1', (k, on) => {
+    expect(contrast(lay(k, at[on]), at[on])).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // Dashboard charts are graphics: WCAG 1.4.11 asks 3:1 against the card for lines and the donut.
 describe.each(Object.entries(themes))('dashboard charts (%s)', (_name, t) => {
   it.each(['--dash-placed', '--dash-kept', '--dash-ordered'])('%s on the card ≥ 3:1', (k) => {

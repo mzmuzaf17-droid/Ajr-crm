@@ -6,11 +6,11 @@ import { useDialog } from '@/components/overlay';
 import { cx } from '@/components/ui';
 import type { ActionResult } from '@/lib/action';
 import { date, groupDigits, localDateISO, money } from '@/lib/format';
-import { PRICE_HINT } from '@/lib/labels';
 import { loadOrderStart } from './actions';
 import { CAUTION_LABEL, groupCautions } from './card/caution-rows';
 import { AlertIcon, CloseIcon, MinusIcon, PlusIcon } from './card/icons';
 import { GO } from './card/kit';
+import { tablePrice } from './price-table';
 import type { OrderStart } from './queries';
 import type { OrderInput } from './schemas';
 
@@ -20,13 +20,6 @@ const FIELD =
   'h-[46px] w-full rounded-xl border bg-card px-[13px] text-[15px] font-normal text-fg max-[700px]:text-[16px]';
 const LABEL = 'flex flex-col gap-1.5 text-[14px] font-semibold';
 const inDays = (n: number) => localDateISO(new Date(Date.now() + n * 86400_000));
-
-/** docs/loyiha.md 4.6: what this many pieces cost in the price table. The sum itself is typed by hand. */
-export function tablePrice(qty: number): number | null {
-  const exact = PRICE_HINT.find(([q]) => q === `${qty} dona`)?.[1];
-  if (exact) return exact;
-  return qty >= 6 ? qty * PRICE_HINT.find(([q]) => q.startsWith('6'))![1] : null;
-}
 
 interface Line {
   qty: number;

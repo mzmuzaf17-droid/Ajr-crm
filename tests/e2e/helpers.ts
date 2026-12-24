@@ -41,3 +41,53 @@ export async function login(page: Page, user: 'operator' | 'operator2' | 'rop' |
   await expect(page).toHaveURL(/\/$/);
   await settle(page);
 }
+
+/** Adds a lead with "Yangi lid" and waits for its card. */
+export async function newLeadCard(page: Page, name: string, phone: string, product?: string) {
+  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
+  await dialog.getByLabel('Mijoz ismi').fill(name);
+  await dialog.getByLabel('Telefon').fill(phone);
+  if (product) await dialog.getByLabel('Mahsulot').selectOption({ label: product });
+  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+// ---- the customer card (U31) ----
+
+/** A stage button of the top row: "Qayta aloqa", "Zakaz", "Atkaz"… */
+export const step = (page: Page, stage: string) =>
+  page.locator('[data-workspace-header="card"] [data-step]').filter({ hasText: new RegExp(`^${stage}`) });
+/** The stage the lead is in now. */
+export const stageNow = (page: Page) => page.locator('[data-workspace-header="card"] [aria-current="step"]');
+/** The row of answers under the stages. */
+export const stageForm = (page: Page) => page.locator('[data-stage-form]');
+export const talk = (page: Page) => page.getByRole('region', { name: 'Mijoz tarixi' });
+export const noteBox = (page: Page) => page.getByLabel('Izoh', { exact: true });
+export const composer = (page: Page) => page.locator('[data-composer]');
+export const taskLines = (page: Page) => page.getByRole('region', { name: 'Vazifalar' }).locator('[data-task]');
+export const clientPane = (page: Page) => page.getByRole('region', { name: 'Mijoz', exact: true });
+export const cardTab = (page: Page, name: 'Umumiy chat' | 'Ma’lumot' | 'Kasallik skriptlari' | 'Zakazlar') =>
+  page.getByRole('group', { name: 'Bo‘limlar' }).getByRole('button', { name: new RegExp(`^${name}`) });
+export const orderWindow = (page: Page) => page.getByRole('dialog', { name: 'Buyurtma urish' });
+
+export async function writeNote(page: Page, text: string) {
+  await noteBox(page).fill(text);
+  await noteBox(page).press('Enter');
+  await expect(noteBox(page)).toHaveValue('');
+}
+
+/** Fills in the open order window and saves it. The client's own product is in the cart already. */
+export async function placeOrder(
+  page: Page,
+  o: { product?: string; qty?: number; total?: string; address?: string } = {},
+) {
+  const w = orderWindow(page);
+  await expect(w.getByRole('heading', { name: 'Buyurtma urish' })).toBeVisible();
+  if (o.product) await w.getByRole('button', { name: `Qo‘shish: ${o.product}` }).click();
+  for (let n = 1; n < (o.qty ?? 1); n++) await w.getByRole('button', { name: 'Ko‘paytirish' }).click();
+  if (o.total) await w.getByLabel(/^Narxi: /).fill(o.total);
+  await w.getByLabel('Manzil').fill(o.address ?? 'Toshkent, Chilonzor');
+  await w.getByRole('button', { name: 'Buyurtmani saqlash' }).click();
+  await expect(w).toHaveCount(0);
+}

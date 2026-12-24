@@ -54,7 +54,7 @@ const SPEEDS = [1, 1.5, 2];
 
 /** "Umumiy chat": one sheet per day, newest at the bottom; what changed stands next to the date. */
 export function TalkView({ days }: { days: TalkDay[] }) {
-  const { lead, filter } = useCard();
+  const { lead, filter, fresh } = useCard();
   /** one recording plays at a time, at one speed */
   const [playing, setPlaying] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -63,8 +63,18 @@ export function TalkView({ days }: { days: TalkDay[] }) {
     .filter((d) => d.items.length > 0);
   const chains = threads(shown, days);
 
+  // What I have just written comes into sight wherever the talk was scrolled to: at its end, or under the note it answers.
+  const feed = useRef<HTMLDivElement>(null);
+  const written = fresh !== null && days.some((d) => d.items.some((x) => x.id === fresh));
+  useEffect(() => {
+    if (!written || !feed.current) return;
+    feed.current.scrollTop = 0;
+    document.getElementById(`m${fresh}`)?.scrollIntoView({ block: 'nearest' });
+  }, [written, fresh]);
+
   return (
     <div
+      ref={feed}
       data-feed
       tabIndex={0}
       role="region"

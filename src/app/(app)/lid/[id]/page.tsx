@@ -197,6 +197,7 @@ export default async function LeadCardPage({
         <CardHead
           back={back}
           stageFor={duration(minutesSince(lead.stage_changed_at, now))}
+          attempts={lead.attempts}
           spent={stageSpent(events, lead.created_at, lead.stage)}
           start={STAGES.find((s) => s === sp.do) ?? null}
           chat={<ChatButton word />}

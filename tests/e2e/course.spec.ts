@@ -1,6 +1,6 @@
 // B2.1 (docs/loyiha.md 17): "1 dona necha kun" per product; after delivery the card shows the course end,
 // and the operator gets "Natija qo'ng'irog'i" and "Qayta sotuv" tasks.
-import { expect, login, test } from './helpers';
+import { cardTab, expect, login, placeOrder, step, talk, taskLines, test } from './helpers';
 
 test('B2.1: admin sets course days; a delivered order shows the course end and the two follow-up tasks', async ({
   page,
@@ -33,30 +33,29 @@ test('B2.1: admin sets course days; a delivered order shows the course end and t
   await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
   await expect(page.getByRole('heading', { name: 'E2E Kurs Mijoz' })).toBeVisible();
 
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /^Zakaz/ }).click();
-  await page.getByLabel(/Jami summa/).fill('400000');
-  await page.getByRole('dialog', { name: 'Buyurtma urish' }).getByLabel('Manzil').fill('Toshkent, Chilonzor');
-  await page.getByRole('button', { name: 'Zakazni tasdiqlash' }).click();
+  await step(page, 'Zakaz').click();
+  await placeOrder(page, { total: '400000', address: 'Toshkent, Chilonzor' });
+  await cardTab(page, 'Zakazlar').click();
 
   const delivery = page.getByLabel('Yetkazish', { exact: true });
   await delivery.getByRole('button', { name: 'Kuryerga berish' }).click();
   await delivery.getByLabel('Kuryer').selectOption({ label: 'E2E Kurs Kuryer' });
   await delivery.getByRole('button', { name: 'Saqlash' }).click();
-  await expect(delivery.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
+  await expect(page.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
   await delivery.getByRole('button', { name: 'Yetkazildi (pul olindi)' }).click();
-  await expect(delivery.getByTestId('delivery-state')).toHaveText('Yetkazildi');
+  await expect(page.getByTestId('delivery-state')).toHaveText('Yetkazildi');
 
   // 1 dona × 20 kun from today (Tashkent).
   const end = new Date(Date.now() + 5 * 3600_000 + 20 * 86400_000);
   const dd = String(end.getUTCDate()).padStart(2, '0');
   const mm = String(end.getUTCMonth() + 1).padStart(2, '0');
   await expect(delivery.getByTestId('course-end')).toHaveText(new RegExp(`^Kurs tugashi: ${end.getUTCDate()}-`));
+  await cardTab(page, 'Umumiy chat').click();
   await expect(
-    page.getByText(`Qayta sotuv: kurs ${dd}.${mm}.${end.getUTCFullYear()} da tugaydi`).first(),
+    taskLines(page).filter({ hasText: `Qayta sotuv: kurs ${dd}.${mm}.${end.getUTCFullYear()} da tugaydi` }),
   ).toBeVisible();
-  await expect(page.getByText('Natija qo‘ng‘irog‘i: foyda bormi, shikoyat bormi').first()).toBeVisible();
-  await expect(page.getByText(/Yetkazish: Yetkazildi · kurs \d+-\S+ gacha/)).toBeVisible();
+  await expect(taskLines(page).filter({ hasText: 'Natija qo‘ng‘irog‘i: foyda bormi, shikoyat bormi' })).toBeVisible();
+  await expect(talk(page).getByText(/Yetkazildi.*kurs \d+-\S+ gacha/)).toBeVisible();
 
   for (const size of [
     { width: 1366, height: 768 },

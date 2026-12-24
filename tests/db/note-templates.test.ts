@@ -16,15 +16,27 @@ const add = async (tx: Tx, text: string) =>
 const mine = async (tx: Tx) =>
   (await tx.q<{ text: string }>('select text from public.note_templates order by created_at, id')).map((r) => r.text);
 
+/** The standard ones everybody starts with (U31). */
+const STANDARD = [
+  'Qimmat dedi',
+  'Oilasi bilan maslahatlashadi',
+  'Shifokor bilan maslahatlashadi',
+  'Ertaga qo‘ng‘iroq qilishni so‘radi',
+  'Kechqurun qo‘ng‘iroq qilish kerak',
+  'Narxini so‘radi, o‘ylab ko‘radi',
+  'Telefoni o‘chiq',
+  'Pul tushgach oladi',
+];
+
 describe('own ready notes (note_templates, V7-7)', () => {
   it('an operator adds, reads and deletes only their own ready notes', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       const id = await add(tx, '  Ertaga ishda bo‘ladi  ');
-      expect(await mine(tx)).toEqual(['Ertaga ishda bo‘ladi']);
+      expect(await mine(tx)).toEqual([...STANDARD, 'Ertaga ishda bo‘ladi']);
       // The same text twice stays one row.
       expect(await add(tx, 'Ertaga ishda bo‘ladi')).toBe(id);
       await tx.q('delete from public.note_templates where id = $1', [id]);
-      expect(await mine(tx)).toEqual([]);
+      expect(await mine(tx)).toEqual(STANDARD);
     });
   });
 
@@ -36,13 +48,13 @@ describe('own ready notes (note_templates, V7-7)', () => {
       await tx.q('set local role authenticated');
       id = await add(tx, 'Faqat menga');
       await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: DEMO_USERS.operator2 })]);
-      expect(await mine(tx)).toEqual([]);
+      expect(await mine(tx)).toEqual(STANDARD);
       const gone = await tx.q('delete from public.note_templates where id = $1 returning id', [id]);
       expect(gone).toEqual([]);
       await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: DEMO_USERS.admin })]);
-      expect(await mine(tx)).toEqual([]);
+      expect(await mine(tx)).toEqual(STANDARD);
       await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: DEMO_USERS.operator })]);
-      expect(await mine(tx)).toEqual(['Faqat menga']);
+      expect(await mine(tx)).toEqual([...STANDARD, 'Faqat menga']);
     });
   });
 
@@ -69,9 +81,30 @@ describe('own ready notes (note_templates, V7-7)', () => {
     });
   });
 
+  it('the standard ones can be removed, and come before the own ones of a person who was here already', async () => {
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      await tx.q("delete from public.note_templates where text = 'Telefoni o‘chiq'");
+      expect(await mine(tx)).toEqual(STANDARD.filter((t) => t !== 'Telefoni o‘chiq'));
+    });
+    await asOwner(db, async (tx) => {
+      const u = DEMO_USERS.operator;
+      await tx.q('delete from public.note_templates where user_id = $1', [u]);
+      await tx.q(
+        "insert into public.note_templates (user_id, text, created_at) values ($1, 'Meniki', '2026-12-10'), ($1, 'Qimmat dedi', '2026-12-11')",
+        [u],
+      );
+      await tx.q("select app_private.give_quick_notes($1, '2026-12-09')", [u]);
+      const all = await tx.q<{ text: string }>(
+        'select text from public.note_templates where user_id = $1 order by created_at, id',
+        [u],
+      );
+      expect(all.map((r) => r.text)).toEqual([...STANDARD.slice(1), 'Meniki', 'Qimmat dedi']);
+    });
+  });
+
   it('keeps at most 50 per user', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
-      for (let n = 1; n <= 50; n++) await add(tx, `Izoh ${n}`);
+      for (let n = STANDARD.length + 1; n <= 50; n++) await add(tx, `Izoh ${n}`);
       await expect(add(tx, 'Izoh 51')).rejects.toThrow(/TEMPLATE_LIMIT/);
     });
     // Another user has their own 50.
