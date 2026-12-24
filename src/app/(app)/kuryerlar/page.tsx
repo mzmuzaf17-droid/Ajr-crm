@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { DateField } from '@/components/date-time-fields';
+import { FilterForm } from '@/components/filter-form';
 import { Badge, Card, cx, EmptyState, PageHeader } from '@/components/ui';
 import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
 import { db, requireMe } from '@/lib/auth';
@@ -104,14 +106,8 @@ export default async function CouriersDayPage({
         actions={rows.length > 0 ? <PrintButton /> : undefined}
       />
 
-      <form className="flex flex-wrap items-end gap-2 print:hidden" action="/kuryerlar">
-        <input
-          type="date"
-          name="kun"
-          defaultValue={day}
-          aria-label="Yetkazish sanasi"
-          className="min-h-10 rounded-xl border border-line bg-card px-3 text-sm"
-        />
+      <FilterForm className="flex flex-wrap items-end gap-2 print:hidden" action="/kuryerlar">
+        <DateField key={day} name="kun" defaultValue={day} aria-label="Yetkazish sanasi" className="w-44" />
         <select
           name="kuryer"
           defaultValue={courierId ?? ''}
@@ -126,13 +122,7 @@ export default async function CouriersDayPage({
             </option>
           ))}
         </select>
-        <button
-          type="submit"
-          className="min-h-10 rounded-full border border-line bg-card px-4 text-sm font-semibold hover:bg-muted"
-        >
-          Ko‘rsatish
-        </button>
-      </form>
+      </FilterForm>
 
       <div
         data-testid="courier-day-totals"

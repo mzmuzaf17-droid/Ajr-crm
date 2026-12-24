@@ -9,17 +9,20 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: 'cards' | 'board
   return (
     <div role="status" aria-label="Yuklanmoqda" className="flex flex-col gap-5">
       <span className="sr-only">Yuklanmoqda…</span>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <Bone className="h-6 w-48" />
-          <Bone className="h-4 w-72 max-w-[60vw]" />
+      {/* A board has its tools in the top row: its lanes start where the real ones do. */}
+      {variant !== 'board' && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-2">
+            <Bone className="h-6 w-48" />
+            <Bone className="h-4 w-72 max-w-[60vw]" />
+          </div>
+          <Bone className="hidden h-10 w-44 rounded-xl sm:block" />
         </div>
-        <Bone className="hidden h-10 w-44 rounded-xl sm:block" />
-      </div>
+      )}
       {variant === 'board' && (
         <div className="flex gap-2.5 overflow-hidden">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="flex w-[236px] shrink-0 flex-col gap-2 rounded-[18px] bg-lane p-2">
+            <div key={i} className="flex h-[calc(100dvh-6.5rem)] w-[236px] shrink-0 flex-col gap-2 rounded-[18px] bg-lane p-2 max-md:w-full">
               <Bone className="h-5 w-32" />
               {Array.from({ length: 3 }, (_, j) => (
                 <Bone key={j} className="h-[122px] rounded-[14px]" />

@@ -384,6 +384,18 @@ Holat: ✅ 2026-12-24. Muzaffar tasdiqlagan maket ("Yangi: bosh ekran va reyting
 - **Baza (faqat qo'shuvchi):** `20261224000600_u34_home.sql` — `home_summary()`, `rooms_rating()`, ikkita indeks.
 - Tekshirish: `tests/db/home.test.ts`, `src/features/dashboard/chart.test.ts`, `tests/e2e/home.spec.ts`.
 
+### UX tuzatish 11 (2026-12-24) — U35: tez va yumshoq CRM
+
+Muzaffar: "CRM qattiq, o'tish tezligi noqulay". Ko'rinish (U30–U34) o'zgarmadi, ishlashi tezlashdi.
+
+- **Sahifa bosishdan oldin tayyorlanadi:** sichqoncha havola yoki kartada 60 ms tursa (telefonda barmoq tekkanda) o'sha sahifa olib qo'yiladi — `src/components/fast-nav.tsx`. Bosh ekran, Lidlar va Vazifalar CRM ochilganda bir marta, mijoz kartasida esa keyingi mijoz o'zi tayyorlanadi.
+- **30 soniyalik xotira** (`next.config.ts`, `staleTimes`): hozirgina ko'rilgan sahifa darhol ochiladi. O'zim saqlagan har o'zgarish bu xotirani bo'shatadi; hamkasb o'zgartirgani ko'pi bilan 30 soniyada ko'rinadi (eski karta ustiga yozib bo'lmaydi: `stage_version`).
+- **Doska joyini eslab qoladi:** kartadan qaytganda ustun va surilgan joy o'sha-o'sha.
+- **Kutish bo'lsa** tepada ingichka chiziq yuradi. Sahifa va oynalar 140–160 ms da yumshoq chiqadi, tugma bosilganda sezilarli javob beradi ("kamroq harakat" sozlamasida o'chadi).
+- **Filtrlar** (Analitika, Kuryerlar): tanlash bilan darhol ishlaydi, "Ko'rsatish" tugmasi yo'q, sahifa qayta yuklanmaydi (`filter-form.tsx`). Kuryerlarda ham o'zbekcha sana maydoni.
+- **Vazifalar:** "Vazifa qo'shish" sarlavha qatorida, kartalarga ko'proq joy. **Ro'yxat:** qatorlar bir qatorli. **Eski xaridorlar** telefonda: qidiruv va tugmalar ustma-ust tushmaydi, har mijoz alohida blok.
+- Tekshirish: `tests/e2e/fast-nav.spec.ts`, `src/lib/page-href.test.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

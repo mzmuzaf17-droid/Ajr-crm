@@ -207,8 +207,8 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                             </span>
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 xl:px-4">{r.product_name ?? '—'}</td>
-                        <td className="px-3 py-2.5 xl:px-4 text-subtle">{r.source_name}</td>
+                        <td className="px-3 py-2.5 xl:px-4 @min-[1040px]:whitespace-nowrap">{r.product_name ?? '—'}</td>
+                        <td className="px-3 py-2.5 xl:px-4 text-subtle @min-[1040px]:whitespace-nowrap">{r.source_name}</td>
                         <td className="px-3 py-2.5 xl:px-4">
                           <StageBadge stage={r.stage} />
                           {r.order_total ? (
@@ -218,7 +218,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                         <td className="px-3 py-2.5 xl:px-4 whitespace-nowrap text-subtle">
                           <NextStep r={r} now={now} empty="—" />
                         </td>
-                        <td className="px-3 py-2.5 xl:px-4 text-subtle">{date(r.created_at)}</td>
+                        <td className="px-3 py-2.5 xl:px-4 whitespace-nowrap text-subtle">{date(r.created_at)}</td>
                       </tr>
                     );
                   })}

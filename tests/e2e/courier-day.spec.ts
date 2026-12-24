@@ -41,7 +41,6 @@ test('B1.2: an order handed to a courier today shows on the courier list with ph
   await page.getByRole('link', { name: 'Kuryerlar' }).first().click();
   await expect(page.getByRole('heading', { name: 'Kuryer ro‘yxati' })).toBeVisible();
   await page.getByLabel('Kuryer').selectOption({ label: 'E2E Kuryer Botir' });
-  await page.getByRole('button', { name: 'Ko‘rsatish' }).click();
   await expect(page).toHaveURL(/kuryer=/);
   const row = page.getByRole('row', { name: /E2E Kuryer Mijoz/ });
   await expect(row).toContainText('+998 97 555 77 02');

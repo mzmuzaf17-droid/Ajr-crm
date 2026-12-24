@@ -1,7 +1,7 @@
 'use client';
 import { Download, Search } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { WorkspaceToolbarTarget } from '@/components/workspace-toolbar';
 import { ChatProvider, useMessages, type Messages } from '@/features/chat/chat-button';
 import { CommandSearch } from '@/features/leads/command-search';
@@ -9,6 +9,7 @@ import { NewLeadButton } from '@/features/leads/new-lead';
 import { MessagesButton } from '@/features/notifications/messages';
 import { SIDEBAR_COOKIE, SIDEBAR_FOLDED } from '@/lib/ui-prefs';
 import { BottomBar } from './bottom-bar';
+import { FastNav } from './fast-nav';
 import type { Person } from './operator-menu';
 import { SidePanel } from './side-panel';
 import { cx } from './ui';
@@ -79,7 +80,7 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
       )}
       <main
         className={cx(
-          'flex flex-col',
+          'ajr-page flex flex-col',
           cardPage
             ? 'w-full gap-5'
             : boardPage
@@ -93,6 +94,9 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
       </main>
       {!cardPage && <BottomBar me={me} demo={demo} news={news} />}
       <CommandSearch />
+      <Suspense>
+        <FastNav />
+      </Suspense>
     </div>
   );
 }

@@ -9,7 +9,11 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   // Excel import (D6): files up to 5 MB.
-  experimental: { serverActions: { bodySizeLimit: '6mb' } },
+  experimental: {
+    serverActions: { bodySizeLimit: '6mb' },
+    // U35: a page seen or fetched in the last 30 s opens at once. Every saved change empties this browser cache.
+    staleTimes: { dynamic: 30, static: 30 },
+  },
   async headers() {
     return [
       {
