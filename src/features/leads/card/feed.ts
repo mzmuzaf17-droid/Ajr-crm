@@ -43,6 +43,7 @@ const ANSWER: Record<string, string> = {
   pregnancy: 'Homiladorlik, emizish',
   previous_product: 'Oldin nima ichgan',
   answers: 'Kasallik savollari',
+  illnesses: 'Kasalligi, belgilari',
 };
 const UPDATED = 'yangilandi';
 const taskName = (s: unknown) => (typeof s === 'string' && s ? (TASK_LABEL[s as TaskKind] ?? s) : 'Vazifa');

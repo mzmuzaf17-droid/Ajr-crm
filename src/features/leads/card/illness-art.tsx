@@ -1,6 +1,6 @@
-import type { Illness, Picture, Spot } from './illness';
+import type { Picture } from './illness';
 
-/** Drawings of the illness pages (U36): schemes, not anatomy. Their colours are those of the body, the same in every theme. */
+/** Drawings of the illness pages (U36, U37): schemes, not anatomy. Their colours are those of the body, the same in every theme. */
 
 const RED = '#d9534f';
 const PALE = '#f3b7b3';
@@ -217,6 +217,321 @@ const Gut = ({ ill }: { ill: boolean }) => (
   </>
 );
 
+/** Fat on the wall of a vessel. */
+const Plaque = ({ ill }: { ill: boolean }) => (
+  <>
+    <Tube top={18} bottom={82} />
+    {ill && (
+      <>
+        <path d="M52 18c22 4 30 26 66 27s46-22 70-27Z" fill="#f0c868" />
+        <path d="M60 82c24-3 34-17 62-18s44 14 66 18Z" fill="#f0c868" />
+        <path d="M84 27c14 9 24 12 36 12M98 74c12-4 20-5 32-4" stroke="#d9a63c" strokeWidth="3" {...round} />
+      </>
+    )}
+    {cells(
+      ill
+        ? [
+            [20, 40],
+            [36, 62],
+            [84, 54],
+            [122, 55],
+            [206, 50],
+          ]
+        : [
+            [24, 38],
+            [70, 60],
+            [118, 36],
+            [160, 64],
+            [208, 42],
+          ],
+    )}
+  </>
+);
+
+/** A vein under the skin. */
+const Vein = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbe6da" />
+    <path d="M0 20h240" stroke="#eec3ac" strokeWidth="3" />
+    {ill ? (
+      <>
+        <path
+          d="M-6 62c22 0 24-22 46-22s22 34 46 34 24-38 48-38 24 38 48 38 24-22 64-20"
+          stroke="#5b78c9"
+          strokeWidth="24"
+          {...round}
+        />
+        <path
+          d="M-6 58c22 0 24-20 46-20s22 32 46 32 24-36 48-36 24 36 48 36 24-20 64-18"
+          stroke="#9db1ea"
+          strokeWidth="5"
+          opacity=".8"
+          {...round}
+        />
+      </>
+    ) : (
+      <>
+        <path d="M-6 58h252" stroke="#5b78c9" strokeWidth="15" {...round} />
+        <path d="M-6 54h252" stroke="#9db1ea" strokeWidth="3.5" opacity=".8" {...round} />
+        <path d="M98 58h44m-8-6 8 6-8 6" stroke="#fff" strokeWidth="3" {...round} />
+      </>
+    )}
+  </>
+);
+
+/** The thyroid and its hormone. */
+const Gland = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <rect x="104" width="32" height="100" fill="#e9d9d4" />
+    {[12, 32, 52, 72, 92].map((y) => (
+      <path key={y} d={`M106 ${y}h28`} stroke="#d3bcb5" strokeWidth="4" {...round} />
+    ))}
+    <path
+      d="M112 46c-8-26-38-30-42-6-4 26 10 46 26 42 10-3 10-14 16-18h16c6 4 6 15 16 18 16 4 30-16 26-42-4-24-34-20-42 6Z"
+      fill={ill ? '#d8a39a' : '#d9605a'}
+    />
+    {(ill
+      ? [
+          [50, 60],
+          [194, 40],
+        ]
+      : [
+          [50, 60],
+          [40, 32],
+          [26, 78],
+          [18, 48],
+          [194, 40],
+          [204, 68],
+          [220, 30],
+          [226, 56],
+        ]
+    ).map(([x, y]) => (
+      <circle key={`${x}/${y}`} cx={x} cy={y} r="5.5" fill="#2f8f83" />
+    ))}
+  </>
+);
+
+/** The signal of the nerves. */
+const Nerve = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#eef2fb" />
+    <path
+      d="M62 14c-18-4-32 8-30 22-12 6-12 24 0 30 0 14 16 22 28 16 6 8 20 6 22-4V24c-2-10-14-14-20-10Z"
+      fill={ill ? '#f0b1ac' : '#cfd8f2'}
+    />
+    <path
+      d="M62 14c-2 8 2 12 8 14M32 36c8-2 14 2 16 8M32 66c8 2 14-2 18-8M60 82c-2-8 2-12 8-14"
+      stroke={ill ? '#c93434' : '#8c9dcb'}
+      strokeWidth="3"
+      {...round}
+    />
+    <path
+      d={
+        ill
+          ? 'M96 50h10l6-30 10 62 10-70 10 72 10-60 8 44 8-34 8 24 6-8h38'
+          : 'M96 50h18c8 0 8-12 16-12s8 24 16 24 8-24 16-24 8 12 16 12h42'
+      }
+      stroke={ill ? '#c93434' : '#2f5bd3'}
+      strokeWidth="3.5"
+      {...round}
+    />
+  </>
+);
+
+/** The inside of a bone: a dense net or a thin one. */
+const Bone = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <rect x="16" y="14" width="208" height="72" rx="16" {...BONE} />
+    {(ill
+      ? [
+          [52, 40, 15, 13],
+          [92, 62, 17, 12],
+          [98, 32, 13, 9],
+          [136, 44, 17, 16],
+          [174, 62, 16, 13],
+          [184, 34, 14, 10],
+          [56, 68, 11, 8],
+          [134, 72, 11, 7],
+        ]
+      : [
+          [44, 36, 5, 4],
+          [64, 58, 5, 4],
+          [84, 34, 5, 4],
+          [104, 62, 5, 4],
+          [120, 38, 5, 4],
+          [142, 60, 5, 4],
+          [160, 34, 5, 4],
+          [180, 58, 5, 4],
+          [198, 38, 5, 4],
+          [40, 66, 4, 3],
+        ]
+    ).map(([x, y, rx, ry]) => (
+      <ellipse key={`${x}/${y}`} cx={x} cy={y} rx={rx} ry={ry} fill={ill ? '#c98b6a' : '#d8bf92'} />
+    ))}
+    {ill && <path d="M150 14l-6 14 8 8-7 12" stroke="#c93434" strokeWidth="3" {...round} />}
+  </>
+);
+
+/** Two vertebrae, the disc between them, the nerve behind. */
+const Spine = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <rect x="50" y="-6" width="92" height="42" rx="9" {...BONE} />
+    <rect x="50" y="64" width="92" height="42" rx="9" {...BONE} />
+    <path
+      d={
+        ill
+          ? 'M54 42h84c18-3 30 2 30 9s-12 11-30 8H54c-6-2-6-15 0-17Z'
+          : 'M54 38h84c10 0 10 24 0 24H54c-10 0-10-24 0-24Z'
+      }
+      fill="#6aa5e8"
+    />
+    <path d={ill ? 'M176 0v36c0 6 6 8 6 14s-6 8-6 14v36' : 'M176 0v100'} stroke="#e2b23c" strokeWidth="10" {...round} />
+    {ill && <path d="M196 38l12-8M200 50h16M196 62l12 8" stroke="#c93434" strokeWidth="3.5" {...round} />}
+  </>
+);
+
+/** The large bowel. */
+const Colon = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <path d="M-8 50h256" stroke="#d79a92" strokeWidth="62" fill="none" />
+    <path d="M-8 50h256" stroke="#f9ddd7" strokeWidth="50" fill="none" />
+    {[34, 88, 142, 196].map((x) => (
+      <path key={x} d={`M${x} 20c5 6 5 10 0 15M${x} 80c5-6 5-10 0-15`} stroke="#d79a92" strokeWidth="4" {...round} />
+    ))}
+    {ill ? (
+      [
+        [92, 50, 17],
+        [122, 44, 15],
+        [148, 56, 16],
+        [176, 47, 15],
+        [203, 53, 14],
+      ].map(([x, y, r]) => <circle key={x} cx={x} cy={y} r={r} fill="#8a5a36" stroke="#6d4526" strokeWidth="2" />)
+    ) : (
+      <>
+        <path d="M58 52c14-8 24 6 38 0s22-4 30 0" stroke="#a9764c" strokeWidth="18" {...round} />
+        <path d="M156 50h44m-9-8 9 8-9 8" stroke="#a96f6c" strokeWidth="3.5" {...round} />
+      </>
+    )}
+  </>
+);
+
+const Liver = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <path
+      d="M40 50c0-26 26-36 62-34 40 2 74 8 92 18 14 8 4 20-18 24-22 5-40 8-54 18-16 12-40 16-58 10-16-6-24-18-24-36Z"
+      fill={ill ? '#d9a05c' : '#a8483f'}
+    />
+    <path d="M126 18c-4 18-6 34-2 52" stroke={ill ? '#b77c3a' : '#863329'} strokeWidth="3" {...round} />
+    {ill &&
+      [
+        [64, 44, 8],
+        [84, 66, 9],
+        [92, 36, 7],
+        [110, 54, 8],
+        [142, 36, 8],
+        [148, 54, 6],
+        [170, 42, 7],
+        [66, 66, 5],
+      ].map(([x, y, r]) => <circle key={`${x}/${y}`} cx={x} cy={y} r={r} fill="#fbe7a6" opacity=".95" />)}
+  </>
+);
+
+/** An airway cut across: the lining is thin or swollen. */
+const Airway = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#eef6fb" />
+    <circle cx="82" cy="50" r="42" fill="#c98b88" />
+    <circle cx="82" cy="50" r="35" fill={ill ? '#e2726c' : '#f3b7b3'} />
+    {ill ? (
+      <path d="M82 36c6 6 14 4 13 11s2 14-7 15-14 3-17-4-6-9 0-13 6-8 11-9Z" fill="#fff" />
+    ) : (
+      <circle cx="82" cy="50" r="27" fill="#fff" />
+    )}
+    {(ill ? [50] : [32, 50, 68]).map((y) => (
+      <path
+        key={y}
+        d={`M146 ${y}h62m-9-7 9 7-9 7`}
+        stroke="#3f8fc4"
+        strokeWidth={ill ? 2.5 : 4}
+        strokeDasharray={ill ? '7 7' : undefined}
+        {...round}
+      />
+    ))}
+  </>
+);
+
+/** The bladder, the gland under it and the way out. */
+const Prostate = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <path d="M78 24c0-26 84-26 84 0 0 20-20 32-42 32s-42-12-42-32Z" fill="#f6cfc9" stroke="#d79a92" strokeWidth="4" />
+    <path d={`M88 ${ill ? 14 : 30}c12 4 52 4 64 0 0 14-14 20-32 20s-32-6-32-20Z`} fill="#ecd264" />
+    <ellipse cx="120" cy="72" rx={ill ? 46 : 26} ry={ill ? 23 : 15} fill={ill ? '#d9605a' : '#e6a29c'} />
+    <path d="M120 50v54" stroke="#fff" strokeWidth={ill ? 9 : 14} {...round} />
+    <path d="M120 48v56" stroke="#ecd264" strokeWidth={ill ? 2.5 : 9} {...round} />
+  </>
+);
+
+const Womb = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <path d="M92 26C74 14 56 16 46 34M148 26c18-12 36-10 46 8" stroke="#e6a29c" strokeWidth="8" {...round} />
+    <ellipse cx="42" cy="46" rx="11" ry="9" fill="#f0c9a0" />
+    <ellipse cx="198" cy="46" rx="11" ry="9" fill="#f0c9a0" />
+    <path
+      d="M88 22c18-10 46-10 64 0 8 24-14 34-18 52v26h-28V74C102 56 80 46 88 22Z"
+      fill={ill ? '#d9605a' : '#e6a29c'}
+    />
+    <path d="M104 32c10-4 22-4 32 0-2 14-12 18-16 34-4-16-14-20-16-34Z" fill="#fbe1dc" />
+    {ill && (
+      <path
+        d="M72 60l14-6M70 76l18-2M168 60l-14-6M170 76l-18-2M78 62l8-8M162 62l-8-8"
+        stroke="#a42626"
+        strokeWidth="3.5"
+        {...round}
+      />
+    )}
+  </>
+);
+
+const Kidney = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#fbf1ee" />
+    <path d="M112 8c34-8 56 16 54 42s-26 48-54 40c-16-6-12-20-2-28 8-6 8-18 0-24-12-8-14-26 2-30Z" fill="#b0544b" />
+    <path d="M128 34c10 4 10 28 0 32M144 28c12 10 12 34 0 44" stroke="#8c3c34" strokeWidth="3.5" {...round} />
+    <path d="M118 50c-24 0-30 8-32 22l-3 34" stroke="#ecd264" strokeWidth="9" {...round} />
+    {ill && (
+      <>
+        <path d="M78 60l8-7 10 4 2 11-8 7-11-4Z" fill="#8f8a80" stroke="#6a665d" strokeWidth="2" />
+        <path d="M66 48l-9-7M60 64H47M66 80l-9 7" stroke="#c93434" strokeWidth="3.5" {...round} />
+      </>
+    )}
+  </>
+);
+
+/** A hormone over the years. */
+const Curve = ({ ill }: { ill: boolean }) => (
+  <>
+    <rect width="240" height="100" fill="#eef2fb" />
+    <path d="M22 84h200M22 84V12" stroke="#a9b5d3" strokeWidth="2.5" {...round} />
+    <path
+      d={
+        ill
+          ? 'M30 26c14 0 14 22 28 22s12-22 26-14 14 30 28 26 14 14 34 16 40 2 70 2'
+          : 'M30 44c12 0 12-20 24-20s12 34 24 34 12-34 24-34 12 34 24 34 12-34 24-34 12 34 24 34 12-20 24-20'
+      }
+      stroke={ill ? '#c93434' : '#2f8f83'}
+      strokeWidth="4"
+      {...round}
+    />
+  </>
+);
+
 const DRAW: Record<Picture, (p: { ill: boolean }) => React.ReactNode> = {
   vessel: Vessel,
   sugar: Sugar,
@@ -224,6 +539,19 @@ const DRAW: Record<Picture, (p: { ill: boolean }) => React.ReactNode> = {
   sleep: Sleep,
   joint: Joint,
   gut: Gut,
+  plaque: Plaque,
+  vein: Vein,
+  gland: Gland,
+  nerve: Nerve,
+  bone: Bone,
+  spine: Spine,
+  colon: Colon,
+  liver: Liver,
+  airway: Airway,
+  prostate: Prostate,
+  womb: Womb,
+  kidney: Kidney,
+  curve: Curve,
 };
 
 /** The same place in the body, healthy or ill. */
@@ -238,116 +566,6 @@ export function InsidePicture({ kind, ill }: { kind: Picture; ill: boolean }) {
       className="block h-[clamp(86px,13vw,150px)] w-full rounded-[11px]"
     >
       <Draw ill={ill} />
-    </svg>
-  );
-}
-
-/** Places on the drawing of a person, 200 × 400. */
-const AT: Record<Spot, [x: number, y: number]> = {
-  brain: [100, 27],
-  head: [88, 24],
-  eye: [92, 40],
-  ear: [77, 42],
-  nose: [100, 48],
-  mouth: [100, 53],
-  throat: [100, 68],
-  heart: [108, 110],
-  lungs: [84, 110],
-  stomach: [110, 146],
-  belly: [100, 165],
-  kidney: [84, 158],
-  bladder: [100, 194],
-  muscle: [50, 130],
-  hand: [164, 212],
-  knee: [120, 292],
-  kneeL: [80, 292],
-  foot: [122, 380],
-  vessel: [146, 150],
-  body: [100, 130],
-};
-
-interface Mark {
-  tag: string;
-  at: Spot;
-}
-/** The signs of one side, from the top down, at least 30 apart. */
-function placed(marks: Mark[]) {
-  let last = -20;
-  return [...marks]
-    .sort((a, b) => AT[a.at][1] - AT[b.at][1])
-    .map((m) => ({ ...m, y: (last = Math.max(AT[m.at][1] - 6, last + 30, 16)) }));
-}
-
-/** Numbers of the symptoms: a remark ("ko‘pincha belgi bo‘lmaydi") has none. */
-export const numbered = (x: Illness) => {
-  let n = 0;
-  return x.symptoms.map((s) => ({ ...s, no: s.at ? ++n : 0 }));
-};
-export const LETTERS = 'ABCDEF';
-
-/** A person: symptoms by number on the left, what it leads to by letter on the right. */
-export function BodyMap({ illness: x }: { illness: Illness }) {
-  const has = (...spots: Spot[]) => (spots.some((s) => x.organs.includes(s)) ? '#de5a55' : 'var(--k-dim)');
-  const marks = (list: Mark[], left: boolean) =>
-    placed(list).map((m) => {
-      const [ax, ay] = AT[m.at];
-      const side = left ? -20 : 220;
-      const color = left ? 'var(--color-primary)' : '#b3322f';
-      return (
-        <g key={m.tag}>
-          <path d={`M${side} ${m.y}H${left ? 18 : 182}L${ax} ${ay}`} stroke={color} strokeWidth="1.6" fill="none" />
-          <circle cx={ax} cy={ay} r="4" fill={color} stroke="#fff" strokeWidth="1.6" />
-          <circle cx={side} cy={m.y} r="12" fill={color} />
-          <text x={side} y={m.y + 4.6} fontSize="13" fontWeight="600" textAnchor="middle" fill="#fff">
-            {m.tag}
-          </text>
-        </g>
-      );
-    });
-  return (
-    <svg
-      viewBox="-34 0 268 404"
-      role="img"
-      aria-label="Belgilar va oqibatlar tananing qayerida ekani"
-      className="max-h-[350px] w-full"
-    >
-      <g fill="var(--k-avatar)">
-        <circle cx="100" cy="36" r="25" />
-        <rect x="90" y="54" width="20" height="26" rx="6" />
-        <path d="M58 96c0-14 14-20 32-22h20c18 2 32 8 32 22l-8 52c-2 14 2 26 4 40 2 22-8 32-38 32s-40-10-38-32c2-14 6-26 4-40Z" />
-      </g>
-      <g stroke="var(--k-avatar)" {...round}>
-        <path d="M66 92 50 146l-12 62M134 92l16 54 12 62" strokeWidth="18" />
-        <path d="M83 208l-3 84-2 88M117 208l3 84 2 88" strokeWidth="29" />
-        <path d="M76 389h-8M124 389h8" strokeWidth="15" />
-      </g>
-      <ellipse cx="100" cy="27" rx="16" ry="11" fill={has('brain')} />
-      <circle cx="92" cy="42" r="2.6" fill={has('eye')} />
-      <circle cx="108" cy="42" r="2.6" fill={has('eye')} />
-      <path
-        d="M94 88c-12 0-20 14-20 34 0 6 14 6 20 0ZM106 88c12 0 20 14 20 34 0 6-14 6-20 0Z"
-        fill="var(--k-dim)"
-        opacity=".6"
-      />
-      <path d="M106 122c-10-8-12-13-8-17 3-3 7-2 8 1 2-4 7-5 10-1 3 5-1 10-10 17Z" fill={has('heart')} />
-      <path d="M98 132c2 8 12 2 18 6 8 6 2 20-10 20-8 0-12-2-16 0 6-4 6-14 8-26Z" fill={has('stomach')} />
-      <path
-        d="M80 152c-6 2-6 14 0 16 4 0 4-4 2-8 2-4 2-8-2-8ZM122 158c6 2 6 14 0 16-4 0-4-4-2-8-2-4-2-8 2-8Z"
-        fill={has('kidney')}
-      />
-      <circle cx="80" cy="292" r="9" fill={has('knee', 'kneeL')} />
-      <circle cx="120" cy="292" r="9" fill={has('knee', 'kneeL')} />
-      {x.organs.includes('foot') && (
-        <path d="M76 389h-8M124 389h8" stroke="#de5a55" strokeWidth="13" strokeLinecap="round" />
-      )}
-      {marks(
-        numbered(x).flatMap((s) => (s.at ? [{ tag: String(s.no), at: s.at }] : [])),
-        true,
-      )}
-      {marks(
-        x.consequences.map((c, i) => ({ tag: LETTERS[i]!, at: c.at })),
-        false,
-      )}
     </svg>
   );
 }

@@ -218,6 +218,8 @@ export interface Profile {
   allergy: string | null;
   /** answers typed on the illness pages: "bosim:0" → "150/95" */
   answers: Record<string, string>;
+  /** marked on the illness pages (U37): "bosim" → its symptoms and stage */
+  illnesses: Record<string, { symptoms: string[]; stage: string | null }>;
 }
 
 /** The confirmed order on the card, with its delivery step (B1). */
@@ -314,7 +316,7 @@ export async function leadCard(tx: Tx, id: string) {
          (select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at, reply_to
           from public.v_lead_events where lead_id = c.id order by created_at desc, id desc limit 300) e) as events,
        (select to_jsonb(p) from
-         (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy, answers
+         (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy, answers, illnesses
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
        (select coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
           from public.order_items i join public.products p on p.id = i.product_id

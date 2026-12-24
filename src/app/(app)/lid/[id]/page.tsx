@@ -155,6 +155,7 @@ export default async function LeadCardPage({
     pregnancy: profile?.pregnancy ?? '',
     previous_product: profile?.previous_product ?? '',
     man: profile?.gender === 'erkak',
+    marked: profile?.illnesses ?? {},
     region: lead.region ?? '',
     district: lead.district ?? '',
     address: lead.address ?? '',
@@ -280,6 +281,20 @@ export default async function LeadCardPage({
               health={{
                 problem: profile?.problem ?? '',
                 gender: profile?.gender ?? null,
+                age: profile?.age ?? null,
+                // An answer that is not a plain "no" (B3.1).
+                pregnant: cautions.some((c) => c.kind === 'pregnancy' && c.status === 'warn'),
+                allergy: cautions.find((c) => c.kind === 'allergy' && c.status === 'warn')?.answer ?? '',
+                chronic: cautions.find((c) => c.kind === 'chronic' && c.status === 'warn')?.answer ?? '',
+                marked: profile?.illnesses ?? {},
+                products: products.map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  rules: cautions.flatMap((c) =>
+                    c.product_id === p.id && c.status === 'warn' && c.rule ? [c.rule] : [],
+                  ),
+                })),
+                chosen: lead.product_id,
                 answers: profile?.answers ?? {},
                 missing: { allergy: !profile?.allergy, chronic: !profile?.chronic },
               }}
