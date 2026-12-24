@@ -2,39 +2,50 @@
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 import type { ProductOption, SourceOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Button, Field, Input, Select, Textarea } from '@/components/ui';
 import { REGIONS } from '@/lib/labels';
 import { createLead } from './actions';
 
+/** "+ Yangi lid" at the end of the top row; only the plus where the row is narrow. */
 export function NewLeadButton({
   products,
   sources,
-  compact = false,
   baza = false,
 }: {
   products: ProductOption[];
   sources: SourceOption[];
-  compact?: boolean;
   baza?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const label = baza ? 'Bazaga mijoz qo‘shish' : 'Yangi lid qo‘shish';
   return (
     <>
-      <Button
+      <button
         ref={trigger}
-        variant="action"
-        size={compact ? 'sm' : 'md'}
+        type="button"
         onClick={() => setOpen(true)}
-        aria-label={baza ? 'Bazaga mijoz qo‘shish' : 'Yangi lid qo‘shish'}
-        className={compact ? 'max-[374px]:size-11 max-[374px]:px-0' : undefined}
+        aria-label={label}
+        title={label}
+        className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-[22px] bg-action bg-n-go font-semibold whitespace-nowrap text-action-fg hover:bg-action-hover hover:bg-none @min-[860px]:w-auto @min-[860px]:px-[18px]"
       >
-        <Plus className="size-4 shrink-0" aria-hidden />
-        <span className={compact ? 'max-[374px]:hidden' : undefined}>{baza ? 'Bazaga qo‘shish' : 'Yangi lid'}</span>
-      </Button>
-      {open && <NewLeadDialog baza={baza} products={products} sources={sources} onClose={() => setOpen(false)} returnFocus={trigger} />}
+        <Plus className="size-[17px] shrink-0" aria-hidden />
+        <span className="hidden @min-[860px]:inline">{baza ? 'Bazaga qo‘shish' : 'Yangi lid'}</span>
+      </button>
+      {open &&
+        createPortal(
+          <NewLeadDialog
+            baza={baza}
+            products={products}
+            sources={sources}
+            onClose={() => setOpen(false)}
+            returnFocus={trigger}
+          />,
+          document.body,
+        )}
     </>
   );
 }

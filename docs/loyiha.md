@@ -345,6 +345,26 @@ Muzaffar tasdiqlagan maket (Muz, Asal, Tun) haqiqiy kartaga 1 ga 1 qo'yildi: joy
 
 Tashqi narsa kerak (joyi kartada tayyor): suhbat yozuvi — SIP provayder; AI xulosa — AI xizmati va kaliti; kuryer va logistika chatda yozishi — ularga login va rol.
 
+### UX tuzatish 9 (2026-12-24) — U33: yon panel, sodda doska va bitta "Xabarlar"
+
+Muzaffar tasdiqlagan maket (Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 qo'yildi. Ranglar `globals.css`dagi `.nv` bo'limida; panel `src/components/side-panel.tsx`, telefon qatori `bottom-bar.tsx`, Xabarlar `src/features/notifications/messages.tsx`, doska `src/features/leads/kanban.tsx`.
+
+- **Yon panel (228 px):** tepada AJR CRM belgisi va yig'ish tugmasi (yig'ilganda 64 px; tanlov eslab qolinadi, sichqoncha kelganda o'zi ochilmaydi; sahifa faqat shu tugma bosilganda sirpanadi, karta ochilganda joyida turadi). "Ish": Bosh ekran, Lidlar (yangi lidlar soni), Vazifalar (kechikkanlar soni), ROP/adminga Xona va Kuryerlar. "O'sish": Analitika, AI agent. "Baza" menyuda emas, doskaning tepasida: **Lidlar | Baza**.
+- **Oxirgi ochilganlar:** shu kompyuterda oxirgi ochilgan 5 ta mijoz, etap rangi bilan. Brauzerda faqat lid raqamlari turadi, ism va etap har safar serverdan huquq bo'yicha olinadi; "Chiqish"da o'chadi.
+- **"Oy rejasi"** (operatorda): foiz va bugungi savdo — `plan_status`dan, bosh ekrandagi bilan bir xil.
+- **Pastda operator:** bosilsa menyu — ism, rol va xona, ichki raqam, Mening profilim, Parolni almashtirish, Rang (Muz, Asal, Tun, Avto), Chiqish.
+- **Tepa qator (doska):** Lidlar | Baza · qidiruv · Kanban | Ro'yxat · Filtr · Xabarlar · Yangi lid. Import, eski xaridorlar, ish navbati, sabablar va Excel eksport "Filtr" ichida. Jami son qidiruv yoki filtr yoqilganda va ro'yxatda ko'rinadi.
+- **Doska kartasi bitta xil:** ism, telefon, oxirgi izoh (bir qator), vaqt ("24-dek, 07:47") va qo'ng'iroq tugmasi. Kechikkani faqat kichik qizil belgi bilan. Zakazda izoh o'rnida summa, atkaz va spamda sababi, vaqti — etapga o'tgan payt. Ko'tarmadi va nusxalash sichqoncha kelganda. Mahsulot, manba, mas'ul — sichqoncha ustida va ro'yxatda.
+- **Ustunlar 236 px** (keng ekranda joy qolsa kengayadi), etap rangi tepasida va sonida. Oxirgi ustun chetda kesilib turadi: doska yonga suriladi.
+- **Surish:** karta ko'tarilganda pastda **Zakaz · Atkaz · Spam** chiqadi, qo'yib yuborilsa yo'qoladi. Etap qoidalari o'zgarmadi (`dropMode`).
+- **Xabarlar** (chat va qo'ng'iroqcha o'rniga): meni belgilagan xabarlar, menga kelgan yangi lidlar, pastda kechikkan vazifalar soni. Belgi soni — o'qilmagan xabar va yangi lidlar (vazifalar kirmaydi). **"Hammasi o'qildi"** — `mark_messages_read()` (xabarlar o'qilgan, yangi lidlar "ko'rilgan" bo'ladi; lidning etapi o'zgarmaydi).
+- **Telefon va planshet:** chap menyu o'rniga pastda 5 tugma: Bosh ekran, Lidlar, Vazifalar, Analitika, Yana. Doskada etaplar tepada yonma-yon, bitta etap ochiq; qidiruv belgisi bosilsa qidiruv, filtr va ro'yxat chiqadi.
+- **O'rniga kelgan eski qarorlar:** U17 va D8 (sichqoncha kelganda ochiladigan panel, operator tepada, alohida qo'ng'iroqcha), V1 (kartada operator va rangli muddat), U25 (ekranda faqat butun ustunlar), U30 (tepa qatordagi rang tugmasi).
+- **Baza (faqat qo'shuvchi):** `20261224000500_u33_messages_seen.sql` — `users.messages_seen_at`, `mark_messages_read()`.
+- Tekshirish: `tests/e2e/panel-board.spec.ts`, `tests/db/messages.test.ts`, `src/lib/ui-prefs.test.ts`, `src/features/leads/kanban-status.test.ts`, `src/app/theme-contrast.test.ts`.
+
+Hali yo'q (alohida bo'lak, tasdiq kerak): "Zakaz yo'li" (ROP tasdig'i, logistika, zakazdan keyin operator o'zgartira olmasligi) va **Uspeshka** ustuni; bosh ekranning yangi ko'rinishi.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

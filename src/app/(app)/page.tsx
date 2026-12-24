@@ -8,7 +8,7 @@ import { db, requireMe, type Me } from '@/lib/auth';
 import { money, pct } from '@/lib/format';
 import { isDemo } from '@/lib/db';
 
-export const metadata = { title: 'Dashboard' };
+export const metadata = { title: 'Bosh ekran' };
 
 const MONTHS = [
   'Yanvar',

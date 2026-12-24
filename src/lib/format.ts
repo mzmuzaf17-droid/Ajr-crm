@@ -83,7 +83,10 @@ export function fromLocal(dateISO: string, hhmm: string): Date {
 }
 
 export function initials(name: string | null | undefined): string {
-  const parts = (name ?? '?').trim().split(/\s+/);
+  const parts = (name ?? '')
+    .replace(/[^\p{L}\s]/gu, '')
+    .trim()
+    .split(/\s+/);
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase();
 }
 
@@ -111,6 +114,12 @@ export function shortWhen(d: Date | string, now: Date = new Date()): string {
   if (diff === 1) return 'ertaga';
   const l = local(d);
   return `${l.d}-${MONTHS[l.m]!.slice(0, 3)}`;
+}
+
+/** Always the day and the time: "24-dek, 07:47" (kanban card). */
+export function dayTime(d: Date | string): string {
+  const l = local(d);
+  return `${l.d}-${MONTHS[l.m]!.slice(0, 3)}, ${time(d)}`;
 }
 
 /** The time in the "Chat" list: "10:21" today, "Kecha, 16:40", else "6-dekabr". */

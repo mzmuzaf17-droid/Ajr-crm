@@ -1,6 +1,12 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Fingers: phones, and tablets of any width. Buttons get 44 px, nothing waits for a hover. */
+@custom-variant touch {
+  @media (width < 48rem), (pointer: coarse) {
+    @slot;
+  }
+}
 
 /* Tokens of the three looks (U30, src/lib/themes.ts): "Muz" = :root / .light, "Asal" = .asal, "Tun" = .dark.
    A theme class also works on a part of the page (the colour samples in the menu).
@@ -539,6 +545,154 @@
   }
 }
 
+/* ---- Side panel, top strip, lead board and "Xabarlar" (U33), measured from the approved picture: `.nv` is put on
+   each of them. Softer greys and lines than the rest of the CRM, and a few surfaces nothing else uses. */
+.nv {
+  --muted-foreground: #535c7d;
+  --link: #3f4fd0;
+  --border: #e6e9f7;
+  --muted: #eff2fc;
+  --n-side: linear-gradient(180deg, rgb(244 247 255 / 0.92), rgb(229 235 255 / 0.8));
+  --n-side-shadow: 0 10px 28px rgb(64 80 190 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  --n-item: #454d70;
+  --n-on: #ffffff;
+  --n-on-shadow: 0 2px 8px rgb(64 80 190 / 0.09);
+  --n-hover: rgb(255 255 255 / 0.6);
+  --n-face: #d3dbfb;
+  --n-chip: #dfe5fe;
+  --n-late: #ffe0de;
+  --n-late-fg: #96231c;
+  --n-field: #cfd6ee;
+  --n-strip: #ffffff;
+  --n-strip-shadow: 0 10px 28px rgb(64 80 190 / 0.09);
+  --n-pop: #ffffff;
+  --n-card: #ffffff;
+  --n-card-shadow: 0 2px 8px rgb(64 80 190 / 0.05);
+  --n-avatar: #e2e7fa;
+  --n-tile: 15%;
+  /* A stage colour that carries white text (the counts): the dot, darkened until 4.6:1. */
+  --st-new-solid: #158542;
+  --st-na-solid: #e11d48;
+  --st-cons-solid: #a95f0e;
+  --st-cb-solid: #2563eb;
+  --st-alm-solid: #986a0d;
+  --st-ord-solid: #0d8179;
+  --st-lost-solid: #dc2626;
+  --st-inv-solid: #667487;
+  color: var(--foreground);
+}
+.asal .nv,
+.asal.nv {
+  --muted-foreground: #57565a;
+  --link: #6f4f00;
+  --border: #e9e3d3;
+  --muted: #f4f0e4;
+  --n-side: linear-gradient(180deg, rgb(252 250 243 / 0.94), rgb(248 241 222 / 0.86));
+  --n-side-shadow: 0 8px 24px rgb(80 66 20 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  --n-item: #4e4a3e;
+  --n-on-shadow: 0 2px 8px rgb(80 66 20 / 0.1);
+  --n-hover: rgb(255 255 255 / 0.65);
+  --n-face: #ebe2c6;
+  --n-chip: #ffedb5;
+  --n-late: #fbd9d3;
+  --n-field: #cfc8b4;
+  --n-strip: #fffefa;
+  --n-strip-shadow: 0 8px 24px rgb(80 66 20 / 0.07);
+  --n-pop: #fffefa;
+  --n-card: #fffefa;
+  --n-card-shadow: 0 2px 8px rgb(80 66 20 / 0.05);
+  --n-avatar: #e9e4d6;
+}
+.dark .nv,
+.dark.nv {
+  --muted-foreground: #a3afd2;
+  --link: #a3bcff;
+  --border: rgb(150 174 255 / 0.14);
+  --muted: rgb(140 166 255 / 0.1);
+  --destructive: #ffa8a1;
+  --lane: rgb(14 21 46 / 0.64);
+  --n-side: linear-gradient(180deg, #161f3e, #121a35);
+  --n-side-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.11), inset 0 1px 0 rgb(164 186 255 / 0.1);
+  --n-item: #c3cdec;
+  --n-on: #223267;
+  --n-on-shadow: none;
+  --n-hover: rgb(140 166 255 / 0.09);
+  --n-face: #34447f;
+  --n-chip: #3d5099;
+  --n-late: #48202c;
+  --n-late-fg: #ffa8a1;
+  --n-field: rgb(150 174 255 / 0.27);
+  --n-strip: #141c38;
+  --n-strip-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.11), inset 0 1px 0 rgb(164 186 255 / 0.1);
+  --n-pop: #1b264d;
+  --n-card: #1a2446;
+  --n-card-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.06);
+  --n-avatar: #2a3869;
+  --n-tile: 24%;
+  --st-new-dot: #4fc27c;
+  --st-na-dot: #f0718b;
+  --st-cons-dot: #e5a04a;
+  --st-cb-dot: #6f9dfb;
+  --st-alm-dot: #d9b64a;
+  --st-ord-dot: #42bdb0;
+  --st-lost-dot: #f07470;
+  --st-inv-dot: #8c9bae;
+  --st-new-solid: #367e5a;
+  --st-na-solid: #ad556d;
+  --st-cons-solid: #92693c;
+  --st-cb-solid: #5070b5;
+  --st-alm-solid: #85723b;
+  --st-ord-solid: #30807e;
+  --st-lost-solid: #b45a5c;
+  --st-inv-solid: #677285;
+}
+@theme inline {
+  --color-n-item: var(--n-item);
+  --color-n-on: var(--n-on);
+  --color-n-hover: var(--n-hover);
+  --color-n-face: var(--n-face);
+  --color-n-chip: var(--n-chip);
+  --color-n-late: var(--n-late);
+  --color-n-late-fg: var(--n-late-fg);
+  --color-n-field: var(--n-field);
+  --color-n-strip: var(--n-strip);
+  --color-n-pop: var(--n-pop);
+  --color-n-card: var(--n-card);
+  --color-n-avatar: var(--n-avatar);
+  --background-image-n-side: var(--n-side);
+  --background-image-n-go: linear-gradient(120deg, var(--action), var(--action-end));
+  --shadow-n-side: var(--n-side-shadow);
+  --shadow-n-on: var(--n-on-shadow);
+  --shadow-n-strip: var(--n-strip-shadow);
+  --shadow-n-card: var(--n-card-shadow);
+  --shadow-n-pop: 0 0 0 1px var(--border), 0 16px 44px rgb(10 16 38 / 0.2);
+  --shadow-n-ghost: 0 14px 34px rgb(10 16 38 / 0.24);
+  --shadow-n-bar: 0 8px 30px rgb(10 16 38 / 0.2);
+}
+
+/* Room for the panel (228 or 64 px with 12 px of air on both sides), and for the button row of phones and tablets. */
+.ajr-shell {
+  --page-end: calc(4.875rem + env(safe-area-inset-bottom, 0px));
+  --board-end: var(--page-end);
+  padding-bottom: var(--page-end);
+}
+@media (min-width: 64rem) {
+  .ajr-shell {
+    --page-end: 0px;
+    --board-end: 0.75rem;
+    padding-left: 15.75rem;
+  }
+  .ajr-shell[data-side='folded'] { padding-left: 5.5rem; }
+}
+.ajr-shell[data-side='none'] {
+  --page-end: 0px;
+  padding-left: 0;
+}
+@media print {
+  .ajr-shell { padding: 0 !important; }
+}
+.no-scrollbar { scrollbar-width: none; }
+
 /* The page colour does not move with the scroll; sticky bars are opaque but show the same light.
    (background-attachment on its own line: in the shorthand it would only apply to the last gradient.) */
 html,
@@ -647,6 +801,9 @@ body.kanban-dragging * {
   user-select: none !important;
 }
 
+/* The cards under a dragged one stay calm. */
+body.kanban-dragging .ajr-on-hover { visibility: hidden; }
+
 /* Independent workspace panes keep a visible, theme-matched scroll affordance. */
 .crm-pane-scroll {
   scrollbar-width: thin;
@@ -664,33 +821,34 @@ body.kanban-dragging * {
   }
 }
 
-/* Desktop board uses all available width without showing a sliver of a card.
-   Size by the board (rather than the window) to account for a pinned sidebar. */
-@media (min-width: 64rem) {
-  .ajr-board-scroll {
-    container: ajr-board / inline-size;
-    scroll-padding-inline: 0.125rem;
-  }
+/* Lead board: lanes of one width; the last one is cut at the edge, so it is seen that the board goes on.
+   With room to spare they grow a little. Scrolling stops with a whole lane at the left edge. */
+.ajr-kanban-column {
+  flex: 1 0 236px;
+  min-width: 236px;
+  max-width: 320px;
+  border-top: 3px solid var(--ajr-stage);
+}
+@media (min-width: 48rem) {
   body:not(.kanban-dragging) .ajr-board-scroll:not([data-panning]) {
     scroll-snap-type: x mandatory;
   }
+  .ajr-kanban-column { scroll-snap-align: start; }
+}
+/* Phones: one stage at a time, chosen in the row above it. */
+@media (width < 48rem) {
   .ajr-kanban-column {
-    --ajr-visible-columns: 3;
-    width: calc((100% - (var(--ajr-visible-columns) - 1) * 0.625rem) / var(--ajr-visible-columns));
-    scroll-snap-align: start;
+    flex-basis: 100%;
+    min-width: 0;
+    max-width: none;
+    border-top: 0;
   }
+  .ajr-kanban-column:not([data-tab]) { display: none; }
 }
-@container ajr-board (min-width: 56rem) {
-  .ajr-kanban-column { --ajr-visible-columns: 4; }
-}
-@container ajr-board (min-width: 69.5rem) {
-  .ajr-kanban-column { --ajr-visible-columns: 5; }
-}
-@container ajr-board (min-width: 83rem) {
-  .ajr-kanban-column { --ajr-visible-columns: 6; }
-}
-@container ajr-board (min-width: 104rem) {
-  .ajr-kanban-column { --ajr-visible-columns: 7; }
+/* Where a dragged card can be put: a soft fill of the stage colour. */
+.ajr-drop-tile {
+  border: 1.5px dashed var(--ajr-stage);
+  background: color-mix(in srgb, var(--ajr-stage) var(--n-tile), var(--n-strip));
 }
 
 /* Lead card on a wide screen: the history, tasks and note box keep a readable width in the middle of the
@@ -739,30 +897,6 @@ body.kanban-dragging * {
   user-select: none;
 }
 
-/* AJR lead workspace: color belongs to stages, not to every control. */
-.ajr-kanban-column-header {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--ajr-stage-accent, var(--primary)) 16%, transparent),
-    transparent
-  );
-}
-.ajr-kanban-card:hover {
-  box-shadow: 0 2px 12px color-mix(in srgb, var(--primary) 12%, transparent);
-}
-[data-kanban-avatar] > span {
-  background: color-mix(in srgb, var(--avatar-accent) 30%, var(--card));
-  color: var(--foreground);
-}
-[data-kanban-avatar='violet'] { --avatar-accent: #8850d7; }
-[data-kanban-avatar='blue'] { --avatar-accent: #3377e6; }
-[data-kanban-avatar='teal'] { --avatar-accent: #119d92; }
-[data-kanban-avatar='rose'] { --avatar-accent: #cf4e84; }
-
-@media (forced-colors: active) {
-  .ajr-kanban-column-header { background: Canvas; }
-}
-
 .ajr-dashboard-panel {
   border: 1px solid var(--panel-line);
   border-radius: var(--radius-card);
@@ -785,6 +919,16 @@ body.kanban-dragging * {
 @keyframes ajr-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes ajr-sales-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes ajr-sales-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* The toast stays clear of the panel, and of the button row of phones. */
+.ajr-toast { bottom: calc(1rem + var(--toast-end, 0px)); left: calc(1rem + var(--toast-side, 0px)); }
+@media (width < 64rem) {
+  body:has(.ajr-shell:not([data-side='none'])) { --toast-end: calc(4.375rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 64rem) {
+  body:has(.ajr-shell[data-side='open']) { --toast-side: 14.75rem; }
+  body:has(.ajr-shell[data-side='folded']) { --toast-side: 4.5rem; }
+}
 
 /* On short desktop work screens, keep the first calls above the fold. */
 @media (min-width: 64rem) and (max-height: 800px) {

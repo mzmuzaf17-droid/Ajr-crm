@@ -2,12 +2,10 @@
 import { KeyRound, LogOut } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
-import { PasswordForm } from '@/app/(auth)/parol/password-form';
-import { browserStore, clearAllDrafts } from '@/lib/drafts';
-import { Overlay } from '@/components/overlay';
-import { ThemeSample } from '@/components/theme-menu';
+import { PasswordDialog } from '@/components/operator-menu';
+import { ThemeSample } from '@/components/theme-choice';
 import { Card, CardTitle, cx } from '@/components/ui';
-import { logout } from '@/features/auth/actions';
+import { LogoutForm } from '@/features/auth/logout-form';
 import { AUTO_THEME, THEMES } from '@/lib/themes';
 import { useMounted } from '@/lib/use-now';
 
@@ -47,24 +45,13 @@ export function ProfileSettings() {
             ))}
           </span>
         </div>
-        <form
-          action={logout}
-          onSubmit={() => {
-            // Unsent notes stay on this computer otherwise; the next person must not see them.
-            const store = browserStore();
-            if ('key' in store) clearAllDrafts(store);
-          }}
-        >
+        <LogoutForm>
           <button type="submit" className={cx(row, 'text-danger')}>
             <LogOut className="size-4" aria-hidden /> Chiqish
           </button>
-        </form>
+        </LogoutForm>
       </div>
-      {pwd && (
-        <Overlay title="Parolni almashtirish" onClose={() => setPwd(false)}>
-          <PasswordForm inProfile />
-        </Overlay>
-      )}
+      {pwd && <PasswordDialog onClose={() => setPwd(false)} />}
     </Card>
   );
 }
