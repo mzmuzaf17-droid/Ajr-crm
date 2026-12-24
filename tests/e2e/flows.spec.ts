@@ -82,6 +82,7 @@ test('card: Most zakaz needs a day; a note and the client’s answers are saved 
   await pane.getByLabel('Muammosi').fill('Bo‘g‘im og‘rig‘i');
   await pane.getByLabel('Muammosi').press('Enter');
   await expect(pane.getByRole('button', { name: 'Bo‘g‘im og‘rig‘i' })).toBeVisible();
+  await expect(pane.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.reload();
   await expect(pane.getByText('Bo‘g‘im og‘rig‘i')).toBeVisible();
   await expect(pane.getByText('46, ayol')).toBeVisible();

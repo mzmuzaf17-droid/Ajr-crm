@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { savePlace, saveField, type CardField } from '../actions';
 import { findPlaces, placesOf, PLACE_REGIONS } from '@/lib/places';
@@ -97,8 +97,13 @@ export function ClientFacts({
 }) {
   const { lead: view, act, setTab } = useCard();
   const [edit, setEdit] = useState<CardField | null>(null);
-  /** what was typed, until the server has it */
-  const [typed, setTyped] = useState<{ field: CardField; text: string } | null>(null);
+  const editing = useRef<CardField | null>(null);
+  useEffect(() => {
+    editing.current = edit;
+  }, [edit]);
+  /** what was typed, field by field, until the server has it: several answers can be on their way at once */
+  const [typed, setTyped] = useState<Partial<Record<CardField, string>>>({});
+  const forget = (field: CardField) => setTyped((t) => ({ ...t, [field]: undefined }));
   const [place, setPlace] = useState<'region' | 'district' | null>(null);
   const [more, setMore] = useState(false);
   const main = mainLines(facts);
@@ -109,11 +114,12 @@ export function ClientFacts({
     setEdit(null);
     const v = text.trim();
     if (v === was) return;
-    setTyped({ field, text: v });
+    setTyped((t) => ({ ...t, [field]: v }));
     const r = await act(() => saveField(lead, field, v));
-    // Not accepted ("Masalan: 38, ayol"): the words stay in the field.
-    if (!r.ok) setEdit(field);
-    else setTyped(null);
+    if (r.ok) return forget(field);
+    // Not accepted ("Masalan: 38, ayol"): the words stay in the field, unless the next one is being typed already.
+    if (editing.current) forget(field);
+    else setEdit(field);
   };
 
   if (place)
@@ -133,7 +139,7 @@ export function ClientFacts({
           }
           // The street comes next: another place empties it.
           if (district && (!same || !facts.address)) {
-            setTyped(null);
+            forget('address');
             setEdit('address');
           }
         }}
@@ -141,12 +147,13 @@ export function ClientFacts({
     );
 
   const line = (l: Line) => {
-    const mine = typed && typed.field === l.field ? typed.text : null;
+    const mine = (l.field && typed[l.field]) ?? null;
+    const busy = mine !== null && edit !== l.field;
     const shown =
       mine === null ? l.value : l.field === 'product_id' ? (products.find((p) => p.id === mine)?.name ?? '') : mine;
     const can = view.own && l.field;
     return (
-      <div key={l.label} className={ROW}>
+      <div key={l.label} className={ROW} aria-busy={busy || undefined}>
         <span className={LABEL}>{l.label}</span>
         {can && edit === l.field ? (
           l.field === 'product_id' ? (
@@ -170,7 +177,7 @@ export function ClientFacts({
               label={l.label}
               value={mine ?? l.value}
               onDone={(text) => void save(l.field!, text, l.value)}
-              onCancel={() => (setEdit(null), setTyped(null))}
+              onCancel={() => (setEdit(null), forget(l.field!))}
             />
           )
         ) : shown ? (

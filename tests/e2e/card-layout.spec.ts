@@ -370,8 +370,16 @@ test('U32 client panel: another contact, the address from lists, answers in plac
   await expect(pane.getByLabel('Allergiya')).toBeFocused();
   await pane.getByLabel('Allergiya').fill('Yo‘q');
   await pane.getByLabel('Allergiya').press('Enter');
+  // The next answer does not wait for the one before, and neither of them blinks away.
+  await pane.getByRole('button', { name: 'Kiritish: Surunkali kasallik' }).click();
+  await pane.getByLabel('Surunkali kasallik').fill('Qandli diabet');
+  await pane.getByLabel('Surunkali kasallik').press('Enter');
+  await expect(pane.getByRole('button', { name: 'Yo‘q', exact: true })).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Qandli diabet' })).toBeVisible();
+  await expect(pane.locator('[aria-busy="true"]')).toHaveCount(0);
   await page.reload();
   await expect(pane.getByRole('button', { name: 'Yo‘q', exact: true })).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Qandli diabet' })).toBeVisible();
   await expect(pane.getByRole('button', { name: 'Viloyat: Qoraqalpog‘iston' })).toBeVisible();
 });
 
