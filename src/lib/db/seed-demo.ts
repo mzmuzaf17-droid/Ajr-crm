@@ -397,6 +397,15 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
     await tx.exec(`
       update public.orders set course_end = app_private.course_end(id, (delivered_at at time zone 'Asia/Tashkent')::date)
       where delivery_state = 'delivered'`);
+    // B4.1: made-up ad spend of the last 45 days, up to yesterday: Facebook and Instagram every day, Telegram now and then.
+    await tx.q(
+      `insert into public.ad_spend (source_id, day, amount, updated_by)
+       select s.id, (now() at time zone 'Asia/Tashkent')::date - d, s.base + (d * 7919 % 5) * 10000, $4::uuid
+         from (values ($1::uuid, 90000, 1), ($2::uuid, 70000, 1), ($3::uuid, 40000, 3)) s (id, base, every)
+         cross join generate_series(1, 45) d
+        where d % s.every = 0`,
+      [DEMO_SOURCES.facebook, DEMO_SOURCES.instagram, DEMO_SOURCES.telegram, DEMO_USERS.admin],
+    );
     // Demo: "assigned since" = first call (the trigger stamps the seeding moment).
     await tx.q(`update public.leads set assigned_at = coalesce(first_call_at, created_at) where owner_id is not null`);
     // A few personal tasks.

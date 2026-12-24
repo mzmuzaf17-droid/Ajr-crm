@@ -6,8 +6,9 @@ import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/
 import { Repeat, REPEAT_CUTS, type RepeatCut, type RepeatReport } from '@/features/analytics/repeat';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
-import { date, duration, localDateISO, money, number, pct } from '@/lib/format';
+import { date, duration, money, number, pct } from '@/lib/format';
 import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
+import { PERIODS, periodRange } from '@/lib/period';
 
 export const metadata = { title: 'Analitika' };
 
@@ -31,31 +32,6 @@ interface A {
   daily: { day: string; leads: number; orders: number }[];
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const PERIODS = [
-  ['bugun', 'Bugun'],
-  ['hafta', '7 kun'],
-  ['oy', 'Shu oy'],
-  ['30', '30 kun'],
-] as const;
-
-function range(sp: Record<string, string | undefined>): { from: string; to: string; key: string } {
-  const today = localDateISO();
-  const back = (n: number) => localDateISO(new Date(Date.now() - n * 86400_000));
-  if (sp.dan && DAY.test(sp.dan) && sp.gacha && DAY.test(sp.gacha) && sp.dan <= sp.gacha)
-    return { from: sp.dan, to: sp.gacha, key: 'tanlov' };
-  switch (sp.davr) {
-    case 'bugun':
-      return { from: today, to: today, key: 'bugun' };
-    case 'hafta':
-      return { from: back(6), to: today, key: 'hafta' };
-    case '30':
-      return { from: back(29), to: today, key: '30' };
-    default:
-      return { from: `${today.slice(0, 8)}01`, to: today, key: 'oy' };
-  }
-}
-
 export default async function AnalyticsPage({
   searchParams,
 }: {
@@ -63,7 +39,7 @@ export default async function AnalyticsPage({
 }) {
   const me = await requireMe();
   const sp = await searchParams;
-  const r = range(sp);
+  const r = periodRange(sp);
   const source = sp.manba && /^[0-9a-f-]{36}$/i.test(sp.manba) ? sp.manba : null;
   const product = sp.mahsulot && /^[0-9a-f-]{36}$/i.test(sp.mahsulot) ? sp.mahsulot : null;
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
