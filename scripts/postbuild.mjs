@@ -3,7 +3,7 @@
 import { cpSync, existsSync } from 'node:fs';
 
 // Region move, after a successful build only: a failed build must not leave the live database read-only.
-const target = process.env.FRA_DATABASE_URL_UNPOOLED || process.env.FRA_DATABASE_URL;
+const target = process.env.CRM_DATABASE_URL_UNPOOLED || process.env.CRM_DATABASE_URL;
 if (process.env.VERCEL_ENV === 'production' && target && process.env.DATABASE_URL) {
   const { moveDatabase } = await import('./db-move.mjs');
   await moveDatabase(process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL, target);

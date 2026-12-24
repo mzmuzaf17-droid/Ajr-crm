@@ -1,4 +1,4 @@
-// Which database is live. FRA_DATABASE_URL is the Frankfurt database; it becomes live only after
+// Which database is live. CRM_DATABASE_URL is the Frankfurt database; it becomes live only after
 // scripts/db-move.mjs copied everything and left its mark there.
 import postgres from 'postgres';
 
@@ -13,6 +13,6 @@ export async function isMoved(url) {
 }
 
 export async function activeDatabaseUrl(env = process.env) {
-  if (env.FRA_DATABASE_URL && (!env.DATABASE_URL || (await isMoved(env.FRA_DATABASE_URL)))) return env.FRA_DATABASE_URL;
+  if (env.CRM_DATABASE_URL && (!env.DATABASE_URL || (await isMoved(env.CRM_DATABASE_URL)))) return env.CRM_DATABASE_URL;
   return env.DATABASE_URL;
 }

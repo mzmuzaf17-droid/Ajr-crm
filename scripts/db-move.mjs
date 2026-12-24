@@ -43,6 +43,8 @@ const SHAPE = `
     where schemaname in ('public', 'app_private')
   union all
   select 'enum ' || e.enumtypid::regtype || ' ' || e.enumlabel from pg_enum e
+    join pg_type y on y.oid = e.enumtypid join pg_namespace n on n.oid = y.typnamespace
+    where n.nspname in ('public', 'app_private')
   union all
   select 'migration ' || name from app_private.schema_migrations`;
 

@@ -12,9 +12,9 @@ declare global {
 }
 
 // Preview links are reviewable demos, even if a project-wide Neon URL is inherited.
-// FRA_DATABASE_URL (Frankfurt) wins: a production build with it finishes only after the data was moved there.
+// CRM_DATABASE_URL (Frankfurt) wins: a production build with it finishes only after the data was moved there.
 const databaseUrl =
-  process.env.VERCEL_ENV === 'preview' ? undefined : (process.env.FRA_DATABASE_URL ?? process.env.DATABASE_URL);
+  process.env.VERCEL_ENV === 'preview' ? undefined : (process.env.CRM_DATABASE_URL ?? process.env.DATABASE_URL);
 export const isDemo = !databaseUrl;
 
 async function init(): Promise<Driver> {

@@ -59,7 +59,7 @@ describe.skipIf(!adminUrl)('region move', () => {
     await run(bad, (sql) => sql.unsafe('create schema app_private; create table public.stray (id int)'));
     await expect(moveDatabase(from, bad)).rejects.toThrow();
     await run(from, (sql) => sql`update public.products set name = name`);
-    expect(await activeDatabaseUrl({ DATABASE_URL: from, FRA_DATABASE_URL: bad })).toBe(from);
+    expect(await activeDatabaseUrl({ DATABASE_URL: from, CRM_DATABASE_URL: bad })).toBe(from);
   });
 
   it('a copy that fails half way reopens the old database and leaves nothing on the new one', async () => {
@@ -72,13 +72,13 @@ describe.skipIf(!adminUrl)('region move', () => {
     await expect(moveDatabase(from, broken)).rejects.toThrow(/orders_total_check/);
     await run(from, (sql) => sql`update public.products set name = name`);
     expect((await run(broken, (sql) => sql`select count(*)::int as n from public.users`))[0]!.n).toBe(0);
-    expect(await activeDatabaseUrl({ DATABASE_URL: from, FRA_DATABASE_URL: broken })).toBe(from);
+    expect(await activeDatabaseUrl({ DATABASE_URL: from, CRM_DATABASE_URL: broken })).toBe(from);
   });
 
   it('copies every row, stops writes on the old database and never runs twice', async () => {
     const leads = await run(from, (sql) => sql`select count(*)::int as n, max(updated_at) as last from public.leads`);
     expect(leads[0]!.n).toBeGreaterThan(0);
-    expect(await activeDatabaseUrl({ DATABASE_URL: from, FRA_DATABASE_URL: to })).toBe(from);
+    expect(await activeDatabaseUrl({ DATABASE_URL: from, CRM_DATABASE_URL: to })).toBe(from);
 
     expect(await moveDatabase(from, to)).toBe(true);
 
@@ -95,7 +95,7 @@ describe.skipIf(!adminUrl)('region move', () => {
       const [m] = await sql`select max(id) as id from public.lead_events`;
       expect(e!.id).toBe(m!.id);
     });
-    expect(await activeDatabaseUrl({ DATABASE_URL: from, FRA_DATABASE_URL: to })).toBe(to);
+    expect(await activeDatabaseUrl({ DATABASE_URL: from, CRM_DATABASE_URL: to })).toBe(to);
 
     expect(await moveDatabase(from, to)).toBe(false);
   });

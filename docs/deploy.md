@@ -86,11 +86,11 @@ Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region**
 
 ### Bazani boshqa mintaqaga ko'chirish (Frankfurt, 2026-12-24)
 
-Yangi Neon bazasi loyihaga `FRA` prefiksi bilan faqat Production uchun ulanadi. Keyingi Production build
+Yangi Neon bazasi loyihaga `CRM` prefiksi bilan ulanadi (Preview uni ishlatmaydi). Keyingi Production build
 `next build`dan so'ng `scripts/db-move.mjs`ni bir marta ishlatadi: yangi bazada migratsiyalar, tuzilma
 solishtiruvi, eski bazani faqat o'qish holatiga o'tkazish, bitta tranzaksiyada nusxa, har jadvalni solishtirish.
 Xato bo'lsa build to'xtaydi, eski baza yana yozishga ochiladi va eski versiya ishlab turaveradi. Ko'chgach
-`FRA_DATABASE_URL` ishlatiladi, eski baza (`DATABASE_URL`) faqat o'qish uchun zaxira. Eski deploy'ga qaytarish
+`CRM_DATABASE_URL` ishlatiladi, eski baza (`DATABASE_URL`) faqat o'qish uchun zaxira. Eski deploy'ga qaytarish
 (rollback) mumkin emas: u eski, yozib bo'lmaydigan bazani ochadi.
 Sinov: `MOVE_TEST_ADMIN_URL=<vaqtinchalik Postgres> npx vitest run --project db tests/db/move.test.ts`.
 
