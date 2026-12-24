@@ -106,7 +106,9 @@ export function AppShell({
             {/* Desktop sidebar: a narrow icon rail that opens over the page while the mouse (or keyboard focus) is on it. */}
             <aside
               aria-label="Yon panel"
-              onMouseEnter={() => {
+              // Not onMouseEnter: React loses it when what was under the mouse has just been removed (a dialog that closed).
+              onMouseOver={(e) => {
+                if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
                 // Not while a kanban card is being dragged past it.
                 if (!pinned && !document.body.classList.contains('kanban-dragging')) later(true, 120);
               }}
