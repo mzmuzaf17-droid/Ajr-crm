@@ -3,6 +3,12 @@ import { expect, login, settle, test } from './helpers';
 const lanes = '[data-kanban-board] [data-lead]';
 
 test('U35 a page under the mouse opens without the grey page', async ({ page }) => {
+  // Whole pages that have arrived. "Lidlar" may come by itself a second after the CRM opens, before the mouse does.
+  const arrived = new Set<string>();
+  page.on('requestfinished', (r) => {
+    const url = new URL(r.url());
+    if (url.searchParams.has('_rsc') && !r.headers()['next-router-prefetch']) arrived.add(url.pathname);
+  });
   await login(page);
   await page.evaluate(() => {
     const w = window as unknown as { grey: number };
@@ -17,9 +23,8 @@ test('U35 a page under the mouse opens without the grey page', async ({ page }) 
     ['Analitika', '/analitika'],
   ] as const) {
     const link = menu.getByRole('link', { name });
-    const ready = page.waitForResponse((r) => r.url().includes(`${path}?_rsc`) && r.ok());
     await link.hover();
-    await (await ready).finished();
+    await expect.poll(() => arrived.has(path)).toBe(true);
     await page.waitForTimeout(300);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
