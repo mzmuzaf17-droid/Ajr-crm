@@ -2,10 +2,10 @@
 import { useRouter } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { changeStage, markChatRead } from '../actions';
-import { closeTask } from '@/features/tasks/actions';
 import type { ActionResult } from '@/lib/action';
 import { STAGE_LABEL, type Role, type Stage } from '@/lib/labels';
 import type { OrderInput } from '../schemas';
+import type { CardField } from '../actions';
 import type { Action } from '../stage-rules';
 import { CHAT_EVENT, MESSAGE_EVENT } from './shortcuts';
 import type { TalkFilter } from './talk';
@@ -48,6 +48,12 @@ interface Card {
   /** Moves the lead to a stage. */
   move: (stage: Action, payload?: Record<string, unknown>) => Promise<boolean>;
   moving: boolean;
+  /** the stage whose question stands under the stages */
+  asked: Action | null;
+  ask: (stage: Action | null) => void;
+  /** the answer of the client panel that is being typed */
+  edit: CardField | null;
+  setEdit: (field: CardField | null) => void;
   /** "Ko‘tarmadi" for the 5th time: offer to close */
   suggest: boolean;
   setSuggest: (v: boolean) => void;
@@ -57,9 +63,9 @@ interface Card {
   fresh: number | null;
   setFresh: (id: number | null) => void;
   go: (message: number) => void;
-  /** the order window; `task`: the call it closes, with the words typed there */
-  order: { task?: { id: string; note: string } } | null;
-  openOrder: (task?: { id: string; note: string }) => void;
+  /** the order window is open */
+  order: boolean;
+  openOrder: () => void;
   closeOrder: () => void;
   saveOrder: (order: OrderInput) => Promise<ActionResult>;
 }
@@ -77,12 +83,15 @@ export function CardProvider({
   lead,
   unread,
   startOrder,
+  startAsk,
   children,
 }: {
   lead: CardLeadView;
   /** somebody wrote to me here and I have not seen it */
   unread: boolean;
   startOrder: boolean;
+  /** a stage to ask about right away (a link from another page) */
+  startAsk: Action | null;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -93,7 +102,9 @@ export function CardProvider({
   const [suggest, setSuggest] = useState(false);
   const [lit, setLit] = useState<number | null>(null);
   const [fresh, setFresh] = useState<number | null>(null);
-  const [order, setOrder] = useState<Card['order']>(startOrder ? {} : null);
+  const [order, setOrder] = useState(startOrder);
+  const [asked, ask] = useState<Action | null>(startAsk);
+  const [edit, setEdit] = useState<CardField | null>(null);
   const busy = useRef(false);
   const count = useRef(0);
 
@@ -136,31 +147,27 @@ export function CardProvider({
     [act, lead.id, lead.version, say],
   );
 
-  const openOrder = useCallback((task?: { id: string; note: string }) => setOrder({ task }), []);
-  const closeOrder = useCallback(() => setOrder(null), []);
+  const openOrder = useCallback(() => setOrder(true), []);
+  const closeOrder = useCallback(() => setOrder(false), []);
   const saveOrder = useCallback<Card['saveOrder']>(
     async (o) => {
-      const task = order?.task;
-      const r = await (
-        task
-          ? closeTask(task.id, {
-              note: task.note,
-              stage: 'confirmed',
-              data: { expected_version: lead.version, order: o },
-            })
-          : changeStage({ lead: lead.id, stage: 'confirmed', expected_version: lead.version, order: o })
-      ).catch(() => OFFLINE);
+      const r = await changeStage({
+        lead: lead.id,
+        stage: 'confirmed',
+        expected_version: lead.version,
+        order: o,
+      }).catch(() => OFFLINE);
       if (!r.ok) {
         if (r.code === 'STALE_STAGE') router.refresh();
         return r;
       }
-      setOrder(null);
+      setOrder(false);
       setTab('chat');
       setFilter('all');
       say(`Saqlandi: ${STAGE_LABEL.confirmed}`);
       return r;
     },
-    [lead.id, lead.version, order, router, say],
+    [lead.id, lead.version, router, say],
   );
 
   const go = useCallback((id: number) => {
@@ -208,6 +215,10 @@ export function CardProvider({
       act,
       move,
       moving,
+      asked,
+      ask,
+      edit,
+      setEdit,
       suggest,
       setSuggest,
       lit,
@@ -228,6 +239,8 @@ export function CardProvider({
       act,
       move,
       moving,
+      asked,
+      edit,
       suggest,
       lit,
       fresh,

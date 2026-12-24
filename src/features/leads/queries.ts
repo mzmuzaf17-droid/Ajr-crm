@@ -23,9 +23,8 @@ const QUEUE_RULE: Record<LeadQueue, string> = {
   rejasiz: 'next_due is null',
   biriktirilmagan: 'owner_id is null',
 };
-const leadOrder = (f: LeadFilter) => f.queue
-  ? 'next_due asc nulls last, created_at asc, id asc'
-  : 'created_at desc, id desc';
+const leadOrder = (f: LeadFilter) =>
+  f.queue ? 'next_due asc nulls last, created_at asc, id asc' : 'created_at desc, id desc';
 
 export interface LeadRow {
   pipeline: Pipeline;
@@ -71,7 +70,15 @@ export interface LeadFilter {
   reason?: LostReason;
 }
 
-export const REASONS: LostReason[] = ['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'other', 'wrong_number', 'duplicate'];
+export const REASONS: LostReason[] = [
+  'expensive',
+  'distrust',
+  'not_needed',
+  'bought_elsewhere',
+  'other',
+  'wrong_number',
+  'duplicate',
+];
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -148,9 +155,12 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const w = where(f, params);
   const scope = w;
   const [counts, rows] = await Promise.all([
-    tx.q<{ stage: Stage; n: number }>(`select stage, count(*)::int as n from public.v_leads ${scope} group by stage`, params),
+    tx.q<{ stage: Stage; n: number }>(
+      `select stage, count(*)::int as n from public.v_leads ${scope} group by stage`,
+      params,
+    ),
     tx.q<LeadRow & { last_note: string | null }>(
-    `select x.*, coalesce(n.note, x.note) as last_note from (
+      `select x.*, coalesce(n.note, x.note) as last_note from (
        select ${LEAD_COLS}, row_number() over (partition by stage order by
          case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
        from public.v_leads ${scope}
@@ -164,10 +174,9 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
       params,
     ),
   ]);
-  const byStage = Object.fromEntries(STAGES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }])) as Record<
-    Stage,
-    { count: number; rows: (LeadRow & { last_note: string | null })[] }
-  >;
+  const byStage = Object.fromEntries(
+    STAGES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }]),
+  ) as Record<Stage, { count: number; rows: (LeadRow & { last_note: string | null })[] }>;
   for (const c of counts) byStage[c.stage].count = c.n;
   for (const r of rows) byStage[r.stage].rows.push(r);
   return byStage;
@@ -207,6 +216,8 @@ export interface Profile {
   chronic: string | null;
   pregnancy: string | null;
   allergy: string | null;
+  /** answers typed on the illness pages: "bosim:0" → "150/95" */
+  answers: Record<string, string>;
 }
 
 /** The confirmed order on the card, with its delivery step (B1). */
@@ -303,7 +314,7 @@ export async function leadCard(tx: Tx, id: string) {
          (select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at, reply_to
           from public.v_lead_events where lead_id = c.id order by created_at desc, id desc limit 300) e) as events,
        (select to_jsonb(p) from
-         (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy
+         (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy, answers
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
        (select coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
           from public.order_items i join public.products p on p.id = i.product_id
@@ -410,7 +421,8 @@ export async function neighbours(tx: Tx, f: LeadFilter, id: string, samePipeline
   const params: unknown[] = [];
   let w = where(f, params);
   params.push(id);
-  if (samePipeline) w += `${w ? ' and' : 'where'} pipeline = (select pipeline from public.v_leads where id = $${params.length})`;
+  if (samePipeline)
+    w += `${w ? ' and' : 'where'} pipeline = (select pipeline from public.v_leads where id = $${params.length})`;
   const [row] = await tx.q<{ index: number; total: number; prev: string | null; next: string | null }>(
     `with scope as (
         select id, created_at, next_due from public.v_leads ${w} order by ${leadOrder(f)} limit 2000
@@ -429,8 +441,11 @@ export async function queueCounts(tx: Tx, f: LeadFilter) {
   const params: unknown[] = [];
   const w = where({ ...f, queue: undefined }, params);
   const [counts] = await tx.q<Record<LeadQueue, number>>(
-    `select ${Object.entries(QUEUE_RULE).map(([key, rule]) => `count(*) filter (where is_open and ${rule})::int as ${key}`).join(', ')}
-     from public.v_leads ${w}`, params,
+    `select ${Object.entries(QUEUE_RULE)
+      .map(([key, rule]) => `count(*) filter (where is_open and ${rule})::int as ${key}`)
+      .join(', ')}
+     from public.v_leads ${w}`,
+    params,
   );
   return counts!;
 }
@@ -438,8 +453,12 @@ export async function queueCounts(tx: Tx, f: LeadFilter) {
 export async function filterOptions(tx: Tx) {
   const [sources, products, operators] = await Promise.all([
     tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
-    tx.q<{ id: string; name: string; price: number }>('select id, name, price from public.products where is_active order by sort, name'),
-    tx.q<{ id: string; name: string }>(`select id, full_name as name from public.users where role = 'operator' and is_active order by full_name`),
+    tx.q<{ id: string; name: string; price: number }>(
+      'select id, name, price from public.products where is_active order by sort, name',
+    ),
+    tx.q<{ id: string; name: string }>(
+      `select id, full_name as name from public.users where role = 'operator' and is_active order by full_name`,
+    ),
   ]);
   return { sources, products, operators };
 }
@@ -459,7 +478,14 @@ export async function reasonCounts(tx: Tx, f: LeadFilter) {
 export async function quickSearch(tx: Tx, q: string) {
   const params: unknown[] = [];
   const w = where({ q }, params);
-  return tx.q<{ id: string; full_name: string; phone_e164: string; stage: Stage; product_name: string | null; pipeline: Pipeline }>(
+  return tx.q<{
+    id: string;
+    full_name: string;
+    phone_e164: string;
+    stage: Stage;
+    product_name: string | null;
+    pipeline: Pipeline;
+  }>(
     `select id, full_name, phone_e164, stage, product_name, pipeline from public.v_leads ${w} order by created_at desc limit 8`,
     params,
   );

@@ -1,15 +1,13 @@
 'use client';
+import { AtSign } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
-import { createTask } from '@/features/tasks/actions';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
-import { useNow } from '@/lib/use-now';
 import { addNote } from '../actions';
-import { TASK_TIMES, times } from './asks';
 import { useCard } from './card-context';
 import { useCardShortcut } from './card-keys';
-import { BoltIcon, CheckIcon, CloseIcon, ReplyIcon, SlidersIcon, UpIcon } from './icons';
-import { DayTime } from './kit';
+import { BoltIcon, CloseIcon, PlusIcon, ReplyIcon, SlidersIcon } from './icons';
+import { GO } from './kit';
 import { QuickNotes, type MyTemplate } from './quick-notes';
 import { ANSWER_EVENT } from './shortcuts';
 import {
@@ -19,22 +17,30 @@ import {
   mentionsIn,
   unclearName,
   type Colleague,
-  type TalkCall,
+  type Said,
   type TalkDay,
-  type TalkMessage,
 } from './talk';
 
-type Mode = 'note' | 'task';
-type Said = TalkMessage | TalkCall;
+const TOOL =
+  'flex size-9 flex-none items-center justify-center rounded-lg text-subtle hover:bg-k-10 max-[700px]:size-11';
 const call = (m: Said | null) => (m?.by.tag ? `@${m.by.tag} ` : '');
 
-/** The box under the talk: "Izoh" (with "@" and answers) or "Vazifa" (with a time). Enter sends. Keys: N and T. */
-export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: Colleague[]; templates: MyTemplate[] }) {
-  const { lead, toast, say, act, setTab, setFilter, setFresh } = useCard();
-  const now = useNow();
+/** The note box under the talk, with "@" and answers. Enter sends. Key: N. */
+export function Composer({
+  days,
+  staff,
+  templates,
+  onTask,
+}: {
+  days: TalkDay[];
+  staff: Colleague[];
+  templates: MyTemplate[];
+  /** "+ Vazifa" */
+  onTask: () => void;
+}) {
+  const { lead, say, act, setTab, setFilter, setFresh } = useCard();
   const box = useRef<HTMLTextAreaElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<Mode>('note');
   const [text, setText] = useState('');
   const [caret, setCaret] = useState(0);
   /** where the caret goes after a text change made by a button */
@@ -45,18 +51,15 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
   const [quick, setQuick] = useState(false);
   const [settings, setSettings] = useState(false);
   const [mine, setMine] = useState(templates);
-  const [when, setWhen] = useState('tomorrow');
-  const [custom, setCustom] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const said = useMemo(
     () => days.flatMap((d) => d.items).filter((x): x is Said => x.type === 'msg' || x.type === 'call'),
     [days],
   );
-  const target = mode === 'note' ? (said.find((x) => x.id === replyId) ?? null) : null;
-  const query = mode === 'note' && !atOff ? atQuery(text, caret) : null;
+  const target = said.find((x) => x.id === replyId) ?? null;
+  const query = !atOff ? atQuery(text, caret) : null;
   const found = query === null ? [] : matchColleagues(staff, query);
   const at = Math.min(active, found.length - 1);
-  const choices = times(TASK_TIMES, new Date(now));
 
   // An unsent note comes back after the page was closed by accident.
   useEffect(() => {
@@ -85,7 +88,7 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
     setCaret(to);
     setActive(0);
     setAtOff(false);
-    if (mode === 'note') writeDraft(browserStore(), lead.id, t);
+    writeDraft(browserStore(), lead.id, t);
   };
 
   useEffect(() => {
@@ -93,22 +96,20 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
       const m = said.find((x) => x.id === (e as CustomEvent<number>).detail);
       if (!m) return;
       const old = call(target);
-      let t = mode === 'note' ? text : '';
+      let t = text;
       if (old && t.startsWith(old)) t = t.slice(old.length);
       const name = call(m);
       if (name && !t.includes(name.trim())) t = name + t;
-      setMode('note');
       setReplyId(m.id);
       setAtOff(false);
       put(t);
     };
     window.addEventListener(ANSWER_EVENT, answer);
     return () => window.removeEventListener(ANSWER_EVENT, answer);
-  }, [said, target, text, mode, put]);
+  }, [said, target, text, put]);
 
-  useCardShortcut(['note', 'task'], (a) => {
+  useCardShortcut(['note'], () => {
     setTab('chat');
-    setMode(a === 'task' && lead.own ? 'task' : 'note');
     setTimeout(() => box.current?.focus());
   });
 
@@ -127,20 +128,7 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
   const send = async () => {
     const t = text.trim();
     if (saving) return;
-    if (!t) return say(mode === 'note' ? 'Avval izoh yozing' : 'Vazifani yozing', 'warn');
-    if (mode === 'task') {
-      const c = choices.find((x) => x.key === when) ?? choices[0]!;
-      const due = c.more ? custom : c.due;
-      if (!due) return say('Kun va soatni tanlang', 'warn');
-      setSaving(true);
-      const r = await act(() => createTask({ title: t, due_at: due, lead_id: lead.id }));
-      setSaving(false);
-      if (!r.ok) return;
-      put('');
-      setMode('note');
-      setTab('chat');
-      return say('Vazifa qo‘yildi');
-    }
+    if (!t) return say('Avval izoh yozing', 'warn');
     if (target && t === call(target).trim()) return say('Avval javobni yozing', 'warn');
     const twin = unclearName(t, staff);
     if (twin) return say(`${twin} ismli xodim bir nechta, ro‘yxatdan tanlang`, 'warn');
@@ -183,26 +171,10 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at]);
 
-  const tab = (m: Mode, label: string, key: string) => (
-    <button
-      type="button"
-      aria-pressed={mode === m}
-      aria-keyshortcuts={key}
-      title={`${label} (${key})`}
-      onClick={() => (setMode(m), setQuick(false), box.current?.focus())}
-      className={cx(
-        'min-h-8 rounded-2xl px-[13px] text-[13px] font-semibold max-[700px]:min-h-11',
-        mode === m ? 'bg-k-on text-fg' : 'text-subtle',
-      )}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div
       data-composer
-      className="relative mx-3.5 mt-2 mb-3 flex flex-none flex-col gap-1.5 rounded-[25px] border border-k-field bg-card px-[7px] py-1.5 has-[textarea:focus]:border-k-accent has-[textarea:focus]:shadow-[0_0_0_1px_var(--link)] max-[700px]:mx-2 max-[700px]:mb-2.5"
+      className="relative flex flex-col gap-1.5 rounded-[14px] py-2 pr-2 pl-2.5 has-[textarea:focus]:shadow-[0_0_0_1px_var(--link)] max-[700px]:px-1.5"
     >
       {quick && (
         <div className="flex flex-wrap items-center gap-[7px]">
@@ -216,7 +188,7 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
                 writeDraft(browserStore(), lead.id, t);
                 put(t);
               }}
-              className="min-h-9 rounded-[30px] border border-k-field bg-card px-[13px] text-left text-[13px] font-semibold text-fg max-[700px]:min-h-11"
+              className="min-h-9 rounded-[10px] border border-k-field bg-card px-[13px] text-left text-[13px] font-semibold text-fg max-[700px]:min-h-11"
             >
               {q.text}
             </button>
@@ -229,25 +201,6 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
             <SlidersIcon size={15} />
             Sozlash
           </button>
-        </div>
-      )}
-      {mode === 'task' && (
-        <div role="group" aria-label="Vazifa vaqti" className="flex flex-wrap items-center gap-[7px]">
-          {choices.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              aria-pressed={when === c.key}
-              onClick={() => (setWhen(c.key), setCustom(null))}
-              className={cx(
-                'min-h-[38px] rounded-[19px] border px-[13px] text-[13px] font-semibold text-fg max-[700px]:min-h-11',
-                when === c.key ? 'border-k-accent bg-k-13' : 'border-k-field bg-card',
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
-          {when === 'time' && <DayTime onChange={setCustom} />}
         </div>
       )}
       {found.length > 0 && (
@@ -280,28 +233,6 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
           ))}
         </div>
       )}
-      <div
-        role="status"
-        data-toast
-        className="absolute right-[92px] bottom-[9px] z-[2] max-[700px]:right-1.5 max-[700px]:bottom-[calc(100%+7px)]"
-      >
-        {toast && (
-          <span
-            key={toast.n}
-            className={cx(
-              'inline-flex items-center gap-1.5 rounded-[9px] px-[11px] py-1.5 text-[13px] font-semibold',
-              toast.tone === 'ok'
-                ? 'bg-success-soft text-success-strong'
-                : toast.tone === 'warn'
-                  ? 'bg-warning-soft text-warning-strong'
-                  : 'bg-k-late text-k-late-fg',
-            )}
-          >
-            {toast.tone === 'ok' && <CheckIcon size={14} />}
-            {toast.text}
-          </span>
-        )}
-      </div>
       {target && (
         <div
           data-reply
@@ -326,49 +257,67 @@ export function Composer({ days, staff, templates }: { days: TalkDay[]; staff: C
         </div>
       )}
       <div className="flex flex-wrap items-end gap-1">
-        {lead.own && (
-          <span role="group" aria-label="Nima yozasiz" className="flex flex-none rounded-[20px] bg-k-track p-0.5">
-            {tab('note', 'Izoh', 'N')}
-            {tab('task', 'Vazifa', 'T')}
-          </span>
-        )}
+        <button
+          type="button"
+          aria-label="Xodimni belgilash"
+          title="Xodimni belgilash (@)"
+          onClick={() => {
+            const head = text.slice(0, caret);
+            const at = `${head}${head && !/\s$/.test(head) ? ' ' : ''}@`;
+            setAtOff(false);
+            put(at + text.slice(caret), at.length);
+          }}
+          className={TOOL}
+        >
+          <AtSign size={18} aria-hidden />
+        </button>
         <textarea
           ref={box}
           rows={1}
-          aria-label={mode === 'note' ? 'Izoh' : 'Vazifa'}
+          aria-label="Izoh"
           aria-autocomplete="list"
           aria-controls={found.length ? 'at-list' : undefined}
           aria-activedescendant={found.length ? `at-${found[at]!.id}` : undefined}
-          placeholder={mode === 'note' ? 'Izoh yozing, @ bilan xodimni belgilang' : 'Nima qilish kerak?'}
-          maxLength={mode === 'note' ? 2000 : 200}
+          placeholder="Izoh yozing, @ bilan xodimni belgilang"
+          maxLength={2000}
           value={text}
           onChange={(e) => type(e.target.value, e.target.selectionStart)}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
           onKeyDown={onKey}
-          className="field-sizing-content max-h-[110px] min-h-9 min-w-0 flex-[1_1_200px] resize-none rounded-lg bg-transparent px-2 py-[7px] text-[14px] leading-[1.55] text-fg max-[700px]:order-[-1] max-[700px]:flex-[1_1_100%] max-[700px]:text-[16px]"
+          className="field-sizing-content max-h-[110px] min-h-9 min-w-0 flex-[1_1_200px] resize-none rounded-lg bg-transparent px-1.5 py-[7px] text-[14.5px] leading-[1.5] text-fg max-[700px]:order-[-1] max-[700px]:flex-[1_1_100%] max-[700px]:text-[16px]"
         />
-        <span className="ml-auto flex items-center gap-0.5">
+        <button
+          type="button"
+          aria-label="Tezkor izoh"
+          aria-expanded={quick}
+          title="Tezkor izoh"
+          onClick={() => setQuick((q) => !q)}
+          className={TOOL}
+        >
+          <BoltIcon size={17} />
+        </button>
+        {lead.own && (
           <button
             type="button"
-            aria-label="Tezkor izoh"
-            aria-expanded={quick}
-            title="Tezkor izoh"
-            onClick={() => (setQuick((q) => !q), setMode('note'))}
-            className="mr-1 flex h-9 w-8 flex-none items-center justify-center rounded-2xl text-subtle max-[700px]:min-h-11 max-[700px]:min-w-10"
+            aria-keyshortcuts="T"
+            title="Vazifa qo‘yish (T)"
+            onClick={onTask}
+            className="inline-flex h-9 flex-none items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] font-medium text-k-strong hover:bg-k-10 max-[700px]:ml-auto max-[700px]:h-11"
           >
-            <BoltIcon size={17} />
+            <PlusIcon size={16} />
+            Vazifa
           </button>
-          <button
-            type="button"
-            aria-label={mode === 'note' ? 'Izohni saqlash' : 'Vazifani qo‘yish'}
-            title={mode === 'note' ? 'Izohni saqlash' : 'Vazifani qo‘yish'}
-            disabled={saving}
-            onClick={() => void send()}
-            className="flex size-9 flex-none items-center justify-center rounded-full bg-call text-call-fg disabled:opacity-60 max-[700px]:min-h-11 max-[700px]:min-w-11"
-          >
-            <UpIcon size={17} strokeWidth={2.4} />
-          </button>
-        </span>
+        )}
+        <button
+          type="button"
+          aria-label="Izohni saqlash"
+          title="Izohni saqlash (Enter)"
+          disabled={saving}
+          onClick={() => void send()}
+          className={cx(GO, 'h-9 flex-none rounded-[10px] px-4 text-[14px] max-[700px]:h-11')}
+        >
+          Saqlash
+        </button>
       </div>
       {settings && <QuickNotes list={mine} onChange={setMine} onClose={() => setSettings(false)} />}
     </div>

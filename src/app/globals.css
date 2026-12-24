@@ -505,7 +505,9 @@
   color: var(--k-hint);
   opacity: 1;
 }
-.kc :is([data-composer]) textarea:focus-visible {
+.kc :is([data-composer]) textarea:focus-visible,
+/* The line or the box around the field shows the focus. */
+.kc .kc-bare:focus-visible {
   outline: none;
 }
 /* The drawing of a recording: 990 × 32, one third for each part of the summary. */
@@ -752,28 +754,6 @@ body {
 
 dialog::backdrop {
   background: rgb(4 16 28 / 0.55);
-}
-
-/* Stage arrows of the customer card: each one is cut to a point and has the notch of the one before it. */
-.stage-seg {
-  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%, 13px 50%);
-}
-.stage-seg:first-child {
-  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%);
-}
-.stage-seg:last-child {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 13px 50%);
-}
-.stage-seg:focus-visible {
-  outline: 2px solid currentcolor;
-  outline-offset: -5px;
-  border-radius: 14px;
-}
-@media (forced-colors: active) {
-  .stage-seg {
-    clip-path: none;
-    border: 1px solid;
-  }
 }
 
 .dots {

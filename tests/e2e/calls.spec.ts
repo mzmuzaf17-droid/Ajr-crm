@@ -69,7 +69,7 @@ test('U27 card opened from tasks: back to tasks, and the next call stays next af
     .click();
   await expect(page).toHaveURL(/\/lid\/.*from=vazifalar/);
   await expect(page.getByRole('link', { name: 'Vazifalarga qaytish' })).toHaveAttribute('href', '/vazifalar');
-  await expect(page.locator('[data-calls-left]')).toHaveText(/Bugun yana \d+ ta/);
+  await expect(page.locator('[data-calls-left]:visible')).toHaveText(/Bugun yana \d+ ta/);
   const next = page.getByRole('link', { name: /^Keyingi/ });
   await expect(next).toHaveAccessibleName(`Keyingi qo‘ng‘iroq: ${second}`);
   const href = await next.getAttribute('href');
@@ -124,7 +124,7 @@ test('U27 narrow screens: nothing is cut or overlaps on the task card and in the
     );
     expect(spill, `card header at ${width}px`).toEqual([]);
   }
-  // The usual laptop: all six stages fit next to the queue, nothing to scroll.
+  // The usual laptop: all the stages fit, nothing to scroll.
   await page.setViewportSize({ width: 1366, height: 768 });
   const stages = page.getByRole('group', { name: 'Etaplar' });
   await expect.poll(() => stages.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

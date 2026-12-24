@@ -1,6 +1,16 @@
 'use client';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
 import {
   MONTHS,
   WEEKDAYS,
@@ -63,7 +73,12 @@ function Popover({
     };
   }, [anchor]);
   return (
-    <div ref={pop} {...rest} style={{ top: 0, left: 0, visibility: 'hidden' }} className={cx('fixed z-[60]', className)}>
+    <div
+      ref={pop}
+      {...rest}
+      style={{ top: 0, left: 0, visibility: 'hidden' }}
+      className={cx('fixed z-[60]', className)}
+    >
       {children}
     </div>
   );
@@ -97,6 +112,8 @@ export function DateField({
   clearable = false,
   compact = false,
   className,
+  buttonClass = inputClass,
+  format = dayLabel,
   'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid,
 }: {
@@ -110,6 +127,10 @@ export function DateField({
   max?: string;
   placeholder?: string;
   clearable?: boolean;
+  /** The look of the field when it is not a common input. */
+  buttonClass?: string;
+  /** How the chosen day is written. */
+  format?: (day: string) => string;
   /** Smaller height for dense rows. */
   compact?: boolean;
   className?: string;
@@ -189,7 +210,7 @@ export function DateField({
           }
         }}
         className={cx(
-          inputClass,
+          buttonClass,
           height,
           'flex items-center gap-2 text-left whitespace-nowrap',
           clearable && val && 'pr-9',
@@ -198,7 +219,7 @@ export function DateField({
       >
         <CalendarDays className="size-4 shrink-0 text-subtle" aria-hidden />
         <span className={cx('min-w-0 flex-1 truncate', !val && 'text-subtle/80')}>
-          {val ? dayLabel(val) : placeholder}
+          {val ? format(val) : placeholder}
         </span>
       </button>
       {clearable && val && (

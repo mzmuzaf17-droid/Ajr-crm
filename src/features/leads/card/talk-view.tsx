@@ -1,35 +1,41 @@
 'use client';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { cx } from '@/components/ui';
-import { useCard } from './card-context';
 import {
-  BagIcon,
-  BoxIcon,
-  CaseIcon,
-  CheckIcon,
-  HeadsetIcon,
-  PauseIcon,
-  PersonIcon,
-  PlayIcon,
-  ReplyIcon,
-  TruckIcon,
-} from './icons';
+  ArrowRight,
+  ArrowRightLeft,
+  CalendarClock,
+  CalendarDays,
+  CalendarPlus,
+  CircleAlert,
+  Dot,
+  type LucideIcon,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { cx } from '@/components/ui';
+import { useNow } from '@/lib/use-now';
+import { useCard } from './card-context';
+import { BagIcon, CheckIcon, PauseIcon, PlayIcon, ReplyIcon } from './icons';
+import { withLate } from './feed';
 import { ANSWER_EVENT } from './shortcuts';
 import {
   brief,
   clock,
+  finds,
+  follows,
+  saidById,
   shows,
   splitText,
   talked,
-  threads,
   type Author,
   type PersonKind,
+  type Said,
   type TalkCall,
+  type TalkChange,
   type TalkDay,
+  type TalkItem,
+  type TalkLate,
   type TalkLine,
-  type TalkMessage,
   type TalkOrder,
-  type Thread,
+  type TalkTask,
 } from './talk';
 
 const NAME_COLOR: Record<PersonKind, string> = {
@@ -41,29 +47,36 @@ const NAME_COLOR: Record<PersonKind, string> = {
   logistics: 'text-k-logistics',
   system: 'text-subtle',
 };
-const SIGN: Record<PersonKind, typeof PersonIcon> = {
-  me: PersonIcon,
-  op: HeadsetIcon,
-  rop: CaseIcon,
-  admin: CaseIcon,
-  courier: TruckIcon,
-  logistics: BoxIcon,
-  system: BoxIcon,
-};
 const SPEEDS = [1, 1.5, 2];
 
-/** "Umumiy chat": one sheet per day, newest at the bottom; what changed stands next to the date. */
-export function TalkView({ days }: { days: TalkDay[] }) {
-  const { lead, filter, fresh } = useCard();
+/**
+ * "Umumiy chat" (U36): one line of time, newest at the bottom. Notes stand flat under the name of who wrote them, a
+ * change is a box with "before → after", a task is one line, a late task is red.
+ */
+export function TalkView({
+  days,
+  tasks,
+  query,
+}: {
+  days: TalkDay[];
+  tasks: { title: string; due: string }[];
+  query: string;
+}) {
+  const { lead, filter, setFilter, fresh } = useCard();
+  const now = useNow();
   /** one recording plays at a time, at one speed */
   const [playing, setPlaying] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);
-  const shown = days
-    .map((d) => ({ ...d, items: d.items.filter((x) => shows(filter, x)) }))
+  const search = query.trim();
+  const shown = withLate(days, tasks, new Date(now))
+    .map((d) => ({
+      ...d,
+      items: d.items.filter((x) => shows(filter, x) && (!search || finds(x, search))),
+    }))
     .filter((d) => d.items.length > 0);
-  const chains = threads(shown, days);
+  const said = saidById(days);
 
-  // What I have just written comes into sight wherever the talk was scrolled to: at its end, or under the note it answers.
+  // What I have just written comes into sight wherever the talk was scrolled to.
   const feed = useRef<HTMLDivElement>(null);
   const written = fresh !== null && days.some((d) => d.items.some((x) => x.id === fresh));
   useEffect(() => {
@@ -71,6 +84,40 @@ export function TalkView({ days }: { days: TalkDay[] }) {
     feed.current.scrollTop = 0;
     document.getElementById(`m${fresh}`)?.scrollIntoView({ block: 'nearest' });
   }, [written, fresh]);
+
+  const entry = (x: TalkItem, prev: TalkItem | undefined) => {
+    switch (x.type) {
+      case 'msg':
+      case 'call':
+        return (
+          <Row key={x.id} item={x} prev={prev} quoted={x.replyTo === null ? undefined : said.get(x.replyTo)}>
+            {x.type === 'msg' ? (
+              <p className="text-[14.5px] leading-[1.55] [overflow-wrap:anywhere] text-fg">
+                <Mentions text={x.text} tags={x.tags} me={lead.me} />
+              </p>
+            ) : (
+              <Call
+                item={x}
+                on={playing === x.id}
+                speed={speed}
+                onPlay={(v) => setPlaying(v ? x.id : null)}
+                onSpeed={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)}
+              />
+            )}
+          </Row>
+        );
+      case 'order':
+        return <OrderRow key={x.id} item={x} />;
+      case 'change':
+        return <ChangeBox key={x.id} item={x} />;
+      case 'task':
+        return <TaskRow key={x.id} item={x} me={lead.me} />;
+      case 'late':
+        return <LateRow key={x.id} item={x} />;
+      case 'line':
+        return <LineRow key={x.id} item={x} />;
+    }
+  };
 
   return (
     <div
@@ -81,172 +128,306 @@ export function TalkView({ days }: { days: TalkDay[] }) {
       aria-label="Mijoz tarixi"
       className="flex min-h-[170px] flex-[1_1_0px] flex-col-reverse overflow-y-auto [scrollbar-color:var(--k-thread)_transparent] [scrollbar-width:thin] max-[700px]:h-[52vh] max-[700px]:min-h-[300px] max-[700px]:flex-none"
     >
-      <div className="flex flex-col gap-2 px-3.5 pb-2 max-[700px]:px-2">
-        {shown.map((d) => {
-          const lines = d.items.filter((x): x is TalkLine => x.type === 'line');
-          return (
-            <section key={d.day} aria-label={d.day} className="rounded-[18px] bg-k-sheet px-1.5 pb-1.5 shadow-k-sheet">
-              <div className="flex flex-wrap items-baseline gap-x-5 px-3 pt-2 pb-1">
-                <h3 className="text-[15px] leading-[1.5] font-semibold text-fg">{d.day}</h3>
-                <div className="flex flex-[1_1_0px] flex-wrap justify-end gap-x-5 text-[13px] leading-[1.6] text-subtle max-[700px]:flex-[1_1_100%] max-[700px]:flex-col max-[700px]:justify-start">
-                  {lines.map((x) => (
-                    <span key={x.id} data-line={x.about}>
-                      {x.text}
-                      <span className="ml-[7px] text-[12px]">{x.time}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {d.items.map((x) => {
-                  if (x.type === 'order') return <OrderRow key={x.id} item={x} />;
-                  if (x.type === 'line') return null;
-                  const chain = chains.get(x.id)!;
-                  return x.type === 'msg' ? (
-                    <Row key={x.id} item={x} chain={chain}>
-                      <NameLine by={x.by}>{x.by.role && <span>{x.by.role}</span>}</NameLine>
-                      <MessageText item={x} me={lead.me} />
-                    </Row>
-                  ) : (
-                    <Row key={x.id} item={x} chain={chain}>
-                      <Call
-                        item={x}
-                        on={playing === x.id}
-                        speed={speed}
-                        onPlay={(v) => setPlaying(v ? x.id : null)}
-                        onSpeed={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)}
-                      />
-                    </Row>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
-        {!shown.length && <p className="px-3 py-2 text-[14px] text-subtle">Bu yerda hali yozuv yo‘q</p>}
+      <div className="mb-auto flex flex-col gap-4 px-6 py-3.5 max-[700px]:px-3">
+        {shown.map((d) => (
+          <section key={d.day} aria-label={d.day} className="flex flex-col">
+            <h3 className="flex items-center gap-2 pb-2.5 text-[13.5px] font-semibold text-fg">
+              <CalendarDays size={15} aria-hidden className="text-subtle" />
+              {d.day}
+            </h3>
+            {d.items.map((x, i) => entry(x, d.items[i - 1]))}
+          </section>
+        ))}
+        {!shown.length &&
+          (search || filter !== 'all' ? (
+            <p className="flex flex-wrap items-center gap-x-3 text-[14px] text-subtle">
+              {search ? 'Mos yozuv topilmadi' : 'Bu yerda hali yozuv yo‘q'}
+              {filter !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className="min-h-8 font-medium text-k-accent max-[700px]:min-h-11"
+                >
+                  Hammasini ko‘rish
+                </button>
+              )}
+            </p>
+          ) : (
+            <p className="text-[14px] text-subtle">Bu yerda hali yozuv yo‘q</p>
+          ))}
       </div>
     </div>
   );
 }
 
-const THREAD = 'absolute z-[1] left-[27px] border-k-thread';
+/** One entry: the time, a sign on the thin line, and the words. On a phone the time goes to the right edge. */
+function Entry({
+  time,
+  sign,
+  close = false,
+  children,
+  ...rest
+}: {
+  time: string;
+  /** nothing: the entry goes on under the one above */
+  sign: ReactNode;
+  /** stands right under the entry above */
+  close?: boolean;
+  children: ReactNode;
+} & Omit<HTMLAttributes<HTMLDivElement>, 'className'>) {
+  return (
+    <div
+      {...rest}
+      className={cx(
+        'group/row relative grid grid-cols-[38px_33px_minmax(0,1fr)] gap-x-3 pb-4 has-[+[data-close]]:pb-0 max-[700px]:grid-cols-[33px_minmax(0,1fr)] max-[700px]:gap-x-2.5',
+        'before:absolute before:top-0 before:bottom-0 before:left-[66px] before:w-px before:bg-line last:pb-1 last:before:hidden max-[700px]:before:left-4',
+      )}
+      data-close={close || undefined}
+    >
+      <time
+        className={cx(
+          'text-[12.5px] leading-[33px] text-subtle tabular-nums max-[700px]:absolute max-[700px]:top-0 max-[700px]:right-0 max-[700px]:z-[1]',
+          close && 'leading-[23px]!',
+        )}
+      >
+        {time}
+      </time>
+      <span className="relative z-[1]">{sign}</span>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
 
-/** The frame of a message or a call: lines between answers, the quoted question, the picture, "Javob" and the time. */
-function Row({ item, chain, children }: { item: TalkMessage | TalkCall; chain: Thread; children: ReactNode }) {
+const SIGN = {
+  soft: 'bg-k-13 text-k-accent',
+  go: 'bg-k-go text-action-fg',
+  green: 'bg-success-soft text-success-strong',
+  red: 'bg-k-late text-k-late-fg',
+};
+const Sign = ({ tone, children }: { tone: keyof typeof SIGN; children: ReactNode }) => (
+  <span aria-hidden className={cx('flex size-[33px] items-center justify-center rounded-full', SIGN[tone])}>
+    {children}
+  </span>
+);
+const icon = (Icon: LucideIcon) => <Icon size={16} strokeWidth={1.8} />;
+/** Who did it, small, at the end of a line. */
+const By = ({ by }: { by: Author }) => (
+  <span title={by.full} className="flex-none text-[12.5px] whitespace-nowrap text-subtle max-[700px]:pr-11">
+    {by.name}
+  </span>
+);
+
+/** A note or a call: the name once, the quoted question, the words, "Javob". */
+function Row({
+  item,
+  prev,
+  quoted,
+  children,
+}: {
+  item: Said;
+  prev: TalkItem | undefined;
+  quoted: Said | undefined;
+  children: ReactNode;
+}) {
   const { lit, fresh, go } = useCard();
   const { by } = item;
-  const Sign = SIGN[by.kind];
   const me = by.kind === 'me';
+  const more = follows(item, prev);
   return (
-    <div data-author={by.kind} className={cx('group/row relative', chain.nest && 'pl-11 max-[700px]:pl-[26px]')}>
-      {chain.nest && (
-        <span
-          aria-hidden
-          className={cx(
-            THREAD,
-            '-top-[3px] h-[27px] w-[26px] rounded-bl-[11px] border-b-[1.5px] border-l-[1.5px] max-[700px]:w-[11px]',
-          )}
-        />
-      )}
-      {chain.more && <span aria-hidden className={cx(THREAD, 'inset-y-0 border-l-[1.5px]')} />}
-      {chain.root && (
-        <span
-          aria-hidden
-          className={cx(THREAD, 'bottom-0 border-l-[1.5px]', chain.far ? 'top-[70px]' : 'top-[45px]')}
-        />
-      )}
+    <Entry
+      time={item.time}
+      close={more}
+      data-author={by.kind}
+      sign={
+        !more && (
+          <span
+            aria-hidden
+            className={cx(
+              'flex size-[33px] items-center justify-center rounded-full text-[13px] font-semibold',
+              me
+                ? 'bg-primary text-primary-fg'
+                : cx('bg-k-avatar', by.kind === 'op' ? 'text-k-strong' : NAME_COLOR[by.kind]),
+            )}
+          >
+            {by.initial}
+          </span>
+        )
+      }
+    >
       <div
         id={`m${item.id}`}
         data-note-bubble={me ? 'own' : 'other'}
         className={cx(
-          'rounded-[13px] pt-1 pr-2.5 pb-1.5 pl-3',
-          me ? 'bg-own' : 'bg-transparent',
+          'relative -mx-2 rounded-[10px] px-2 pr-10 max-[700px]:mr-0',
           lit === item.id && 'shadow-[0_0_0_2px_var(--color-k-45)]',
           fresh === item.id && 'kc-lit',
         )}
       >
-        {chain.far && (
-          <div className="grid h-[25px] grid-cols-[32px_minmax(0,1fr)] gap-x-3">
-            <span
-              aria-hidden
-              className="mt-[13px] mr-[-8px] mb-[-4px] ml-[15px] rounded-tl-[9px] border-t-[1.5px] border-l-[1.5px] border-k-thread"
-            />
-            <button
-              type="button"
-              data-flat
-              title="O‘sha yozuvga o‘tish"
-              onClick={() => go(chain.far!.id)}
-              className="mt-px h-6 max-w-full justify-self-start truncate rounded-lg pr-2 text-left text-[13px] leading-6 text-subtle hover:underline hover:underline-offset-[3px]"
-            >
-              <b className={cx('mr-[7px] font-semibold', NAME_COLOR[chain.far.by.kind])}>{chain.far.by.name}</b>
-              {brief(chain.far)}
-            </button>
+        {!more && (
+          <div className="flex min-h-[25px] flex-wrap items-center gap-x-[7px] text-[12.5px] leading-5 text-subtle max-[700px]:pr-1">
+            <b data-note-author className={cx('text-[14px] font-semibold', NAME_COLOR[by.kind])}>
+              {by.full || by.name}
+            </b>
+            {me && <span className="rounded-md bg-k-13 px-[7px] text-k-accent">Siz</span>}
+            {by.role && <span>{by.role}</span>}
           </div>
         )}
-        <div className="grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3">
-          <span
-            aria-hidden
-            className={cx(
-              'relative mt-1 flex size-8 items-center justify-center rounded-full text-[12.5px] font-semibold',
-              me ? 'bg-primary text-primary-fg' : 'bg-k-avatar text-k-strong',
-            )}
+        {quoted && (
+          <button
+            type="button"
+            data-flat
+            title="O‘sha yozuvga o‘tish"
+            onClick={() => go(quoted.id)}
+            className="my-0.5 block max-w-full truncate border-l-2 border-k-thread pl-2.5 text-left text-[13px] leading-[22px] text-subtle hover:underline hover:underline-offset-[3px] max-[700px]:min-h-9"
           >
-            {by.initial}
-            <span
-              className={cx(
-                'absolute -right-1.5 -bottom-[5px] flex size-[19px] items-center justify-center rounded-full bg-card',
-                NAME_COLOR[by.kind],
-              )}
-            >
-              <Sign size={12} />
-            </span>
-          </span>
-          <div className="min-w-0">{children}</div>
-          <div className="flex items-start gap-1">
-            <button
-              type="button"
-              aria-label={`Javob berish: ${by.name}`}
-              title="Javob berish"
-              onClick={() => window.dispatchEvent(new CustomEvent<number>(ANSWER_EVENT, { detail: item.id }))}
-              className="-my-0.5 inline-flex h-6 items-center justify-end gap-[5px] rounded-lg px-[5px] text-[12.5px] font-semibold text-subtle group-hover/row:text-k-accent focus-visible:text-k-accent max-[700px]:-mt-2.5 max-[700px]:-mr-1.5 max-[700px]:-mb-2.5 max-[700px]:h-9 max-[700px]:w-10 max-[700px]:justify-center"
-            >
-              <span className="opacity-0 group-hover/row:opacity-100 [button:focus-visible>&]:opacity-100 max-[700px]:hidden">
-                Javob
-              </span>
-              <ReplyIcon size={15} />
-            </button>
-            <time className="text-[12px] leading-5 text-subtle">{item.time}</time>
-          </div>
-        </div>
+            <b className={cx('mr-[7px] font-semibold', NAME_COLOR[quoted.by.kind])}>{quoted.by.name}</b>
+            {brief(quoted)}
+          </button>
+        )}
+        {children}
+        <button
+          type="button"
+          aria-label={`Javob berish: ${by.name}`}
+          title="Javob berish"
+          onClick={() => window.dispatchEvent(new CustomEvent<number>(ANSWER_EVENT, { detail: item.id }))}
+          className={cx(
+            'absolute right-0 flex size-7 items-center justify-center rounded-lg text-subtle group-hover/row:text-k-accent focus-visible:opacity-100 max-[700px]:right-[-4px] max-[700px]:size-9',
+            more
+              ? 'top-0 opacity-0 group-hover/row:opacity-100 max-[700px]:top-3 [@media(hover:none)]:opacity-100'
+              : 'top-0 max-[700px]:top-6',
+          )}
+        >
+          <ReplyIcon size={16} />
+        </button>
       </div>
-    </div>
+    </Entry>
   );
 }
 
-function NameLine({ by, children }: { by: Author; children?: ReactNode }) {
+const shownValue = (v: string) => v || 'Kiritilmagan';
+
+/** Who changed what: a row for each field, the old value, an arrow, the new one. */
+function ChangeBox({ item: x }: { item: TalkChange }) {
+  const me = x.by.kind === 'me';
+  const what =
+    x.what === 'stage'
+      ? 'etapni'
+      : x.what === 'owner'
+        ? 'mas’ulni'
+        : x.rows.length > 1
+          ? `${x.rows.length} ta maydonni`
+          : 'ma’lumotni';
   return (
-    <div className="flex min-h-5 flex-wrap items-center gap-x-[7px] text-[13px] leading-5 text-subtle">
-      <b data-note-author className={cx('font-semibold', NAME_COLOR[by.kind])}>
-        {by.name}
-      </b>
-      {children}
-    </div>
+    <Entry time={x.time} data-change={x.what} sign={<Sign tone="soft">{icon(ArrowRightLeft)}</Sign>}>
+      <p className="flex min-h-[33px] items-center text-[14px] font-semibold text-fg max-[700px]:pr-11">
+        {me ? `Siz ${what} o‘zgartirdingiz` : `${x.by.full} ${what} o‘zgartirdi`}
+      </p>
+      <div className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-[7px] rounded-xl border border-line bg-card px-3.5 py-2 text-[13.5px] max-[700px]:gap-x-3 max-[700px]:px-3">
+        {x.rows.map((r) => (
+          <div key={r.label} className="contents">
+            <span className="py-px font-medium text-k-strong">{r.label}</span>
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+              {r.before !== null && (
+                <>
+                  <span className="min-w-0 [overflow-wrap:anywhere] text-subtle">{shownValue(r.before)}</span>
+                  <span className="sr-only"> → </span>
+                  <ArrowRight size={14} aria-hidden className="flex-none text-subtle" />
+                </>
+              )}
+              <span className="min-w-0 rounded-md bg-k-13 px-2 py-px font-medium [overflow-wrap:anywhere] text-k-accent">
+                {shownValue(r.after)}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <Below note={x.note} next={x.next} />
+    </Entry>
   );
 }
 
-function MessageText({ item, me }: { item: TalkMessage; me: string }) {
+/** Under a change or a closed task: the words written there and the next call. */
+const Below = ({ note, next }: { note?: ReactNode; next?: string }) => (
+  <>
+    {note && <p className="pt-1 text-[14px] leading-[1.5] [overflow-wrap:anywhere] text-fg">{note}</p>}
+    {next && (
+      <p className="pt-0.5 text-[14px] leading-[1.5] text-fg">
+        <span className="text-subtle">Keyingi qo‘ng‘iroq:</span> {next}
+      </p>
+    )}
+  </>
+);
+
+const TASK_LINE = 'flex min-h-[33px] flex-wrap items-center gap-x-2 text-[14px]';
+
+function TaskRow({ item: x, me }: { item: TalkTask; me: string }) {
+  if (x.state === 'done')
+    return (
+      <Entry
+        time={x.time}
+        data-task-log="done"
+        sign={
+          <Sign tone="green">
+            <CheckIcon size={17} />
+          </Sign>
+        }
+      >
+        <p className={TASK_LINE}>
+          <span className="sr-only">Vazifa yopildi: </span>
+          <s className="min-w-0 [overflow-wrap:anywhere] text-subtle">{x.title}</s>
+          <span
+            className={cx('font-semibold', x.result === 'no_answer' ? 'text-warning-strong' : 'text-success-strong')}
+          >
+            {x.result === 'no_answer' ? 'Ko‘tarmadi' : x.result === 'talked' ? 'Gaplashdim' : 'Bajarildi'}
+          </span>
+          <span aria-hidden className="h-px min-w-4 flex-1 bg-success-line max-[700px]:hidden" />
+          <By by={x.by} />
+        </p>
+        <Below note={x.note && <Mentions text={x.note} tags={[]} me={me} />} next={x.next} />
+      </Entry>
+    );
+  const moved = x.state === 'moved';
   return (
-    <div className="text-[14px] leading-[1.45] [overflow-wrap:anywhere] text-fg">
-      {item.done && (
-        <span className="mr-2 inline-flex items-center gap-[5px] text-[13px] text-subtle">
-          <CheckIcon size={13} strokeWidth={2.4} />
-          Vazifa yopildi: {item.done}
-        </span>
-      )}
-      <Mentions text={item.text} tags={item.tags} me={me} />
-    </div>
+    <Entry
+      time={x.time}
+      data-task-log={x.state}
+      sign={<Sign tone="soft">{icon(moved ? CalendarClock : CalendarPlus)}</Sign>}
+    >
+      <p className={TASK_LINE}>
+        <span>{moved ? 'Ko‘chirildi:' : 'Vazifa:'}</span>
+        <b className="min-w-0 font-semibold [overflow-wrap:anywhere]">{x.title}</b>
+        {x.due && <span className="text-subtle">{x.due}</span>}
+        {x.to && <span className="text-subtle">{x.to}ga</span>}
+        <By by={x.by} />
+      </p>
+    </Entry>
   );
 }
+
+const LateRow = ({ item: x }: { item: TalkLate }) => (
+  <Entry time={x.time} data-late sign={<Sign tone="red">{icon(CircleAlert)}</Sign>}>
+    <p className={cx(TASK_LINE, '-ml-1.5 rounded-[9px] bg-k-late px-3 text-k-late-fg max-[700px]:mr-11')}>
+      <span>Vazifa:</span>
+      <b className="min-w-0 font-semibold [overflow-wrap:anywhere]">{x.title}</b>
+      <span className="font-semibold">{x.late} kechikdi</span>
+    </p>
+  </Entry>
+);
+
+const LineRow = ({ item: x }: { item: TalkLine }) => (
+  <Entry
+    time={x.time}
+    data-line={x.about}
+    sign={
+      <span aria-hidden className="flex h-6 w-[33px] items-center justify-center text-subtle">
+        <Dot size={26} strokeWidth={3} />
+      </span>
+    }
+    close
+  >
+    <p className="py-0.5 text-[13.5px] leading-5 [overflow-wrap:anywhere] text-subtle max-[700px]:pr-11">{x.text}</p>
+  </Entry>
+);
 
 /** Text with "@names" coloured; the reader's own name also has a soft background. */
 export function Mentions({ text, tags, me }: { text: string; tags: { id: string; tag: string }[]; me: string }) {
@@ -310,7 +491,7 @@ function Call({
 
   return (
     <>
-      <NameLine by={x.by}>
+      <div className="flex min-h-5 flex-wrap items-center gap-x-[7px] text-[13px] leading-5 text-subtle">
         <span>
           {talked(x.secs)} {x.by.kind === 'me' ? 'gaplashdingiz' : 'gaplashdi'}
           {x.contact ? `, ${x.contact}` : ''}
@@ -348,7 +529,7 @@ function Call({
           </>
         )}
         {x.summary.length > 0 && <span className={cx(x.audio && 'ml-[7px]')}>AI xulosa</span>}
-      </NameLine>
+      </div>
       {x.audio && (
         <div className="relative mt-[5px] mb-0.5 rounded-md focus-within:outline-2 focus-within:outline-offset-[3px] focus-within:outline-k-accent">
           <div className="grid gap-x-4" style={{ gridTemplateColumns: cols }}>
@@ -435,22 +616,21 @@ function Call({
 
 function OrderRow({ item: x }: { item: TalkOrder }) {
   return (
-    <div
+    <Entry
       id={`m${x.id}`}
-      className="grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-3 rounded-[13px] pt-1.5 pr-3.5 pb-[7px] pl-3"
+      time={x.time}
+      data-order-log
+      sign={
+        <Sign tone="go">
+          <BagIcon size={16} />
+        </Sign>
+      }
     >
-      <span
-        aria-hidden
-        className="mt-[3px] flex size-8 items-center justify-center rounded-full bg-k-go text-action-fg"
-      >
-        <BagIcon size={16} />
-      </span>
-      <div className="min-w-0 text-[14px] leading-[1.45] text-fg">
-        <b className="font-semibold">Zakaz, {x.sum}</b>
+      <div className="text-[14px] leading-[1.45] [overflow-wrap:anywhere] text-fg max-[700px]:pr-11">
+        <b className="flex min-h-[33px] items-center font-semibold">Zakaz, {x.sum}</b>
         <div>{x.items}</div>
         <div className="text-[13px] text-subtle">{x.place}</div>
       </div>
-      <time className="text-[12px] leading-5 text-subtle">{x.time}</time>
-    </div>
+    </Entry>
   );
 }

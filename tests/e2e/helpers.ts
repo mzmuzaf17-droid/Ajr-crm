@@ -66,6 +66,20 @@ export const talk = (page: Page) => page.getByRole('region', { name: 'Mijoz tari
 export const noteBox = (page: Page) => page.getByLabel('Izoh', { exact: true });
 export const composer = (page: Page) => page.locator('[data-composer]');
 export const taskLines = (page: Page) => page.getByRole('region', { name: 'Vazifalar' }).locator('[data-task]');
+/** Only the nearest task stands above the note box: "yana 2 ta" opens the rest. */
+export async function allTasks(page: Page) {
+  const more = page.getByRole('region', { name: 'Vazifalar' }).getByRole('button', { name: /^yana \d+ ta/ });
+  if (await more.isVisible()) await more.click();
+}
+/** "+ Vazifa": opens the short form in place of the note box, fills it in and saves. */
+export async function addTask(page: Page, title: string, time = 'Ertaga') {
+  await composer(page).getByRole('button', { name: 'Vazifa', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Yangi vazifa' });
+  await form.getByRole('button', { name: time }).click();
+  await form.getByLabel('Vazifa', { exact: true }).fill(title);
+  await form.getByLabel('Vazifa', { exact: true }).press('Enter');
+  await expect(form).toHaveCount(0);
+}
 export const clientPane = (page: Page) => page.getByRole('region', { name: 'Mijoz', exact: true });
 export const cardTab = (page: Page, name: 'Umumiy chat' | 'Ma’lumot' | 'Kasallik skriptlari' | 'Zakazlar') =>
   page.getByRole('group', { name: 'Bo‘limlar' }).getByRole('button', { name: new RegExp(`^${name}`) });
