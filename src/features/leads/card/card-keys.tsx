@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { FULL } from '@/components/fast-nav';
 import { isTypingTarget, SHORTCUT_EVENT, shortcutFor, type CardShortcut } from './shortcuts';
 
 /** Run `handler` when one of `actions` is pressed on the lead card. */
@@ -24,6 +25,13 @@ export function useCardShortcut(actions: CardShortcut[], handler: (a: CardShortc
 /** One listener for the whole card: J/K move in the list, the rest go to the card parts. Renders nothing. */
 export function CardShortcuts({ prev, next }: { prev: string | null; next: string | null }) {
   const router = useRouter();
+
+  // The next client is ready before J or the arrow is pressed.
+  useEffect(() => {
+    if (!next) return;
+    const t = setTimeout(() => router.prefetch(next, FULL), 800);
+    return () => clearTimeout(t);
+  }, [next, router]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

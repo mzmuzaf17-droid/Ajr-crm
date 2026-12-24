@@ -64,6 +64,9 @@ function boardStops(board: HTMLElement): number[] {
   );
 }
 
+/** Where each board was left, until the page is reloaded. */
+const places = new Map<string, { left: number; tops: Record<string, number> }>();
+
 type Column = { stage: Stage; count: number; cards: KanbanCard[] };
 
 /** Mouse: drag starts after a small move (a plain click still opens the card). Touch: press and hold. */
@@ -196,11 +199,10 @@ export function Kanban({
     return cols;
   }, [columns, moved]);
 
-  const open = (id: string) => {
-    const p = new URLSearchParams(sp.toString());
-    p.delete('view');
-    router.push(`/lid/${id}${p.size ? `?${p}` : ''}`);
-  };
+  const cardParams = new URLSearchParams(sp.toString());
+  cardParams.delete('view');
+  const cardHref = (id: string) => `/lid/${id}${cardParams.size ? `?${cardParams}` : ''}`;
+  const open = (id: string) => router.push(cardHref(id));
 
   const listHref = (stage: Stage) => {
     const p = new URLSearchParams(sp.toString());
@@ -292,6 +294,26 @@ export function Kanban({
       window.removeEventListener('resize', fit);
     };
   }, []);
+
+  // Back from a card, the board stands where it was left: the lane in view and how far each lane was scrolled.
+  useLayoutEffect(() => {
+    const b = board.current;
+    if (!b) return;
+    const lanes = () => Array.from(b.querySelectorAll<HTMLElement>('[data-stage-list]'));
+    const key = (list: HTMLElement) => list.closest<HTMLElement>('[data-stage]')?.dataset.stage ?? '';
+    const was = places.get(boardPath);
+    if (was) {
+      b.scrollLeft = was.left;
+      for (const list of lanes()) list.scrollTop = was.tops[key(list)] ?? 0;
+    }
+    const keep = () =>
+      void places.set(boardPath, {
+        left: b.scrollLeft,
+        tops: Object.fromEntries(lanes().map((list) => [key(list), list.scrollTop])),
+      });
+    b.addEventListener('scroll', keep, { capture: true, passive: true });
+    return () => b.removeEventListener('scroll', keep, { capture: true });
+  }, [boardPath]);
 
   // Right-button drag pans the board only. On an overflowing board the right button is reserved for panning.
   useEffect(() => {
@@ -618,6 +640,7 @@ export function Kanban({
                     <li key={c.id} className="shrink-0">
                       <CardButton
                         card={c}
+                        href={cardHref(c.id)}
                         now={now}
                         showOwner={showOwner}
                         draggable={allowedActions(c.stage, isAdmin).length > 0}
@@ -852,6 +875,7 @@ function CardFace({
 
 function CardButton({
   card: c,
+  href,
   now,
   draggable,
   lifted,
@@ -863,6 +887,8 @@ function CardButton({
   showOwner,
 }: {
   card: KanbanCard;
+  /** the page it opens: fetched while the mouse is over the card */
+  href: string;
   now: number;
   showOwner: boolean;
   draggable: boolean;
@@ -892,6 +918,7 @@ function CardButton({
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
     <div
       data-lead={c.id}
+      data-page-href={href}
       onPointerDown={onPointerDown}
       onContextMenu={onContextMenu}
       aria-busy={saving || undefined}

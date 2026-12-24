@@ -111,7 +111,7 @@ export function Overlay({
       <button
         type="button"
         aria-label="Yopish"
-        className="fixed inset-0 bg-[rgb(18_14_31/0.45)]"
+        className="ajr-veil fixed inset-0 bg-[rgb(18_14_31/0.45)]"
         onClick={onClose}
         tabIndex={-1}
       />
@@ -121,8 +121,8 @@ export function Overlay({
         className={cx(
           'relative flex max-h-full min-h-0 min-w-0 flex-col overflow-hidden bg-card shadow-2xl outline-none',
           side
-            ? 'h-full w-full max-w-[640px] border-l border-line'
-            : cx('w-full rounded-2xl border border-line', wide ? 'max-w-2xl' : 'max-w-lg'),
+            ? 'ajr-pop h-full w-full max-w-[640px] border-l border-line'
+            : cx('ajr-pop w-full rounded-2xl border border-line', wide ? 'max-w-2xl' : 'max-w-lg'),
         )}
       >
         <div className="relative z-10 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-card px-5 py-3">

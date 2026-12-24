@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PageHeader, segItem, segTrack } from '@/components/ui';
+import { segItem, segTrack } from '@/components/ui';
 import { TaskBoard } from '@/features/tasks/board';
 import { taskBoard } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
@@ -26,31 +26,24 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     dial: r.phone && dialHref(r.phone, dial),
   }));
   return (
-    <>
-      <PageHeader
-        title="Vazifalar"
-        actions={
-          <nav aria-label="Vazifa turi" className={segTrack()}>
-            <Link href="/vazifalar" aria-current={!callsOnly ? 'page' : undefined} className={segItem(!callsOnly)}>
-              Hammasi
-            </Link>
-            <Link
-              href="/vazifalar?qongiroq=1"
-              aria-current={callsOnly ? 'page' : undefined}
-              className={segItem(callsOnly)}
-            >
-              Qo‘ng‘iroqlar
-            </Link>
-          </nav>
-        }
-        subtitle={
-          <>
-            Muddati o‘tgan: <b className={counts.overdue ? 'text-danger' : ''}>{counts.overdue}</b> · Bugun:{' '}
-            <b>{counts.today}</b> · Keyingi: <b>{counts.later}</b>
-          </>
-        }
-      />
-      <TaskBoard tasks={tasks} counts={counts} products={products} />
-    </>
+    <TaskBoard
+      tasks={tasks}
+      counts={counts}
+      products={products}
+      tabs={
+        <nav aria-label="Vazifa turi" className={segTrack()}>
+          <Link href="/vazifalar" aria-current={!callsOnly ? 'page' : undefined} className={segItem(!callsOnly)}>
+            Hammasi
+          </Link>
+          <Link
+            href="/vazifalar?qongiroq=1"
+            aria-current={callsOnly ? 'page' : undefined}
+            className={segItem(callsOnly)}
+          >
+            Qo‘ng‘iroqlar
+          </Link>
+        </nav>
+      }
+    />
   );
 }

@@ -135,6 +135,9 @@ export function DateField({
     setOwn(v);
     onChange?.(v);
     close(true);
+    // Inside a FilterForm the chosen day applies at once (after the hidden field has it).
+    const form = box.current?.closest<HTMLFormElement>('form[data-auto]');
+    if (form) window.setTimeout(() => form.requestSubmit());
   };
   // Focus follows the cursor day while the calendar is open (roving tabindex).
   useEffect(() => {

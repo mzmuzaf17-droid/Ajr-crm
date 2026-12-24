@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { DateField } from '@/components/date-time-fields';
-import { buttonClass, Card, CardTitle, Kpi, PageHeader, segItem, segTrack } from '@/components/ui';
+import { FilterForm } from '@/components/filter-form';
+import { Card, CardTitle, Kpi, PageHeader, segItem, segTrack } from '@/components/ui';
 import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/buyout';
 import { Repeat, REPEAT_CUTS, type RepeatCut, type RepeatReport } from '@/features/analytics/repeat';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
@@ -126,9 +127,9 @@ export default async function AnalyticsPage({
             </Link>
           ))}
         </div>
-        <form className="flex flex-wrap items-end gap-2" action="/analitika">
-          <DateField key={`dan-${r.from}`} name="dan" defaultValue={r.from} aria-label="Sanadan" className="w-44" />
-          <DateField key={`gacha-${r.to}`} name="gacha" defaultValue={r.to} aria-label="Sanagacha" className="w-44" />
+        <FilterForm className="flex flex-wrap items-end gap-2" action="/analitika">
+          <DateField key={`dan-${r.from}`} name="dan" defaultValue={r.from} max={r.to} aria-label="Sanadan" className="w-44" />
+          <DateField key={`gacha-${r.to}`} name="gacha" defaultValue={r.to} min={r.from} aria-label="Sanagacha" className="w-44" />
           <select
             name="manba"
             defaultValue={source ?? ''}
@@ -157,10 +158,7 @@ export default async function AnalyticsPage({
           </select>
           {cut !== 'operator' && <input type="hidden" name="kesim" value={cut} />}
           {cut2 !== 'operator' && <input type="hidden" name="qkesim" value={cut2} />}
-          <button type="submit" className={buttonClass('outline')}>
-            Ko‘rsatish
-          </button>
-        </form>
+        </FilterForm>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
