@@ -396,6 +396,18 @@ Muzaffar: "CRM qattiq, o'tish tezligi noqulay". Ko'rinish (U30–U34) o'zgarmadi
 - **Vazifalar:** "Vazifa qo'shish" sarlavha qatorida, kartalarga ko'proq joy. **Ro'yxat:** qatorlar bir qatorli. **Eski xaridorlar** telefonda: qidiruv va tugmalar ustma-ust tushmaydi, har mijoz alohida blok.
 - Tekshirish: `tests/e2e/fast-nav.spec.ts`, `src/lib/page-href.test.ts`.
 
+### UX tuzatish 12 (2026-12-25) — U36: mijoz kartasi yangi ko'rinishda
+
+Maketni Muzaffar tasdiqladi (25-dekabr). `docs/design/kartochka/` (B2) o'rniga shu bo'lim amal qiladi.
+
+- **Etaplar:** ikonkali aylanalar ingichka chiziqda, hozirgisi to'ldirilgan, o'tilganida ✓ va vaqti. Hammasi 860 px oynada ham ko'rinadi. "Uspeshka" — faqat ko'rinish: "Zakaz yo'li" qurilgach logistika belgilaydi; bosilsa shuni aytadi.
+- **Chap panel:** Salomatligi, Kim uchun, Manzil, Qo'shimcha. Javobsiz allergiya va surunkali kasallik — sariq "So'rang". "← Lidlar", Chat va "2 / 147" shu panel tepasida (telefonda — eng tepada).
+- **Chat:** pufaksiz. O'zgarish — ramkada "eski → yangi" qatorlari; bir kishi 10 daqiqa ichida ketma-ket kiritgan maydonlar bitta ramkada. Yopilgan vazifa natijasi bilan chiziqda, kechikkan vazifa qizil. Izlash bor. Sog'liq javobining o'zi tarixga yozilmaydi, faqat qaysi maydon yangilangani.
+- **Vazifa:** izoh maydoni ustida eng yaqini, qolgani "yana N ta". Qo'yish, ko'chirish va yopish — shu joyda ikki qatorli shakl: +1 soat / Ertaga / +3 kun, kichik kalendar, soat yoziladi. Yopishda Gaplashdim / Ko'tarmadi; etap faqat tepada o'zgaradi. Vazifani o'ziga, lid operatoriga yoki operator o'z ROP'iga qo'yadi.
+- **Kasallik skriptlari:** kasallik sahifasi (sog'lom/kasallikda rasmi, tanadagi joylar, raqam shkalasi, moddalar va dalili, shifokor davosi, "Qo'ng'iroqda" paneli), shikoyat bo'yicha izlash. Matnlar kodda (`illness.ts`), manbasi bilan, **qoralama: shifokor tekshirishi kerak**. "Davolaydi", "kafolat" deyilmaydi. Admin yozgan skript o'sha kasallik sahifasida "Savdo skripti" bo'lib chiqadi. Javoblar `customer_profile.answers`da.
+- **Baza (faqat qo'shuvchi):** `20261225000000_u36_card.sql`.
+- Tekshirish: `tests/db/card-history.test.ts`, `src/features/leads/card/*.test.ts`, `tests/e2e/card-layout.spec.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

@@ -1,6 +1,17 @@
 'use client';
+import {
+  Check,
+  CircleCheckBig,
+  ClipboardList,
+  MessagesSquare,
+  PhoneCall,
+  PhoneMissed,
+  ShoppingBag,
+  UserRoundPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { STAGE_HINT, STAGE_LABEL, stageStyle, type Stage } from '@/lib/labels';
 import { useNow } from '@/lib/use-now';
@@ -8,56 +19,62 @@ import type { Action } from '../stage-rules';
 import { askFor, payloadOf, type Answer } from './asks';
 import { useCard } from './card-context';
 import { useCardShortcut } from './card-keys';
-import { BackIcon, CheckIcon, LeftIcon, RightIcon } from './icons';
+import { BackIcon, LeftIcon, RightIcon } from './icons';
 import { DayTime, GO, INPUT } from './kit';
 
-const FLOW: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed'];
+const FLOW: [Stage, LucideIcon][] = [
+  ['new', UserRoundPlus],
+  ['no_answer', PhoneMissed],
+  ['consulting', MessagesSquare],
+  ['callback', PhoneCall],
+  ['almost', ClipboardList],
+  ['confirmed', ShoppingBag],
+];
 const ENDS: Stage[] = ['refused', 'invalid'];
 
 const OPTION =
-  'min-h-10 rounded-[20px] border bg-card px-[15px] text-[14px] font-semibold text-fg disabled:opacity-60 max-[700px]:min-h-11';
+  'min-h-10 rounded-[10px] border bg-card px-3.5 text-[14px] font-semibold text-fg disabled:opacity-60 max-[700px]:min-h-11';
+/** a stage: a round sign with its name; under 1230 px the name goes under the sign */
+const STEP =
+  'relative flex h-[46px] flex-none items-center gap-[9px] rounded-xl text-left whitespace-nowrap max-[1230px]:h-[54px] max-[1230px]:flex-col max-[1230px]:justify-center max-[1230px]:gap-[3px]';
+const SIGN =
+  'flex size-[30px] flex-none items-center justify-center rounded-full max-[1230px]:size-[25px] max-[1230px]:[&>svg]:size-[14px]';
+const LINK = 'h-[1.5px] min-w-1 flex-[1_1_8px] max-[1230px]:mb-[18px] max-[780px]:flex-[0_0_14px]';
 
 /**
- * The top row of the card (U31): the way back, the stages as arrows, Atkaz and Spam, "Chat", the place in the list.
- * An arrow moves the lead; when that stage needs an answer (when to call, why not), it is asked in one row below.
- * Keys: 1 Ko‘tarmadi, 2 Qayta aloqa, B buyurtma.
+ * The top row of the card (U36): every stage as a round sign on one line, the present one a filled pill; Atkaz and
+ * Spam at the end. A press moves the lead; when that stage needs an answer (when to call, why not), it is asked in one
+ * row below. Keys: 1 Ko‘tarmadi, 2 Qayta aloqa, B buyurtma.
  */
 export function CardHead({
-  back,
   stageFor,
   attempts,
   spent,
-  start,
-  chat,
-  nav,
+  top,
 }: {
-  back: { href: string; label: string };
   /** time in the current stage */
   stageFor: string;
   /** calls not answered so far, of 5; named in the hint of "Ko‘tarmadi" */
   attempts: number;
   /** time in the stages already passed */
   spent: Partial<Record<Stage, string>>;
-  /** a stage to ask about right away (a link from another page) */
-  start: Stage | null;
-  chat: ReactNode;
-  nav: ReactNode;
+  /** the way back and the place in the list, on a phone */
+  top: ReactNode;
 }) {
-  const { lead, move, moving, openOrder, suggest, setSuggest } = useCard();
+  const { lead, move, moving, openOrder, suggest, setSuggest, asked, ask, say } = useCard();
   const allowed = lead.allowed as Stage[];
-  const [asked, setAsked] = useState<Action | null>(
-    start && allowed.includes(start) && askFor(start) ? (start as Action) : null,
-  );
+  const lost = ENDS.includes(lead.stage);
   const strip = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
 
-  // The stages can be wider than the row (always so on a phone): the current one comes into view.
+  // On a phone the stages are wider than the row: the current one comes into view.
   useEffect(() => {
     const box = strip.current;
     if (!box) return;
     const show = () => {
-      const now = box.querySelector('[aria-current="step"]');
-      if (now) box.scrollLeft += now.getBoundingClientRect().left - box.getBoundingClientRect().left - 6;
+      const now = box.querySelector('[aria-current="step"]')?.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      if (now) box.scrollLeft += now.left - b.left - (b.width - now.width) / 2;
     };
     show();
     const size = new ResizeObserver(show);
@@ -71,7 +88,7 @@ export function CardHead({
 
   const close = () => {
     const from = asked;
-    setAsked(null);
+    ask(null);
     setSuggest(false);
     if (from) strip.current?.parentElement?.querySelector<HTMLElement>(`[data-step="${from}"]`)?.focus();
   };
@@ -80,42 +97,71 @@ export function CardHead({
     if (!allowed.includes(st)) return;
     setSuggest(false);
     if (st === 'no_answer') {
-      setAsked(null);
+      ask(null);
       void move('no_answer');
     } else if (st === 'confirmed') {
-      setAsked(null);
+      ask(null);
       openOrder();
-    } else setAsked(asked === st ? null : (st as Action));
+    } else ask(asked === st ? null : (st as Action));
   };
   useCardShortcut(['no_answer', 'callback', 'order'], (a) =>
     pick(a === 'order' ? 'confirmed' : a === 'callback' ? 'callback' : 'no_answer'),
   );
 
-  const step = (st: Stage) => {
+  const step = ([st, Icon]: [Stage, LucideIcon]) => {
     const now = st === lead.stage;
     const passed = now ? undefined : spent[st];
     const at = now ? stageFor : passed;
     return (
-      <button
-        key={st}
-        type="button"
-        data-step={st}
-        data-flat={allowed.includes(st) ? undefined : true}
-        aria-current={now ? 'step' : undefined}
-        aria-expanded={asked === st || undefined}
-        aria-keyshortcuts={{ no_answer: '1', callback: '2', confirmed: 'B' }[st as string]}
-        title={now && st === 'no_answer' && attempts ? `${attempts}/5 urinish. ${STAGE_HINT[st]}` : STAGE_HINT[st]}
-        disabled={!allowed.includes(st) || moving}
-        onClick={() => pick(st)}
-        className={cx(
-          'stage-seg flex h-11 flex-[1_0_auto] items-center justify-center gap-[7px] pr-[clamp(10px,.82vw,20px)] pl-[clamp(18px,1.28vw,24px)] font-semibold whitespace-nowrap',
-          now ? 'bg-primary text-primary-fg' : passed ? 'bg-k-passed text-fg' : 'bg-muted text-fg',
-        )}
-      >
-        {passed && <CheckIcon size={15} strokeWidth={3} className="text-k-accent" />}
-        {STAGE_LABEL[st]}
-        {at && <span className={cx('text-[13px] font-medium', now ? 'text-k-now' : 'text-subtle')}>{at}</span>}
-      </button>
+      <Fragment key={st}>
+        <button
+          type="button"
+          data-step={st}
+          data-flat={allowed.includes(st) ? undefined : true}
+          aria-current={now ? 'step' : undefined}
+          aria-expanded={asked === st || undefined}
+          aria-keyshortcuts={{ no_answer: '1', callback: '2', confirmed: 'B' }[st as string]}
+          title={now && st === 'no_answer' && attempts ? `${attempts}/5 urinish. ${STAGE_HINT[st]}` : STAGE_HINT[st]}
+          disabled={!allowed.includes(st) || moving}
+          onClick={() => pick(st)}
+          className={cx(
+            STEP,
+            now
+              ? 'bg-primary pr-[15px] pl-2 text-primary-fg max-[1230px]:px-3'
+              : cx(
+                  'px-1.5 max-[1230px]:px-1',
+                  passed ? 'text-fg' : 'text-subtle',
+                  allowed.includes(st) && 'hover:bg-k-8',
+                ),
+          )}
+        >
+          <span
+            aria-hidden
+            className={cx(
+              SIGN,
+              now ? 'bg-white/20' : passed ? 'bg-k-13 text-k-accent' : 'bg-card inset-ring-[1.5px] inset-ring-k-field',
+            )}
+          >
+            {passed ? <Check size={16} strokeWidth={2.6} /> : <Icon size={16} strokeWidth={1.8} />}
+          </span>
+          <span
+            className={cx(
+              'text-[13.5px] leading-[1.28] max-[1230px]:text-[12.5px]',
+              now ? 'font-semibold' : 'font-medium',
+            )}
+          >
+            {STAGE_LABEL[st]}
+            {at && (
+              <span
+                className={cx('block text-[12px] font-normal max-[1230px]:sr-only', now ? 'text-k-now' : 'text-subtle')}
+              >
+                {at}
+              </span>
+            )}
+          </span>
+        </button>
+        <span aria-hidden className={cx(LINK, passed ? 'bg-k-38' : 'bg-k-field')} />
+      </Fragment>
     );
   };
 
@@ -123,24 +169,31 @@ export function CardHead({
     <header
       aria-label="Etaplar"
       data-workspace-header="card"
-      className="flex flex-col gap-2.5 rounded-[22px] bg-k-panel p-3 shadow-k-panel"
+      className="flex flex-none flex-col border-b border-line bg-k-panel"
     >
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Link
-          href={back.href}
-          aria-label={`${back.label}ga qaytish`}
-          title={back.label}
-          className="flex size-11 flex-none items-center justify-center rounded-full bg-muted text-fg"
-        >
-          <BackIcon size={18} />
-        </Link>
+      <div className="px-2 pt-1.5 min-[701px]:hidden">{top}</div>
+      <div className="flex min-h-16 items-center gap-2 px-3.5 max-[1230px]:min-h-[74px] max-[940px]:gap-1 max-[940px]:px-2 max-[700px]:flex-wrap max-[700px]:gap-y-0 max-[700px]:pb-1.5">
         <div
           ref={strip}
           role="group"
           aria-label="Etaplar"
-          className="flex min-w-0 flex-[999_1_720px] gap-[3px] overflow-x-auto rounded-[22px] [scrollbar-width:none] max-[700px]:flex-[1_1_calc(100%-60px)]"
+          className="flex min-w-0 flex-1 items-center overflow-x-auto py-1 [scrollbar-width:none] max-[700px]:order-2 max-[700px]:flex-[1_0_100%]"
         >
           {FLOW.map(step)}
+          {/* Set by the logistics once "Zakaz yo‘li" is built; until then only its place is shown. */}
+          <button
+            type="button"
+            data-step="won"
+            data-flat
+            title="Uspeshkani logistika belgilaydi"
+            onClick={() => say('Uspeshkani logistika belgilaydi. Bu bosqich hali ulanmagan.', 'warn')}
+            className={cx(STEP, 'px-1.5 text-subtle max-[1230px]:px-1')}
+          >
+            <span aria-hidden className={cx(SIGN, 'bg-card inset-ring-[1.5px] inset-ring-k-field')}>
+              <CircleCheckBig size={16} strokeWidth={1.8} />
+            </span>
+            <span className="text-[13.5px] font-medium max-[1230px]:text-[12.5px]">Uspeshka</span>
+          </button>
         </div>
         {ENDS.map((st) => {
           const now = st === lead.stage;
@@ -156,18 +209,19 @@ export function CardHead({
               title={STAGE_HINT[st]}
               disabled={!allowed.includes(st) || moving}
               onClick={() => pick(st)}
-              style={
-                now ? { borderColor: dot, background: `color-mix(in srgb, ${dot} 16%, var(--k-base))` } : undefined
-              }
-              className="inline-flex h-11 flex-none items-center gap-[7px] rounded-[22px] border border-k-field bg-card px-3.5 font-semibold text-fg max-[700px]:px-2.5"
+              style={now ? { background: `color-mix(in srgb, ${dot} 16%, var(--k-base))` } : undefined}
+              className={cx(
+                'inline-flex h-9 flex-none items-center gap-[7px] rounded-[9px] px-2.5 text-[13.5px] text-fg max-[940px]:gap-[5px] max-[940px]:px-1.5 max-[940px]:text-[13px] max-[700px]:h-11 max-[700px]:px-2.5',
+                now ? 'font-semibold' : 'font-medium',
+                !lost && st === 'refused' && 'max-[700px]:ml-auto',
+                allowed.includes(st) && 'hover:bg-k-8',
+              )}
             >
-              <span aria-hidden className="size-[9px] rounded-full" style={{ background: dot }} />
+              <span aria-hidden className="size-2 rounded-full" style={{ background: dot }} />
               {STAGE_LABEL[st]}
             </button>
           );
         })}
-        {chat}
-        {nav}
       </div>
       {asked && (
         <div
@@ -176,22 +230,24 @@ export function CardHead({
           onKeyDown={(e) => {
             if (e.key === 'Escape' && !e.defaultPrevented) close();
           }}
-          className="outline-none"
+          className="px-3.5 pb-2.5 outline-none max-[700px]:px-2"
         >
-          <Question key={asked} stage={asked} onDone={() => setAsked(null)} onCancel={close} />
+          <Question key={asked} stage={asked} onDone={() => ask(null)} onCancel={close} />
         </div>
       )}
       {suggest && !asked && (
-        <QuestionRow stage="invalid" text="5 marta ko‘tarmadi. Yopamizmi?" onCancel={close} cancel="Yo‘q">
-          <button
-            type="button"
-            disabled={moving}
-            onClick={() => void move('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
-            className={cx(OPTION, 'border-k-38')}
-          >
-            Spam deb yopish
-          </button>
-        </QuestionRow>
+        <div className="px-3.5 pb-2.5 max-[700px]:px-2">
+          <QuestionRow stage="invalid" text="5 marta ko‘tarmadi. Yopamizmi?" onCancel={close} cancel="Yo‘q">
+            <button
+              type="button"
+              disabled={moving}
+              onClick={() => void move('invalid', { reason: 'wrong_number', note: 'Ko‘p marta ko‘tarmadi' })}
+              className={cx(OPTION, 'border-k-38')}
+            >
+              Spam deb yopish
+            </button>
+          </QuestionRow>
+        </div>
       )}
     </header>
   );
@@ -287,7 +343,7 @@ function Question({ stage, onDone, onCancel }: { stage: Action; onDone: () => vo
           ) : (
             <DayTime key={more.key} day={more.more === 'day'} onChange={setAt} />
           )}
-          <button type="submit" disabled={moving} className={cx(GO, 'min-h-10 rounded-[20px] px-[15px] text-[14px]')}>
+          <button type="submit" disabled={moving} className={cx(GO, 'min-h-10 rounded-[10px] px-3.5 text-[14px]')}>
             Saqlash
           </button>
         </form>
@@ -296,7 +352,33 @@ function Question({ stage, onDone, onCancel }: { stage: Action; onDone: () => vo
   );
 }
 
-/** "‹ 78 / 144 ›": the place in the list, or in the calls of the day when the card was opened from "Vazifalar". */
+/** "← Lidlar", "Chat" and "‹ 78 / 144 ›": the place in the list, or in the calls of the day when opened from "Vazifalar". */
+export function CardTop({
+  back,
+  chat,
+  nav,
+}: {
+  back: { href: string; label: string };
+  chat: ReactNode;
+  nav: ReactNode;
+}) {
+  return (
+    <div className="flex h-10 items-center gap-1 max-[700px]:h-11">
+      <Link
+        href={back.href}
+        aria-label={`${back.label}ga qaytish`}
+        className="mr-auto inline-flex h-9 items-center gap-1.5 rounded-[9px] px-1.5 text-[13.5px] font-medium text-subtle hover:bg-k-8 max-[700px]:h-11"
+      >
+        <BackIcon size={17} />
+        {back.label}
+      </Link>
+      {chat}
+      {nav}
+    </div>
+  );
+}
+
+/** "‹ 78 / 144 ›" */
 export function CardNav({
   label,
   text,
@@ -314,7 +396,7 @@ export function CardNav({
   next: { href: string | null; label: string };
 }) {
   const arrow = (to: { href: string | null; label: string }, icon: ReactNode, key: string) => {
-    const box = 'flex h-11 w-[34px] items-center justify-center text-subtle max-[700px]:w-[26px]';
+    const box = 'flex h-9 w-7 items-center justify-center rounded-[9px] text-subtle max-[700px]:h-11 max-[700px]:w-9';
     return to.href ? (
       <Link href={to.href} aria-label={to.label} aria-keyshortcuts={key} title={`${to.label} (${key})`} className={box}>
         {icon}
@@ -326,13 +408,9 @@ export function CardNav({
     );
   };
   return (
-    <nav
-      aria-label={label}
-      data-calls-left={left}
-      className="flex h-11 flex-none items-center rounded-[22px] bg-muted text-[13px] font-semibold"
-    >
+    <nav aria-label={label} data-calls-left={left} className="flex flex-none items-center text-[13px] text-subtle">
       {arrow(prev, <LeftIcon size={16} />, 'K')}
-      <span title={hint} className="whitespace-nowrap max-[700px]:sr-only">
+      <span title={hint} className="px-0.5 whitespace-nowrap">
         {text}
       </span>
       {arrow(next, <RightIcon size={16} />, 'J')}

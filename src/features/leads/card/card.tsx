@@ -24,10 +24,10 @@ export function CardBody({ initial, left, right }: { initial: number; left: Reac
       ref={box}
       data-card-split
       style={{ '--client-w': `${width}%` } as CSSProperties}
-      className="flex flex-1 flex-wrap items-stretch gap-3"
+      className="flex flex-1 flex-wrap items-stretch"
     >
       {left}
-      <div className="relative flex min-w-0 flex-[9999_1_600px] max-[700px]:flex-[1_1_100%]">
+      <div className="relative flex min-w-0 flex-[9999_1_440px] max-[700px]:flex-[1_1_100%]">
         <div
           role="separator"
           aria-label="Panel kengligi"
@@ -71,9 +71,9 @@ export function CardBody({ initial, left, right }: { initial: number; left: Reac
             e.preventDefault();
             set(to, true);
           }}
-          className="group absolute inset-y-0 -left-3 z-[1] flex w-3 cursor-col-resize touch-none items-center justify-center rounded-full outline-none select-none max-[929px]:hidden"
+          className="group absolute inset-y-0 -left-1.5 z-[2] flex w-3 cursor-col-resize touch-none items-center justify-center rounded-full outline-none select-none max-[720px]:hidden"
         >
-          {/* Seen only while it is used: the picture has plain space here. */}
+          {/* Seen only while it is used: the picture has just the line here. */}
           <span
             aria-hidden
             className="h-10 w-1 rounded-full group-hover:bg-k-dim group-focus-visible:bg-k-accent group-active:bg-k-accent"

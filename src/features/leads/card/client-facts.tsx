@@ -44,40 +44,39 @@ interface Line {
   risk?: string;
 }
 
-export function mainLines(f: Facts): Line[] {
-  return [
-    { field: 'problem', label: 'Muammosi', value: f.problem },
-    { field: 'for_whom', label: 'Kim uchun', value: f.for_whom },
-    { field: 'age', label: 'Yoshi, jinsi', value: f.age, risk: f.risks.age },
-    { field: 'product_id', label: 'Mahsulot', value: f.product },
-    { field: 'allergy', label: 'Allergiya', value: f.allergy, ask: true, risk: f.risks.allergy },
-    { field: 'chronic', label: 'Surunkali kasallik', value: f.chronic, ask: true, risk: f.risks.chronic },
-  ];
-}
-export function extraLines(f: Facts): Line[] {
-  return [
-    {
-      field: 'pregnancy',
-      label: 'Homiladorlik, emizish',
-      value: f.pregnancy,
-      ask: !f.man,
-      risk: f.risks.pregnancy,
-    },
-    { field: 'previous_product', label: 'Oldin nima ichgan', value: f.previous_product },
-    { label: 'Manba', value: f.source },
-    { label: 'Kelgan', value: f.came },
-    { label: 'Mas’ul', value: f.owner },
-  ];
-}
+const healthLines = (f: Facts): Line[] => [
+  { field: 'problem', label: 'Muammosi', value: f.problem },
+  { field: 'allergy', label: 'Allergiya', value: f.allergy, ask: true, risk: f.risks.allergy },
+  { field: 'chronic', label: 'Surunkali kasallik', value: f.chronic, ask: true, risk: f.risks.chronic },
+];
+const whoLines = (f: Facts): Line[] => [
+  { field: 'for_whom', label: 'Kim uchun', value: f.for_whom },
+  { field: 'age', label: 'Yoshi, jinsi', value: f.age, risk: f.risks.age },
+  { field: 'product_id', label: 'Mahsulot', value: f.product },
+];
+const extraLines = (f: Facts): Line[] => [
+  {
+    field: 'pregnancy',
+    label: 'Homiladorlik, emizish',
+    value: f.pregnancy,
+    ask: !f.man,
+    risk: f.risks.pregnancy,
+  },
+  { field: 'previous_product', label: 'Oldin nima ichgan', value: f.previous_product },
+  { label: 'Manba', value: f.source },
+  { label: 'Kelgan', value: f.came },
+  { label: 'Mas’ul', value: f.owner },
+];
 const count = (lines: { value: string }[]) => `${lines.filter((l) => l.value).length} / ${lines.length}`;
 
-const ROW = 'grid min-h-6 grid-cols-[94px_minmax(0,1fr)] items-baseline gap-2';
+const LINES = 'flex flex-col gap-1.5';
+const ROW = 'grid min-h-6 grid-cols-[104px_minmax(0,1fr)] items-baseline gap-2';
 const LABEL = 'text-[13px] leading-[1.35] text-subtle';
 const FIELD =
   'h-[34px] w-full rounded-[9px] border border-k-accent bg-card px-[9px] text-fg max-[700px]:h-11 max-[700px]:text-[16px]';
 
 /**
- * "Asosiy ma’lumotlar", "Manzil", "Qo‘shimcha ma’lumotlar", "Savdo". A value is edited in its own place: click, type,
+ * "Salomatligi", "Kim uchun", "Manzil", "Qo‘shimcha", "Savdo" (U36). A value is edited in its own place: click, type,
  * Enter. In the client panel, and under "Ma’lumot" on a phone.
  */
 export function ClientFacts({
@@ -95,8 +94,7 @@ export function ClientFacts({
   orders: number;
   className?: string;
 }) {
-  const { lead: view, act, setTab } = useCard();
-  const [edit, setEdit] = useState<CardField | null>(null);
+  const { lead: view, act, setTab, edit, setEdit } = useCard();
   const editing = useRef<CardField | null>(null);
   useEffect(() => {
     editing.current = edit;
@@ -106,7 +104,8 @@ export function ClientFacts({
   const forget = (field: CardField) => setTyped((t) => ({ ...t, [field]: undefined }));
   const [place, setPlace] = useState<'region' | 'district' | null>(null);
   const [more, setMore] = useState(false);
-  const main = mainLines(facts);
+  const health = healthLines(facts);
+  const who = whoLines(facts);
   const extra = extraLines(facts);
   const home = [facts.region, facts.district, facts.address];
 
@@ -187,12 +186,12 @@ export function ClientFacts({
                 type="button"
                 title="O‘zgartirish"
                 onClick={() => setEdit(l.field!)}
-                className="min-w-0 text-left font-semibold break-words text-fg [overflow-wrap:anywhere]"
+                className="min-w-0 text-left font-medium break-words text-fg [overflow-wrap:anywhere]"
               >
                 {shown}
               </button>
             ) : (
-              <span className="min-w-0 font-semibold break-words [overflow-wrap:anywhere]">{shown}</span>
+              <span className="min-w-0 font-medium break-words [overflow-wrap:anywhere]">{shown}</span>
             )}
             {l.risk && (
               <span role="img" aria-label={l.risk} title={l.risk} className="flex self-center text-k-warn">
@@ -203,16 +202,20 @@ export function ClientFacts({
         ) : can ? (
           <button
             type="button"
-            aria-label={`Kiritish: ${l.label}`}
+            aria-label={l.ask ? `So‘rang va kiriting. Kiritish: ${l.label}` : `Kiritish: ${l.label}`}
             onClick={() => setEdit(l.field!)}
-            className="inline-flex items-center gap-[5px] font-semibold text-k-accent"
+            title={l.ask ? 'Sotishdan oldin so‘rang' : undefined}
+            className={cx(
+              'inline-flex min-h-6 items-baseline gap-[5px] font-medium max-[700px]:min-h-9',
+              l.ask ? 'text-warning-strong' : 'text-k-accent',
+            )}
           >
-            Kiritish
             {l.ask && (
-              <span title="Sotishdan oldin so‘rang" className="flex text-k-warn">
+              <span aria-hidden className="self-center">
                 <AlertIcon size={15} />
               </span>
             )}
+            {l.ask ? 'So‘rang' : 'Kiritish'}
           </button>
         ) : (
           <span className="text-subtle">—</span>
@@ -230,7 +233,7 @@ export function ClientFacts({
           aria-label={`${label}: ${value || 'tanlanmagan'}`}
           onClick={() => setPlace(to === 'district' && !facts.region ? 'region' : to)}
           className={cx(
-            'flex items-baseline justify-between gap-1.5 text-left font-semibold',
+            'flex items-baseline justify-between gap-1.5 text-left font-medium',
             value ? 'text-fg' : 'text-k-accent',
           )}
         >
@@ -248,11 +251,14 @@ export function ClientFacts({
   return (
     <div data-client-facts className={cx('flex flex-col gap-[11px]', className)}>
       <div className={HR} />
-      <Heading count={count(main)}>Asosiy ma’lumotlar</Heading>
-      <div className="flex flex-col gap-1">{main.map(line)}</div>
+      <Heading count={count(health)}>Salomatligi</Heading>
+      <div className={LINES}>{health.map(line)}</div>
+      <div className={HR} />
+      <Heading count={count(who)}>Kim uchun</Heading>
+      <div className={LINES}>{who.map(line)}</div>
       <div className={HR} />
       <Heading count={`${home.filter(Boolean).length} / 3`}>Manzil</Heading>
-      <div className="flex flex-col gap-1">
+      <div className={LINES}>
         {pick('Viloyat', facts.region, 'region')}
         {pick('Shahar, tuman', facts.district, 'district')}
         {line({ field: 'address', label: 'Ko‘cha, uy', value: facts.address })}
@@ -264,7 +270,7 @@ export function ClientFacts({
         onClick={() => setMore((m) => !m)}
         className="flex min-h-8 items-center justify-between text-left text-fg max-[700px]:min-h-11"
       >
-        <Heading count={count(extra)}>Qo‘shimcha ma’lumotlar</Heading>
+        <Heading count={count(extra)}>Qo‘shimcha</Heading>
         <span className={cx('flex text-subtle', more && 'rotate-180')}>
           <DownIcon size={17} />
         </span>

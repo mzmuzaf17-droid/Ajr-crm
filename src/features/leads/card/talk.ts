@@ -143,6 +143,8 @@ export interface Author {
   id: string | null;
   /** "Siz" or the first name */
   name: string;
+  /** the whole name */
+  full: string;
   initial: string;
   kind: PersonKind;
   /** "ROP", "ROP Dilnoza"; empty for me */
@@ -154,6 +156,8 @@ export interface Author {
 interface Base {
   id: number;
   time: string;
+  /** the instant, ms */
+  at: number;
 }
 export interface TalkMessage extends Base {
   type: 'msg';
@@ -161,8 +165,6 @@ export interface TalkMessage extends Base {
   text: string;
   tags: { id: string; tag: string }[];
   replyTo: number | null;
-  /** a task closed with these words */
-  done?: string;
 }
 export interface TalkCall extends Base {
   type: 'call';
@@ -181,15 +183,53 @@ export interface TalkOrder extends Base {
   items: string;
   place: string;
 }
+/** One changed field. `before` null: it was not written down (old history, health answers); '': it was empty. */
+export interface ChangeRow {
+  label: string;
+  before: string | null;
+  after: string;
+}
+/** Somebody changed something: a box with a row for each field. */
+export interface TalkChange extends Base {
+  type: 'change';
+  by: Author;
+  /** `data` boxes of one person made one after another are joined */
+  what: 'data' | 'stage' | 'owner';
+  rows: ChangeRow[];
+  note?: string;
+  /** the next call set together with the stage */
+  next?: string;
+}
+export interface TalkTask extends Base {
+  type: 'task';
+  state: 'set' | 'moved' | 'done';
+  by: Author;
+  title: string;
+  due?: string;
+  /** who has to do it, when it is not the author */
+  to?: string;
+  result?: 'talked' | 'no_answer';
+  note?: string;
+  next?: string;
+}
+/** An open task whose time has passed; put in by the screen, it is not in the history. */
+export interface TalkLate extends Base {
+  type: 'late';
+  title: string;
+  /** "12 daq" */
+  late: string;
+}
 export interface TalkLine extends Base {
   type: 'line';
   text: string;
   /** which filter it belongs to besides "Hammasi" */
   about: 'change' | 'task' | 'call';
-  /** small print (a copied number, an edited field): only under "O‘zgarishlar" */
+  /** small print (a copied number): only under "O‘zgarishlar" */
   quiet?: boolean;
 }
-export type TalkItem = TalkMessage | TalkCall | TalkOrder | TalkLine;
+export type TalkItem = TalkMessage | TalkCall | TalkOrder | TalkChange | TalkTask | TalkLate | TalkLine;
+/** what can be answered */
+export type Said = TalkMessage | TalkCall;
 export interface TalkDay {
   day: string;
   items: TalkItem[];
@@ -211,55 +251,91 @@ export function shows(f: TalkFilter, x: TalkItem): boolean {
     case 'notes':
       return x.type === 'msg';
     case 'tasks':
-      return (x.type === 'msg' && !!x.done) || (x.type === 'line' && x.about === 'task');
+      return x.type === 'task' || x.type === 'late' || (x.type === 'line' && x.about === 'task');
     case 'calls':
       return x.type === 'call' || (x.type === 'line' && x.about === 'call');
     case 'changes':
-      return x.type === 'order' || (x.type === 'line' && x.about === 'change');
+      return x.type === 'order' || x.type === 'change' || (x.type === 'line' && x.about === 'change');
   }
 }
 
+/** Everything a search looks through. */
+function wordsOf(x: TalkItem): string {
+  switch (x.type) {
+    case 'msg':
+      return `${x.by.full} ${x.text}`;
+    case 'call':
+      return [x.by.full, x.contact, ...x.summary.flatMap((p) => [p.title, p.text])].join(' ');
+    case 'order':
+      return `Zakaz ${x.sum} ${x.items} ${x.place}`;
+    case 'change':
+      return [x.by.full, x.note, x.next, ...x.rows.flatMap((r) => [r.label, r.before, r.after])].join(' ');
+    case 'task':
+      return [x.by.full, x.title, x.note, x.due, x.next].join(' ');
+    case 'late':
+      return x.title;
+    case 'line':
+      return x.text;
+  }
+}
+export const finds = (x: TalkItem, query: string) => plain(wordsOf(x)).includes(plain(query));
+
 /** One line for a quoted message. */
-export function brief(x: TalkMessage | TalkCall): string {
-  if (x.type === 'call') return `Qo‘ng‘iroq, ${talked(x.secs)}`;
-  return x.done ? `Vazifa yopildi: ${x.done}. ${x.text}` : x.text;
+export function brief(x: Said): string {
+  return x.type === 'call' ? `Qo‘ng‘iroq, ${talked(x.secs)}` : x.text;
 }
 
 export const talked = (s: number) => (s < 60 ? `${s} soniya` : `${Math.floor(s / 60)} daqiqa`);
 export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-export interface Thread {
-  /** an answer right under its question: indented, with an elbow line */
-  nest: boolean;
-  /** the line goes on to the next answer */
-  more: boolean;
-  /** the first message of a chain: a line starts under its picture */
-  root: boolean;
-  /** an answer to something further up: the question is quoted above it */
-  far: TalkMessage | TalkCall | null;
+/** Every message and call by its number: the question is quoted above its answer, also when the filter hides it. */
+export function saidById(days: TalkDay[]): Map<number, Said> {
+  const out = new Map<number, Said>();
+  for (const d of days) for (const x of d.items) if (x.type === 'msg' || x.type === 'call') out.set(x.id, x);
+  return out;
 }
 
-/** How the shown messages hang together. `all` also has the ones the filter hides, for quotes. */
-export function threads(days: TalkDay[], all: TalkDay[]): Map<number, Thread> {
-  const byId = new Map<number, TalkMessage | TalkCall>();
-  for (const d of all) for (const x of d.items) if (x.type === 'msg' || x.type === 'call') byId.set(x.id, x);
-  const out = new Map<number, Thread>();
-  for (const d of days) {
-    let chain: number[] = [];
-    let prev: Thread | null = null;
-    for (const x of d.items) {
-      if (x.type !== 'msg' && x.type !== 'call') continue;
-      const parent = x.replyTo !== null ? byId.get(x.replyTo) : undefined;
-      const nest = !!parent && chain.includes(parent.id);
-      const t: Thread = { nest, more: false, root: false, far: parent && !nest ? parent : null };
-      if (nest && prev) {
-        prev.more = prev.nest;
-        prev.root = !prev.nest;
-        chain.push(x.id);
-      } else chain = [x.id];
-      out.set(x.id, t);
-      prev = t;
+const NEAR = 10 * 60_000;
+
+/** The message goes on right under the one before it: the same person, within 10 minutes, no question to quote. */
+export const follows = (x: TalkItem, prev: TalkItem | undefined) =>
+  x.type === 'msg' &&
+  x.replyTo === null &&
+  prev?.type === 'msg' &&
+  prev.by.id === x.by.id &&
+  prev.by.name === x.by.name &&
+  x.at - prev.at <= NEAR;
+
+/**
+ * One person fills in several fields one after another: one box, not one for each. Within 10 minutes and with nothing
+ * else between (small print does not count). The same field twice: the first "before", the last "after"; a field that
+ * came back to what it was is left out.
+ */
+export function mergeChanges(items: TalkItem[]): TalkItem[] {
+  const out: TalkItem[] = [];
+  for (const x of items) {
+    const at = out.findLastIndex((y) => !(y.type === 'line' && y.quiet));
+    const last = out[at];
+    if (
+      !(x.type === 'change' && x.what === 'data') ||
+      !(last?.type === 'change' && last.what === 'data') ||
+      last.by.id !== x.by.id ||
+      x.at - last.at > NEAR
+    ) {
+      out.push(x);
+      continue;
     }
+    const rows = last.rows.map((r) => ({ ...r }));
+    for (const r of x.rows) {
+      const same = rows.find((y) => y.label === r.label);
+      if (same) same.after = r.after;
+      else rows.push(r);
+    }
+    out[at] = { ...x, rows };
   }
-  return out;
+  return out.flatMap((x): TalkItem[] => {
+    if (x.type !== 'change' || x.what !== 'data') return [x];
+    const rows = x.rows.filter((r) => r.before !== r.after);
+    return rows.length ? [{ ...x, rows }] : [];
+  });
 }

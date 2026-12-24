@@ -147,6 +147,16 @@ export async function savePlace(lead: string, region: string, district: string) 
   return run(() => db(me, (tx) => tx.q('select public.update_lead($1, $2)', [id, p])), ['/lidlar', '/baza']);
 }
 
+/** An answer to a question of an illness page ("bosim:0"); health data, kept in the questionnaire. */
+export async function saveScriptAnswer(lead: string, question: string, answer: string) {
+  const me = await requireMe();
+  const id = uuid.parse(lead);
+  const v = z.string().trim().max(300, 'Ko‘pi bilan 300 belgi').safeParse(answer);
+  if (!v.success) return { ok: false as const, error: v.error.issues[0]!.message };
+  const key = z.string().max(30).parse(question);
+  return run(() => db(me, (tx) => tx.q('select public.save_script_answer($1, $2, $3)', [id, key, v.data])));
+}
+
 const contactSchema = z.object({
   id: uuid.optional(),
   name: z.string().trim().min(1, 'Ismini yozing').max(100),

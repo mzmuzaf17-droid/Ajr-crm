@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
+  addTask,
+  allTasks,
   cardTab,
   clientPane,
   composer,
@@ -33,13 +35,15 @@ async function demoCard(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: 'Madina Karimova' })).toBeVisible();
 }
 
-test('U31 top row: stages as arrows, Atkaz, Spam, Chat and the place in the list on one line', async ({ page }) => {
+test('U36 top row: seven stages with signs, Atkaz and Spam on one line; the way back stands in the client panel', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
   await page.goto('/lidlar?view=list&etap=callback');
   await page.locator('tbody tr').first().getByRole('link').first().click();
   const steps = page.getByRole('group', { name: 'Etaplar' }).getByRole('button');
-  await expect(steps).toHaveCount(6);
+  await expect(steps).toHaveCount(7);
   for (const [i, name] of [
     'Yangi lead',
     'Ko‘tarmadi',
@@ -47,6 +51,7 @@ test('U31 top row: stages as arrows, Atkaz, Spam, Chat and the place in the list
     'Qayta aloqa',
     'Most zakaz',
     'Zakaz',
+    'Uspeshka',
   ].entries())
     await expect(steps.nth(i)).toContainText(name);
   await expect(stageNow(page)).toHaveCount(1);
@@ -54,15 +59,14 @@ test('U31 top row: stages as arrows, Atkaz, Spam, Chat and the place in the list
 
   for (const width of [1920, 1440, 1366]) {
     await page.setViewportSize({ width, height: 768 });
-    const row = [
-      page.getByRole('link', { name: 'Lidlarga qaytish' }),
-      steps.first(),
-      steps.last(),
-      step(page, 'Atkaz'),
-      step(page, 'Spam'),
-      header(page).getByRole('button', { name: /^Chat/ }),
-      page.getByRole('link', { name: 'Keyingi lid' }),
-    ];
+    const pane = clientPane(page);
+    for (const l of [
+      pane.getByRole('link', { name: 'Lidlarga qaytish' }),
+      pane.getByRole('button', { name: /^Chat/ }),
+      pane.getByRole('link', { name: 'Keyingi lid' }),
+    ])
+      await expect(l).toBeInViewport({ ratio: 1 });
+    const row = [steps.first(), steps.last(), step(page, 'Atkaz'), step(page, 'Spam')];
     const middles: number[] = [];
     let x = -1;
     for (const l of row) {
@@ -83,6 +87,14 @@ test('U31 top row: stages as arrows, Atkaz, Spam, Chat and the place in the list
       );
     expect(cut, `cut at ${width}px`).toBe(0);
   }
+
+  // A small window still shows every stage, with the name under the sign.
+  await page.setViewportSize({ width: 860, height: 720 });
+  for (let i = 0; i < 7; i++) await expect(steps.nth(i)).toBeInViewport({ ratio: 1 });
+  // Uspeshka is not connected yet: it says so and changes nothing.
+  await steps.last().click();
+  await expect(toast(page, 'Uspeshkani logistika belgilaydi')).toBeVisible();
+  await expect(stageNow(page)).toContainText('Qayta aloqa');
 });
 
 test('U31 a stage asks its question in one row under the stages; Esc closes it; one press saves', async ({ page }) => {
@@ -273,16 +285,17 @@ test('U32 "@" names a colleague: the message reaches their "Xabarlar", they open
   await noteBox(page).press('Enter');
   await expect(talk(page).getByText('Xo‘p, ulayman')).toBeVisible();
 
-  // The owner sees the answer under the question.
+  // The owner sees the answer with the question quoted above it.
   await login(page);
   await page.goto(url);
   const answer = talk(page).locator('[data-note-bubble="other"]').filter({ hasText: 'Xo‘p, ulayman' });
   await expect(answer).toBeVisible();
-  const mine = talk(page).locator('[data-note-bubble="own"]').filter({ hasText: 'Eri telefon' });
-  expect((await boxOf(answer)).x).toBeGreaterThan((await boxOf(mine)).x + 20);
+  await expect(answer.getByTitle('O‘sha yozuvga o‘tish')).toContainText('Eri telefon qilsa ulang');
 });
 
-test('U31 tasks: late ones red, the others calm, two in a line', async ({ page }) => {
+test('U36 tasks: a late one is red above the note box and in the talk, the others wait under "yana N ta"', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
   await page.goto('/vazifalar');
@@ -293,32 +306,184 @@ test('U31 tasks: late ones red, the others calm, two in a line', async ({ page }
     .getByRole('link', { name: /^[^+]*$/ })
     .first()
     .click();
-  const late = taskLines(page).filter({ hasText: 'Kechikkan:' }).first();
+  const late = taskLines(page).first();
   await expect(late).toHaveAttribute('data-due', 'overdue');
-  await composer(page).getByRole('button', { name: 'Vazifa', exact: true }).click();
-  await composer(page).getByRole('button', { name: 'Ertaga 10:00' }).click();
-  await page.getByLabel('Vazifa', { exact: true }).fill('E2E sokin vazifa');
-  await page.getByLabel('Vazifa', { exact: true }).press('Enter');
+  await expect(late).toContainText('kechikdi');
+  await expect(talk(page).locator('[data-late]').first()).toContainText(/kechikdi/);
+  await addTask(page, 'E2E sokin vazifa');
   const calm = taskLines(page).filter({ hasText: 'E2E sokin vazifa' });
+  await expect(calm).toHaveCount(0);
+  await allTasks(page);
   await expect(calm).toHaveAttribute('data-due', 'later');
   const bg = (l: typeof calm) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await bg(calm)).not.toBe(await bg(late));
-  // Late first, two side by side on a wide screen.
-  const [first, second] = [await boxOf(taskLines(page).nth(0)), await boxOf(taskLines(page).nth(1))];
-  await expect(taskLines(page).nth(0)).toHaveAttribute('data-due', 'overdue');
-  expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(2);
   await calm.getByRole('button', { name: 'Vazifani yopish' }).click();
   await page
     .getByRole('form', { name: /E2E sokin vazifa/ })
     .getByRole('button', { name: 'Yopish', exact: true })
     .click();
+  await expect(talk(page).locator('[data-task-log="done"]').filter({ hasText: 'E2E sokin vazifa' })).toBeVisible();
   await expect(calm).toHaveCount(0);
+});
+
+test('U36 task time: a day from the small calendar, an hour typed by hand, a clear error, Esc step by step', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 860, height: 720 });
+  await login(page);
+  await newLeadCard(page, 'E2E Soat Yozish', '97 004 36 01');
+  await noteBox(page).fill('Chala izoh');
+  await page.keyboard.press('Escape');
+  await composer(page).getByRole('button', { name: 'Vazifa', exact: true }).click();
+  const form = page.getByRole('form', { name: 'Yangi vazifa' });
+  await expect(form.getByLabel('Vazifa', { exact: true })).toBeFocused();
+  await expect(form.getByLabel('Vazifa', { exact: true })).toHaveValue('Qayta qo‘ng‘iroq');
+
+  const time = form.getByLabel('Soat', { exact: true });
+  await time.fill('25:70');
+  await form.getByRole('button', { name: 'Qo‘yish' }).click();
+  await expect(form.getByRole('alert')).toHaveText('Soatni 10:30 kabi yozing');
+  await time.click();
+  const hours = form.getByRole('group', { name: 'Tayyor soatlar' });
+  await expect(hours).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(hours).toHaveCount(0);
+  await expect(form).toBeVisible();
+
+  await form.getByRole('button', { name: /^Kun:/ }).click();
+  const calendar = page.getByRole('dialog', { name: 'Sana tanlash' });
+  await expect(calendar).toBeInViewport({ ratio: 1 });
+  await calendar.getByRole('button', { name: 'Keyingi oy' }).click();
+  await calendar.getByRole('button', { name: /^15-/ }).click();
+  await expect(form.getByRole('button', { name: /^Kun:/ })).toContainText(/^15-/);
+  await time.fill('1430');
+  await form.getByRole('button', { name: 'Qo‘yish' }).click();
+  await expect(form).toHaveCount(0);
+  await expect(talk(page).locator('[data-task-log="set"]')).toContainText(/15-.*14:30/);
+  // The note that was begun is still there.
+  await expect(noteBox(page)).toHaveValue('Chala izoh');
+});
+
+test('U36 closing a call: "Ko‘tarmadi" offers an hour later, the talk keeps the result, the stage stays', async ({
+  page,
+}) => {
+  await login(page);
+  await newLeadCard(page, 'E2E Natija Yozish', '97 004 36 02');
+  await taskLines(page).first().getByRole('button', { name: 'Vazifani yopish' }).click();
+  const form = page.getByRole('form', { name: /^Vazifani yopish/ });
+  // The only task of an open lead: a next call is needed.
+  await expect(form.getByRole('button', { name: 'Kerak emas' })).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Ertaga' })).toHaveAttribute('aria-pressed', 'true');
+  await form.getByRole('button', { name: 'Ko‘tarmadi' }).click();
+  await expect(form.getByRole('button', { name: '+1 soat' })).toHaveAttribute('aria-pressed', 'true');
+  await form.getByLabel('Vazifa izohi').fill('Band ekan');
+  await form.getByRole('button', { name: 'Yopish', exact: true }).click();
+  await expect(toast(page, 'Vazifa yopildi. Keyingisi')).toBeVisible();
+  const done = talk(page).locator('[data-task-log="done"]');
+  await expect(done).toContainText('Ko‘tarmadi');
+  await expect(done).toContainText('Band ekan');
+  await expect(done).toContainText('Keyingi qo‘ng‘iroq:');
+  await expect(stageNow(page)).toContainText('Yangi lead');
+
+  // Moved to another time: also in the talk.
+  await taskLines(page).first().getByRole('button', { name: 'Vazifani ko‘chirish' }).click();
+  await page
+    .getByRole('form', { name: /^Vazifani ko‘chirish/ })
+    .getByRole('button', { name: 'Ko‘chirish', exact: true })
+    .click();
+  await expect(talk(page).locator('[data-task-log="moved"]')).toContainText('ertaga 10:00');
+
+  // Atkaz closes the tasks; the way back to work is right there.
+  await step(page, 'Atkaz').click();
+  await stageForm(page).getByRole('button', { name: 'Qimmat' }).click();
+  await expect(page.getByText('Mijoz Atkazda, vazifalari yopildi')).toBeVisible();
+  const again = page.getByRole('button', { name: 'Ishga qaytarish' });
+  if (await again.count()) {
+    await again.click();
+    await expect(stageForm(page)).toBeVisible();
+  }
+});
+
+test('U36 talk: fields filled in one after another are one box; search finds words', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page);
+  await newLeadCard(page, 'E2E Ketma Ket', '97 004 36 03');
+  const pane = clientPane(page);
+  const fill = async (label: string, value: string) => {
+    await pane.getByRole('button', { name: new RegExp(`Kiritish: ${label}`) }).click();
+    await pane.getByLabel(label, { exact: true }).fill(value);
+    await pane.getByLabel(label, { exact: true }).press('Enter');
+    await expect(pane.getByLabel(label, { exact: true })).toHaveCount(0);
+  };
+  await fill('Muammosi', 'Qon bosimi, 4 yil');
+  await fill('Ko‘cha, uy', 'Navoiy 12');
+  const box = talk(page).locator('[data-change="data"]');
+  await expect(box).toHaveCount(1);
+  await expect(box).toContainText('Siz 2 ta maydonni o‘zgartirdingiz');
+  await expect(box).toContainText(/Kiritilmagan → .*Navoiy 12/);
+  // A health answer never gets into the history, only that it changed.
+  await expect(box).toContainText('Muammosi');
+  await expect(box).not.toContainText('Qon bosimi');
+
+  await writeNote(page, 'Narxini so‘radi');
+  await page.getByRole('button', { name: 'Chatdan qidirish' }).click();
+  await page.getByRole('searchbox', { name: 'Chatdan qidirish' }).fill("so'radi");
+  await expect(talk(page).getByText('Narxini so‘radi')).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(box).toHaveCount(1);
+});
+
+test('U36 illness pages: opens by the problem, a number is explained, search by complaint, answers are kept', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page);
+  await newLeadCard(page, 'E2E Kasallik Sahifa', '97 004 36 04');
+  const pane = clientPane(page);
+  await pane.getByRole('button', { name: /Kiritish: Muammosi/ }).click();
+  await pane.getByLabel('Muammosi', { exact: true }).fill('Bosimi baland');
+  await pane.getByLabel('Muammosi', { exact: true }).press('Enter');
+  await expect(pane.getByText('Bosimi baland')).toBeVisible();
+
+  await cardTab(page, 'Kasallik skriptlari').click();
+  await expect(page.getByRole('heading', { name: 'Yuqori qon bosimi' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Sog‘lom' })).toBeVisible();
+  await page.getByLabel('Bosimning yuqori raqami').fill('185');
+  await expect(page.getByText(/^Juda baland/)).toBeVisible();
+
+  const call = page.getByRole('complementary', { name: 'Qo‘ng‘iroqda' });
+  const first = call.getByPlaceholder('Javobi').first();
+  await first.fill('150/95');
+  await first.blur();
+  await cardTab(page, 'Umumiy chat').click();
+  await expect(talk(page).getByText('Kasallik savollari')).toBeVisible();
+  await expect(talk(page).getByText('150/95')).toHaveCount(0);
+  await page.reload();
+  await cardTab(page, 'Kasallik skriptlari').click();
+  await expect(first).toHaveValue('150/95');
+
+  // An empty allergy is asked from here: the answer opens in the client panel.
+  await call.getByRole('button', { name: /^Allergiyasi bormi/ }).click();
+  await expect(pane.getByLabel('Allergiya', { exact: true })).toBeVisible();
+
+  await page.getByRole('searchbox', { name: 'Belgi bo‘yicha izlash' }).fill('hansirash');
+  await page
+    .getByRole('button', { name: /^Temir tanqisligi/ })
+    .last()
+    .click();
+  await expect(page.getByRole('heading', { name: 'Temir tanqisligi anemiyasi' })).toBeVisible();
+
+  for (const width of [860, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+  }
 });
 
 test('U31 note box: the focus shows on the whole pill, not as a box around the text', async ({ page }) => {
   await login(page);
   await newLeadCard(page, 'E2E Sardor Beshinchi', '97 004 31 07');
-  const edge = () => composer(page).evaluate((el) => getComputedStyle(el).borderTopColor);
+  const edge = () => composer(page).evaluate((el) => getComputedStyle(el).boxShadow);
   const calm = await edge();
   await page.keyboard.press('n');
   await expect(noteBox(page)).toBeFocused();

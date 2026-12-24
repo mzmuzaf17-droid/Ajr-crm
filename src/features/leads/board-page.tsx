@@ -208,7 +208,9 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                           </span>
                         </td>
                         <td className="px-3 py-2.5 xl:px-4 @min-[1040px]:whitespace-nowrap">{r.product_name ?? '—'}</td>
-                        <td className="px-3 py-2.5 xl:px-4 text-subtle @min-[1040px]:whitespace-nowrap">{r.source_name}</td>
+                        <td className="px-3 py-2.5 xl:px-4 text-subtle @min-[1040px]:whitespace-nowrap">
+                          {r.source_name}
+                        </td>
                         <td className="px-3 py-2.5 xl:px-4">
                           <StageBadge stage={r.stage} />
                           {r.order_total ? (

@@ -151,14 +151,12 @@ test('U28 card: one left edge in the client pane, and the number is whole at eve
   }
 });
 
-test('U28 card: every stage change stands next to its day, with who made it and when', async ({ page }) => {
+test('U28 card: every stage change says who made it and when', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await page.goto('/lidlar?view=list&etap=callback');
   await page.locator('tbody tr').first().getByRole('link').first().click();
-  await expect(
-    talk(page)
-      .getByText(/ → Qayta aloqa, .+\d{2}:\d{2}/)
-      .last(),
-  ).toBeVisible();
+  await expect(talk(page).locator('[data-change="stage"]').last()).toContainText(
+    /\d{2}:\d{2}.*etapni o‘zgartird.* → .*Qayta aloqa/,
+  );
 });

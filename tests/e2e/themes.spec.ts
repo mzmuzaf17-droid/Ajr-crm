@@ -118,16 +118,14 @@ test('U30 one shape everywhere: soft panels, round buttons, a floating menu, no 
     // The main button is round, panels are soft and have no hard line in the light looks.
     const add = page.getByRole('button', { name: 'Yangi lid' }).first();
     expect(await add.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)), path).toBeGreaterThan(18);
-    const panels = await page
-      .locator('main .shadow-card, main [data-panel]')
-      .evaluateAll((els) =>
-        els.map((el) => {
-          const s = getComputedStyle(el);
-          // A panel without a border has no line at all; its computed colour is just the text colour.
-          const line = s.borderTopWidth === '0px' ? 'rgba(0, 0, 0, 0)' : s.borderTopColor;
-          return [parseFloat(s.borderTopLeftRadius), line] as const;
-        }),
-      );
+    const panels = await page.locator('main .shadow-card, main [data-panel]').evaluateAll((els) =>
+      els.map((el) => {
+        const s = getComputedStyle(el);
+        // A panel without a border has no line at all; its computed colour is just the text colour.
+        const line = s.borderTopWidth === '0px' ? 'rgba(0, 0, 0, 0)' : s.borderTopColor;
+        return [parseFloat(s.borderTopLeftRadius), line] as const;
+      }),
+    );
     for (const [radius, line] of panels) {
       expect(radius, path).toBeGreaterThanOrEqual(14);
       expect(line, path).toBe('rgba(0, 0, 0, 0)');
