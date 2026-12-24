@@ -7,22 +7,8 @@ const stack: symbol[] = [];
 let previousOverflow = '';
 let previousGutter = '';
 
-/** Centered dialog or right-side panel. Esc and the backdrop close it; focus moves inside and comes back. */
-export function Overlay({
-  title,
-  onClose,
-  side = false,
-  children,
-  wide = false,
-  returnFocus,
-}: {
-  title: string;
-  onClose: () => void;
-  side?: boolean;
-  wide?: boolean;
-  returnFocus?: React.RefObject<HTMLElement | null>;
-  children: React.ReactNode;
-}) {
+/** What every dialog does: the page behind it stands still, Tab stays inside, Esc closes, focus comes back after. */
+export function useDialog(onClose: () => void, returnFocus?: React.RefObject<HTMLElement | null>) {
   const box = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const triggerRef = useRef(returnFocus);
@@ -95,6 +81,26 @@ export function Overlay({
       if (wasTop && prev?.isConnected) prev.focus({ preventScroll: true });
     };
   }, []);
+  return box;
+}
+
+/** Centered dialog or right-side panel. Esc and the backdrop close it; focus moves inside and comes back. */
+export function Overlay({
+  title,
+  onClose,
+  side = false,
+  children,
+  wide = false,
+  returnFocus,
+}: {
+  title: string;
+  onClose: () => void;
+  side?: boolean;
+  wide?: boolean;
+  returnFocus?: React.RefObject<HTMLElement | null>;
+  children: React.ReactNode;
+}) {
+  const box = useDialog(onClose, returnFocus);
   return (
     <div
       className={cx('fixed inset-0 z-50 flex', side ? 'justify-end' : 'items-center justify-center p-4')}

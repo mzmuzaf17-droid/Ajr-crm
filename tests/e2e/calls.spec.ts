@@ -1,4 +1,4 @@
-import { expect, login, test } from './helpers';
+import { expect, login, stageForm, stageNow, step, test } from './helpers';
 import type { Page } from '@playwright/test';
 
 /** docs/loyiha.md, "UX tuzatish 5 (2026-12-23)": U27 calls in one place. */
@@ -49,7 +49,7 @@ test('U27 tasks: the number, the call and its result are on the card itself', as
   await page.getByRole('button', { name: 'E2E Joyida Kotarmadi: Ko‘tarmadi' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'E2E Joyida Kotarmadi → Ko‘tarmadi' })).toBeVisible();
   await expect(page.getByRole('article').filter({ hasText: 'E2E Joyida Kotarmadi' })).toContainText(
-    'Ko‘tarmadi — qayta urinish',
+    'Ko‘tarmadi, qayta urinish',
   );
 });
 
@@ -68,19 +68,14 @@ test('U27 card opened from tasks: back to tasks, and the next call stays next af
     .getByRole('link', { name: await nameOf(0), exact: true })
     .click();
   await expect(page).toHaveURL(/\/lid\/.*from=vazifalar/);
-  await expect(page.getByRole('link', { name: 'Vazifalar', exact: true }).first()).toHaveAttribute(
-    'href',
-    '/vazifalar',
-  );
-  await expect(page.locator('[data-calls-left]')).toHaveText(/Bugunga yana \d+ ta/);
+  await expect(page.getByRole('link', { name: 'Vazifalarga qaytish' })).toHaveAttribute('href', '/vazifalar');
+  await expect(page.locator('[data-calls-left]')).toHaveText(/Bugun yana \d+ ta/);
   const next = page.getByRole('link', { name: /^Keyingi/ });
-  await expect(next).toContainText(second);
+  await expect(next).toHaveAccessibleName(`Keyingi qo‘ng‘iroq: ${second}`);
   const href = await next.getAttribute('href');
 
-  await page.getByRole('button', { name: 'Natijani tanlash' }).first().click();
-  await page.getByRole('option', { name: /Qayta aloqa/ }).click();
-  await page.getByRole('button', { name: 'Ertaga 10:00' }).click();
-  await page.getByRole('button', { name: 'Saqlash' }).first().click();
+  await step(page, 'Qayta aloqa').click();
+  await stageForm(page).getByRole('button', { name: 'Ertaga 10:00' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toBeVisible();
   await expect(next).toHaveAttribute('href', href!);
 
@@ -118,21 +113,26 @@ test('U27 narrow screens: nothing is cut or overlaps on the task card and in the
 
     await cards.nth(1).getByTitle('Kartani ochish').click();
     await expect(page.getByRole('link', { name: /^Keyingi/ })).toBeVisible();
-    const spill = await page
-      .locator('header, nav')
-      .filter({ has: page.getByRole('link', { name: 'Vazifalar', exact: true }) })
-      .last()
-      .evaluate(
-        (nav) =>
-          [...nav.querySelectorAll<HTMLElement>('a, span')].filter(
-            (el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0,
-          ).length + Number(nav.scrollWidth > nav.clientWidth + 1),
-      );
-    expect(spill, `card header at ${width}px`).toBe(0);
+    // The stage row scrolls on a narrow screen and a long name is shortened; everything else must be whole.
+    const spill = await page.locator('[data-workspace-header="card"]').evaluate((header) =>
+      [...header.querySelectorAll<HTMLElement>('nav, a, button, span')]
+        .filter(
+          (el) => !el.closest('[aria-label="Etaplar"]') && !el.matches('.truncate, .sr-only, .lg\\:max-2xl\\:sr-only'),
+        )
+        .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
+        .map((el) => el.textContent),
+    );
+    expect(spill, `card header at ${width}px`).toEqual([]);
   }
+  // The usual laptop: all six stages fit next to the queue, nothing to scroll.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const stages = page.getByRole('group', { name: 'Etaplar' });
+  await expect.poll(() => stages.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test('U27 stage list: a stage that can be picked is not dimmed, and the list fits a small laptop', async ({ page }) => {
+test('U27 stage row: a stage that can be picked is not dimmed, the one that cannot does not react', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await page.goto('/lidlar');
@@ -141,13 +141,11 @@ test('U27 stage list: a stage that can be picked is not dimmed, and the list fit
     .getByRole('button', { name: /kartani ochish/ })
     .first()
     .click();
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  const option = page.getByRole('option', { name: /Ko‘tarmadi/ });
-  await expect(option).toBeEnabled();
-  await expect(option).toHaveCSS('opacity', '1');
-  const list = page.getByRole('listbox', { name: 'Etapni tanlash' });
-  expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-  await expect(page.getByRole('option', { name: /Spam/ })).toBeInViewport({ ratio: 1 });
+  await expect(stageNow(page)).toContainText('Maslahatlashadi');
+  await expect(step(page, 'Ko‘tarmadi')).toBeEnabled();
+  await expect(step(page, 'Ko‘tarmadi')).toHaveCSS('opacity', '1');
+  await expect(step(page, 'Yangi lead')).toBeDisabled();
+  await expect(step(page, 'Spam')).toBeInViewport({ ratio: 1 });
 });
 
 test('U27 buyers: the full number, with call and copy', async ({ page }) => {

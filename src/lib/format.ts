@@ -112,3 +112,10 @@ export function shortWhen(d: Date | string, now: Date = new Date()): string {
   const l = local(d);
   return `${l.d}-${MONTHS[l.m]!.slice(0, 3)}`;
 }
+
+/** The time in the "Chat" list: "10:21" today, "Kecha, 16:40", else "6-dekabr". */
+export function chatWhen(d: Date | string, now: Date = new Date()): string {
+  const diff = dayIndex(d) - dayIndex(now);
+  if (diff === 0) return time(d);
+  return diff === -1 ? `Kecha, ${time(d)}` : date(d);
+}

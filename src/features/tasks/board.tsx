@@ -12,6 +12,7 @@ import { CopyPhone } from '@/features/leads/copy-phone';
 import { DuePicker, quickDue } from '@/features/leads/due-picker';
 import { StageBadge } from '@/features/leads/stage-badge';
 import type { Action } from '@/features/leads/stage-rules';
+import type { ActionResult } from '@/lib/action';
 import { fromLocal, localDateISO, time, when } from '@/lib/format';
 import { OPEN_STAGES, STAGE_LABEL, TASK_LABEL } from '@/lib/labels';
 import { formatPhone } from '@/lib/phone';
@@ -95,30 +96,33 @@ export function TaskBoard({
   }
 
   /** Saves the call result. The call leaves its column: the database closes it and plans the next one. */
-  function save(t: TaskCard, stage: Action, payload: Record<string, unknown> = {}) {
+  async function saveResult(t: TaskCard, stage: Action, payload: Record<string, unknown> = {}): Promise<ActionResult> {
     setError(null);
     setNotice(null);
-    start(async () => {
-      const r = await changeStage({ ...payload, lead: t.lead_id!, stage, expected_version: t.stage_version! }).catch(
-        () => NETWORK,
-      );
-      if (!r.ok) {
-        setError(`${t.full_name}: ${r.error}`);
-        if (r.code === 'STALE_STAGE') {
-          setResult(null);
-          router.refresh();
-        }
-        return;
+    const r = await changeStage({ ...payload, lead: t.lead_id!, stage, expected_version: t.stage_version! }).catch(
+      () => NETWORK,
+    );
+    if (!r.ok) {
+      setError(`${t.full_name}: ${r.error}`);
+      if (r.code === 'STALE_STAGE') {
+        setResult(null);
+        router.refresh();
       }
-      setResult(null);
-      setNotice(
-        r.data?.suggest_close
-          ? `${t.full_name} — 5 marta ko‘tarmadi. Kartada “Spam” deb yopish mumkin.`
-          : `Saqlandi: ${t.full_name} → ${STAGE_LABEL[stage]}`,
-      );
-      router.refresh();
-    });
+      return r;
+    }
+    setResult(null);
+    setNotice(
+      r.data?.suggest_close
+        ? `${t.full_name} — 5 marta ko‘tarmadi. Kartada “Spam” deb yopish mumkin.`
+        : `Saqlandi: ${t.full_name} → ${STAGE_LABEL[stage]}`,
+    );
+    router.refresh();
+    return { ok: true };
   }
+  const save = (t: TaskCard, stage: Action, payload?: Record<string, unknown>) =>
+    start(async () => {
+      await saveResult(t, stage, payload);
+    });
 
   return (
     <div className="flex flex-col gap-3">
@@ -163,9 +167,7 @@ export function TaskBoard({
                   </span>
                   <span className="ml-2 text-xs text-subtle">{col.hint}</span>
                 </span>
-                <span className="text-xs font-semibold text-subtle tabular-nums">
-                  {counts[col.bucket]}
-                </span>
+                <span className="text-xs font-semibold text-subtle tabular-nums">{counts[col.bucket]}</span>
               </header>
               <ul className="flex max-h-[calc(100vh-240px)] min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2">
                 {list.map((t) => (
@@ -216,18 +218,13 @@ export function TaskBoard({
       )}
       {result && (
         <ResultDialog
-          lead={{
-            full_name: result.full_name!,
-            phone: result.phone!,
-            stage: result.stage!,
-            product_id: result.product_id,
-            address: result.address,
-          }}
+          lead={{ id: result.lead_id!, full_name: result.full_name!, phone: result.phone!, stage: result.stage! }}
           products={products}
           pending={pending}
           error={error}
           cardHref={taskLeadHref(result.lead_id!, result.due_at)}
           onPick={(stage, payload) => save(result, stage, payload)}
+          onOrder={(order) => saveResult(result, 'confirmed', { order })}
           onClose={() => {
             setError(null);
             setResult(null);

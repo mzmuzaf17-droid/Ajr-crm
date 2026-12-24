@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, login, test } from './helpers';
+import { expect, login, newLeadCard, stageForm, step, taskLines, test } from './helpers';
 
 /** docs/loyiha.md, "UX tuzatish 2 (2026-12-18)": U19–U22. */
 
@@ -59,19 +59,13 @@ test('U19 dashboard: no sideways scroll on a phone', async ({ page }) => {
 test('U21 call-back time: Uzbek calendar and 24-hour time instead of the browser fields', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await page.getByRole('button', { name: 'Yangi lid qo‘shish' }).first().click();
-  const dialog = page.getByRole('dialog', { name: 'Yangi lid' });
-  await dialog.getByLabel('Mijoz ismi').fill('E2E Sana maydoni');
-  await dialog.getByLabel('Telefon').fill('97 555 94 01');
-  await dialog.getByRole('button', { name: 'Lidni qo‘shish' }).click();
-  await expect(page.getByRole('heading', { name: 'E2E Sana maydoni' })).toBeVisible();
-
-  await page.getByRole('button', { name: /O‘zgartirish/ }).click();
-  await page.getByRole('option', { name: /Qayta aloqa/ }).click();
+  await newLeadCard(page, 'E2E Sana maydoni', '97 555 94 01');
+  await step(page, 'Qayta aloqa').click();
+  await stageForm(page).getByRole('button', { name: 'Boshqa vaqt' }).click();
   await expect(page.locator('input[type="date"], input[type="time"]')).toHaveCount(0);
 
   // The calendar: Monday first, opens on the chosen day, arrows move, Enter picks; Esc closes only the calendar.
-  const dateField = page.getByRole('button', { name: /^Sana: / });
+  const dateField = page.getByRole('button', { name: /^Kun/ });
   await dateField.click();
   const cal = page.getByRole('dialog', { name: 'Sana tanlash' });
   await expect(cal).toBeVisible();
@@ -79,7 +73,7 @@ test('U21 call-back time: Uzbek calendar and 24-hour time instead of the browser
   await page.keyboard.press('Escape');
   await expect(cal).toBeHidden();
   await expect(dateField).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Saqlash', exact: true }).first()).toBeVisible();
+  await expect(stageForm(page).getByRole('button', { name: 'Saqlash' })).toBeVisible();
 
   const today = await tashkentDay(page);
   const inTwoDays = await tashkentDay(page, 2);
@@ -95,17 +89,16 @@ test('U21 call-back time: Uzbek calendar and 24-hour time instead of the browser
   await expect(dateField).toHaveText(/^\d{1,2}-(yan|fev|mar|apr|may|iyun|iyul|avg|sen|okt|noy|dek), [a-z]+$/);
 
   // 24-hour time: typed "1430" becomes 14:30; a wrong time says how to write it.
-  const timeField = page.getByRole('combobox', { name: 'Vaqt' });
+  const timeField = page.getByRole('combobox', { name: 'Soat' });
   await timeField.fill('25:00');
   await timeField.blur();
   await expect(page.getByText('Vaqtni 24 soatda yozing, masalan 14:30')).toBeVisible();
   await timeField.fill('1430');
   await timeField.blur();
   await expect(timeField).toHaveValue('14:30');
-  await page.getByRole('button', { name: 'Saqlash', exact: true }).first().click();
+  await stageForm(page).getByRole('button', { name: 'Saqlash' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
-  const line = page.getByRole('region', { name: 'Vazifalar' }).locator('[data-task]').first();
-  await expect(line.locator('time')).toContainText('14:30');
+  await expect(taskLines(page).first()).toContainText('14:30');
 });
 
 test('U21 Analitika: period dates use the Uzbek field and still filter', async ({ page }) => {

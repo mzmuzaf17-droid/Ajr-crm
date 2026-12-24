@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, login, test } from './helpers';
+import { clientPane, expect, login, stageNow, talk, test } from './helpers';
 
 /** docs/loyiha.md, "UX tuzatish 6 (2026-12-23)": U28 lead board, list and card look. */
 
@@ -120,79 +120,57 @@ test('U28 list: rows can still be selected on a phone', async ({ page }) => {
   await expect(page.getByText(/^1 ta/).first()).toBeVisible();
 });
 
-test('U28 card: a placed order comes first, its courier buttons need no scrolling', async ({ page }) => {
+test('U28 card: a placed order is one press away, with its courier buttons', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await page.goto('/lidlar?view=list&etap=confirmed');
   await page.locator('tbody tr').first().getByRole('link').first().click();
-  const order = page.getByRole('heading', { name: 'Buyurtma', exact: true });
-  const info = page.getByRole('heading', { name: 'Mijoz ma’lumoti' });
-  await expect(order).toBeVisible();
-  const y = async (l: typeof order) => (await l.boundingBox())!.y;
-  expect(await y(order)).toBeLessThan(await y(info));
+  await expect(stageNow(page)).toContainText('Zakaz');
+  await clientPane(page).getByRole('button', { name: 'Zakazni ko‘rish' }).click();
+  await expect(page.locator('[data-order="own"]')).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Kuryerga berish' })).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 375, height: 812 });
-  const activity = page.getByRole('region', { name: 'Mijoz faoliyati' });
-  expect(await y(order)).toBeLessThan(await y(activity));
-  expect(await y(activity)).toBeLessThan(await y(info));
+  await page.getByRole('button', { name: 'Kuryerga berish' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Kuryerga berish' })).toBeInViewport({ ratio: 1 });
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
 });
 
-test('U28 card: one left edge in the client pane, and the line under the name breaks between facts', async ({
-  page,
-}) => {
+test('U28 card: one left edge in the client pane, and the number is whole at every pane width', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await page.goto('/lidlar?view=list&etap=confirmed');
+  await page.goto('/lidlar?view=list&etap=callback');
   await page.locator('tbody tr').first().getByRole('link').first().click();
-  await expect(page.getByRole('heading', { name: 'Buyurtma', exact: true })).toBeVisible();
+  await expect(stageNow(page)).toBeVisible();
   // Read in one go: the side menu may still be sliding away.
-  const edges = await page
-    .getByRole('region', { name: 'Mijoz tafsilotlari' })
-    .evaluate((el) =>
-      [el.querySelector('[data-stage-block]')!, ...Array.from(el.querySelectorAll('h2'))]
-        .filter((e) => !e.closest('[aria-label="Ehtiyot bo‘ling"]'))
-        .map((e) => Math.round(e.getBoundingClientRect().x)),
-    );
+  const edges = await clientPane(page).evaluate((el) =>
+    [el.querySelector('[href^="sip:"], [href^="tel:"], [href^="callto:"]')!, ...Array.from(el.querySelectorAll('h2'))]
+      .filter((e) => (e as HTMLElement).offsetParent)
+      .map((e) => Math.round(e.getBoundingClientRect().x)),
+  );
   expect(edges.length).toBeGreaterThanOrEqual(3);
   expect(new Set(edges).size, edges.join(' ')).toBe(1);
 
   const split = page.getByRole('separator', { name: 'Panel kengligi' });
-  for (const key of ['Home', 'End'] as const) {
-    await split.focus();
-    await page.keyboard.press(key);
-    const broken = await page
-      .locator('[data-card-meta] [data-fact]')
-      .evaluateAll((els) =>
-        els.filter((el) => new Set([...el.getClientRects()].map((r) => r.y)).size > 1).map((el) => el.textContent),
-      );
-    expect(broken).toEqual([]);
-  }
-  // The number is whole at every pane width, on a small laptop too.
   for (const width of [1366, 1024]) {
     await page.setViewportSize({ width, height: 768 });
     for (const key of ['Home', 'End'] as const) {
       await split.focus();
       await page.keyboard.press(key);
-      const cut = () => page.locator('.select-all').evaluate((el) => el.scrollWidth - el.clientWidth);
+      const cut = () => page.locator('[data-phone]').evaluate((el) => el.scrollWidth - el.clientWidth);
       await expect.poll(cut, { message: `phone at ${width}px, ${key}` }).toBeLessThanOrEqual(0);
     }
   }
-  await expect(page.locator('[data-card-meta] [data-fact]').last()).toHaveText(/oldin kelgan$/);
 });
 
-test('U28 card: the history names the new stage in bold with its colour dot', async ({ page }) => {
+test('U28 card: every stage change stands next to its day, with who made it and when', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
-  await page.goto('/lidlar?view=list&etap=confirmed');
+  await page.goto('/lidlar?view=list&etap=callback');
   await page.locator('tbody tr').first().getByRole('link').first().click();
-  const row = page
-    .getByRole('region', { name: 'Mijoz tarixi' })
-    .getByText(/ → Zakaz/)
-    .last();
-  await expect(row).toBeVisible();
-  const to = row.locator('[data-to-stage]');
-  await expect(to).toHaveText('Zakaz');
-  expect(await to.evaluate((el) => Number(getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(600);
+  await expect(
+    talk(page)
+      .getByText(/ → Qayta aloqa, .+\d{2}:\d{2}/)
+      .last(),
+  ).toBeVisible();
 });

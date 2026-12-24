@@ -65,7 +65,7 @@ export const REASON_LABEL: Record<LostReason, string> = {
 
 export const TASK_LABEL: Record<TaskKind, string> = {
   call: 'Qo‘ng‘iroq qilish',
-  retry: 'Ko‘tarmadi — qayta urinish',
+  retry: 'Ko‘tarmadi, qayta urinish',
   callback: 'Qayta qo‘ng‘iroq',
   other: 'Vazifa',
 };
@@ -78,18 +78,6 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
   telegram: 'Telegram',
   other: 'Boshqa',
 };
-
-/** Ready phrases for "Ichki izoh": one press puts the text in the box. */
-export const NOTE_TEMPLATES = [
-  'Qimmat dedi',
-  'Oilasi bilan maslahatlashadi',
-  'Shifokor bilan maslahatlashadi',
-  'Ertaga qo‘ng‘iroq qilishni so‘radi',
-  'Kechqurun qo‘ng‘iroq qilish kerak',
-  'Narxini so‘radi, o‘ylab ko‘radi',
-  'Telefoni o‘chiq',
-  'Pul tushgach oladi',
-];
 
 /** Suggestions for "Viloyat" (free text is still allowed: district, city). */
 export const REGIONS = [

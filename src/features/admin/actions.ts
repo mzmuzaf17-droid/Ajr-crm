@@ -205,3 +205,26 @@ export async function saveCourier(input: z.input<typeof courierSchema>) {
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
   return run(() => db(me, (tx) => tx.q('select public.admin_save_courier($1)', [parsed.data])), PAGES);
 }
+
+const scriptSchema = z.object({
+  id: z.uuid().optional(),
+  title: z.string().trim().min(1, 'Kasallik nomini yozing').max(60, 'Kasallik nomi 60 belgidan oshmasin'),
+  greeting: z.string().trim().max(1000, 'Salomlashish 1000 belgidan oshmasin'),
+  questions: z.array(z.string().trim().max(200, 'Savol 200 belgidan oshmasin')).max(10, 'Ko‘pi bilan 10 ta savol'),
+  explain: z.string().trim().max(1000, 'Tushuntirish 1000 belgidan oshmasin'),
+  objection: z.string().trim().max(1000, '«Qimmat» javobi 1000 belgidan oshmasin'),
+});
+
+/** U31: what operators say, by ailment ("Kasallik skriptlari" on the client card). */
+export async function saveScript(input: z.input<typeof scriptSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = scriptSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_script($1)', [parsed.data])), PAGES);
+}
+
+export async function deleteScript(id: string) {
+  const me = await requireMe(['admin']);
+  const script = z.uuid().parse(id);
+  return run(() => db(me, (tx) => tx.q('select public.admin_delete_script($1)', [script])), PAGES);
+}

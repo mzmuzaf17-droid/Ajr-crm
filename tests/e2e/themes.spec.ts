@@ -1,4 +1,4 @@
-import { expect, login, test } from './helpers';
+import { expect, login, orderWindow, stageNow, test } from './helpers';
 
 /** U30: three looks for the whole CRM — "Muz" (light), "Asal" (yellow and black), "Tun" (dark). */
 
@@ -56,29 +56,35 @@ test('U30 the look menu works from the keyboard', async ({ page }) => {
   await expect(button).toBeFocused();
 });
 
-test('U30 the customer card and the profile have the same choice', async ({ page }) => {
+test('U30 the look chosen in the profile reaches the customer card and its order window', async ({ page }) => {
   await login(page);
-  await page.goto('/profil');
   const group = page.getByRole('group', { name: 'Rang' });
-  for (const n of NAMES) await expect(group.getByRole('button', { name: n })).toBeVisible();
-  await group.getByRole('button', { name: 'Asal' }).click();
-  await expect(group.getByRole('button', { name: 'Asal' })).toHaveAttribute('aria-pressed', 'true');
-
-  await page.goto('/lidlar?view=list');
-  await page.locator('a[href^="/lid/"]:visible').first().click();
-  await expect(page).toHaveURL(/\/lid\//);
-  await expect(page.locator('html')).toHaveClass(/asal/);
-  // A note being written survives a change of the look.
-  const note = page.getByRole('textbox', { name: 'Ichki izoh' });
-  await note.fill('Yozib turgan matnim');
-  await page.getByRole('button', { name: /^Rang/ }).click();
-  await page.getByRole('menuitemradio', { name: /^Tun/ }).click();
-  await expect(page.locator('html')).toHaveClass(/dark/);
-  await expect(note).toHaveValue('Yozib turgan matnim');
+  const paper = (l: ReturnType<typeof page.locator>) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const seen = new Set<string>();
+  for (const [name, cls] of [
+    ['Muz', /light/],
+    ['Asal', /asal/],
+    ['Tun', /dark/],
+  ] as const) {
+    await page.goto('/profil');
+    for (const n of NAMES) await expect(group.getByRole('button', { name: n })).toBeVisible();
+    await group.getByRole('button', { name }).click();
+    await expect(group.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('/lidlar?view=list&etap=callback');
+    await page.locator('a[href^="/lid/"]:visible').first().click();
+    await expect(stageNow(page)).toBeVisible();
+    await expect(page.locator('html')).toHaveClass(cls);
+    const now = await paper(stageNow(page));
+    await page.keyboard.press('b');
+    await expect(orderWindow(page)).toBeVisible();
+    seen.add(`${now} ${await paper(orderWindow(page).locator('> div').first())}`);
+    await page.keyboard.press('Escape');
+  }
+  expect([...seen], 'every look paints the card in its own way').toHaveLength(3);
 });
 
 for (const theme of ['light', 'asal', 'dark']) {
-  test(`U30 no sideways scroll on a phone, and the card has the choice there too (${theme})`, async ({ page }) => {
+  test(`U30 no sideways scroll on a phone, the card included (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await login(page);
     await page.evaluate((t) => localStorage.setItem('theme', t), theme);
@@ -92,8 +98,6 @@ for (const theme of ['light', 'asal', 'dark']) {
       );
       expect(over, path).toBeLessThanOrEqual(0);
     }
-    await page.getByRole('button', { name: /^Rang/ }).click();
-    await expect(page.getByRole('menu', { name: 'Rang' })).toBeInViewport({ ratio: 1 });
   });
 }
 

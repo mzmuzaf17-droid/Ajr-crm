@@ -1,5 +1,5 @@
 // B2.2 (docs/loyiha.md 17): repeat purchases and LTV on Analitika, in the old-customer list and on the card.
-import { expect, login, test } from './helpers';
+import { cardTab, expect, login, test } from './helpers';
 
 const num = (s: string | null) => Number((s ?? '').replace(/[^0-9]/g, ''));
 
@@ -68,6 +68,7 @@ test('B2.2: Analitika shows repeat % and LTV; old customers and the card show wh
   const paid = (await row.getByRole('cell').last().textContent())!.trim();
   await row.getByRole('link').first().click();
   await page.locator('a[href^="/lid/"]').first().click();
+  await cardTab(page, 'Zakazlar').click();
   const ltv = page.getByTestId('customer-ltv');
   await expect(ltv).toContainText('Mijoz olgan: 2 marta');
   expect(num((await ltv.textContent())!.split('to‘lagan')[1]!)).toBe(num(paid));
