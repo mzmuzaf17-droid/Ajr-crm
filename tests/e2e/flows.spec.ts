@@ -375,6 +375,8 @@ test('D8: profile from the operator menu, top bar search, no "Keyingi lid"', asy
     await d.getByLabel('Yangi parol', { exact: true }).fill(to);
     await d.getByLabel('Yangi parolni takrorlang').fill(to);
     await d.getByRole('button', { name: 'Saqlash' }).click();
+    // The notice stays from the first change, so the closed dialog is what shows that this one is saved.
+    await expect(d).toHaveCount(0);
     await expect(page.getByText('Parol almashtirildi.')).toBeVisible();
   }
 });

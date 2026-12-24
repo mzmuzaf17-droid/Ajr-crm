@@ -4,6 +4,7 @@ import type { ProductOption } from '@/components/app-shell';
 import { DateField } from '@/components/date-time-fields';
 import { useDialog } from '@/components/overlay';
 import { cx } from '@/components/ui';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import type { ActionResult } from '@/lib/action';
 import { date, groupDigits, localDateISO, money } from '@/lib/format';
 import { loadOrderStart } from './actions';
@@ -255,6 +256,9 @@ export function OrderWindow({
                 className={cx(FIELD, 'border-k-field')}
               />
             </label>
+            <div className="relative col-span-full">
+              <ClaimWarning text={note} />
+            </div>
           </div>
         </div>
         <div className="flex min-w-0 flex-[1_1_350px] flex-col gap-3.5 bg-muted px-5 pt-[18px] pb-5 max-[700px]:flex-[1_1_100%] max-[700px]:px-4">

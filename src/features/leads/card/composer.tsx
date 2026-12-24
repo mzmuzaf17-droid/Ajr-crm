@@ -2,6 +2,7 @@
 import { AtSign } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '@/components/ui';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import { browserStore, clearDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { addNote } from '../actions';
 import { useCard } from './card-context';
@@ -256,6 +257,7 @@ export function Composer({
           </button>
         </div>
       )}
+      <ClaimWarning text={text} />
       <div className="flex flex-wrap items-end gap-1">
         <button
           type="button"

@@ -28,12 +28,13 @@ import {
   type EventRow,
 } from '@/features/leads/queries';
 import { allowedActions, type Action } from '@/features/leads/stage-rules';
+import type { Objection } from '@/features/objections/objections';
 import { dueCursor, taskLeadHref } from '@/features/tasks/links';
 import { callQueue } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, minutesSince, money, time, when } from '@/lib/format';
-import { STAGES, TASK_LABEL, type Stage } from '@/lib/labels';
+import { OPEN_STAGES, STAGES, TASK_LABEL, type Stage } from '@/lib/labels';
 import { CARD_SPLIT_COOKIE, parseSplit } from '@/lib/ui-prefs';
 
 export const metadata = { title: 'Mijoz kartasi' };
@@ -76,32 +77,50 @@ export default async function LeadCardPage({
   const data = await db(me, async (tx) => {
     const { own, invited } = await openLead(tx, id);
     if (!own && !invited) return null;
-    const [card, nav, products, staff, [tel], templates, couriers, cautions, scripts, chat] = await Promise.all([
-      leadCard(tx, id),
-      !own || fromDirectory
-        ? { ...NO_LIST, calls: null }
-        : fromTasks
-          ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
-          : neighbours(tx, f, id, true).then((n) => ({ ...n, calls: null })),
-      tx.q<{ id: string; name: string; price: number }>(
-        'select id, name, price from public.products where is_active order by sort, name',
-      ),
-      tx.q<StaffRow>('select * from public.staff_list()'),
-      tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
-      // My own ready notes (RLS: only mine).
-      tx.q<MyTemplate>('select id, text from public.note_templates order by created_at, id'),
-      // B1: active couriers for "Kuryerga berish".
-      tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
-      own ? leadCautions(tx, id) : [],
-      salesScripts(tx),
-      myChat(tx),
-    ]);
+    const [card, nav, products, staff, [tel], templates, couriers, cautions, scripts, chat, objections] =
+      await Promise.all([
+        leadCard(tx, id),
+        !own || fromDirectory
+          ? { ...NO_LIST, calls: null }
+          : fromTasks
+            ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
+            : neighbours(tx, f, id, true).then((n) => ({ ...n, calls: null })),
+        tx.q<{ id: string; name: string; price: number }>(
+          'select id, name, price from public.products where is_active order by sort, name',
+        ),
+        tx.q<StaffRow>('select * from public.staff_list()'),
+        tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
+        // My own ready notes (RLS: only mine).
+        tx.q<MyTemplate>('select id, text from public.note_templates order by created_at, id'),
+        // B1: active couriers for "Kuryerga berish".
+        tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
+        own ? leadCautions(tx, id) : [],
+        salesScripts(tx),
+        myChat(tx),
+        // B3.3: ready answers; the card shows those of the lead's product and the general ones.
+        tx.q<Objection>(
+          'select id, product_id, question, answer from public.product_objections order by sort, created_at',
+        ),
+      ]);
     return card
-      ? { own, card, nav, products, staff, dial: tel?.v ?? DEFAULT_DIAL, templates, couriers, cautions, scripts, chat }
+      ? {
+          own,
+          card,
+          nav,
+          products,
+          staff,
+          dial: tel?.v ?? DEFAULT_DIAL,
+          templates,
+          couriers,
+          cautions,
+          scripts,
+          chat,
+          objections,
+        }
       : null;
   });
   if (!data) notFound();
-  const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat } = data;
+  const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat, objections } = data;
   const { lead, events, profile, order, orders, value, tasks, contacts, summaries } = card;
   const now = new Date();
   const staff = colleagues(data.staff);
@@ -295,6 +314,7 @@ export default async function LeadCardPage({
                   ),
                 })),
                 chosen: lead.product_id,
+                objections: OPEN_STAGES.includes(lead.stage) ? objections : [],
                 answers: profile?.answers ?? {},
                 missing: { allergy: !profile?.allergy, chronic: !profile?.chronic },
               }}

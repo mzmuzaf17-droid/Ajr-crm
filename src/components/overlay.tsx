@@ -1,6 +1,6 @@
 'use client';
 import { X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { cx } from './ui';
 
 const stack: symbol[] = [];
@@ -12,10 +12,11 @@ export function useDialog(onClose: () => void, returnFocus?: React.RefObject<HTM
   const box = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const triggerRef = useRef(returnFocus);
-  useEffect(() => {
+  // Layout effects: Esc and Tab already work in the first moment the dialog can be seen.
+  useLayoutEffect(() => {
     closeRef.current = onClose;
   }, [onClose]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const active = document.activeElement as HTMLElement | null;
     const container = box.current;
     if (!container) return;

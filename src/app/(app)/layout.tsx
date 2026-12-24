@@ -1,5 +1,7 @@
 import { cookies } from 'next/headers';
 import { AppShell } from '@/components/app-shell';
+import { ClaimRulesProvider } from '@/features/claims/claim-warning';
+import type { ClaimRule } from '@/features/claims/match';
 import { myChat } from '@/features/leads/queries';
 import { loadNews } from '@/features/notifications/queries';
 import { db, requireMe } from '@/lib/auth';
@@ -10,8 +12,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = await requireMe();
   const store = await cookies();
   const recent = parseRecent(store.get(RECENT_COOKIE)?.value, me.id);
-  const { products, sources, work, messages } = await db(me, async (tx) => {
-    const [products, sources, [work], news, threads] = await Promise.all([
+  const { products, sources, work, messages, claims } = await db(me, async (tx) => {
+    const [products, sources, [work], news, threads, claims] = await Promise.all([
       tx.q<{ id: string; name: string; price: number }>(
         'select id, name, price from public.products where is_active order by sort, name',
       ),
@@ -24,8 +26,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ),
       loadNews(tx, me, recent),
       myChat(tx),
+      // B3.2: forbidden promises, checked while a note is typed.
+      tx.q<ClaimRule>('select phrase, hint, exceptions from public.claim_rules order by created_at, phrase'),
     ]);
-    return { products, sources, work, messages: { news, threads } };
+    return { products, sources, work, messages: { news, threads }, claims };
   });
   return (
     <AppShell
@@ -42,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       messages={messages}
       folded={store.get(SIDEBAR_COOKIE)?.value === SIDEBAR_FOLDED}
     >
-      {children}
+      <ClaimRulesProvider rules={claims}>{children}</ClaimRulesProvider>
     </AppShell>
   );
 }
