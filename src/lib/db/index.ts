@@ -12,7 +12,9 @@ declare global {
 }
 
 // Preview links are reviewable demos, even if a project-wide Neon URL is inherited.
-const databaseUrl = process.env.VERCEL_ENV === 'preview' ? undefined : process.env.DATABASE_URL;
+// FRA_DATABASE_URL (Frankfurt) wins: a production build with it finishes only after the data was moved there.
+const databaseUrl =
+  process.env.VERCEL_ENV === 'preview' ? undefined : (process.env.FRA_DATABASE_URL ?? process.env.DATABASE_URL);
 export const isDemo = !databaseUrl;
 
 async function init(): Promise<Driver> {
@@ -23,8 +25,14 @@ async function init(): Promise<Driver> {
   const snapshot = path.join(process.cwd(), '.demo', 'pglite.tar.gz');
   if (existsSync(snapshot)) {
     const driver = await createPgliteDriver({ loadDataDir: new Blob([await readFile(snapshot)]) });
-    const meta = JSON.parse(await readFile(path.join(process.cwd(), '.demo', 'meta.json'), 'utf8')) as { builtAt: string };
-    await driver.tx((tx) => tx.q('select app_private.demo_shift_time($1::interval)', [`${Date.now() - Date.parse(meta.builtAt)} milliseconds`]));
+    const meta = JSON.parse(await readFile(path.join(process.cwd(), '.demo', 'meta.json'), 'utf8')) as {
+      builtAt: string;
+    };
+    await driver.tx((tx) =>
+      tx.q('select app_private.demo_shift_time($1::interval)', [
+        `${Date.now() - Date.parse(meta.builtAt)} milliseconds`,
+      ]),
+    );
     return driver;
   }
   // …or build it now (local dev, tests).

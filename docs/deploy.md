@@ -82,7 +82,17 @@ Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq l
 3. **Deployments → Redeploy**. Faqat Production build jadvallarni yaratadi va demo ma'lumotni yuklaydi. Preview build bazaga migratsiya ham, demo ma'lumot ham yozmaydi (`scripts/prebuild.mjs`).
 4. Tekshirish: `/api/health` → `"demo": false`.
 
-Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `iad1` (Washington) va Neon US East. Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
+Funksiyalar mintaqasi: Vercel → Settings → Functions → **Function Region** — Neon bazasi turgan mintaqa bilan bir xil bo'lsin (Neon → Settings → Region). Hozir: `fra1` va Neon Frankfurt (2026-12-24 gacha `iad1` va Neon US East). Bular bir joyda bo'lmasa, har so'rov okeanni kesib o'tadi va sahifalar sekinlashadi.
+
+### Bazani boshqa mintaqaga ko'chirish (Frankfurt, 2026-12-24)
+
+Yangi Neon bazasi loyihaga `FRA` prefiksi bilan faqat Production uchun ulanadi. Keyingi Production build
+`next build`dan so'ng `scripts/db-move.mjs`ni bir marta ishlatadi: yangi bazada migratsiyalar, tuzilma
+solishtiruvi, eski bazani faqat o'qish holatiga o'tkazish, bitta tranzaksiyada nusxa, har jadvalni solishtirish.
+Xato bo'lsa build to'xtaydi, eski baza yana yozishga ochiladi va eski versiya ishlab turaveradi. Ko'chgach
+`FRA_DATABASE_URL` ishlatiladi, eski baza (`DATABASE_URL`) faqat o'qish uchun zaxira. Eski deploy'ga qaytarish
+(rollback) mumkin emas: u eski, yozib bo'lmaydigan bazani ochadi.
+Sinov: `MOVE_TEST_ADMIN_URL=<vaqtinchalik Postgres> npx vitest run --project db tests/db/move.test.ts`.
 
 ## 8. Telefoniya (MicroSIP + SIP server) — D7
 
