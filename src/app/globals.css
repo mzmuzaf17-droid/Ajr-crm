@@ -75,12 +75,10 @@
   /* Kanban board: the horizontal scroll bar is a real control, always shown. */
   --board-scroll-thumb: #6470ad;
   --board-scroll-track: #dbe1f6;
-  /* Charts of the dashboard. */
-  --dash-placed: #4657d8;
-  --dash-kept: #087c68;
-  --dash-ordered: #7f8ce0;
-  --dash-none: #dce2f5;
-  --dash-grid: #e3e8f8;
+  /* The home screen (U34): the line and the current month, the other months, and the fill under the line. */
+  --chart-main: #4657d8;
+  --chart-soft: #b6c0f5;
+  --chart-fill: 0.22;
   --st-new-dot: #16a34a; --st-new-bg: #dcfce7; --st-new-fg: #166534;
   --st-na-dot: #e11d48; --st-na-bg: #ffe4e6; --st-na-fg: #9f1239;
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
@@ -130,11 +128,9 @@
   --pane-scroll-thumb: #bdb59f;
   --board-scroll-thumb: #85795a;
   --board-scroll-track: #e9e1ca;
-  --dash-placed: #2a2a2d;
-  --dash-kept: #b07608;
-  --dash-ordered: #948b72;
-  --dash-none: #ebe4d0;
-  --dash-grid: #ece6d5;
+  --chart-main: #2a2a2d;
+  --chart-soft: #f2c545;
+  --chart-fill: 0.1;
   color-scheme: light;
 }
 
@@ -193,11 +189,9 @@
   --pane-scroll-thumb: #4a5f9e;
   --board-scroll-thumb: #7389cf;
   --board-scroll-track: #1b2650;
-  --dash-placed: #8ba8ff;
-  --dash-kept: #34d399;
-  --dash-ordered: #5f78cc;
-  --dash-none: #26325a;
-  --dash-grid: #222d50;
+  --chart-main: #6f8df8;
+  --chart-soft: #4b60ad;
+  --chart-fill: 0.22;
   --st-new-dot: #34c38f; --st-new-bg: #10352e; --st-new-fg: #7ee2b8;
   --st-na-dot: #ff6b8a; --st-na-bg: #3a1d2e; --st-na-fg: #ffb3c7;
   --st-cons-dot: #f5a524; --st-cons-bg: #382b17; --st-cons-fg: #fcd34d;
@@ -897,28 +891,19 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
   user-select: none;
 }
 
-.ajr-dashboard-panel {
-  border: 1px solid var(--panel-line);
-  border-radius: var(--radius-card);
-  background: var(--card);
-  box-shadow: var(--card-shadow);
-}
-/* Only animate the redraw, not the underlying layout or accessible values. */
+/* The home screen (U34): the line opens to the right, bars and the way to the goal grow once. */
 @media (prefers-reduced-motion: no-preference) {
-  .ajr-sales-line {
-    animation: ajr-sales-draw 760ms cubic-bezier(.21, .65, .3, 1) both;
-    stroke-dasharray: 1;
-  }
-  .ajr-sales-line-kept { animation-delay: 100ms; }
-  .ajr-sales-fill { animation: ajr-sales-fade 820ms ease-out both; }
-  .ajr-dashboard-donut { animation: ajr-sales-fade 460ms ease-out both; }
+  .ajr-line-grow { animation: ajr-line-grow 700ms cubic-bezier(.21, .65, .3, 1) both; }
+  .ajr-bar-grow { transform-origin: bottom; animation: ajr-bar-grow 500ms cubic-bezier(.21, .65, .3, 1) both; }
+  .ajr-goal-grow { transform-origin: left; animation: ajr-goal-grow 700ms cubic-bezier(.21, .65, .3, 1) both; }
 }
+@keyframes ajr-line-grow { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px -8px -8px -8px); } }
+@keyframes ajr-bar-grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes ajr-goal-grow { from { transform: scaleX(0); } to { transform: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .ajr-toast { animation: ajr-toast-in 160ms ease-out both; }
 }
 @keyframes ajr-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes ajr-sales-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes ajr-sales-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* The toast stays clear of the panel, and of the button row of phones. */
 .ajr-toast { bottom: calc(1rem + var(--toast-end, 0px)); left: calc(1rem + var(--toast-side, 0px)); }
@@ -928,12 +913,4 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
 @media (min-width: 64rem) {
   body:has(.ajr-shell[data-side='open']) { --toast-side: 14.75rem; }
   body:has(.ajr-shell[data-side='folded']) { --toast-side: 4.5rem; }
-}
-
-/* On short desktop work screens, keep the first calls above the fold. */
-@media (min-width: 64rem) and (max-height: 800px) {
-  .ajr-report-dashboard { gap: 0.625rem; }
-  .ajr-sales-plot { height: 7.25rem; }
-  .ajr-dashboard-calls { padding-block: 0.625rem; }
-  .ajr-dashboard-calls li a { min-height: 2.25rem; }
 }

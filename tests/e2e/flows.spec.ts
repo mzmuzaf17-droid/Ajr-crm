@@ -28,10 +28,8 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   await page.getByLabel('Parol').fill(PASSWORD);
   await page.getByRole('button', { name: 'Kirish' }).click();
   await expect(page.getByRole('heading', { name: /Salom/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Mening rejam' })).toBeVisible();
-  await expect(page.getByText('sotish kerak')).toBeVisible();
-  await expect(page.getByText('Mening oyligim')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Qo‘ng‘iroq vazifalari' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Shu oy oyligim' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Telefon qilish kerak' })).toBeVisible();
   for (const item of ['Bosh ekran', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']) {
     await expect(
       page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: item }),
@@ -382,17 +380,22 @@ test('D8: rating — today and this month, by orders, no pay', async ({ page }) 
   await login(page);
   await page.getByRole('link', { name: 'Reyting' }).click();
   await expect(page).toHaveURL(/tab=reyting/);
-  await expect(page.getByRole('heading', { name: 'Bugungi reyting' })).toBeVisible();
-  const me = page.locator('tr[aria-current="true"]');
+  // U34: the month comes first, today is one press away.
+  await expect(page.getByRole('heading', { name: '1-xona reytingi' })).toBeVisible();
+  const table = page.getByRole('table', { name: 'Operatorlar reytingi' });
+  const me = table.locator('[aria-current="true"]');
   await expect(me).toContainText('Dilnoza Karimova');
-  await expect(me).toContainText('(siz)');
-  await page.getByRole('link', { name: 'Shu oy' }).click();
-  await expect(page.getByRole('heading', { name: 'Shu oy reytingi' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Reja' })).toBeVisible();
-  const rows = page.locator('tbody tr');
+  await expect(me).toContainText('Siz');
+  await expect(table.getByRole('columnheader', { name: 'Oy rejasi' })).toBeVisible();
+  await page.getByRole('link', { name: 'Bugun', exact: true }).click();
+  await expect(page).toHaveURL(/davr=bugun/);
+  await expect(table.getByRole('columnheader', { name: 'Oy rejasi' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Shu oy', exact: true }).click();
+  await expect(table.getByRole('columnheader', { name: 'Oy rejasi' })).toBeVisible();
+  const rows = table.locator('[data-rank]');
   expect(await rows.count()).toBe(2);
-  const orders = await rows.locator('td:nth-child(3)').allInnerTexts();
-  const n = orders.map((t) => Number(t.replace(/\D/g, '')));
+  const orders = await rows.locator('[role="cell"]:nth-child(3)').allInnerTexts();
+  const n = orders.map((t) => parseInt(t, 10));
   expect(n[0]).toBeGreaterThanOrEqual(n[1]!);
   await expect(page.getByText(/oylig/i)).toHaveCount(0);
 });

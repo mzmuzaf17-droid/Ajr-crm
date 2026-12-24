@@ -50,6 +50,7 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
   // The lead card is a focused, full-screen workspace: no panel, no top row, only its own (docs/loyiha.md 16, V4; U31).
   const cardPage = pathname.startsWith('/lid/');
   const boardPage = pathname === '/lidlar' || pathname === '/baza';
+  const homePage = pathname === '/';
   const fold = () => {
     document.cookie = `${SIDEBAR_COOKIE}=${folded ? '' : SIDEBAR_FOLDED}; path=/; max-age=31536000; samesite=lax`;
     setFolded(!folded);
@@ -66,7 +67,14 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
       {!cardPage && (
         <>
           <SidePanel me={me} demo={demo} news={news} folded={folded} onFold={fold} />
-          <TopBar me={me} products={products} sources={sources} board={boardPage} toolbarRef={setToolbar} />
+          <TopBar
+            me={me}
+            products={products}
+            sources={sources}
+            board={boardPage}
+            home={homePage}
+            toolbarRef={setToolbar}
+          />
         </>
       )}
       <main
@@ -76,10 +84,12 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
             ? 'w-full gap-5'
             : boardPage
               ? 'w-full px-2 md:px-3 lg:pb-3'
+              : homePage
+                ? 'mx-auto max-w-[1660px] px-2 pb-2 md:px-3 lg:pb-3'
               : 'mx-auto max-w-[1660px] gap-5 px-2 pt-1 pb-2 md:px-3 lg:pb-6',
         )}
       >
-        <WorkspaceToolbarTarget.Provider value={boardPage ? toolbar : null}>{children}</WorkspaceToolbarTarget.Provider>
+        <WorkspaceToolbarTarget.Provider value={boardPage || homePage ? toolbar : null}>{children}</WorkspaceToolbarTarget.Provider>
       </main>
       {!cardPage && <BottomBar me={me} demo={demo} news={news} />}
       <CommandSearch />
@@ -96,12 +106,15 @@ function TopBar({
   products,
   sources,
   board,
+  home,
   toolbarRef,
 }: {
   me: Person;
   products: ProductOption[];
   sources: SourceOption[];
   board: boolean;
+  /** The home screen puts its greeting and tabs before the search. */
+  home: boolean;
   toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
   const pathname = usePathname();
@@ -119,19 +132,28 @@ function TopBar({
           board ? 'max-md:flex-wrap' : 'mx-auto max-w-[1636px]',
         )}
       >
-        {board ? (
-          <div ref={toolbarRef} className="contents" />
-        ) : (
+        {(board || home) && <div ref={toolbarRef} className="contents" />}
+        {!board && (
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('ajr:search'))}
             aria-label="Qidirish (Ctrl K)"
             title="Umumiy qidiruv (Ctrl K)"
-            className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[22px] bg-muted px-4 text-left text-subtle hover:text-fg"
+            className={cx(
+              'flex h-11 items-center gap-2.5 rounded-[22px] bg-muted text-left text-subtle hover:text-fg',
+              home
+                ? 'max-md:ml-auto max-md:w-11 max-md:flex-none max-md:justify-center md:min-w-0 md:flex-1 md:px-4'
+                : 'min-w-0 flex-1 px-4',
+            )}
           >
             <Search className="size-[17px] shrink-0" aria-hidden />
-            <span className="flex-1 truncate">Lid, mijoz yoki telefon</span>
-            <kbd className="hidden rounded-md border border-line px-1.5 font-sans text-xs sm:inline">Ctrl K</kbd>
+            <span className={cx('flex-1 truncate', home && 'max-md:hidden')}>Lid, mijoz yoki telefon</span>
+            <kbd
+              className={cx(
+                'hidden rounded-md border border-line px-1.5 font-sans text-xs',
+                home ? 'xl:inline' : 'sm:inline',
+              )}
+            >Ctrl K</kbd>
           </button>
         )}
         {me.role !== 'operator' && !board && (

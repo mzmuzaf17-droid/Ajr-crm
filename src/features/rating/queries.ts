@@ -17,3 +17,20 @@ export interface RatingRow {
 export function loadRating(tx: Tx, period: RatingPeriod): Promise<RatingRow[]> {
   return tx.q<RatingRow>('select * from public.rating($1)', [period]);
 }
+
+export interface RoomRow {
+  place: number;
+  room_id: string;
+  room: string;
+  rop: string | null;
+  operators: number;
+  orders: number;
+  total: number;
+  progress: number | null;
+  is_mine: boolean;
+}
+
+/** Rooms against each other (U34), by the same rule. Everybody sees the totals; never pay or a plan amount. */
+export function loadRooms(tx: Tx, period: RatingPeriod): Promise<RoomRow[]> {
+  return tx.q<RoomRow>('select * from public.rooms_rating($1)', [period]);
+}

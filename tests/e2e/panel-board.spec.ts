@@ -74,7 +74,7 @@ test('U33 panel: the page slides only when I fold the panel, not when a card ope
   expect(await slides()).toBe(1);
 });
 
-test('U33 panel: what each role sees, and the month plan is the one of the home screen', async ({ page }) => {
+test('U33 panel: what each role sees, and the month plan is the one of the rating', async ({ page }) => {
   const names = () =>
     panel(page)
       .getByRole('navigation')
@@ -85,7 +85,8 @@ test('U33 panel: what each role sees, and the month plan is the one of the home 
   const plan = panel(page).locator('[data-plan]');
   await expect(plan).toContainText('Oy rejasi');
   const percent = (await plan.innerText()).match(/(\d+)%/)![1]!;
-  await expect(page.locator('main')).toContainText(`${percent}%`);
+  await page.goto('/?tab=reyting');
+  await expect(page.locator('main [data-rank][aria-current="true"]')).toContainText(`${percent}%`);
 
   await login(page, 'rop');
   expect(await names()).toEqual(['Bosh ekran', 'Lidlar', 'Vazifalar', 'Xona', 'Kuryerlar', 'Analitika', 'AI agent']);
