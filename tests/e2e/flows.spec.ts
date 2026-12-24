@@ -912,8 +912,7 @@ test('compact Kanban shows more stages and cards in a short desktop window witho
   await expect(page.getByRole('dialog', { name: 'Filtr' })).toHaveCount(0);
   for (const width of [320, 390, 1024, 1360]) {
     await page.setViewportSize({ width, height: 648 });
-    // The room of the panel slides away in 200 ms: measure once it has stopped.
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   }
 });
 

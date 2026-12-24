@@ -1,7 +1,7 @@
 'use client';
 import { Download, Search } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { WorkspaceToolbarTarget } from '@/components/workspace-toolbar';
 import { ChatProvider, useMessages, type Messages } from '@/features/chat/chat-button';
 import { CommandSearch } from '@/features/leads/command-search';
@@ -36,6 +36,14 @@ export function AppShell({ messages, ...props }: ShellProps & { messages: Messag
 
 function Frame({ me, demo, products, sources, folded: initialFolded, children }: ShellProps) {
   const [folded, setFolded] = useState(initialFolded);
+  // The page slides only while I fold or open the panel. A card that opens or closes stands in its place at once:
+  // its text would wrap anew at every step of the slide.
+  const [sliding, setSliding] = useState(false);
+  useEffect(() => {
+    if (!sliding) return;
+    const t = setTimeout(() => setSliding(false), 250);
+    return () => clearTimeout(t);
+  }, [sliding, folded]);
   const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const { news } = useMessages()!;
@@ -45,11 +53,15 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
   const fold = () => {
     document.cookie = `${SIDEBAR_COOKIE}=${folded ? '' : SIDEBAR_FOLDED}; path=/; max-age=31536000; samesite=lax`;
     setFolded(!folded);
+    setSliding(true);
   };
   return (
     <div
       data-side={cardPage ? 'none' : folded ? 'folded' : 'open'}
-      className="ajr-shell min-h-screen transition-[padding] duration-[180ms] ease-[ease]"
+      className={cx(
+        'ajr-shell min-h-screen',
+        sliding && !cardPage && 'transition-[padding] duration-[180ms] ease-[ease]',
+      )}
     >
       {!cardPage && (
         <>

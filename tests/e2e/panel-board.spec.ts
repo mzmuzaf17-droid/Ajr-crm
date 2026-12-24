@@ -41,6 +41,39 @@ test('U33 panel: the CRM name on top, folds to icons and stays so; a passing mou
   expect(await widthOf(side)).toBe(228);
 });
 
+test('U33 panel: the page slides only when I fold the panel, not when a card opens or closes', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar');
+  await page.evaluate(() => {
+    const w = window as unknown as { slides: number };
+    w.slides = 0;
+    document.addEventListener('transitionrun', (e) => {
+      if ((e.target as Element).matches('.ajr-shell') && e.propertyName === 'padding-left') w.slides++;
+    });
+  });
+  const slides = () => page.evaluate(() => (window as unknown as { slides: number }).slides);
+  await board(page)
+    .getByRole('button', { name: /kartani ochish/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await expect(page.getByRole('region', { name: 'Mijoz', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Lidlarga qaytish' }).click();
+  await expect(board(page)).toBeVisible();
+  await page.waitForTimeout(250);
+  expect(await slides()).toBe(0);
+  await page.getByRole('button', { name: 'Panelni yig‘ish' }).click();
+  await expect.poll(slides).toBe(1);
+  await page.waitForTimeout(400);
+  await board(page)
+    .getByRole('button', { name: /kartani ochish/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/lid\//);
+  await page.waitForTimeout(250);
+  expect(await slides()).toBe(1);
+});
+
 test('U33 panel: what each role sees, and the month plan is the one of the home screen', async ({ page }) => {
   const names = () =>
     panel(page)

@@ -349,7 +349,7 @@ Tashqi narsa kerak (joyi kartada tayyor): suhbat yozuvi — SIP provayder; AI xu
 
 Muzaffar tasdiqlagan maket (Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 qo'yildi. Ranglar `globals.css`dagi `.nv` bo'limida; panel `src/components/side-panel.tsx`, telefon qatori `bottom-bar.tsx`, Xabarlar `src/features/notifications/messages.tsx`, doska `src/features/leads/kanban.tsx`.
 
-- **Yon panel (228 px):** tepada AJR CRM belgisi va yig'ish tugmasi (yig'ilganda 64 px; tanlov eslab qolinadi, sichqoncha kelganda o'zi ochilmaydi). "Ish": Bosh ekran, Lidlar (yangi lidlar soni), Vazifalar (kechikkanlar soni), ROP/adminga Xona va Kuryerlar. "O'sish": Analitika, AI agent. "Baza" menyuda emas, doskaning tepasida: **Lidlar | Baza**.
+- **Yon panel (228 px):** tepada AJR CRM belgisi va yig'ish tugmasi (yig'ilganda 64 px; tanlov eslab qolinadi, sichqoncha kelganda o'zi ochilmaydi; sahifa faqat shu tugma bosilganda sirpanadi, karta ochilganda joyida turadi). "Ish": Bosh ekran, Lidlar (yangi lidlar soni), Vazifalar (kechikkanlar soni), ROP/adminga Xona va Kuryerlar. "O'sish": Analitika, AI agent. "Baza" menyuda emas, doskaning tepasida: **Lidlar | Baza**.
 - **Oxirgi ochilganlar:** shu kompyuterda oxirgi ochilgan 5 ta mijoz, etap rangi bilan. Brauzerda faqat lid raqamlari turadi, ism va etap har safar serverdan huquq bo'yicha olinadi; "Chiqish"da o'chadi.
 - **"Oy rejasi"** (operatorda): foiz va bugungi savdo — `plan_status`dan, bosh ekrandagi bilan bir xil.
 - **Pastda operator:** bosilsa menyu — ism, rol va xona, ichki raqam, Mening profilim, Parolni almashtirish, Rang (Muz, Asal, Tun, Avto), Chiqish.
