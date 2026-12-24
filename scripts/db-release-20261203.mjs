@@ -15,6 +15,10 @@ const pending = [
   '20261221000000_b2_course.sql',
   '20261222000000_b2_repeat_ltv.sql',
   '20261223000000_b3_cautions.sql',
+  '20261224000000_u31_contacts_address.sql',
+  '20261224000100_u31_talk.sql',
+  '20261224000200_u31_tasks_owner.sql',
+  '20261224000300_u31_orders_scripts.sql',
 ];
 if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
@@ -38,7 +42,8 @@ try {
       await tx`insert into app_private.schema_migrations (name) values (${name})`;
     }
     // Validate app-facing schema before transaction commit.
-    await tx`select pipeline, stage_version from public.v_leads limit 0`;
+    await tx`select pipeline, stage_version, district from public.v_leads limit 0`;
+    await tx`select reply_to from public.v_lead_events limit 0`;
     console.log(
       missing.length ? `AJR upgrade staged: ${missing.join(', ')}` : 'AJR release migrations already applied',
     );
