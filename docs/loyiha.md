@@ -407,6 +407,7 @@ Maketni Muzaffar tasdiqladi (25-dekabr). `docs/design/kartochka/` (B2) o'rniga s
 - **Kasallik skriptlari:** kasallik sahifasi (sog'lom/kasallikda rasmi, tanadagi joylar, raqam shkalasi, moddalar va dalili, shifokor davosi, "Qo'ng'iroqda" paneli), shikoyat bo'yicha izlash. Matnlar kodda (`illness.ts`), manbasi bilan, **qoralama: shifokor tekshirishi kerak**. "Davolaydi", "kafolat" deyilmaydi. Admin yozgan skript o'sha kasallik sahifasida "Savdo skripti" bo'lib chiqadi. Javoblar `customer_profile.answers`da.
 - **Baza (faqat qo'shuvchi):** `20261225000000_u36_card.sql`.
 - Tekshirish: `tests/db/card-history.test.ts`, `src/features/leads/card/*.test.ts`, `tests/e2e/card-layout.spec.ts`.
+
 ### UX tuzatish 14 (2026-12-24) — U38: jonli kirish sahifasi
 
 Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; kirish usuli o'zgarmasin.
@@ -416,7 +417,6 @@ Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; ki
 - **Qulaylik:** xatodan keyin login qoladi va kursor parolda turadi; Caps Lock yoqilgan bo'lsa aytiladi.
 - **O'zgarmadi:** login + parol, urinishlar cheklovi, sessiya. Baza o'zgarmadi, shuning uchun bitta commitni qaytarish kifoya.
 - Tekshirish: `tests/e2e/login.spec.ts`, `src/lib/greeting.test.ts`, `src/app/theme-contrast.test.ts`.
-
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
