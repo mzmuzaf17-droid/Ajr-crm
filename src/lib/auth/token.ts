@@ -8,7 +8,8 @@ function secret(): Uint8Array {
   if (demoPreview) return new TextEncoder().encode('ajr-demo-only-session-secret-change-me-000');
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 32) return new TextEncoder().encode(s);
-  if (process.env.DATABASE_URL) throw new Error('SESSION_SECRET (32+ belgi) o‘rnatilmagan');
+  if (process.env.DATABASE_URL || process.env.CRM_DATABASE_URL)
+    throw new Error('SESSION_SECRET (32+ belgi) o‘rnatilmagan');
   // Demo database only (no real data): a fixed development secret.
   return new TextEncoder().encode('ajr-demo-only-session-secret-change-me-000');
 }
