@@ -46,9 +46,15 @@ const STAGE_VAR: Record<Stage, string> = {
   invalid: 'inv',
 };
 
-export function stageStyle(s: Stage): { dot: string; bg: string; fg: string } {
+/** `solid` carries white text; only inside `.nv` (globals.css). */
+export function stageStyle(s: Stage): { dot: string; bg: string; fg: string; solid: string } {
   const k = STAGE_VAR[s];
-  return { dot: `var(--st-${k}-dot)`, bg: `var(--st-${k}-bg)`, fg: `var(--st-${k}-fg)` };
+  return {
+    dot: `var(--st-${k}-dot)`,
+    bg: `var(--st-${k}-bg)`,
+    fg: `var(--st-${k}-fg)`,
+    solid: `var(--st-${k}-solid)`,
+  };
 }
 
 export const REFUSE_REASONS: LostReason[] = ['expensive', 'distrust', 'not_needed', 'bought_elsewhere', 'other'];

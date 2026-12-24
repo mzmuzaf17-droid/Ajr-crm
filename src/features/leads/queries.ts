@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Tx } from '@/lib/db';
-import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
+import type { LostReason, Role, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { STAGES } from '@/lib/labels';
 import type { DeliveryState, ReturnReason } from '@/features/delivery/rules';
 import type { Caution } from './card/caution-rows';
@@ -488,6 +488,7 @@ export interface ChatThread {
   event: number;
   at: string;
   who: string;
+  role: Role | null;
   text: string;
   tags: { id: string; tag: string }[];
   unread: boolean;
@@ -502,6 +503,7 @@ export async function myChat(tx: Tx): Promise<ChatThread[]> {
     event_id: number;
     at: Date;
     actor_name: string | null;
+    actor_role: Role | null;
     note: string | null;
     data: { mentions?: { id: string; tag: string }[] } | null;
     unread: boolean;
@@ -513,6 +515,7 @@ export async function myChat(tx: Tx): Promise<ChatThread[]> {
     event: Number(r.event_id),
     at: new Date(r.at).toISOString(),
     who: (r.actor_name ?? 'Tizim').trim().split(/\s+/)[0]!,
+    role: r.actor_role,
     text: r.note ?? '',
     tags: r.data?.mentions ?? [],
     unread: r.unread,

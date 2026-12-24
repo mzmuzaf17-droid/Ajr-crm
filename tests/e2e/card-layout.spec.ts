@@ -140,6 +140,8 @@ test('U32 order window: products, prices and the sum; the order shows under "Zak
   const w = orderWindow(page);
   const total = w.getByTestId('order-total');
   await expect(total).toHaveText('0 so‘m');
+  // The window listens to Esc from the moment it has the focus.
+  await expect.poll(() => w.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(w).toHaveCount(0);
   await open.click();
@@ -245,7 +247,7 @@ test('U31 talk: one column, own notes in their own colour, days as headings, one
   await expect(talk(page).locator('[data-note-bubble="own"]')).toBeVisible();
 });
 
-test('U32 "@" names a colleague: the message reaches their Chat, they open the card, answer, and change nothing', async ({
+test('U32 "@" names a colleague: the message reaches their "Xabarlar", they open the card, answer, and change nothing', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -265,12 +267,12 @@ test('U32 "@" names a colleague: the message reaches their Chat, they open the c
 
   // Kamola, not the owner: the unread mark, the message, the card.
   await login(page, 'operator2');
-  const chat = page.getByRole('button', { name: /^Chat/ }).first();
+  const chat = page.getByRole('button', { name: /^Xabarlar/ });
   await expect(chat).toHaveAccessibleName(/ta yangi/);
   await chat.click();
   await page
-    .getByRole('dialog', { name: 'Chat' })
-    .getByRole('button', { name: /E2E Atmetka Mijoz/ })
+    .getByRole('dialog', { name: 'Xabarlar' })
+    .getByRole('button', { name: /^Dilnoza, operator.*E2E Atmetka Mijoz/ })
     .click();
   await expect(page).toHaveURL(new RegExp(new URL(url).pathname));
   const asked = talk(page).locator('[data-note-bubble="other"]').filter({ hasText: 'Eri telefon qilsa ulang' });

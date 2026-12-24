@@ -17,15 +17,12 @@ export function PageSkeleton({ variant = 'cards' }: { variant?: 'cards' | 'board
         <Bone className="hidden h-10 w-44 rounded-xl sm:block" />
       </div>
       {variant === 'board' && (
-        <div className="flex gap-3 overflow-hidden">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div
-              key={i}
-              className="flex w-72 shrink-0 flex-col gap-2.5 rounded-card border border-panel-line bg-card p-3"
-            >
+        <div className="flex gap-2.5 overflow-hidden">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="flex w-[236px] shrink-0 flex-col gap-2 rounded-[18px] bg-lane p-2">
               <Bone className="h-5 w-32" />
               {Array.from({ length: 3 }, (_, j) => (
-                <Bone key={j} className="h-28 rounded-2xl" />
+                <Bone key={j} className="h-[122px] rounded-[14px]" />
               ))}
             </div>
           ))}

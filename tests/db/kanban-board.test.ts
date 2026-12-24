@@ -60,7 +60,7 @@ describe('kanban column counts', () => {
 });
 
 describe('kanban due chip', () => {
-  it('a new lead is due at once (the "call now" task), so it is red as soon as that minute has passed', async () => {
+  it('a new lead is due at once (the "call now" task): the card shows that time, but not as late (U33)', async () => {
     await asUser(database, users.operator, async (tx) => {
       const [lead] = await tx.q<{ r: { id: string } }>('select public.create_lead($1) as r', [
         { full_name: 'Kanban sana sinov', phone: '97 003 44 31' },
@@ -70,9 +70,16 @@ describe('kanban due chip', () => {
         [lead!.r.id],
       );
       expect(row!.next_due.getTime()).toBe(row!.db_now.getTime());
-      const card = { stage: 'new' as const, next_due: row!.next_due.toISOString(), order_total: null, lost_reason: null };
-      expect(cardStatus(card, new Date(row!.db_now.getTime() - 60_000))).toMatchObject({ tone: 'today' });
-      expect(cardStatus(card, new Date(row!.db_now.getTime() + 60_000))).toMatchObject({ tone: 'overdue' });
+      const card = {
+        stage: 'new' as const,
+        next_due: row!.next_due.toISOString(),
+        order_total: null,
+        lost_reason: null,
+        stage_changed_at: row!.created_at.toISOString(),
+      };
+      const after = new Date(row!.db_now.getTime() + 60_000);
+      expect(cardStatus(card, after)).toMatchObject({ kind: 'due', tone: 'overdue', late: false });
+      expect(cardStatus({ ...card, stage: 'callback' }, after)).toMatchObject({ kind: 'due', late: true });
     });
   });
 
@@ -86,16 +93,29 @@ describe('kanban due chip', () => {
       await tx.q('select public.create_task($1)', [
         { lead_id: id, title: 'Keyinroq yana taklif', due_at: new Date(Date.now() + 3600_000).toISOString() },
       ]);
-      const [row] = await tx.q<{ is_open: boolean; next_due: Date | null; lost_reason: 'expensive' }>(
-        'select is_open, next_due, lost_reason from public.v_leads where id = $1',
+      const [row] = await tx.q<{
+        is_open: boolean;
+        next_due: Date | null;
+        lost_reason: 'expensive';
+        stage_changed_at: Date;
+      }>('select is_open, next_due, lost_reason, stage_changed_at from public.v_leads where id = $1',
         [id],
       );
       expect(row).toMatchObject({ is_open: false, lost_reason: 'expensive' });
       expect(row!.next_due).not.toBeNull();
       const later = new Date(Date.now() + 2 * 86400_000);
       expect(
-        cardStatus({ stage: 'refused', next_due: row!.next_due!.toISOString(), order_total: null, lost_reason: 'expensive' }, later),
-      ).toEqual({ kind: 'reason', label: 'Qimmat' });
+        cardStatus(
+          {
+            stage: 'refused',
+            next_due: row!.next_due!.toISOString(),
+            order_total: null,
+            lost_reason: 'expensive',
+            stage_changed_at: row!.stage_changed_at.toISOString(),
+          },
+          later,
+        ),
+      ).toMatchObject({ kind: 'closed', late: false, line: 'Qimmat' });
     });
   });
 

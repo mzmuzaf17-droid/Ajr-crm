@@ -127,7 +127,7 @@ function BulkBar({
     <div
       role="region"
       aria-label="Tanlangan lidlar"
-      className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/50 bg-card p-3 shadow-2xl"
+      className="sticky bottom-[calc(var(--page-end,0px)+0.75rem)] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-primary/50 bg-card p-3 shadow-2xl"
     >
       <b className="mr-1 text-sm">{ids.length} ta tanlandi</b>
       {operators && (

@@ -215,6 +215,70 @@ describe.each(Object.entries(themes))('customer card (%s)', (name, t) => {
   });
 });
 
+/** Side panel, board and "Xabarlar" (U33): their own surfaces; the see-through ones are laid over the page. */
+const ownNav = { light: {}, asal: block('.asal .nv,\n.asal.nv'), dark: block('.dark .nv,\n.dark.nv') };
+describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
+  const nav: Record<string, string> = { ...t, ...block('.nv'), ...ownNav[name as keyof typeof ownNav] };
+  const lay = (k: string, under: Rgb): Rgb => {
+    const v = nav[k];
+    if (!v) throw new Error(`Token ${k} is missing`);
+    const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(v);
+    return m ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), under) : hex(v);
+  };
+  const page = hex(nav['--background']!);
+  // The panel is a soft slope: both of its ends must carry the words.
+  const ends = [...nav['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
+    m[1] ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), page) : hex(m[0]),
+  );
+  it('the panel has two ends', () => expect(ends).toHaveLength(2));
+  it.each(['--n-item', '--muted-foreground', '--foreground', '--destructive'])('%s on the panel ≥ 4.5:1', (k) => {
+    for (const end of ends) {
+      expect(contrast(hex(nav[k]!), end)).toBeGreaterThanOrEqual(AA);
+      expect(contrast(hex(nav[k]!), lay('--n-hover', end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
+    }
+  });
+  const at = {
+    on: lay('--n-on', page),
+    chip: lay('--n-chip', page),
+    late: lay('--n-late', page),
+    face: lay('--n-face', page),
+    avatar: lay('--n-avatar', page),
+    strip: lay('--n-strip', page),
+    field: lay('--muted', lay('--n-strip', page)),
+    card: lay('--n-card', page),
+    hovered: lay('--muted', lay('--n-card', page)),
+    pop: lay('--n-pop', page),
+    soft: lay('--primary-soft', page),
+  };
+  it.each([
+    ['--primary-strong', 'on'],
+    ['--muted-foreground', 'on'],
+    ['--foreground', 'on'],
+    ['--primary-strong', 'chip'],
+    ['--n-late-fg', 'late'],
+    ['--link', 'face'],
+    ['--link', 'avatar'],
+    ['--foreground', 'strip'],
+    ['--link', 'strip'],
+    ['--muted-foreground', 'field'],
+    ['--foreground', 'field'],
+    ['--foreground', 'card'],
+    ['--muted-foreground', 'card'],
+    ['--destructive', 'card'],
+    ['--muted-foreground', 'hovered'],
+    ['--foreground', 'pop'],
+    ['--muted-foreground', 'pop'],
+    ['--link', 'pop'],
+    ['--destructive', 'pop'],
+    ['--primary-strong', 'soft'],
+  ] as [string, keyof typeof at][])('%s on the %s ≥ 4.5:1', (k, on) => {
+    expect(contrast(hex(nav[k]!), at[on])).toBeGreaterThanOrEqual(AA);
+  });
+  it.each(['new', 'na', 'cons', 'cb', 'alm', 'ord', 'lost', 'inv'])('white on the solid stage colour %s', (k) => {
+    expect(contrast([255, 255, 255], hex(nav[`--st-${k}-solid`]!))).toBeGreaterThanOrEqual(AA);
+  });
+});
+
 // Dashboard charts are graphics: WCAG 1.4.11 asks 3:1 against the card for lines and the donut.
 describe.each(Object.entries(themes))('dashboard charts (%s)', (_name, t) => {
   it.each(['--dash-placed', '--dash-kept', '--dash-ordered'])('%s on the card ≥ 3:1', (k) => {

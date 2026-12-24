@@ -29,7 +29,7 @@ export function Toast({
     <div
       role={ok ? 'status' : 'alert'}
       className={cx(
-        'ajr-toast fixed bottom-4 left-4 z-[70] flex max-w-[min(26rem,calc(100vw-2rem))] items-start gap-2 rounded-xl border px-3 py-2 text-sm font-semibold shadow-xl lg:left-24',
+        'ajr-toast fixed z-[70] flex max-w-[min(26rem,calc(100vw-2rem))] items-start gap-2 rounded-xl border px-3 py-2 text-sm font-semibold shadow-xl',
         ok
           ? 'pointer-events-none border-success-line bg-success-soft text-success-strong'
           : 'border-danger-line bg-danger-soft text-danger-strong',

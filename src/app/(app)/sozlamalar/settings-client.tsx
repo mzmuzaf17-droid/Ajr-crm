@@ -158,7 +158,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <div
           role="region"
           aria-label="Saqlanmagan o‘zgarishlar"
-          className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-xl"
+          className="fixed inset-x-4 bottom-[calc(var(--page-end,0px)+1rem)] z-30 mx-auto flex max-w-2xl flex-wrap items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 shadow-xl"
         >
           <span className="min-w-0 flex-1 text-sm">
             {error ? (

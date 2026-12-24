@@ -7,36 +7,61 @@ import { GO_SMALL, ICON } from '@/features/leads/card/kit';
 import { CHAT_EVENT, MESSAGE_EVENT } from '@/features/leads/card/shortcuts';
 import { splitText } from '@/features/leads/card/talk';
 import type { ChatThread } from '@/features/leads/queries';
+import { markMessagesRead } from '@/features/notifications/actions';
+import type { News } from '@/features/notifications/queries';
 import { chatWhen } from '@/lib/format';
+import { addRecent, RECENT_COOKIE } from '@/lib/ui-prefs';
 
 const EVERY = 30_000;
 
-interface Chat {
-  me: string;
+/** Everything the server sends about what waits for me: messages of colleagues, new leads, numbers of the panel. */
+export interface Messages {
   threads: ChatThread[];
+  news: News;
+}
+interface Chat extends Messages {
+  me: string;
   open: (t: ChatThread) => void;
+  /** "Hammasi o‘qildi" */
+  readAll: () => void;
 }
 const Context = createContext<Chat | null>(null);
+export const useMessages = () => use(Context);
+
+/** "Oxirgi ochilganlar": the card that is open now goes first (only its id is kept, see ui-prefs). */
+function remember(me: string, pathname: string) {
+  const lead = /^\/lid\/([^/]+)$/.exec(pathname)?.[1];
+  if (!lead) return;
+  const now = document.cookie.split('; ').find((c) => c.startsWith(`${RECENT_COOKIE}=`));
+  const next = addRecent(now?.slice(RECENT_COOKIE.length + 1), me, lead);
+  document.cookie = `${RECENT_COOKIE}=${next}; path=/; max-age=2592000; samesite=lax`;
+}
 
 /**
- * "Chat": messages colleagues wrote for me with "@" on client cards. Asked again now and then while the page is seen;
- * a new one shows a small card, wherever I am.
+ * Messages colleagues wrote for me with "@" on client cards, new leads, and the numbers of the side panel. Asked
+ * again on every page change and now and then while the page is seen; a new message shows a small card, wherever I am.
  */
-export function ChatProvider({ me, initial, children }: { me: string; initial: ChatThread[]; children: ReactNode }) {
+export function ChatProvider({ me, initial, children }: { me: string; initial: Messages; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [threads, setThreads] = useState(initial);
+  const [data, setData] = useState(initial);
+  const [given, setGiven] = useState(initial);
+  if (given !== initial) {
+    // The server drew the page again (a stage was changed, a task closed): its numbers are the newest.
+    setGiven(initial);
+    setData(initial);
+  }
   const [ping, setPing] = useState<ChatThread | null>(null);
-  const known = useRef(new Set(initial.map((t) => t.event)));
-  const path = useRef(pathname);
+  const known = useRef(new Set(initial.threads.map((t) => t.event)));
+  const path = useRef<string | null>(null);
 
   const load = useCallback(async () => {
-    const r = await fetch('/api/chat', { cache: 'no-store' }).catch(() => null);
+    const r = await fetch('/api/xabarlar', { cache: 'no-store' }).catch(() => null);
     if (!r?.ok) return;
-    const list = (await r.json()) as ChatThread[];
-    setThreads(list);
-    const fresh = list.filter((t) => t.unread && !known.current.has(t.event));
-    for (const t of list) known.current.add(t.event);
+    const now = (await r.json()) as Messages;
+    setData(now);
+    const fresh = now.threads.filter((t) => t.unread && !known.current.has(t.event));
+    for (const t of now.threads) known.current.add(t.event);
     const here = fresh.find((t) => path.current === `/lid/${t.lead}`);
     // Its card is open already: the message comes into the talk there.
     if (here) router.refresh();
@@ -45,10 +70,11 @@ export function ChatProvider({ me, initial, children }: { me: string; initial: C
   }, [router]);
 
   useEffect(() => {
-    const first = path.current === pathname;
+    const first = path.current === null || path.current === pathname;
     path.current = pathname;
+    remember(me, pathname);
     if (!first) void load();
-  }, [pathname, load]);
+  }, [pathname, load, me]);
   useEffect(() => {
     const seen = () => {
       if (document.visibilityState === 'visible') void load();
@@ -72,7 +98,15 @@ export function ChatProvider({ me, initial, children }: { me: string; initial: C
     },
     [router],
   );
-  const value = useMemo(() => ({ me, threads, open }), [me, threads, open]);
+  const readAll = useCallback(() => {
+    setData((d) => ({
+      threads: d.threads.map((t) => ({ ...t, unread: false })),
+      news: { ...d.news, unseen: 0, leads: d.news.leads.map((l) => ({ ...l, unread: false })) },
+    }));
+    // Not saved: the marks come back with the true state.
+    void markMessagesRead().catch(load);
+  }, [load]);
+  const value = useMemo(() => ({ me, ...data, open, readAll }), [me, data, open, readAll]);
 
   return (
     <Context value={value}>
@@ -109,7 +143,7 @@ export function ChatProvider({ me, initial, children }: { me: string; initial: C
   );
 }
 
-function Words({ thread, me }: { thread: ChatThread; me: string }) {
+export function Words({ thread, me }: { thread: ChatThread; me: string }) {
   return splitText(thread.text, thread.tags, me).map((p, i) => (
     <span
       key={i}
@@ -124,8 +158,8 @@ function Words({ thread, me }: { thread: ChatThread; me: string }) {
   ));
 }
 
-/** The button with the number of unread messages; `word`: also says "Chat" (on the client card). */
-export function ChatButton({ word = false, className }: { word?: boolean; className?: string }) {
+/** "Chat" on the client card, with the number of unread messages. Other pages have "Xabarlar". */
+export function ChatButton() {
   const chat = use(Context);
   const [shown, setShown] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -151,7 +185,7 @@ export function ChatButton({ word = false, className }: { word?: boolean; classN
   const unread = chat.threads.filter((t) => t.unread).length;
 
   return (
-    <span ref={box} className={cx('kc relative flex-none', !word && 'print:hidden')}>
+    <span ref={box} className="kc relative flex-none">
       <button
         ref={button}
         type="button"
@@ -160,20 +194,14 @@ export function ChatButton({ word = false, className }: { word?: boolean; classN
         aria-label={unread ? `Chat: ${unread} ta yangi` : 'Chat'}
         title="Chat"
         onClick={() => setShown((v) => !v)}
-        className={
-          className ??
-          'inline-flex h-11 items-center gap-[7px] rounded-[22px] border border-k-field bg-card px-[13px] font-semibold text-fg max-[700px]:px-[11px]'
-        }
+        className="inline-flex h-11 items-center gap-[7px] rounded-[22px] border border-k-field bg-card px-[13px] font-semibold text-fg max-[700px]:px-[11px]"
       >
-        <ChatIcon size={word ? 17 : 18} />
-        {word && <span className="max-[700px]:hidden">Chat</span>}
+        <ChatIcon size={17} />
+        <span className="max-[700px]:hidden">Chat</span>
         {unread > 0 && (
           <span
             aria-hidden
-            className={cx(
-              'h-[19px] min-w-[19px] rounded-full bg-k-go px-[5px] text-center text-[12px] leading-[19px] font-semibold text-action-fg',
-              !word && 'absolute -top-1 -right-1',
-            )}
+            className="h-[19px] min-w-[19px] rounded-full bg-k-go px-[5px] text-center text-[12px] leading-[19px] font-semibold text-action-fg"
           >
             {unread}
           </span>

@@ -1,0 +1,61 @@
+import {
+  ChartColumn,
+  DoorOpen,
+  House,
+  ListChecks,
+  Settings,
+  Sparkles,
+  Truck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import type { News } from '@/features/notifications/queries';
+import type { Role } from '@/lib/labels';
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: { n: number; late: boolean; title: string };
+}
+
+/** The menu of the CRM, the same on the side panel and in the button row of a phone. */
+export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue'>) {
+  const work: NavItem[] = [
+    { href: '/', label: 'Bosh ekran', icon: House },
+    {
+      href: '/lidlar',
+      label: 'Lidlar',
+      icon: Users,
+      badge: { n: counts.newLeads, late: false, title: 'yangi lid qo‘ng‘iroq kutmoqda' },
+    },
+    {
+      href: '/vazifalar',
+      label: 'Vazifalar',
+      icon: ListChecks,
+      badge: { n: counts.overdue, late: true, title: 'kechikkan vazifa' },
+    },
+  ];
+  const team: NavItem[] =
+    role === 'operator'
+      ? []
+      : [
+          { href: '/xona', label: 'Xona', icon: DoorOpen },
+          { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck },
+        ];
+  const grow: NavItem[] = [
+    { href: '/analitika', label: 'Analitika', icon: ChartColumn },
+    { href: '/ai', label: 'AI agent', icon: Sparkles },
+  ];
+  const admin: NavItem[] = role === 'admin' ? [{ href: '/sozlamalar', label: 'Sozlamalar', icon: Settings }] : [];
+  return { work, team, grow, admin };
+}
+
+/** "Baza" is the second board of "Lidlar" (the switch above it), not a page of its own. */
+export function isActive(href: string, pathname: string): boolean {
+  if (href === '/') return pathname === '/';
+  const under = (p: string) => pathname === p || pathname.startsWith(`${p}/`);
+  return under(href) || (href === '/lidlar' && under('/baza'));
+}
+
+export const badgeText = (n: number) => (n > 99 ? '99+' : String(n));

@@ -4,46 +4,65 @@ import { cardStatus } from './kanban-status';
 
 // 29 Nov 2026, 12:00 in Tashkent.
 const now = new Date('2026-11-29T07:00:00Z');
-const open = { stage: 'callback' as const, next_due: null, order_total: null, lost_reason: null };
+const open = {
+  stage: 'callback' as const,
+  next_due: null,
+  order_total: null,
+  lost_reason: null,
+  stage_changed_at: '2026-11-28T05:10:00Z',
+};
 
 describe('kanban card status (bottom row)', () => {
-  it('open lead: the next call time, red only once it has passed', () => {
-    expect(cardStatus({ ...open, next_due: '2026-11-29T06:59:00Z' }, now)).toMatchObject({
+  it('open lead: always the day and the time of the next call; late only once it has passed', () => {
+    expect(cardStatus({ ...open, next_due: '2026-11-29T06:59:00Z' }, now)).toEqual({
       kind: 'due',
       tone: 'overdue',
-      label: '11:59',
+      late: true,
+      label: '29-noy, 11:59',
       title: 'Muddati o‘tgan: bugun 11:59',
+      line: null,
     });
     expect(cardStatus({ ...open, next_due: '2026-11-29T09:30:00Z' }, now)).toMatchObject({
-      kind: 'due',
       tone: 'today',
-      label: '14:30',
+      late: false,
+      label: '29-noy, 14:30',
       title: 'Keyingi qo‘ng‘iroq: bugun 14:30',
     });
     expect(cardStatus({ ...open, next_due: '2026-12-01T05:00:00Z' }, now)).toMatchObject({
-      kind: 'due',
       tone: 'later',
-      label: '1-dek',
+      late: false,
+      label: '1-dek, 10:00',
+    });
+  });
+
+  it('a new lead is due the moment it comes: its time is shown, but not as late', () => {
+    expect(cardStatus({ ...open, stage: 'new', next_due: '2026-11-29T06:59:00Z' }, now)).toMatchObject({
+      tone: 'overdue',
+      late: false,
+      label: '29-noy, 11:59',
     });
   });
 
   it('open lead without a task says so', () => {
-    expect(cardStatus(open, now)).toEqual({ kind: 'none', label: 'Vazifasiz' });
+    expect(cardStatus(open, now)).toMatchObject({ kind: 'none', label: 'Vazifasiz', line: null });
   });
 
-  it('a closed lead never shows a due chip, even with a leftover personal task', () => {
+  it('a closed lead: the sum or the reason in the note line, and when it was closed; never a due time', () => {
     const due = '2026-11-20T05:00:00Z';
-    expect(cardStatus({ stage: 'refused', next_due: due, order_total: null, lost_reason: 'expensive' }, now)).toEqual({
-      kind: 'reason',
-      label: 'Qimmat',
+    expect(
+      cardStatus({ ...open, stage: 'refused', next_due: due, order_total: null, lost_reason: 'expensive' }, now),
+    ).toEqual({
+      kind: 'closed',
+      late: false,
+      label: '28-noy, 10:10',
+      title: 'Atkaz: kecha 10:10',
+      line: 'Qimmat',
     });
-    expect(cardStatus({ stage: 'invalid', next_due: due, order_total: null, lost_reason: null }, now)).toEqual({
-      kind: 'none',
-      label: null,
-    });
-    expect(cardStatus({ stage: 'confirmed', next_due: due, order_total: 760000, lost_reason: null }, now)).toEqual({
-      kind: 'money',
-      label: money(760000),
+    expect(cardStatus({ ...open, stage: 'invalid', next_due: due }, now)).toMatchObject({ kind: 'closed', line: null });
+    expect(cardStatus({ ...open, stage: 'confirmed', next_due: due, order_total: 760000 }, now)).toMatchObject({
+      kind: 'closed',
+      line: money(760000),
+      label: '28-noy, 10:10',
     });
   });
 });
