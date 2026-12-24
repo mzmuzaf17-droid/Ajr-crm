@@ -3,11 +3,13 @@ import { expect, login, settle, test } from './helpers';
 const lanes = '[data-kanban-board] [data-lead]';
 
 test('U35 a page under the mouse opens without the grey page', async ({ page }) => {
-  // Whole pages that have arrived. "Lidlar" may come by itself a second after the CRM opens, before the mouse does.
+  // Whole pages the server has answered with. Not `requestfinished`: the browser may never report it for a page the
+  // router has read to the end. "Lidlar" may also come by itself, before the mouse does.
   const arrived = new Set<string>();
-  page.on('requestfinished', (r) => {
+  page.on('response', (r) => {
     const url = new URL(r.url());
-    if (url.searchParams.has('_rsc') && !r.headers()['next-router-prefetch']) arrived.add(url.pathname);
+    if (r.ok() && url.searchParams.has('_rsc') && !r.request().headers()['next-router-prefetch'])
+      arrived.add(url.pathname);
   });
   await login(page);
   await page.evaluate(() => {
@@ -25,9 +27,10 @@ test('U35 a page under the mouse opens without the grey page', async ({ page }) 
     const link = menu.getByRole('link', { name });
     await link.hover();
     await expect.poll(() => arrived.has(path)).toBe(true);
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(500);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(path === '/lidlar' ? page.locator(lanes).first() : page.locator('main h1')).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Analitika' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { grey: number }).grey)).toBe(0);
