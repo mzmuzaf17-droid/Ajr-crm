@@ -12,8 +12,7 @@ afterAll(async () => {
   await db?.close();
 });
 
-const one = async <T>(tx: Tx, sql: string, params: unknown[] = []) =>
-  (await tx.q<{ r: T }>(sql, params))[0]?.r as T;
+const one = async <T>(tx: Tx, sql: string, params: unknown[] = []) => (await tx.q<{ r: T }>(sql, params))[0]?.r as T;
 const newLead = async (tx: Tx, name: string, phone: string) =>
   (await one<{ id: string }>(tx, 'select public.create_lead($1) as r', [{ full_name: name, phone }])).id;
 const as = (tx: Tx, uid: string) =>
@@ -84,7 +83,9 @@ describe('closing a task on the card', () => {
       const now = await open(tx, id);
       expect(now).toHaveLength(1);
       expect(now[0]!.kind).toBe('callback');
-      const kinds = await tx.q(`select kind from public.v_lead_events where lead_id = $1 order by id desc limit 2`, [id]);
+      const kinds = await tx.q(`select kind from public.v_lead_events where lead_id = $1 order by id desc limit 2`, [
+        id,
+      ]);
       expect(kinds.map((k) => k.kind)).toEqual(['stage', 'task_done']);
       // "Boshqa" needs words: the closing comment is enough.
       await close(tx, now[0]!.id, { note: 'Eri ruxsat bermadi', stage: 'refused', data: { reason: 'other' } });
@@ -118,20 +119,25 @@ describe('the responsible operator', () => {
       ]);
       await refused(tx, () => tx.q('select * from public.lead_owners($1)', [id]), /FORBIDDEN/);
       await as(tx, DEMO_USERS.rop);
-      const cand = await tx.q<{ id: string; sold_at: Date | null; worked: boolean; open_leads: number; overdue: number }>(
-        'select * from public.owner_candidates($1)',
-        [id],
-      );
+      const cand = await tx.q<{
+        id: string;
+        sold_at: Date | null;
+        worked: boolean;
+        open_leads: number;
+        overdue: number;
+      }>('select * from public.owner_candidates($1)', [id]);
       expect(cand.map((c) => c.id)).toEqual([DEMO_USERS.operator2]);
       expect(cand[0]).toMatchObject({ worked: false, sold_at: null });
       expect(cand[0]!.open_leads).toBeGreaterThan(0);
       expect(
         await one(tx, 'select public.assign_leads($1::uuid[], $2, $3) as r', [[id], DEMO_USERS.operator2, 'Ta’tilda']),
       ).toBe(1);
-      const owners = await tx.q<{ name: string; until: Date | null; reason: string | null; orders: { total: number }[] }>(
-        'select * from public.lead_owners($1)',
-        [id],
-      );
+      const owners = await tx.q<{
+        name: string;
+        until: Date | null;
+        reason: string | null;
+        orders: { total: number }[];
+      }>('select * from public.lead_owners($1)', [id]);
       expect(owners.map((o) => o.name)).toEqual(['Kamola Nazarova', 'Dilnoza Karimova']);
       expect(owners[0]).toMatchObject({ until: null, reason: 'Ta’tilda', orders: [] });
       expect(owners[1]!.until).not.toBeNull();
@@ -187,7 +193,10 @@ describe('order lines with a hand-typed price', () => {
       const [a, b] = await products(tx);
       const id = await newLead(tx, 'Savat xato', '97 004 63 08');
       const bad = (items: object[]) => refused(tx, () => order(tx, id, { items }), /PRICE_REQUIRED/);
-      await bad([{ product_id: a!.id, qty: 1, price: 400_000 }, { product_id: b!.id, qty: 1 }]);
+      await bad([
+        { product_id: a!.id, qty: 1, price: 400_000 },
+        { product_id: b!.id, qty: 1 },
+      ]);
       await bad([{ product_id: a!.id, qty: 1, price: 0 }]);
       await order(tx, id, { total: 950_000, items: [{ product_id: a!.id, qty: 4 }] });
       expect(await one(tx, `select order_total as r from public.v_leads where id = $1`, [id])).toBe(950_000);
@@ -207,7 +216,10 @@ describe('order lines with a hand-typed price', () => {
         return (await tx.q('select region, district, address from public.v_leads where id = $1', [id]))[0];
       };
       const home = { region: 'Qashqadaryo', district: 'Qarshi shahri' };
-      expect(await save('97 004 63 09', 'Qashqadaryo, Qarshi shahri, Nasaf 12')).toEqual({ ...home, address: 'Nasaf 12' });
+      expect(await save('97 004 63 09', 'Qashqadaryo, Qarshi shahri, Nasaf 12')).toEqual({
+        ...home,
+        address: 'Nasaf 12',
+      });
       expect(await save('97 004 63 10', 'Buxoro, Kogon, Navoiy 3')).toEqual({ ...home, address: 'Eski 1' });
     });
   });
@@ -219,7 +231,13 @@ describe('scripts by ailment', () => {
       const list = await tx.q<{ id: string; title: string; questions: string[]; is_sample: boolean }>(
         'select id, title, questions, is_sample from public.sales_scripts order by sort',
       );
-      expect(list.map((s) => s.title)).toEqual(['Qon bosimi', 'Bo‘g‘im og‘rig‘i', 'Uyqusizlik', 'Qandli diabet', 'Oshqozon']);
+      expect(list.map((s) => s.title)).toEqual([
+        'Qon bosimi',
+        'Bo‘g‘im og‘rig‘i',
+        'Uyqusizlik',
+        'Qandli diabet',
+        'Oshqozon',
+      ]);
       expect(list.every((s) => s.is_sample && s.questions.length === 3)).toBe(true);
       const edit = { id: list[0]!.id, title: 'Qon bosimi', questions: ['Bosimingiz nechchi?', ' '], explain: 'Matn' };
       await refused(tx, () => tx.q('select public.admin_save_script($1)', [edit]), /FORBIDDEN/);

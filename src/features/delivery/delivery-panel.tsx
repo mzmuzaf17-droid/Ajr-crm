@@ -1,14 +1,11 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useId, useState, useTransition } from 'react';
-import { Badge, Button, Input, Select, Textarea, cx } from '@/components/ui';
+import { Button, Input, Select, Textarea } from '@/components/ui';
 import type { CardOrder } from '@/features/leads/queries';
 import { date, localDateISO } from '@/lib/format';
 import { setOrderDelivery } from './actions';
 import {
-  DELIVERY_LABEL,
-  DELIVERY_TONE,
-  NOT_SENT_LABEL,
   RETURN_REASONS,
   RETURN_REASON_LABEL,
   deliveryChoices,
@@ -26,7 +23,7 @@ const BUTTON: Record<DeliveryState, string> = {
   canceled: 'Bekor qilish',
 };
 
-/** B1: the delivery step of a confirmed order, on the lead card under "Buyurtma". */
+/** B1: what to do next with a confirmed order; stands in its row under "Zakazlar", which shows the state itself. */
 export function DeliveryPanel({ order, couriers }: { order: CardOrder; couriers: CourierOption[] }) {
   const router = useRouter();
   const ids = useId();
@@ -74,13 +71,7 @@ export function DeliveryPanel({ order, couriers }: { order: CardOrder; couriers:
   };
 
   return (
-    <div className="flex flex-col gap-2 border-t border-line pt-2" aria-label="Yetkazish">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-subtle">Yetkazish</span>
-        <Badge className={cx('text-xs', DELIVERY_TONE[state ?? 'none'])} data-testid="delivery-state">
-          {state ? DELIVERY_LABEL[state] : NOT_SENT_LABEL}
-        </Badge>
-      </div>
+    <div role="group" className="flex flex-col gap-2 border-t border-line pt-2" aria-label="Yetkazish">
       {order.courier_name && (
         <p className="text-xs break-words text-subtle">
           Kuryer: {order.courier_name}

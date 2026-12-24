@@ -3,6 +3,7 @@ import type { Tx } from '@/lib/db';
 import type { LostReason, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { STAGES } from '@/lib/labels';
 import type { DeliveryState, ReturnReason } from '@/features/delivery/rules';
+import type { Caution } from './card/caution-rows';
 
 export type Pipeline = 'lidlar' | 'baza';
 
@@ -37,6 +38,7 @@ export interface LeadRow {
   phone_e164: string;
   owner_name: string | null;
   region: string | null;
+  district: string | null;
   address: string | null;
   product_id: string | null;
   product_name: string | null;
@@ -124,7 +126,7 @@ export function where(f: LeadFilter, params: unknown[]): string {
   return w.length ? `where ${w.join(' and ')}` : '';
 }
 
-export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, address, product_id, product_name, source_name, source_kind,
+export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, district, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
@@ -183,10 +185,13 @@ export interface EventRow {
   actor_name: string | null;
   actor_role: string | null;
   pinned_at: Date | null;
+  /** the note this one answers (U31) */
+  reply_to: number | null;
 }
 
 export interface CardLead extends LeadRow {
   customer_id: string;
+  owner_id: string | null;
   assigned_at: Date | null;
   first_call_at: Date | null;
   order_id: string | null;
@@ -233,12 +238,41 @@ export interface CustomerOrder {
   items: { name: string; qty: number }[];
 }
 
-/** An open task of the lead (the card lists the soonest three above the note box). */
+/** An open task of the lead (the strip above the note box). */
 export interface OpenTask {
   id: string;
   kind: TaskKind;
   title: string | null;
   due_at: Date;
+  created_by: string | null;
+  created_by_name: string | null;
+  assignee_id: string | null;
+  assignee_name: string | null;
+}
+
+/** Another number of the customer: a relative who picks up the phone. */
+export interface CardContact {
+  id: string;
+  name: string;
+  phone: string;
+}
+
+/** Short summary of a recorded call: [title, text, second it starts at]. */
+export interface CallSummary {
+  rows: [string, string, number?][];
+}
+
+/**
+ * Who opens the card: the owner's side (own = may change it) or a colleague mentioned in its talk, who may read it
+ * and answer there. Makes the invited card readable for this one transaction (migration 20261224000100).
+ */
+export async function openLead(tx: Tx, id: string): Promise<{ own: boolean; invited: boolean }> {
+  if (!UUID.test(id)) return { own: false, invited: false };
+  const [r] = await tx.q<{ own: boolean; invited: boolean }>(
+    `select set_config('app.open_lead', $1, true), public.can_see_lead($1::uuid) as own, public.invited_to_lead($1::uuid) as invited`,
+    [id],
+  );
+  return { own: !!r?.own, invited: !!r?.invited };
 }
 
 /** Everything the full-page client card (design B2) shows. */
@@ -250,24 +284,24 @@ export async function leadCard(tx: Tx, id: string) {
     profile: Profile | null;
     items: { product_id: string; name: string; qty: number }[];
     order: Order | null;
-    previous: { n: number; sum: number };
     /** U31: all orders of this customer the reader may see, newest first (up to 50) */
     orders: CustomerOrder[];
     /** B2.2: delivered (paid) orders of this customer, all time; null before the first one */
     value: { deliveries: number; ltv: number } | null;
-    /** open tasks, soonest first (up to three) */
+    /** open tasks, soonest first */
     tasks: OpenTask[];
-    tasksTotal: number;
+    contacts: CardContact[];
+    summaries: Record<string, CallSummary>;
   };
   // One request to the database on the authenticated transaction instead of
   // a lead lookup followed by six round trips for its related rows.
   const [row] = await tx.q<CardDetails>(
-    `with card as (select ${LEAD_COLS}, customer_id, assigned_at, first_call_at, order_id
+    `with card as (select ${LEAD_COLS}, customer_id, owner_id, assigned_at, first_call_at, order_id
                     from public.v_leads where id = $1)
      select c.*,
        (select coalesce(jsonb_agg(to_jsonb(e) order by e.created_at, e.id), '[]'::jsonb) from
-         (select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at
-          from public.v_lead_events where lead_id = c.id order by created_at, id limit 300) e) as events,
+         (select id, kind, from_stage, to_stage, note, data, created_at, actor_id, actor_name, actor_role, pinned_at, reply_to
+          from public.v_lead_events where lead_id = c.id order by created_at desc, id desc limit 300) e) as events,
        (select to_jsonb(p) from
          (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
@@ -279,8 +313,6 @@ export async function leadCard(tx: Tx, id: string) {
                  o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason,
                  o.course_end::text
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
-       (select jsonb_build_object('n', count(*)::int, 'sum', coalesce(sum(order_total), 0)::bigint)
-          from public.v_leads where customer_id = c.customer_id and id <> c.id and order_id is not null) as previous,
        (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
          (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,
                  (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'qty', i.qty) order by p.sort, p.name), '[]'::jsonb)
@@ -289,16 +321,19 @@ export async function leadCard(tx: Tx, id: string) {
           where l.customer_id = c.customer_id order by o.confirmed_at desc, o.id limit 50) r) as orders,
        (select jsonb_build_object('deliveries', v.deliveries, 'ltv', v.ltv)
           from public.v_customer_value v where v.customer_id = c.customer_id) as value,
-       (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id) filter (where t.n <= 3), '[]'::jsonb)
-          from (select id, kind, title, due_at, row_number() over (order by due_at, id) as n from public.tasks
-                 where lead_id = c.id and done_at is null and canceled_at is null) t) as tasks,
-       (select count(*)::int from public.tasks
-          where lead_id = c.id and done_at is null and canceled_at is null) as "tasksTotal"
+       (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id), '[]'::jsonb)
+          from (select id, kind, title, due_at, created_by, public.staff_name(created_by) as created_by_name,
+                       assignee_id, public.staff_name(assignee_id) as assignee_name from public.tasks
+                 where lead_id = c.id and done_at is null and canceled_at is null order by due_at, id limit 30) t) as tasks,
+       (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name, 'phone', k.phone_e164) order by k.created_at, k.id), '[]'::jsonb)
+          from public.customer_contacts k where k.customer_id = c.customer_id) as contacts,
+       (select coalesce(jsonb_object_agg(k.call_id, k.summary), '{}'::jsonb)
+          from public.calls k where k.lead_id = c.id and k.summary is not null) as summaries
       from card c`,
     [id],
   );
   if (!row) return null;
-  const { events, profile, items, order, previous, orders, value, tasks, tasksTotal, ...lead } = row;
+  const { events, profile, items, order, orders, value, tasks, contacts, summaries, ...lead } = row;
   // JSON timestamps are strings; match the driver's normal timestamp decoding.
   for (const event of events) {
     event.created_at = new Date(event.created_at);
@@ -306,7 +341,67 @@ export async function leadCard(tx: Tx, id: string) {
   }
   for (const task of tasks) task.due_at = new Date(task.due_at);
   for (const o of orders) o.at = new Date(o.at);
-  return { lead, events, profile, items, order, previous, orders, value, tasks, tasksTotal };
+  return { lead, events, profile, items, order, orders, value, tasks, contacts, summaries };
+}
+
+/** What the order window starts with, the same from the card, the board and "Vazifalar". */
+export interface OrderStart {
+  name: string;
+  product_id: string | null;
+  /** ready address: region, district, street; empty while the street is not known */
+  address: string;
+  /** where the last order went, or the region and district */
+  before: string | null;
+  /** questions not asked yet, in small letters */
+  ask: string[];
+  cautions: Caution[];
+}
+
+export function orderStartOf(
+  lead: Pick<CardLead, 'full_name' | 'product_id' | 'region' | 'district' | 'address'>,
+  profile: Pick<Profile, 'allergy' | 'chronic' | 'pregnancy' | 'gender'> | null,
+  last: string | null,
+  cautions: Caution[],
+): OrderStart {
+  const home = [lead.region, lead.district].filter(Boolean).join(', ');
+  const empty = (v?: string | null) => !v?.trim();
+  return {
+    name: lead.full_name,
+    product_id: lead.product_id,
+    address: !lead.address ? '' : lead.district ? `${home}, ${lead.address}` : lead.address,
+    before: last || home || null,
+    ask: [
+      empty(profile?.allergy) && 'allergiya',
+      empty(profile?.chronic) && 'surunkali kasallik',
+      empty(profile?.pregnancy) && profile?.gender !== 'erkak' && 'homiladorlik, emizish',
+    ].filter((x): x is string => !!x),
+    cautions,
+  };
+}
+
+export const leadCautions = (tx: Tx, id: string) =>
+  // B3.1: questionnaire answers against the product caution rules.
+  tx.q<Caution>('select product_id, kind, status, answer, rule from public.lead_cautions($1)', [id]);
+
+export async function orderStart(tx: Tx, id: string): Promise<OrderStart | null> {
+  const [row] = await tx.q<{
+    full_name: string;
+    product_id: string | null;
+    region: string | null;
+    district: string | null;
+    address: string | null;
+    profile: Profile | null;
+    last: string | null;
+  }>(
+    `select l.full_name, l.product_id, l.region, l.district, l.address,
+       (select to_jsonb(p) from (select allergy, chronic, pregnancy, gender
+          from public.customer_profile where customer_id = l.customer_id) p) as profile,
+       (select o.address from public.v_leads k join public.orders o on o.id = k.order_id
+          where k.customer_id = l.customer_id and o.address is not null order by o.confirmed_at desc, o.id limit 1) as last
+     from public.v_leads l where l.id = $1`,
+    [id],
+  );
+  return row ? orderStartOf(row, row.profile, row.last, await leadCautions(tx, id)) : null;
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */
@@ -368,4 +463,59 @@ export async function quickSearch(tx: Tx, q: string) {
     `select id, full_name, phone_e164, stage, product_name, pipeline from public.v_leads ${w} order by created_at desc limit 8`,
     params,
   );
+}
+
+/** A talk script by ailment ("Kasallik skriptlari" on the card, "Sozlamalar" for the admin). */
+export interface SalesScript {
+  id: string;
+  title: string;
+  greeting: string;
+  questions: string[];
+  explain: string;
+  objection: string;
+  is_sample: boolean;
+}
+
+export const salesScripts = (tx: Tx) =>
+  tx.q<SalesScript>(
+    'select id, title, greeting, questions, explain, objection, is_sample from public.sales_scripts order by sort, title',
+  );
+
+/** One client in the "Chat" list: the last message written for me there. */
+export interface ChatThread {
+  lead: string;
+  customer: string;
+  event: number;
+  at: string;
+  who: string;
+  text: string;
+  tags: { id: string; tag: string }[];
+  unread: boolean;
+  /** what I answered after it */
+  mine: string | null;
+}
+
+export async function myChat(tx: Tx): Promise<ChatThread[]> {
+  const rows = await tx.q<{
+    lead_id: string;
+    customer: string;
+    event_id: number;
+    at: Date;
+    actor_name: string | null;
+    note: string | null;
+    data: { mentions?: { id: string; tag: string }[] } | null;
+    unread: boolean;
+    my_reply: string | null;
+  }>('select * from public.my_chat(30)');
+  return rows.map((r) => ({
+    lead: r.lead_id,
+    customer: r.customer,
+    event: Number(r.event_id),
+    at: new Date(r.at).toISOString(),
+    who: (r.actor_name ?? 'Tizim').trim().split(/\s+/)[0]!,
+    text: r.note ?? '',
+    tags: r.data?.mentions ?? [],
+    unread: r.unread,
+    mine: r.my_reply,
+  }));
 }

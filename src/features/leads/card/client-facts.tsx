@@ -1,0 +1,435 @@
+'use client';
+import { useRef, useState, type ReactNode } from 'react';
+import { cx } from '@/components/ui';
+import { savePlace, saveField, type CardField } from '../actions';
+import { findPlaces, placesOf, PLACE_REGIONS } from '@/lib/places';
+import { useCard } from './card-context';
+import { AlertIcon, CloseIcon, DownIcon, LeftIcon } from './icons';
+import { Heading, HR, INPUT } from './kit';
+
+/** What is known about the client, ready to show. Empty: not asked yet. */
+export interface Facts {
+  problem: string;
+  for_whom: string;
+  age: string;
+  product_id: string;
+  product: string;
+  allergy: string;
+  chronic: string;
+  pregnancy: string;
+  previous_product: string;
+  /** nothing to ask a man about pregnancy */
+  man: boolean;
+  region: string;
+  district: string;
+  address: string;
+  source: string;
+  came: string;
+  owner: string;
+  /** a risky answer: what to be careful about (B3.1) */
+  risks: Partial<Record<'allergy' | 'chronic' | 'pregnancy' | 'age', string>>;
+}
+export interface LastOrder {
+  sum: string;
+  state: string;
+  items: string;
+}
+
+interface Line {
+  field?: CardField;
+  label: string;
+  value: string;
+  /** has to be asked before selling */
+  ask?: boolean;
+  risk?: string;
+}
+
+export function mainLines(f: Facts): Line[] {
+  return [
+    { field: 'problem', label: 'Muammosi', value: f.problem },
+    { field: 'for_whom', label: 'Kim uchun', value: f.for_whom },
+    { field: 'age', label: 'Yoshi, jinsi', value: f.age, risk: f.risks.age },
+    { field: 'product_id', label: 'Mahsulot', value: f.product },
+    { field: 'allergy', label: 'Allergiya', value: f.allergy, ask: true, risk: f.risks.allergy },
+    { field: 'chronic', label: 'Surunkali kasallik', value: f.chronic, ask: true, risk: f.risks.chronic },
+  ];
+}
+export function extraLines(f: Facts): Line[] {
+  return [
+    {
+      field: 'pregnancy',
+      label: 'Homiladorlik, emizish',
+      value: f.pregnancy,
+      ask: !f.man,
+      risk: f.risks.pregnancy,
+    },
+    { field: 'previous_product', label: 'Oldin nima ichgan', value: f.previous_product },
+    { label: 'Manba', value: f.source },
+    { label: 'Kelgan', value: f.came },
+    { label: 'Mas’ul', value: f.owner },
+  ];
+}
+const count = (lines: { value: string }[]) => `${lines.filter((l) => l.value).length} / ${lines.length}`;
+
+const ROW = 'grid min-h-6 grid-cols-[94px_minmax(0,1fr)] items-baseline gap-2';
+const LABEL = 'text-[13px] leading-[1.35] text-subtle';
+const FIELD =
+  'h-[34px] w-full rounded-[9px] border border-k-accent bg-card px-[9px] text-fg max-[700px]:h-11 max-[700px]:text-[16px]';
+
+/**
+ * "Asosiy ma’lumotlar", "Manzil", "Qo‘shimcha ma’lumotlar", "Savdo". A value is edited in its own place: click, type,
+ * Enter. In the client panel, and under "Ma’lumot" on a phone.
+ */
+export function ClientFacts({
+  lead,
+  facts,
+  products,
+  last,
+  orders,
+  className,
+}: {
+  lead: string;
+  facts: Facts;
+  products: { id: string; name: string }[];
+  last: LastOrder | null;
+  orders: number;
+  className?: string;
+}) {
+  const { lead: view, act, setTab } = useCard();
+  const [edit, setEdit] = useState<CardField | null>(null);
+  /** what was typed, until the server has it */
+  const [typed, setTyped] = useState<{ field: CardField; text: string } | null>(null);
+  const [place, setPlace] = useState<'region' | 'district' | null>(null);
+  const [more, setMore] = useState(false);
+  const main = mainLines(facts);
+  const extra = extraLines(facts);
+  const home = [facts.region, facts.district, facts.address];
+
+  const save = async (field: CardField, text: string, was: string) => {
+    setEdit(null);
+    const v = text.trim();
+    if (v === was) return;
+    setTyped({ field, text: v });
+    const r = await act(() => saveField(lead, field, v));
+    // Not accepted ("Masalan: 38, ayol"): the words stay in the field.
+    if (!r.ok) setEdit(field);
+    else setTyped(null);
+  };
+
+  if (place)
+    return (
+      <PlacePicker
+        className={className}
+        start={place}
+        region={facts.region}
+        district={facts.district}
+        onClose={() => setPlace(null)}
+        onPick={async (region, district) => {
+          const same = region === facts.region && district === facts.district;
+          setPlace(null);
+          if (!same) {
+            const r = await act(() => savePlace(lead, region, district));
+            if (!r.ok) return;
+          }
+          // The street comes next: another place empties it.
+          if (district && (!same || !facts.address)) {
+            setTyped(null);
+            setEdit('address');
+          }
+        }}
+      />
+    );
+
+  const line = (l: Line) => {
+    const mine = typed && typed.field === l.field ? typed.text : null;
+    const shown =
+      mine === null ? l.value : l.field === 'product_id' ? (products.find((p) => p.id === mine)?.name ?? '') : mine;
+    const can = view.own && l.field;
+    return (
+      <div key={l.label} className={ROW}>
+        <span className={LABEL}>{l.label}</span>
+        {can && edit === l.field ? (
+          l.field === 'product_id' ? (
+            <select
+              autoFocus
+              aria-label={l.label}
+              defaultValue={facts.product_id}
+              onChange={(e) => void save('product_id', e.target.value, facts.product_id)}
+              onBlur={() => setEdit(null)}
+              className={FIELD}
+            >
+              <option value="">Tanlanmagan</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <TextField
+              label={l.label}
+              value={mine ?? l.value}
+              onDone={(text) => void save(l.field!, text, l.value)}
+              onCancel={() => (setEdit(null), setTyped(null))}
+            />
+          )
+        ) : shown ? (
+          <span className="flex min-w-0 items-baseline gap-[5px]">
+            {can ? (
+              <button
+                type="button"
+                title="O‘zgartirish"
+                onClick={() => setEdit(l.field!)}
+                className="min-w-0 text-left font-semibold break-words text-fg [overflow-wrap:anywhere]"
+              >
+                {shown}
+              </button>
+            ) : (
+              <span className="min-w-0 font-semibold break-words [overflow-wrap:anywhere]">{shown}</span>
+            )}
+            {l.risk && (
+              <span role="img" aria-label={l.risk} title={l.risk} className="flex self-center text-k-warn">
+                <AlertIcon size={15} />
+              </span>
+            )}
+          </span>
+        ) : can ? (
+          <button
+            type="button"
+            aria-label={`Kiritish: ${l.label}`}
+            onClick={() => setEdit(l.field!)}
+            className="inline-flex items-center gap-[5px] font-semibold text-k-accent"
+          >
+            Kiritish
+            {l.ask && (
+              <span title="Sotishdan oldin so‘rang" className="flex text-k-warn">
+                <AlertIcon size={15} />
+              </span>
+            )}
+          </button>
+        ) : (
+          <span className="text-subtle">—</span>
+        )}
+      </div>
+    );
+  };
+
+  const pick = (label: string, value: string, to: 'region' | 'district') => (
+    <div className={ROW}>
+      <span className={LABEL}>{label}</span>
+      {view.own ? (
+        <button
+          type="button"
+          aria-label={`${label}: ${value || 'tanlanmagan'}`}
+          onClick={() => setPlace(to === 'district' && !facts.region ? 'region' : to)}
+          className={cx(
+            'flex items-baseline justify-between gap-1.5 text-left font-semibold',
+            value ? 'text-fg' : 'text-k-accent',
+          )}
+        >
+          <span className="min-w-0 [overflow-wrap:anywhere]">{value || 'Tanlash'}</span>
+          <span className="flex flex-none self-center text-subtle">
+            <DownIcon size={15} />
+          </span>
+        </button>
+      ) : (
+        <span className="font-semibold [overflow-wrap:anywhere]">{value || '—'}</span>
+      )}
+    </div>
+  );
+
+  return (
+    <div data-client-facts className={cx('flex flex-col gap-[11px]', className)}>
+      <div className={HR} />
+      <Heading count={count(main)}>Asosiy ma’lumotlar</Heading>
+      <div className="flex flex-col gap-1">{main.map(line)}</div>
+      <div className={HR} />
+      <Heading count={`${home.filter(Boolean).length} / 3`}>Manzil</Heading>
+      <div className="flex flex-col gap-1">
+        {pick('Viloyat', facts.region, 'region')}
+        {pick('Shahar, tuman', facts.district, 'district')}
+        {line({ field: 'address', label: 'Ko‘cha, uy', value: facts.address })}
+      </div>
+      <div className={HR} />
+      <button
+        type="button"
+        aria-expanded={more}
+        onClick={() => setMore((m) => !m)}
+        className="flex min-h-8 items-center justify-between text-left text-fg max-[700px]:min-h-11"
+      >
+        <Heading count={count(extra)}>Qo‘shimcha ma’lumotlar</Heading>
+        <span className={cx('flex text-subtle', more && 'rotate-180')}>
+          <DownIcon size={17} />
+        </span>
+      </button>
+      {more && <div className="flex flex-col gap-[7px]">{extra.map(line)}</div>}
+      <div className={HR} />
+      <Heading>Savdo</Heading>
+      <div className="flex justify-between gap-2 text-[13px] text-subtle">
+        <span>{last ? 'Oxirgi zakaz' : 'Hali zakaz yo‘q'}</span>
+        {last && (
+          <button type="button" onClick={() => setTab('orders')} className="text-[13px] font-semibold text-k-accent">
+            Hammasi {orders} ta
+          </button>
+        )}
+      </div>
+      {last && (
+        <div className="-mt-2">
+          <b className="font-semibold">{last.sum}</b> <span className="text-[13px] text-subtle">· {last.state}</span>
+          <div className="text-[13px] text-subtle">{last.items}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TextField({
+  label,
+  value,
+  onDone,
+  onCancel,
+}: {
+  label: string;
+  value: string;
+  onDone: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const cancel = useRef(false);
+  return (
+    <input
+      autoFocus
+      aria-label={label}
+      placeholder="Yozing, Enter bosing"
+      defaultValue={value}
+      onFocus={(e) => e.target.select()}
+      onBlur={(e) => (cancel.current ? onCancel() : onDone(e.target.value))}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') cancel.current = true;
+        if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+      }}
+      className={FIELD}
+    />
+  );
+}
+
+/** Region → city or district, with a search over all of them. Takes the place of the details. */
+function PlacePicker({
+  start,
+  region,
+  district,
+  onPick,
+  onClose,
+  className,
+}: {
+  start: 'region' | 'district';
+  region: string;
+  district: string;
+  onPick: (region: string, district: string) => void;
+  onClose: () => void;
+  className?: string;
+}) {
+  const [q, setQ] = useState('');
+  const [inside, setInside] = useState<string | null>(start === 'district' ? region : null);
+  const typed = q.trim();
+  const list: { name: string; sub: string; on: boolean; go: () => void }[] = typed
+    ? findPlaces(typed).map((p) =>
+        p.name
+          ? {
+              name: p.name,
+              sub: p.region,
+              on: p.region === region && p.name === district,
+              go: () => onPick(p.region, p.name!),
+            }
+          : { name: p.region, sub: `${p.n} ta`, on: p.region === region, go: () => (setInside(p.region), setQ('')) },
+      )
+    : inside
+      ? placesOf(inside).map((p) => ({
+          name: p.name,
+          sub: '',
+          on: p.region === region && p.name === district,
+          go: () => onPick(p.region, p.name),
+        }))
+      : PLACE_REGIONS.map((r) => ({
+          name: r,
+          sub: `${placesOf(r).length} ta`,
+          on: r === region,
+          go: () => setInside(r),
+        }));
+  return (
+    <div
+      className={cx('flex min-h-[300px] flex-[1_1_0px] flex-col gap-[9px]', className)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <div className={HR} />
+      <div className="-mb-1 flex flex-none items-center justify-between">
+        <Heading>Manzil</Heading>
+        <button
+          type="button"
+          aria-label="Yopish"
+          title="Yopish"
+          onClick={onClose}
+          className="flex h-9 w-8 flex-none items-center justify-center rounded-[18px] text-subtle max-[700px]:min-h-11 max-[700px]:min-w-10"
+        >
+          <CloseIcon size={16} />
+        </button>
+      </div>
+      <input
+        autoFocus
+        aria-label="Shahar yoki tumanni qidirish"
+        placeholder="Qidirish: Koson, Nukus…"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className={cx(INPUT, 'flex-none')}
+      />
+      {inside && !typed ? (
+        <button
+          type="button"
+          onClick={() => setInside(null)}
+          className="flex min-h-[34px] flex-none items-center gap-1.5 rounded-[17px] bg-muted pr-2.5 pl-[7px] text-left text-[14px] font-semibold text-fg max-[700px]:min-h-11"
+        >
+          <LeftIcon size={15} />
+          {inside}
+          <span className="ml-auto text-[13px] font-medium text-subtle">Viloyatlar</span>
+        </button>
+      ) : (
+        <div className="flex-none text-[13px] text-subtle">
+          {typed ? `Topildi: ${list.length}` : 'Viloyatni tanlang'}
+        </div>
+      )}
+      <div
+        role="group"
+        aria-label={typed || !inside ? 'Joylar' : inside}
+        className="-mx-1.5 min-h-0 flex-[1_1_0px] overflow-y-auto [scrollbar-width:thin] max-[700px]:min-h-[300px]"
+      >
+        {list.map((p) => (
+          <PlaceRow key={`${p.sub}/${p.name}`} {...p} />
+        ))}
+        {!list.length && (
+          <div className="px-[9px] pt-2 pb-2.5 text-[14px] text-subtle">Topilmadi. Boshqacha yozib ko‘ring.</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PlaceRow({ name, sub, on, go }: { name: ReactNode; sub: string; on: boolean; go: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-current={on || undefined}
+      onClick={go}
+      className={cx(
+        'flex min-h-8 w-full items-center justify-between gap-2 rounded-lg px-[9px] py-[3px] text-left text-[14px] text-fg max-[700px]:min-h-11',
+        on ? 'bg-k-12 font-bold' : 'font-medium',
+      )}
+    >
+      <span className="min-w-0">{name}</span>
+      <span className="flex-none text-[13px] font-normal text-subtle">{sub}</span>
+    </button>
+  );
+}

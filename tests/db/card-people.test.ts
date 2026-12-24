@@ -12,8 +12,7 @@ afterAll(async () => {
   await db?.close();
 });
 
-const one = async <T>(tx: Tx, sql: string, params: unknown[] = []) =>
-  (await tx.q<{ r: T }>(sql, params))[0]?.r as T;
+const one = async <T>(tx: Tx, sql: string, params: unknown[] = []) => (await tx.q<{ r: T }>(sql, params))[0]?.r as T;
 const newLead = async (tx: Tx, name: string, phone: string) =>
   (await one<{ id: string }>(tx, 'select public.create_lead($1) as r', [{ full_name: name, phone }])).id;
 const as = (tx: Tx, uid: string) =>
@@ -118,10 +117,16 @@ describe('extra contacts of a customer', () => {
 describe('mentions, replies and "Chat"', () => {
   const note = (tx: Tx, lead: string, text: string, p: object = {}) =>
     one<number>(tx, 'select public.add_note($1, $2, $3) as r', [lead, text, p]);
+  // The demo card (Madina Karimova) has its own talk: only the clients of these tests count here.
   const chat = (tx: Tx) =>
-    tx.q<{ lead_id: string; customer: string; event_id: number; unread: boolean; note: string; my_reply: string | null }>(
-      'select * from public.my_chat(30)',
-    );
+    tx.q<{
+      lead_id: string;
+      customer: string;
+      event_id: number;
+      unread: boolean;
+      note: string;
+      my_reply: string | null;
+    }>(`select * from public.my_chat(30) where customer <> 'Madina Karimova'`);
 
   it('add_note still works with two arguments and returns the new note', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
@@ -151,7 +156,10 @@ describe('mentions, replies and "Chat"', () => {
       for (const [sql, params] of [
         ['select public.change_stage($1, $2, $3)', [id, 'no_answer', {}]],
         ['select public.update_lead($1, $2)', [id, { full_name: 'Yangi ism' }]],
-        ['select public.create_task($1)', [{ lead_id: id, title: 'X', due_at: new Date(Date.now() + 9e5).toISOString() }]],
+        [
+          'select public.create_task($1)',
+          [{ lead_id: id, title: 'X', due_at: new Date(Date.now() + 9e5).toISOString() }],
+        ],
         ['select public.save_contact($1, $2)', [id, { name: 'X', phone: '97 004 62 09' }]],
       ] as const) {
         await expect(tx.q(sql, [...params])).rejects.toThrow(/NOT_FOUND/);

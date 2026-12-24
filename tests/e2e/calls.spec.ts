@@ -49,7 +49,7 @@ test('U27 tasks: the number, the call and its result are on the card itself', as
   await page.getByRole('button', { name: 'E2E Joyida Kotarmadi: Ko‘tarmadi' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'E2E Joyida Kotarmadi → Ko‘tarmadi' })).toBeVisible();
   await expect(page.getByRole('article').filter({ hasText: 'E2E Joyida Kotarmadi' })).toContainText(
-    'Ko‘tarmadi — qayta urinish',
+    'Ko‘tarmadi, qayta urinish',
   );
 });
 

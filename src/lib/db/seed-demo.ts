@@ -394,10 +394,169 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
          ('other', 'Haftalik hisobotni yuborish', now() + interval '2 days', $1, $1)`,
       [DEMO_USERS.operator],
     );
+    await demoCard(tx, products, now);
+    // The history row of an order names it, like change_stage does.
+    await tx.exec(`
+      update public.lead_events e set data = jsonb_build_object('order_id', o.id, 'total', o.total)
+      from public.orders o where o.lead_id = e.lead_id and e.kind = 'order'`);
   });
   // Planner statistics, as autovacuum would gather on a real server. Without them the v_leads
   // join to orders checks every confirmed order per lead (seen after B1 widened orders).
   await driver.tx((tx) => tx.exec('analyze'));
+}
+
+/**
+ * One card with everything on it: talk, "@", replies, a recorded call with its summary, two tasks, a second contact
+ * and an earlier order. Fake people and phones; the same client as in the approved picture (docs/design/kartochka).
+ */
+async function demoCard(tx: Tx, products: string[], now: number) {
+  // Tashkent is UTC+5 all year. No imports here: the build runs this file with plain Node.
+  const at = (daysAgo: number, hm: string) =>
+    new Date(`${new Date(now + (5 - daysAgo * 24) * 3600_000).toISOString().slice(0, 10)}T${hm}:00+05:00`);
+  const { operator, operator2, rop } = DEMO_USERS;
+  const women = products[1] ?? products[0]!;
+  const [c] = await tx.q<{ id: string }>(
+    `insert into public.customers (full_name, phone_e164, region, district, created_at)
+     values ('Madina Karimova', '+998005550123', 'Qashqadaryo', 'Qarshi shahri', $1) returning id`,
+    [at(27, '11:20')],
+  );
+  await tx.q(
+    `insert into public.customer_contacts (customer_id, name, phone_e164, created_by, created_at)
+     values ($1, 'Aziz, eri', '+998005550456', $2, $3)`,
+    [c!.id, operator, at(18, '11:06')],
+  );
+  await tx.q(
+    `insert into public.customer_profile (customer_id, for_whom, age, gender, problem, since)
+     values ($1, 'O‘zi uchun', '38', 'ayol', 'Qon bosimi', '4 yil')`,
+    [c!.id],
+  );
+  const lead = async (
+    stage: 'callback' | 'confirmed',
+    source: string,
+    created: Date,
+    changed: Date,
+    repeat: boolean,
+  ) => {
+    const done = stage === 'confirmed' ? changed : null;
+    const [l] = await tx.q<{ id: string }>(
+      `insert into public.leads (customer_id, product_id, source_id, room_id, owner_id, assigned_at, stage, created_at,
+         stage_changed_at, first_call_at, contacted_at, confirmed_at, closed_at, updated_at, is_repeat)
+       values ($1, $2, $3, $4, $5, $6, $7, $6, $8, $8, $8, $9, $9, $8, $10) returning id`,
+      [c!.id, women, source, DEMO_ROOM, operator, created, stage, changed, done, repeat],
+    );
+    return l!.id;
+  };
+  const event = async (
+    id: string,
+    when: Date,
+    kind: string,
+    e: { by?: string; from?: string; to?: string; note?: string; data?: unknown; reply?: number } = {},
+  ) => {
+    const [r] = await tx.q<{ id: number }>(
+      `insert into public.lead_events (lead_id, actor_id, kind, from_stage, to_stage, note, data, reply_to, created_at)
+       values ($1, $2, $3, $4, $5, $6, coalesce($7::jsonb, '{}'), $8, $9) returning id`,
+      [id, e.by ?? null, kind, e.from ?? null, e.to ?? null, e.note ?? null, e.data ?? null, e.reply ?? null, when],
+    );
+    return r!.id;
+  };
+
+  // The earlier order, already delivered.
+  const old = await lead('confirmed', DEMO_SOURCES.instagram, at(27, '11:20'), at(27, '12:05'), false);
+  await event(old, at(27, '11:20'), 'created', { to: 'new' });
+  await event(old, at(27, '12:05'), 'order', { by: operator, from: 'new', to: 'confirmed', data: { total: 800_000 } });
+  const [o] = await tx.q<{ id: string }>(
+    `insert into public.orders (lead_id, total, address, delivery_date, created_by, confirmed_at, courier_id, handed_at,
+       delivery_state, delivered_at, delivery_version)
+     values ($1, 800000, 'Qashqadaryo, Qarshi shahri', ($3::timestamptz at time zone 'Asia/Tashkent')::date, $2, $3,
+       (select id from public.couriers where full_name = 'Demo kuryer Anvar'), $4, 'delivered', $5, 2) returning id`,
+    [old, operator, at(27, '12:05'), at(26, '09:10'), at(26, '15:00')],
+  );
+  await tx.q('insert into public.order_items (order_id, product_id, qty, price) values ($1, $2, 2, 800000)', [
+    o!.id,
+    women,
+  ]);
+  await tx.q(
+    `update public.orders set course_end = app_private.course_end(id, (delivered_at at time zone 'Asia/Tashkent')::date)
+     where id = $1`,
+    [o!.id],
+  );
+
+  // The open lead.
+  const id = await lead('callback', DEMO_SOURCES.instagram, at(18, '02:29'), at(16, '15:34'), true);
+  await event(id, at(18, '02:29'), 'created', { to: 'new' });
+  await event(id, at(18, '09:14'), 'stage', { by: operator, from: 'new', to: 'consulting' });
+  await event(id, at(18, '09:16'), 'note', {
+    by: operator,
+    note: 'Mahsulot haqida gaplashdik. Qon bosimi 4 yildan beri.',
+  });
+  await event(id, at(18, '11:05'), 'note', { by: operator2, note: 'Eri telefon qildi, narxini so‘radi.' });
+  await tx.q(
+    `insert into public.calls (call_id, lead_id, user_id, phone_e164, status, duration_sec, recording_url, started_at, summary)
+     values ('demo-card-1', $1, $2, '+998005550123', 'answered', 760, 'https://example.com/demo-call.mp3', $3, $4)`,
+    [
+      id,
+      operator,
+      at(16, '15:20'),
+      {
+        rows: [
+          ['Muammosi', 'Bosimi 4 yildan beri ko‘tariladi', 0],
+          ['Javobi', 'Narxi qimmat tuyuldi, eri bilan maslahatlashadi', 220],
+          ['Keyingi qadam', 'Kechqurun telefon qilish', 550],
+        ],
+      },
+    ],
+  );
+  await event(id, at(16, '15:20'), 'call', {
+    by: operator,
+    data: {
+      call_id: 'demo-card-1',
+      direction: 'out',
+      status: 'answered',
+      duration: 760,
+      recording_url: 'https://example.com/demo-call.mp3',
+    },
+  });
+  await event(id, at(16, '15:34'), 'stage', { by: operator, from: 'consulting', to: 'callback' });
+  // Like add_note: the mentioned people and the author of the answered note get it in "Chat".
+  const said = async (
+    when: Date,
+    by: string,
+    note: string,
+    tags: { id: string; tag: string }[],
+    reply?: { id: number; by: string },
+  ) => {
+    const n = await event(id, when, 'note', {
+      by,
+      note,
+      reply: reply?.id,
+      data: tags.length ? { mentions: tags } : {},
+    });
+    for (const user of [...tags.map((t) => t.id), ...(reply ? [reply.by] : [])])
+      await tx.q('insert into public.note_mentions (event_id, user_id, lead_id, created_at) values ($1, $2, $3, $4)', [
+        n,
+        user,
+        id,
+        when,
+      ]);
+    return { id: n, by };
+  };
+  const asked = await said(at(1, '16:40'), rop, '@Dilnoza allergiyasi yozilmagan, so‘rab oling.', [
+    { id: operator, tag: 'Dilnoza' },
+  ]);
+  const answer = await said(
+    at(1, '16:52'),
+    operator,
+    'Xo‘p, bugun so‘rayman. @Kamola eri telefon qilsa, menga ulang.',
+    [{ id: operator2, tag: 'Kamola' }],
+    asked,
+  );
+  await said(at(1, '17:05'), operator2, 'Xo‘p, ulayman.', [], answer);
+  await tx.q(
+    `insert into public.tasks (lead_id, kind, title, due_at, assignee_id, created_by, created_at) values
+       ($1, 'callback', null, $4, $2, $2, $5),
+       ($1, 'other', 'Allergiyasini so‘rab yozing', $6, $2, $3, $7)`,
+    [id, operator, rop, at(1, '18:33'), at(16, '15:34'), at(0, '18:00'), at(1, '16:41')],
+  );
 }
 
 /**

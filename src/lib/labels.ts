@@ -65,7 +65,7 @@ export const REASON_LABEL: Record<LostReason, string> = {
 
 export const TASK_LABEL: Record<TaskKind, string> = {
   call: 'Qo‘ng‘iroq qilish',
-  retry: 'Ko‘tarmadi — qayta urinish',
+  retry: 'Ko‘tarmadi, qayta urinish',
   callback: 'Qayta qo‘ng‘iroq',
   other: 'Vazifa',
 };

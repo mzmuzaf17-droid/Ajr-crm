@@ -4,11 +4,15 @@
  * No help window (V7-6): each button names its key in its hint (title, aria-keyshortcuts).
  */
 export type CardShortcut = 'note' | 'task' | 'no_answer' | 'callback' | 'copy' | 'order' | 'next' | 'prev';
-/** What one part of the card can ask of another: a shortcut, or "show the orders" (a button, no key). */
-export type CardAction = CardShortcut | 'orders';
 
-/** Window event the card parts listen to (detail: CardAction). */
+/** Window event the card parts listen to (detail: CardShortcut). */
 export const SHORTCUT_EVENT = 'ajr:card-shortcut';
+/** "Chat" asks the open card to show one message (detail: its id). */
+export const MESSAGE_EVENT = 'ajr:card-message';
+/** The unread messages of a card were read: "Chat" counts again. */
+export const CHAT_EVENT = 'ajr:chat';
+/** "Javob" at a message: the note box answers it (detail: its id). */
+export const ANSWER_EVENT = 'ajr:card-answer';
 
 /** Physical keys, so the Cyrillic layout works the same. */
 const BY_CODE: Record<string, CardShortcut> = {

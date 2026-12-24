@@ -1,22 +1,64 @@
 'use server';
 import { z } from 'zod';
 import { run } from '@/lib/action';
+import type { DeliveryState } from '@/features/delivery/rules';
 import { db, requireMe } from '@/lib/auth';
 
 const PAGES = ['/', '/xona', '/lidlar', '/vazifalar'];
 
 /** ROP (own room) or admin: give leads to an operator. */
-export async function assignLeads(leadIds: string[], operatorId: string) {
+export async function assignLeads(leadIds: string[], operatorId: string, reason = '') {
   const me = await requireMe(['rop', 'admin']);
   const ids = z.array(z.uuid()).min(1, 'Lid tanlanmagan').max(500).safeParse(leadIds);
   if (!ids.success) return { ok: false as const, error: ids.error.issues[0]!.message };
   const op = z.uuid().parse(operatorId);
+  const why = z.string().trim().max(300).parse(reason) || null;
   return run(async () => {
     const [r] = await db(me, (tx) =>
-      tx.q<{ n: number }>('select public.assign_leads($1::uuid[], $2) as n', [ids.data, op]),
+      tx.q<{ n: number }>('select public.assign_leads($1::uuid[], $2, $3) as n', [ids.data, op, why]),
     );
     return r!.n;
   }, PAGES);
+}
+
+export interface OwnerPeriod {
+  lead_id: string;
+  user_id: string;
+  name: string;
+  since: Date;
+  until: Date | null;
+  reason: string | null;
+  orders: {
+    id: string;
+    at: string;
+    total: number;
+    state: DeliveryState | null;
+    items: { name: string; qty: number }[];
+  }[];
+}
+export interface OwnerChoice {
+  id: string;
+  name: string;
+  rop: string | null;
+  open_leads: number;
+  overdue: number;
+  sold_at: Date | null;
+  worked: boolean;
+}
+
+/** "Mas’ul xodim" on the card: who worked with the client and when, and who can take it now. */
+export async function loadOwners(leadId: string) {
+  const me = await requireMe(['rop', 'admin']);
+  const id = z.uuid().parse(leadId);
+  return run(() =>
+    db(me, async (tx) => {
+      const [history, choices] = await Promise.all([
+        tx.q<OwnerPeriod>('select * from public.lead_owners($1)', [id]),
+        tx.q<OwnerChoice>('select * from public.owner_candidates($1)', [id]),
+      ]);
+      return { history, choices };
+    }),
+  );
 }
 
 export async function setPlan(userId: string, month: string, amount: number) {
