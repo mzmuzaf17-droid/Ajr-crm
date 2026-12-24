@@ -408,6 +408,29 @@ Maketni Muzaffar tasdiqladi (25-dekabr). `docs/design/kartochka/` (B2) o'rniga s
 - **Baza (faqat qo'shuvchi):** `20261225000000_u36_card.sql`.
 - Tekshirish: `tests/db/card-history.test.ts`, `src/features/leads/card/*.test.ts`, `tests/e2e/card-layout.spec.ts`.
 
+### UX tuzatish 13 (2026-12-25) — U37: kasallik bo'limi sodda va to'liq
+
+Muzaffar topshirig'i (25-dekabr): bir qarashda tushunarli, ko'proq kasallik, mijozning belgilari va bosqichi CRM'da, mahsulot tavsiyasi.
+
+- **24 kasallik, 7 guruh** (Yurak-tomir, Qand-qon, Asab-uyqu, Bo'g'im-suyak, Oshqozon-jigar, Nafas, Siydik-jinsiy), oldida "Shu mijoz"; adminning boshqa skriptlari — "Boshqa". Nomi yoki belgisi bo'yicha izlash.
+- **Sahifa tartibi:** odam rasmida raqamlangan belgilar va "Davolanmasa" → bosqichlari (raqam yozilsa, bosqichi ko'rinadi) → qaysi mahsulot → ichki ko'rinish, moddalar, shifokor davosi. Yonida "Qo'ng'iroqda".
+- **Belgilash:** belgi va bosqich bosilsa mijozga yoziladi, chap panelda ko'rinadi. `save_illness()` → `customer_profile.illnesses`; bo'sh "Muammosi"ga kasallik nomi yoziladi. Tarixda faqat "yangilandi", eksportga tushmaydi. Faqat lidni o'zgartira oladigan xodim yozadi.
+- **Mahsulot tavsiyasi** (`products.ts`): tarkibi ajrsedana.site'dan, foydasi tibbiy manbadan (saytdagi va'dadan emas). Yosh, jins, homiladorlik, allergiya, surunkali kasallik va admin ehtiyot qoidalari hisobga olinadi. Mos mahsulot bo'lmasa, ochiq aytiladi. "Shuni tanlash" lid mahsulotini qo'yadi, zakazni to'xtatmaydi.
+- **"Taxminiy"** belgisi matn va tavsiyada shifokor tekshirguncha turadi (Muzaffar qarori).
+- **Saytda yo'q ma'lumot:** Women, Kids va vitaminlar miqdori, kunlik me'yorlar; Ocean Estet for Men umuman yo'q. Qora Sedana saytda bor, CRM mahsulotlarida yo'q.
+- **Baza (faqat qo'shuvchi):** `20261225010000_u37_illnesses.sql`.
+- Tekshirish: `tests/db/illnesses.test.ts`, `src/features/leads/card/{illness,products}.test.ts`, `tests/e2e/card-layout.spec.ts`.
+
+### UX tuzatish 14 (2026-12-24) — U38: jonli kirish sahifasi
+
+Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; kirish usuli o'zgarmasin.
+
+- **Ko'rinish:** bir tomonda to'q sahna va ochiladigan **sedana guli**, ikkinchi tomonda "Xayrli tong / kun / kech" (Toshkent vaqti), login va parol. Telefonda gul tepada. Uch rang: Muz, Asal, Tun. Logotip va shior — ajrsedana.site'dan.
+- **Harakat:** gul sahifa ochilganda bir marta ochiladi, keyin sekin tebranadi, urug'lar tushadi; tekshirish paytida changchilari aylanadi. "Kamroq harakat" sozlamasida hammasi to'xtaydi. Rasm serverda chiziladi, brauzerga skript qo'shilmaydi.
+- **Qulaylik:** xatodan keyin login qoladi va kursor parolda turadi; Caps Lock yoqilgan bo'lsa aytiladi.
+- **O'zgarmadi:** login + parol, urinishlar cheklovi, sessiya. Baza o'zgarmadi, shuning uchun bitta commitni qaytarish kifoya.
+- Tekshirish: `tests/e2e/login.spec.ts`, `src/lib/greeting.test.ts`, `src/app/theme-contrast.test.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

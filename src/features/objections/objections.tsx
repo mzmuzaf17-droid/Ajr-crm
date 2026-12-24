@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react';
+import { cx } from '@/components/ui';
 
 export interface Objection {
   id: string;
@@ -9,12 +10,20 @@ export interface Objection {
 }
 
 /** B3.3: what the client says and what to answer, in the call panel of the card's scripts. The product's own answers come first. */
-export function Objections({ rows, productIds }: { rows: Objection[]; productIds: string[] }) {
-  const own = rows.filter((r) => r.product_id && productIds.includes(r.product_id));
-  const list = [...own, ...rows.filter((r) => !r.product_id)];
+export function Objections({
+  rows,
+  product,
+  className,
+}: {
+  rows: Objection[];
+  /** the lead's product; null: only the general answers */
+  product: string | null;
+  className?: string;
+}) {
+  const list = [...(product ? rows.filter((r) => r.product_id === product) : []), ...rows.filter((r) => !r.product_id)];
   if (!list.length) return null;
   return (
-    <section aria-label="E’tirozlarga javob" className="flex min-w-0 flex-col gap-[5px]">
+    <section aria-label="E’tirozlarga javob" className={cx('flex min-w-0 flex-col gap-[5px]', className)}>
       <h4 className="text-[14.5px] font-semibold">E’tirozlarga javob</h4>
       <ul className="flex max-h-80 max-w-[68ch] flex-col gap-1.5 overflow-y-auto [scrollbar-width:thin]">
         {list.map((o) => (

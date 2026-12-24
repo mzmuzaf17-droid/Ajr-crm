@@ -467,7 +467,7 @@ test('U36 illness pages: opens by the problem, a number is explained, search by 
   await expect(page.getByRole('heading', { name: 'Yuqori qon bosimi' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Sog‘lom' })).toBeVisible();
   await page.getByLabel('Bosimning yuqori raqami').fill('185');
-  await expect(page.getByText(/^Juda baland/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bosqichlari' }).getByRole('status')).toHaveText(/^Juda baland/);
 
   const call = page.getByRole('complementary', { name: 'Qo‘ng‘iroqda' });
   const first = call.getByPlaceholder('Javobi').first();
@@ -490,6 +490,58 @@ test('U36 illness pages: opens by the problem, a number is explained, search by 
     .last()
     .click();
   await expect(page.getByRole('heading', { name: 'Temir tanqisligi anemiyasi' })).toBeVisible();
+
+  for (const width of [860, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await sideways(page), `${width}px`).toBeLessThanOrEqual(0);
+  }
+});
+
+test('U37 illness: signs and the stage are marked for the client, a product is advised and chosen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page);
+  await newLeadCard(page, 'E2E Belgi Bosqich', '97 004 37 01');
+  const pane = clientPane(page);
+  await cardTab(page, 'Kasallik skriptlari').click();
+  const groups = page.getByRole('group', { name: 'Kasallik turlari' });
+  await expect(groups.getByRole('button')).toHaveCount(7);
+  await groups.getByRole('button', { name: 'Qand, qon' }).click();
+  await page.getByRole('group', { name: 'Kasalliklar' }).getByRole('button', { name: 'Temir tanqisligi' }).click();
+  await expect(page.getByRole('heading', { name: 'Temir tanqisligi anemiyasi' })).toBeVisible();
+  // Nobody takes the text for a doctor's word.
+  await expect(page.getByText('Taxminiy', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Zo‘riqqanda hansirash' }).click();
+  const stages = page.getByRole('region', { name: 'Bosqichlari' });
+  await stages.getByRole('button').nth(1).click();
+  await expect(stages.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+  // Seen in the client panel at once, and after a reload.
+  const row = pane.locator('[data-illness="temir"]');
+  await expect(row).toContainText('Zo‘riqqanda hansirash');
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.reload();
+  await expect(row).toContainText('Zo‘riqqanda hansirash');
+  // The history tells that it changed, never what was said.
+  await expect(talk(page).getByText('Kasalligi, belgilari')).toBeVisible();
+  await expect(talk(page).getByText('Zo‘riqqanda hansirash')).toHaveCount(0);
+  // The row in the panel leads back to the page of this illness.
+  await row.click();
+  await expect(page.getByRole('button', { name: 'Zo‘riqqanda hansirash', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(groups.getByRole('button', { name: 'Shu mijoz' })).toHaveAttribute('aria-pressed', 'true');
+
+  // High blood pressure: Omega may fit; one press puts it into the card.
+  await groups.getByRole('button', { name: 'Yurak, tomir' }).click();
+  await page.getByRole('group', { name: 'Kasalliklar' }).getByRole('button', { name: 'Qon bosimi' }).click();
+  const products = page.getByRole('region', { name: 'Qaysi mahsulot to‘g‘ri keladi?' });
+  const omega = products.locator('[data-verdict="fit"]').filter({ hasText: 'Omega' });
+  await omega.getByRole('button', { name: 'Shuni tanlash' }).click();
+  await expect(omega.getByText('Kartada tanlangan')).toBeVisible();
+  await expect(pane.getByText(/Omega/)).toBeVisible();
 
   for (const width of [860, 375]) {
     await page.setViewportSize({ width, height: 800 });
@@ -576,12 +628,12 @@ test('U32 scripts: the admin writes one in Sozlamalar, the operator reads it by 
   const box = page.getByRole('region', { name: 'Kasallik skriptlari' });
   await box.getByRole('button', { name: /qo‘shish/i }).click();
   const form = page.getByRole('dialog', { name: /skript/i });
-  await form.getByLabel(/Kasallik/).fill('E2E Bosh og‘rig‘i');
+  await form.getByLabel(/Kasallik/).fill('E2E Shamollash');
   await form.getByLabel(/Salomlashish/).fill('Assalomu alaykum, {ism}!');
   await form.getByLabel(/So‘rang/).fill('Qachondan beri?\nQancha tez-tez?');
   await form.getByRole('button', { name: 'Saqlash' }).click();
   await expect(form).toBeHidden();
-  await expect(box.getByText('E2E Bosh og‘rig‘i')).toBeVisible();
+  await expect(box.getByText('E2E Shamollash')).toBeVisible();
 
   await login(page);
   await demoCard(page);
@@ -589,7 +641,8 @@ test('U32 scripts: the admin writes one in Sozlamalar, the operator reads it by 
   const list = page.getByRole('region', { name: 'Suhbat va ishlar' });
   // The one for this client's problem is open already.
   await expect(list.getByRole('button', { name: /Qon bosimi.*shu mijoz/ })).toHaveAttribute('aria-pressed', 'true');
-  await list.getByRole('button', { name: 'E2E Bosh og‘rig‘i' }).click();
+  await list.getByRole('button', { name: 'Boshqa', exact: true }).click();
+  await list.getByRole('button', { name: 'E2E Shamollash' }).click();
   await expect(list).toContainText('Assalomu alaykum, Madina opa!');
   await expect(list).toContainText('Qancha tez-tez?');
 });

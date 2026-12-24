@@ -28,7 +28,7 @@ import {
   type EventRow,
 } from '@/features/leads/queries';
 import { allowedActions, type Action } from '@/features/leads/stage-rules';
-import { Objections, type Objection } from '@/features/objections/objections';
+import type { Objection } from '@/features/objections/objections';
 import { dueCursor, taskLeadHref } from '@/features/tasks/links';
 import { callQueue } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
@@ -174,6 +174,7 @@ export default async function LeadCardPage({
     pregnancy: profile?.pregnancy ?? '',
     previous_product: profile?.previous_product ?? '',
     man: profile?.gender === 'erkak',
+    marked: profile?.illnesses ?? {},
     region: lead.region ?? '',
     district: lead.district ?? '',
     address: lead.address ?? '',
@@ -296,14 +297,24 @@ export default async function LeadCardPage({
               templates={templates}
               scripts={scripts.map((s) => ({ ...s, greeting: s.greeting.replaceAll('{ism}', greeting) }))}
               owner={{ id: lead.owner_id, name: lead.owner_name && firstName(lead.owner_name) }}
-              objections={
-                OPEN_STAGES.includes(lead.stage) && (
-                  <Objections rows={objections} productIds={lead.product_id ? [lead.product_id] : []} />
-                )
-              }
               health={{
                 problem: profile?.problem ?? '',
                 gender: profile?.gender ?? null,
+                age: profile?.age ?? null,
+                // An answer that is not a plain "no" (B3.1).
+                pregnant: cautions.some((c) => c.kind === 'pregnancy' && c.status === 'warn'),
+                allergy: cautions.find((c) => c.kind === 'allergy' && c.status === 'warn')?.answer ?? '',
+                chronic: cautions.find((c) => c.kind === 'chronic' && c.status === 'warn')?.answer ?? '',
+                marked: profile?.illnesses ?? {},
+                products: products.map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  rules: cautions.flatMap((c) =>
+                    c.product_id === p.id && c.status === 'warn' && c.rule ? [c.rule] : [],
+                  ),
+                })),
+                chosen: lead.product_id,
+                objections: OPEN_STAGES.includes(lead.stage) ? objections : [],
                 answers: profile?.answers ?? {},
                 missing: { allergy: !profile?.allergy, chronic: !profile?.chronic },
               }}

@@ -33,7 +33,6 @@ export function WorkPanel({
   owner,
   scripts,
   health,
-  objections,
   orders,
   value,
   canOrder,
@@ -48,8 +47,6 @@ export function WorkPanel({
   scripts: Script[];
   /** what the illness pages need to know about the client */
   health: ClientHealth;
-  /** ready answers for this client's product (B3.3) */
-  objections: ReactNode;
   orders: OrderView[];
   /** "Mijoz olgan: …", only when there is more than one order to sum up. */
   value: string | null;
@@ -144,9 +141,7 @@ export function WorkPanel({
           </>
         )}
         {tab === 'info' && <div className="px-[18px] pt-3 pb-[18px]">{info}</div>}
-        {tab === 'scripts' && (
-          <IllnessView scripts={scripts} health={health} objections={objections} typed={typed} setTyped={setTyped} />
-        )}
+        {tab === 'scripts' && <IllnessView scripts={scripts} health={health} typed={typed} setTyped={setTyped} />}
         {tab === 'orders' && <Orders list={orders} value={value} canOrder={canOrder} delivery={delivery} />}
         {/* Always there: a note that was begun waits while another tab is open. */}
         <div hidden={tab !== 'chat'} className="flex-none">

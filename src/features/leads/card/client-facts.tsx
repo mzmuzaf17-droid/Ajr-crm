@@ -4,6 +4,7 @@ import { cx } from '@/components/ui';
 import { savePlace, saveField, type CardField } from '../actions';
 import { findPlaces, placesOf, PLACE_REGIONS } from '@/lib/places';
 import { useCard } from './card-context';
+import { illnessById, type Marked } from './illness';
 import { AlertIcon, CloseIcon, DownIcon, LeftIcon } from './icons';
 import { Heading, HR, INPUT } from './kit';
 
@@ -18,6 +19,8 @@ export interface Facts {
   chronic: string;
   pregnancy: string;
   previous_product: string;
+  /** illnesses marked on their pages, with symptoms and stage (U37) */
+  marked: Marked;
   /** nothing to ask a man about pregnancy */
   man: boolean;
   region: string;
@@ -67,6 +70,7 @@ const extraLines = (f: Facts): Line[] => [
   { label: 'Kelgan', value: f.came },
   { label: 'Mas’ul', value: f.owner },
 ];
+const TONE = { ok: 'text-success-strong', mid: 'text-warning-strong', hi: 'text-danger-strong' };
 const count = (lines: { value: string }[]) => `${lines.filter((l) => l.value).length} / ${lines.length}`;
 
 const LINES = 'flex flex-col gap-1.5';
@@ -94,7 +98,7 @@ export function ClientFacts({
   orders: number;
   className?: string;
 }) {
-  const { lead: view, act, setTab, edit, setEdit } = useCard();
+  const { lead: view, act, setTab, edit, setEdit, openIllness } = useCard();
   const editing = useRef<CardField | null>(null);
   useEffect(() => {
     editing.current = edit;
@@ -105,6 +109,7 @@ export function ClientFacts({
   const [place, setPlace] = useState<'region' | 'district' | null>(null);
   const [more, setMore] = useState(false);
   const health = healthLines(facts);
+  const marked = Object.entries(facts.marked);
   const who = whoLines(facts);
   const extra = extraLines(facts);
   const home = [facts.region, facts.district, facts.address];
@@ -252,7 +257,51 @@ export function ClientFacts({
     <div data-client-facts className={cx('flex flex-col gap-[11px]', className)}>
       <div className={HR} />
       <Heading count={count(health)}>Salomatligi</Heading>
-      <div className={LINES}>{health.map(line)}</div>
+      <div className={LINES}>
+        {line(health[0]!)}
+        {marked.map(([id, m]) => {
+          const x = illnessById(id);
+          return (
+            <button
+              key={id}
+              type="button"
+              data-illness={id}
+              title="Kasallik sahifasini ochish"
+              onClick={() => openIllness(id)}
+              className="-mx-2 rounded-[10px] bg-k-8 px-2 py-1.5 text-left hover:bg-k-13"
+            >
+              <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                <b className="font-semibold text-fg">{x?.tab ?? id}</b>
+                <span
+                  className={cx(
+                    'text-[13px] font-medium',
+                    m.stage ? TONE[x?.stages.list.find((s) => s.name === m.stage)?.tone ?? 'mid'] : 'text-subtle',
+                  )}
+                >
+                  {m.stage ?? 'Bosqichi belgilanmagan'}
+                </span>
+              </span>
+              <span className="block text-[13px] leading-[1.4] text-k-strong">
+                {m.symptoms.length ? m.symptoms.join(', ') : 'Belgilari so‘ralmagan'}
+              </span>
+            </button>
+          );
+        })}
+        {!marked.length && view.own && (
+          <div className={ROW}>
+            <span className={LABEL}>Belgilari</span>
+            <button
+              type="button"
+              aria-label="Kiritish: Belgilari va bosqichi"
+              onClick={() => setTab('scripts')}
+              className="inline-flex min-h-6 items-baseline font-medium text-k-accent max-[700px]:min-h-9"
+            >
+              Belgilash
+            </button>
+          </div>
+        )}
+        {health.slice(1).map(line)}
+      </div>
       <div className={HR} />
       <Heading count={count(who)}>Kim uchun</Heading>
       <div className={LINES}>{who.map(line)}</div>

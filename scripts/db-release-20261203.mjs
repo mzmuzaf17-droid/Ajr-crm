@@ -27,6 +27,7 @@ const pending = [
   '20261224000500_u33_messages_seen.sql',
   '20261224000600_u34_home.sql',
   '20261225000000_u36_card.sql',
+  '20261225010000_u37_illnesses.sql',
 ];
 const url = await activeDatabaseUrl();
 if (!url) throw new Error('AJR production release requires DATABASE_URL');
