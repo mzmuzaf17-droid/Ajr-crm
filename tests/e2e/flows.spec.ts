@@ -81,6 +81,7 @@ test('card: Most zakaz needs a day; a note and the client’s answers are saved 
   await pane.getByRole('button', { name: 'Kiritish: Muammosi' }).click();
   await pane.getByLabel('Muammosi').fill('Bo‘g‘im og‘rig‘i');
   await pane.getByLabel('Muammosi').press('Enter');
+  await expect(pane.getByRole('button', { name: 'Bo‘g‘im og‘rig‘i' })).toBeVisible();
   await page.reload();
   await expect(pane.getByText('Bo‘g‘im og‘rig‘i')).toBeVisible();
   await expect(pane.getByText('46, ayol')).toBeVisible();
@@ -330,7 +331,7 @@ test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page 
   await pane.getByLabel('Sababi').fill('E2E navbat');
   await pane.getByRole('button', { name: 'Almashtirish' }).click();
   await expect(tag).toContainText('mas’ul Kamola');
-  await expect(talk(page).getByText(/Mas’ul: Kamola Nazarova, E2E navbat/)).toBeVisible();
+  await expect(talk(page).getByText(/Mas’ul: Kamola, E2E navbat, Siz/)).toBeVisible();
 
   // The operator now sees the lead; the other operator does not.
   await login(page, 'operator2');

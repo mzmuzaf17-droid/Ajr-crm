@@ -283,7 +283,14 @@ test('U32 "@" names a colleague: the message reaches their Chat, they open the c
 test('U31 tasks: late ones red, the others calm, two in a line', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
-  await demoCard(page);
+  await page.goto('/vazifalar');
+  await page
+    .getByRole('region', { name: 'Muddati o‘tgan' })
+    .getByRole('article')
+    .first()
+    .getByRole('link', { name: /^[^+]*$/ })
+    .first()
+    .click();
   const late = taskLines(page).filter({ hasText: 'Kechikkan:' }).first();
   await expect(late).toHaveAttribute('data-due', 'overdue');
   await composer(page).getByRole('button', { name: 'Vazifa', exact: true }).click();

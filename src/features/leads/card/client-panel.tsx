@@ -58,7 +58,7 @@ export function ClientPanel({
       aria-label="Mijoz"
       className="flex min-w-0 flex-[1_1_max(276px,var(--client-w,20%))] flex-col overflow-hidden rounded-[22px] bg-k-panel shadow-k-panel"
     >
-      <div className="flex min-h-[470px] flex-[1_1_0px] flex-col gap-[11px] overflow-y-auto px-4 pt-[15px] pb-2.5 [scrollbar-width:thin] max-[700px]:min-h-0 max-[700px]:flex-none">
+      <div className="flex min-h-[260px] flex-[1_1_0px] flex-col gap-[11px] overflow-y-auto px-4 pt-[15px] pb-2.5 [scrollbar-width:thin] max-[700px]:min-h-0 max-[700px]:flex-none">
         <div className="flex items-center gap-[11px]">
           <span
             aria-hidden

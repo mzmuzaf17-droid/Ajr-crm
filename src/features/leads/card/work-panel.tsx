@@ -195,7 +195,7 @@ function Filter({ days, tasks }: { days: TalkDay[]; tasks: number }) {
   );
 }
 
-const PAGE = 'min-h-[340px] flex-[1_1_0px] overflow-y-auto px-[18px] pt-2.5 pb-[18px] [scrollbar-width:thin]';
+const PAGE = 'min-h-[260px] flex-[1_1_0px] overflow-y-auto px-[18px] pt-2.5 pb-[18px] [scrollbar-width:thin]';
 
 /** What to say, by ailment. The admin writes the texts in "Sozlamalar". */
 function Scripts({ list, mine }: { list: SalesScript[]; mine: string | null }) {
