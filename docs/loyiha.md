@@ -384,6 +384,30 @@ Holat: ✅ 2026-12-24. Muzaffar tasdiqlagan maket ("Yangi: bosh ekran va reyting
 - **Baza (faqat qo'shuvchi):** `20261224000600_u34_home.sql` — `home_summary()`, `rooms_rating()`, ikkita indeks.
 - Tekshirish: `tests/db/home.test.ts`, `src/features/dashboard/chart.test.ts`, `tests/e2e/home.spec.ts`.
 
+### UX tuzatish 11 (2026-12-24) — U35: tez va yumshoq CRM
+
+Muzaffar: "CRM qattiq, o'tish tezligi noqulay". Ko'rinish (U30–U34) o'zgarmadi, ishlashi tezlashdi.
+
+- **Sahifa bosishdan oldin tayyorlanadi:** sichqoncha havola yoki kartada 60 ms tursa (telefonda barmoq tekkanda) o'sha sahifa olib qo'yiladi — `src/components/fast-nav.tsx`. Bosh ekran, Lidlar va Vazifalar CRM ochilganda bir marta, mijoz kartasida esa keyingi mijoz o'zi tayyorlanadi.
+- **30 soniyalik xotira** (`next.config.ts`, `staleTimes`): hozirgina ko'rilgan sahifa darhol ochiladi. O'zim saqlagan har o'zgarish bu xotirani bo'shatadi; hamkasb o'zgartirgani ko'pi bilan 30 soniyada ko'rinadi (eski karta ustiga yozib bo'lmaydi: `stage_version`).
+- **Doska joyini eslab qoladi:** kartadan qaytganda ustun va surilgan joy o'sha-o'sha.
+- **Kutish bo'lsa** tepada ingichka chiziq yuradi. Sahifa va oynalar 140–160 ms da yumshoq chiqadi, tugma bosilganda sezilarli javob beradi ("kamroq harakat" sozlamasida o'chadi).
+- **Filtrlar** (Analitika, Kuryerlar): tanlash bilan darhol ishlaydi, "Ko'rsatish" tugmasi yo'q, sahifa qayta yuklanmaydi (`filter-form.tsx`). Kuryerlarda ham o'zbekcha sana maydoni.
+- **Vazifalar:** "Vazifa qo'shish" sarlavha qatorida, kartalarga ko'proq joy. **Ro'yxat:** qatorlar bir qatorli. **Eski xaridorlar** telefonda: qidiruv va tugmalar ustma-ust tushmaydi, har mijoz alohida blok.
+- Tekshirish: `tests/e2e/fast-nav.spec.ts`, `src/lib/page-href.test.ts`.
+
+### UX tuzatish 12 (2026-12-25) — U36: mijoz kartasi yangi ko'rinishda
+
+Maketni Muzaffar tasdiqladi (25-dekabr). `docs/design/kartochka/` (B2) o'rniga shu bo'lim amal qiladi.
+
+- **Etaplar:** ikonkali aylanalar ingichka chiziqda, hozirgisi to'ldirilgan, o'tilganida ✓ va vaqti. Hammasi 860 px oynada ham ko'rinadi. "Uspeshka" — faqat ko'rinish: "Zakaz yo'li" qurilgach logistika belgilaydi; bosilsa shuni aytadi.
+- **Chap panel:** Salomatligi, Kim uchun, Manzil, Qo'shimcha. Javobsiz allergiya va surunkali kasallik — sariq "So'rang". "← Lidlar", Chat va "2 / 147" shu panel tepasida (telefonda — eng tepada).
+- **Chat:** pufaksiz. O'zgarish — ramkada "eski → yangi" qatorlari; bir kishi 10 daqiqa ichida ketma-ket kiritgan maydonlar bitta ramkada. Yopilgan vazifa natijasi bilan chiziqda, kechikkan vazifa qizil. Izlash bor. Sog'liq javobining o'zi tarixga yozilmaydi, faqat qaysi maydon yangilangani.
+- **Vazifa:** izoh maydoni ustida eng yaqini, qolgani "yana N ta". Qo'yish, ko'chirish va yopish — shu joyda ikki qatorli shakl: +1 soat / Ertaga / +3 kun, kichik kalendar, soat yoziladi. Yopishda Gaplashdim / Ko'tarmadi; etap faqat tepada o'zgaradi. Vazifani o'ziga, lid operatoriga yoki operator o'z ROP'iga qo'yadi.
+- **Kasallik skriptlari:** kasallik sahifasi (sog'lom/kasallikda rasmi, tanadagi joylar, raqam shkalasi, moddalar va dalili, shifokor davosi, "Qo'ng'iroqda" paneli), shikoyat bo'yicha izlash. Matnlar kodda (`illness.ts`), manbasi bilan, **qoralama: shifokor tekshirishi kerak**. "Davolaydi", "kafolat" deyilmaydi. Admin yozgan skript o'sha kasallik sahifasida "Savdo skripti" bo'lib chiqadi. Javoblar `customer_profile.answers`da.
+- **Baza (faqat qo'shuvchi):** `20261225000000_u36_card.sql`.
+- Tekshirish: `tests/db/card-history.test.ts`, `src/features/leads/card/*.test.ts`, `tests/e2e/card-layout.spec.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).
@@ -480,7 +504,7 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 |---|---|---|---|
 | B3.1 | Anketa ogohlantirishlari | Admin Sozlamalar → **Ehtiyot qoidalari**'da har mahsulotga yozadi: homilador/emizikli bo'lsa, surunkali kasalligi bo'lsa, allergiyasi bo'lsa nima deyiladi (har biri ≤ 300 belgi), yosh chegarasi (dan/gacha, 0–120) va izohi; hammasi bo'sh bo'lsa qoida o'chadi. `lead_cautions()` funksiyasi mijoz anketasini qoidalar bilan solishtiradi. **"Ehtiyot bo'ling"**: anketada homiladorlik, surunkali kasallik yoki allergiyaga "yo'q"dan boshqa javob yozilgan (noaniq javob ham ogohlantiradi; "yo'q, lekin…" — "yo'q" emas) yoki yosh chegaradan tashqarida. Mahsulotga qoida yozilmagan bo'lsa: "Qoida yozilmagan. Avval shifokor bilan maslahatlashsin". **"Mijozdan so'rang"** (faqat ochiq lidda): mahsulotda qoida bor, anketada javob yo'q (erkakdan homiladorlik so'ralmaydi). Kartada telefon ostida — lid mahsuloti yoki buyurtmadagi mahsulotlar bo'yicha; zakaz oynasida — tanlangan mahsulotlar bo'yicha. Faqat ogohlantiradi, zakazni **to'xtatmaydi**. Sog'liq javobi tarix, eksport va logga tushmaydi; faqat lidni ko'ra oladigan xodim ko'radi | ✅ 2026-12-23 |
 | B3.2 | Taqiqlangan va'dalar | Admin Sozlamalar → **Taqiqlangan va'dalar**'da ro'yxat yuritadi (≤ 100 ta): so'z yoki ibora (2–60 belgi, takrorlanmaydi), operatorga maslahat (≤ 200), ruxsat berilgan iboralar (≤ 300, vergul bilan). Boshida 3 ta: "davola", "100% kafolat", "dori". Oxirgi so'zning boshi yetarli: "davola" → "davolaydi", "davolash". Katta-kichik harf, apostrof turi, kirill/lotin va "%"/"foiz" farqi yo'q. Ruxsat berilgan ibora ogohlantirmaydi ("dori emas", "dorixona", "davolanyapti"). Yozayotgan paytda chiqadi: kartadagi izoh va vazifa matni, vazifani yopish izohi, etap oynasidagi izoh, buyurtmadagi kuryerga izoh; admin yozayotganda — e'tiroz javobi va kasallik skripti. Faqat ogohlantiradi: saqlashni **to'xtatmaydi**, hech qayerga yozilmaydi. | ✅ 2026-12-24 |
-| B3.3 | E'tirozlar kutubxonasi | Admin Sozlamalar → **E'tirozlar va javoblar**'da yozadi: mijoz nima deydi (≤ 200 belgi), nima deb javob beriladi (≤ 1000), qaysi mahsulotga (yoki "Hamma mahsulotlar"), tartib raqami; bitta mahsulotga ≤ 50 ta. Ochiq lid kartasida "Kasallik skriptlari" bo'limi ichida **"E'tirozlarga javob"** (savol bosilsa javobi ochiladi): avval lid mahsulotiniki, keyin umumiylari; boshqa mahsulotniki chiqmaydi, mahsulot tanlanmagan bo'lsa faqat umumiylari. Hech narsa yozilmagan yoki lid yopilgan bo'lsa blok yo'q. Hamma xodim o'qiydi, faqat admin yozadi | ✅ 2026-12-24 |
+| B3.3 | E'tirozlar kutubxonasi | Admin Sozlamalar → **E'tirozlar va javoblar**'da yozadi: mijoz nima deydi (≤ 200 belgi), nima deb javob beriladi (≤ 1000), qaysi mahsulotga (yoki "Hamma mahsulotlar"), tartib raqami; bitta mahsulotga ≤ 50 ta. Ochiq lid kartasida "Kasallik skriptlari" bo'limidagi "Qo'ng'iroqda" panelida **"E'tirozlarga javob"** (savol bosilsa javobi ochiladi): avval lid mahsulotiniki, keyin umumiylari; boshqa mahsulotniki chiqmaydi, mahsulot tanlanmagan bo'lsa faqat umumiylari. Hech narsa yozilmagan yoki lid yopilgan bo'lsa blok yo'q. Hamma xodim o'qiydi, faqat admin yozadi | ✅ 2026-12-24 |
 | B3.4 | Qo'ng'iroq skripti | Mahsulot bo'yicha skript, kartada ko'rinadi. Kasallik bo'yicha skriptlar bor (U31, 2026-12-24); mahsulot bo'yicha alohida skript ham kerakmi — Muzaffar javobi kutilmoqda | ☐ |
 | B3.5 | AI maslahat | V6 reja (16-bo'lim) | ☐ |
 

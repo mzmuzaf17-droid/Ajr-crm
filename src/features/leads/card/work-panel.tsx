@@ -1,16 +1,16 @@
 'use client';
+import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { DELIVERY_LABEL, DELIVERY_TONE, type DeliveryState } from '@/features/delivery/rules';
-import type { SalesScript } from '../queries';
 import { useCard, type CardTab } from './card-context';
-import { Composer } from './composer';
-import { CartIcon, DownIcon } from './icons';
-import { GO } from './kit';
+import { Dock, type TaskView } from './dock';
+import { CartIcon, CheckIcon, DownIcon } from './icons';
+import { IllnessView, type ClientHealth, type Script } from './illness-view';
+import { GO, ICON } from './kit';
 import type { MyTemplate } from './quick-notes';
 import { FILTERS, shows, type Colleague, type TalkDay, type TalkFilter } from './talk';
 import { TalkView } from './talk-view';
-import { TaskStrip, type TaskView } from './task-strip';
 
 export interface OrderView {
   id: string;
@@ -24,14 +24,15 @@ export interface OrderView {
   own: boolean;
 }
 
-/** The right side of the card: the talk with its tasks, scripts, orders, and the note box under all of them. */
+/** The right side of the card: the talk with its tasks and note box, the illness pages, the orders. */
 export function WorkPanel({
   days,
   tasks,
   staff,
   templates,
+  owner,
   scripts,
-  scriptFor,
+  health,
   objections,
   orders,
   value,
@@ -43,9 +44,10 @@ export function WorkPanel({
   tasks: TaskView[];
   staff: Colleague[];
   templates: MyTemplate[];
-  scripts: SalesScript[];
-  /** the script for this client's problem */
-  scriptFor: string | null;
+  owner: { id: string | null; name: string | null };
+  scripts: Script[];
+  /** what the illness pages need to know about the client */
+  health: ClientHealth;
   /** ready answers for this client's product (B3.3) */
   objections: ReactNode;
   orders: OrderView[];
@@ -58,14 +60,20 @@ export function WorkPanel({
   info: ReactNode;
 }) {
   const { tab, setTab } = useCard();
-  const pill = (id: CardTab, label: string, className?: string) => (
+  const [query, setQuery] = useState<string | null>(null);
+  // Typed on an illness page: kept while another tab is open.
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const pick = (id: CardTab, label: ReactNode, className?: string) => (
     <button
       type="button"
+      data-flat
       aria-pressed={tab === id}
       onClick={() => setTab(id)}
       className={cx(
-        'min-h-[42px] flex-none rounded-[21px] px-4 text-[15px] font-semibold whitespace-nowrap max-[700px]:min-h-11 max-[700px]:px-[11px] max-[700px]:text-[14px]',
-        tab === id ? 'bg-primary text-primary-fg' : 'bg-transparent text-k-strong',
+        'relative h-[52px] flex-none text-[14.5px] whitespace-nowrap',
+        tab === id
+          ? 'font-semibold text-fg after:absolute after:inset-x-0 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-k-accent'
+          : 'font-medium text-subtle hover:text-fg',
         className,
       )}
     >
@@ -73,36 +81,108 @@ export function WorkPanel({
     </button>
   );
   return (
-    <section
-      aria-label="Suhbat va ishlar"
-      className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-[22px] bg-k-side shadow-k-side"
-    >
-      <div className="flex flex-none items-center justify-between gap-2 px-3.5 pt-2.5 pb-[9px] max-[700px]:pr-2">
+    <section aria-label="Suhbat va ishlar" className="relative flex min-w-0 flex-1 flex-col bg-k-panel">
+      <div className="flex flex-none items-center justify-between gap-2 border-b border-line px-6 max-[700px]:px-3 max-[700px]:pr-1.5">
         <div
           role="group"
           aria-label="Bo‘limlar"
-          className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] max-[700px]:flex-1 max-[700px]:gap-0 max-[700px]:pr-[22px] max-[700px]:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]"
+          className="flex min-w-0 gap-7 overflow-x-auto [scrollbar-width:none] max-[1000px]:gap-5 max-[700px]:flex-1 max-[700px]:gap-4 max-[700px]:pr-[22px] max-[700px]:[mask-image:linear-gradient(to_right,#000_calc(100%-28px),transparent)]"
         >
-          {pill('chat', 'Umumiy chat')}
-          {pill('info', 'Ma’lumot', 'min-[701px]:hidden')}
-          {pill('scripts', 'Kasallik skriptlari')}
-          {pill('orders', `Zakazlar ${orders.length}`)}
+          {pick('chat', 'Umumiy chat')}
+          {pick('info', 'Ma’lumot', 'min-[701px]:hidden')}
+          {pick('scripts', 'Kasallik skriptlari')}
+          {pick(
+            'orders',
+            <>
+              Zakazlar <span className="ml-1 font-normal text-subtle">{orders.length}</span>
+            </>,
+          )}
         </div>
-        {tab === 'chat' && <Filter days={days} tasks={tasks.length} />}
+        {tab === 'chat' && (
+          <span className="flex flex-none items-center gap-1">
+            <button
+              type="button"
+              aria-label="Chatdan qidirish"
+              title="Chatdan qidirish"
+              aria-expanded={query !== null}
+              onClick={() => setQuery((q) => (q === null ? '' : null))}
+              className={cx(ICON, query !== null && 'bg-k-13 text-k-accent')}
+            >
+              <Search size={18} aria-hidden />
+            </button>
+            <Filter days={days} tasks={tasks.length} />
+          </span>
+        )}
       </div>
+      <Toast />
       <div className="flex min-h-0 flex-1 flex-col">
         {tab === 'chat' && (
           <>
-            <TalkView days={days} />
-            <TaskStrip tasks={tasks} templates={templates} />
+            {query !== null && (
+              <div className="flex flex-none items-center gap-2 border-b border-line px-6 py-2 text-subtle max-[700px]:px-3">
+                <Search size={16} aria-hidden className="flex-none" />
+                <input
+                  autoFocus
+                  type="search"
+                  aria-label="Chatdan qidirish"
+                  placeholder="So‘z, ism yoki vazifa"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Escape') return;
+                    e.preventDefault();
+                    setQuery(null);
+                  }}
+                  className="kc-bare h-8 min-w-0 flex-1 bg-transparent text-[14.5px] text-fg outline-none max-[700px]:h-11 max-[700px]:text-[16px] [&::-webkit-search-cancel-button]:hidden"
+                />
+                <button type="button" aria-label="Qidiruvni yopish" onClick={() => setQuery(null)} className={ICON}>
+                  <X size={17} aria-hidden />
+                </button>
+              </div>
+            )}
+            <TalkView days={days} tasks={tasks} query={query ?? ''} />
           </>
         )}
-        {tab === 'info' && <div className="px-[18px] pt-1.5 pb-[18px]">{info}</div>}
-        {tab === 'scripts' && <Scripts list={scripts} mine={scriptFor} objections={objections} />}
+        {tab === 'info' && <div className="px-[18px] pt-3 pb-[18px]">{info}</div>}
+        {tab === 'scripts' && (
+          <IllnessView scripts={scripts} health={health} objections={objections} typed={typed} setTyped={setTyped} />
+        )}
         {tab === 'orders' && <Orders list={orders} value={value} canOrder={canOrder} delivery={delivery} />}
-        <Composer days={days} staff={staff} templates={templates} />
+        {/* Always there: a note that was begun waits while another tab is open. */}
+        <div hidden={tab !== 'chat'} className="flex-none">
+          <Dock days={days} tasks={tasks} staff={staff} templates={templates} owner={owner} />
+        </div>
       </div>
     </section>
+  );
+}
+
+/** What was just saved, or why it was not. */
+function Toast() {
+  const { toast } = useCard();
+  return (
+    <div
+      role="status"
+      data-toast
+      className="pointer-events-none absolute top-[62px] right-[22px] z-[7] max-[700px]:fixed max-[700px]:inset-x-3 max-[700px]:top-auto max-[700px]:bottom-4 max-[700px]:z-50 max-[700px]:text-center"
+    >
+      {toast && (
+        <span
+          key={toast.n}
+          className={cx(
+            'kc-fade inline-flex items-center gap-1.5 rounded-[10px] px-3 py-2 text-left text-[13.5px] font-medium shadow-k-menu',
+            toast.tone === 'ok'
+              ? 'bg-success-soft text-success-strong'
+              : toast.tone === 'warn'
+                ? 'bg-warning-soft text-warning-strong'
+                : 'bg-k-late text-k-late-fg',
+          )}
+        >
+          {toast.tone === 'ok' && <CheckIcon size={14} />}
+          {toast.text}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -154,7 +234,7 @@ function Filter({ days, tasks }: { days: TalkDay[]; tasks: number }) {
         aria-label={`Nimani ko‘rsatish: ${name}`}
         onClick={() => setOpen((v) => !v)}
         className={cx(
-          'inline-flex min-h-9 items-center gap-[5px] rounded-[18px] pr-2.5 pl-[13px] text-[14px] font-semibold whitespace-nowrap max-[700px]:min-h-11 max-[700px]:gap-0.5 max-[700px]:pr-1.5 max-[700px]:pl-1 max-[700px]:text-[13px]',
+          'inline-flex min-h-8 items-center gap-[5px] rounded-[9px] border border-line bg-card px-2.5 text-[13px] font-medium whitespace-nowrap max-[700px]:min-h-11 max-[700px]:gap-0.5 max-[700px]:border-0 max-[700px]:bg-transparent max-[700px]:px-1.5',
           filter === 'all' ? 'text-k-strong' : 'text-k-accent',
         )}
       >
@@ -198,72 +278,8 @@ function Filter({ days, tasks }: { days: TalkDay[]; tasks: number }) {
   );
 }
 
-const PAGE = 'min-h-[260px] flex-[1_1_0px] overflow-y-auto px-[18px] pt-2.5 pb-[18px] [scrollbar-width:thin]';
-
-/** What to say, by ailment. The admin writes the texts in "Sozlamalar". */
-function Scripts({ list, mine, objections }: { list: SalesScript[]; mine: string | null; objections: ReactNode }) {
-  const [id, setId] = useState(mine ?? list[0]?.id ?? null);
-  const s = list.find((x) => x.id === id) ?? list[0];
-  if (!s)
-    return (
-      <div className={cx(PAGE, 'flex flex-col gap-4')}>
-        <p className="text-subtle">Hali skript yozilmagan. Admin “Sozlamalar”da qo‘shadi.</p>
-        {objections}
-      </div>
-    );
-  const part = (title: string, text: string) =>
-    text && (
-      <div className="flex flex-col gap-[5px]">
-        <h3 className="text-[15px] font-semibold">{title}</h3>
-        <p className="max-w-[68ch] text-[15px] leading-[1.55] whitespace-pre-wrap">{text}</p>
-      </div>
-    );
-  return (
-    <div className={cx(PAGE, 'flex flex-wrap content-start gap-5')}>
-      <div role="group" aria-label="Kasalliklar" className="flex flex-[1_1_200px] flex-col gap-[3px]">
-        {list.map((x) => (
-          <button
-            key={x.id}
-            type="button"
-            aria-pressed={x.id === s.id}
-            onClick={() => setId(x.id)}
-            className={cx(
-              'flex min-h-11 items-center justify-between gap-2 rounded-[22px] px-[13px] text-left text-[15px] font-semibold',
-              x.id === s.id ? 'bg-k-11 text-k-accent' : 'text-fg',
-            )}
-          >
-            {x.title}
-            {x.id === mine && <span className="text-[13px] font-medium text-subtle">shu mijoz</span>}
-          </button>
-        ))}
-      </div>
-      <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-[17px] max-[700px]:flex-[1_1_100%]">
-        <div className="flex items-baseline gap-2.5">
-          <h2 className="text-[20px] font-semibold">{s.title}</h2>
-          {s.is_sample && <span className="text-[13px] text-subtle">Namuna matn</span>}
-        </div>
-        {part('Salomlashish', s.greeting)}
-        {s.questions.length > 0 && (
-          <div key={s.id} className="flex flex-col gap-[5px]">
-            <h3 className="text-[15px] font-semibold">So‘rang</h3>
-            {s.questions.map((q) => (
-              <label key={q} className="flex min-h-[34px] items-center gap-2.5 text-[15px] max-[700px]:min-h-11">
-                <input type="checkbox" className="m-0 size-[19px] flex-none accent-(--link)" />
-                {q}
-              </label>
-            ))}
-          </div>
-        )}
-        {part('Tushuntiring', s.explain)}
-        {part('«Qimmat» desa', s.objection)}
-        {objections}
-        <div className="rounded-[13px] bg-warning-soft px-[15px] py-[11px] text-[14px] text-warning-strong">
-          <b className="font-semibold">Aytmang:</b> «davolaydi», «100% kafolat», «boshqasini ichmang».
-        </div>
-      </div>
-    </div>
-  );
-}
+const PAGE =
+  'min-h-[260px] flex-[1_1_0px] overflow-y-auto px-6 pt-4 pb-[18px] [scrollbar-width:thin] max-[700px]:flex-none max-[700px]:px-3';
 
 function Orders({
   list,
@@ -283,7 +299,7 @@ function Orders({
         <div
           key={o.id}
           data-order={o.own ? 'own' : 'other'}
-          className="flex flex-none flex-wrap items-center gap-x-[18px] gap-y-1.5 rounded-[15px] border border-line bg-card px-4 py-3.5"
+          className="flex flex-none flex-wrap items-center gap-x-[18px] gap-y-1.5 rounded-xl border border-line bg-card px-4 py-3.5"
         >
           <div className="min-w-0 flex-[1_1_260px]">
             <b className="text-[15px] font-semibold">Zakaz · {o.day}</b>
@@ -312,7 +328,7 @@ function Orders({
           onClick={() => openOrder()}
           className={cx(
             GO,
-            'inline-flex min-h-[46px] flex-none items-center gap-2 self-start rounded-[23px] px-5 text-[15px]',
+            'inline-flex min-h-[46px] flex-none items-center gap-2 self-start rounded-[10px] px-5 text-[15px]',
           )}
         >
           <CartIcon size={18} />

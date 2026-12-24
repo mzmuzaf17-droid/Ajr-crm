@@ -4,12 +4,13 @@ import {
   colleagues,
   matchColleagues,
   mentionsIn,
+  finds,
+  follows,
+  saidById,
   shows,
   splitText,
-  threads,
   unclearName,
   type StaffRow,
-  type TalkDay,
   type TalkItem,
 } from './talk';
 
@@ -106,11 +107,12 @@ describe('mentions in a text', () => {
   });
 });
 
-const by = { id: 'x', name: 'X', initial: 'X', kind: 'op', role: '', tag: 'X' } as const;
+const by = { id: 'x', name: 'X', full: 'X', initial: 'X', kind: 'op', role: '', tag: 'X' } as const;
 const msg = (id: number, replyTo: number | null = null): TalkItem => ({
   type: 'msg',
   id,
   time: '10:00',
+  at: 0,
   by,
   text: `m${id}`,
   tags: [],
@@ -120,30 +122,30 @@ const line = (id: number, quiet = false): TalkItem => ({
   type: 'line',
   id,
   time: '10:00',
+  at: 0,
   text: 'l',
   about: 'change',
   quiet,
 });
 
-describe('threads', () => {
-  it('nests answers in an unbroken chain and quotes the others', () => {
-    const days: TalkDay[] = [
-      { day: 'Kecha', items: [msg(1), line(2), msg(3, 1), msg(4, 3), msg(5), msg(6, 1)] },
-      { day: 'Bugun', items: [msg(7, 5), msg(8, 7)] },
-    ];
-    const t = threads(days, days);
-    expect(t.get(1)).toMatchObject({ nest: false, root: true, more: false, far: null });
-    expect(t.get(3)).toMatchObject({ nest: true, more: true });
-    expect(t.get(4)).toMatchObject({ nest: true, more: false });
-    expect(t.get(6)).toMatchObject({ nest: false });
-    expect(t.get(6)?.far?.id).toBe(1);
-    expect(t.get(7)?.far?.id).toBe(5);
-    expect(t.get(7)?.root).toBe(true);
-    expect(t.get(8)?.nest).toBe(true);
+describe('one message after another', () => {
+  it('goes on under the same name only for the same person, soon after, and not for an answer', () => {
+    expect(follows(msg(2), msg(1))).toBe(true);
+    expect(follows(msg(2, 1), msg(1))).toBe(false);
+    expect(follows({ ...msg(2), at: 11 * 60_000 }, msg(1))).toBe(false);
+    expect(follows(msg(2), line(1))).toBe(false);
+    expect(follows(msg(2), undefined)).toBe(false);
   });
-  it('an answer to something no longer loaded stands alone', () => {
-    const days: TalkDay[] = [{ day: 'Bugun', items: [msg(9, 1)] }];
-    expect(threads(days, days).get(9)).toEqual({ nest: false, root: false, more: false, far: null });
+  it('finds the question of an answer on any day', () => {
+    const m = saidById([
+      { day: 'Kecha', items: [msg(1), line(2)] },
+      { day: 'Bugun', items: [msg(3, 1)] },
+    ]);
+    expect([...m.keys()]).toEqual([1, 3]);
+  });
+  it('search looks through every kind of entry, any apostrophe', () => {
+    expect(finds({ ...msg(1), text: 'Bo‘g‘im og‘rig‘i' } as TalkItem, "bo'g'im")).toBe(true);
+    expect(finds(line(1), 'yo‘q narsa')).toBe(false);
   });
 });
 

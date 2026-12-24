@@ -15,20 +15,20 @@ import {
 
 /** docs/loyiha.md, "UX tuzatish 3 (2026-12-19)": U24 lead card and board. */
 
-test('U24 card: a short talk sits by the note box, the saved notice floats and goes away', async ({ page }) => {
+test('U24 card: a short talk starts at the top, the saved notice floats and goes away', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   await newLeadCard(page, 'E2E Silliq karta', '97 555 24 01');
 
-  // A short talk is anchored at the bottom, right above the task line and the note box.
+  // A short talk starts under the tabs, like a page (U36).
   const box = (await talk(page).boundingBox())!;
-  const last = (await talk(page).locator('section').last().boundingBox())!;
-  expect(box.y + box.height - (last.y + last.height)).toBeLessThan(48);
+  const first = (await talk(page).locator('section').first().boundingBox())!;
+  expect(first.y - box.y).toBeLessThan(48);
 
   // "Saqlandi" floats over the page: nothing on the left moves, and it goes away by itself.
   const top = async () =>
     (await clientPane(page)
-      .getByRole('heading', { name: /^Asosiy/ })
+      .getByRole('heading', { name: /^Salomatligi/ })
       .boundingBox())!.y;
   const before = await top();
   await step(page, 'Ko‘tarmadi').click();

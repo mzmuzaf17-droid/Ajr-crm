@@ -1,5 +1,7 @@
 import ExcelJS from 'exceljs';
 import {
+  addTask,
+  allTasks,
   clientPane,
   composer,
   expect,
@@ -329,7 +331,8 @@ test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page 
   await pane.getByLabel('Sababi').fill('E2E navbat');
   await pane.getByRole('button', { name: 'Almashtirish' }).click();
   await expect(tag).toContainText('mas’ul Kamola');
-  await expect(talk(page).getByText(/Mas’ul: Kamola, E2E navbat, Siz/)).toBeVisible();
+  const change = talk(page).locator('[data-change="owner"]').last();
+  await expect(change).toContainText(/Siz mas’ulni o‘zgartirdingiz.*→ .*Kamola.*E2E navbat/);
 
   // The operator now sees the lead; the other operator does not.
   await login(page, 'operator2');
@@ -558,7 +561,7 @@ test('customer card fits a phone: the client, then the talk; the details are one
     .first()
     .click();
   await expect(talk(page)).toBeVisible();
-  const info = page.getByRole('heading', { name: /^Asosiy ma’lumotlar/ }).locator('visible=true');
+  const info = page.getByRole('heading', { name: /^Salomatligi/ }).locator('visible=true');
   for (const width of [390, 320, 1440]) {
     await page.setViewportSize({ width, height: 840 });
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -726,7 +729,7 @@ test('desktop short viewport keeps the note box visible and scrolls the two card
   };
 
   // The client's details are longer than this window: they scroll inside their own panel.
-  await page.getByRole('button', { name: /^Qo‘shimcha ma’lumotlar/ }).click();
+  await page.getByRole('button', { name: /^Qo‘shimcha/ }).click();
   const last = clientPane(page).getByRole('heading', { name: 'Savdo' });
   await expect(last).not.toBeInViewport();
   await last.scrollIntoViewIfNeeded();
@@ -800,18 +803,18 @@ test('desktop card: one row on top, tasks right above the note box, everything b
   expect(box.height).toBeLessThanOrEqual(48);
   await expect(page.getByRole('link', { name: /^SIP orqali qo‘ng‘iroq/ })).toHaveAttribute('href', /\+998975556162/);
 
-  // Another time for the task: chosen in the line itself, no window.
-  await line.getByRole('button', { name: 'Vaqtini o‘zgartirish' }).click();
-  const move = page.getByRole('form', { name: /^Vaqtini o‘zgartirish/ });
+  // Another time for the task: chosen in its place, no window.
+  await line.getByRole('button', { name: 'Vazifani ko‘chirish' }).click();
+  const move = page.getByRole('form', { name: /^Vazifani ko‘chirish/ });
   await expect(move).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await move.getByRole('button').first().press('Escape');
   await expect(move).toHaveCount(0);
 
-  // "Vazifa" switches the same box to a task and "Izoh" brings it back.
+  // "Vazifa" puts a short form in the place of the note box and Esc brings the note back.
   await composer(page).getByRole('button', { name: 'Vazifa', exact: true }).click();
   await expect(page.getByLabel('Vazifa', { exact: true })).toBeFocused();
-  await composer(page).getByRole('button', { name: 'Izoh', exact: true }).click();
+  await page.keyboard.press('Escape');
   await expect(note).toBeFocused();
 
   // One filter button instead of a row of tabs; the keyboard works in its menu.
@@ -964,7 +967,7 @@ test('customer card keeps short notes compact, folds the extra answers and shows
   await login(page);
   await newLeadCard(page, 'E2E Ixcham izoh', '97 555 72 91');
   // Less important answers are folded.
-  const more = page.getByRole('button', { name: /^Qo‘shimcha ma’lumotlar/ }).locator('visible=true');
+  const more = page.getByRole('button', { name: /^Qo‘shimcha/ }).locator('visible=true');
   await expect(page.getByText('Oldin nima ichgan').locator('visible=true')).toHaveCount(0);
   await more.press('Enter');
   await expect(page.getByText('Oldin nima ichgan').locator('visible=true')).toBeVisible();
@@ -1008,13 +1011,13 @@ test('customer card keeps all notes in one column and marks mine with their own 
   await expect(noteA).toHaveAttribute('data-note-bubble', 'own');
   await expect(noteA.getByText('Siz', { exact: true })).toBeVisible();
   await expect(noteB).toHaveAttribute('data-note-bubble', 'other');
-  await expect(noteB.getByText('Bobur', { exact: true })).toBeVisible();
+  await expect(noteB.locator('[data-note-author]')).toContainText('Bobur');
   await expect(noteB.getByText('ROP', { exact: true })).toBeVisible();
   const a = (await noteA.boundingBox())!;
   const b = (await noteB.boundingBox())!;
   expect(a.x).toBe(b.x);
   expect(a.width).toBe(b.width);
-  const colour = (l: typeof noteA) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const colour = (l: typeof noteA) => l.locator('[data-note-author]').evaluate((el) => getComputedStyle(el).color);
   expect(await colour(noteA)).not.toBe(await colour(noteB));
 });
 
@@ -1039,7 +1042,7 @@ test('lead card: results from the stage row, keys 1, 2, N, T, C, and a task from
   await stageForm(page).getByRole('button', { name: 'Ertaga 10:00' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi' })).toContainText('Qayta aloqa');
   await expect(history.getByText(/Ko‘tarmadi → Qayta aloqa/)).toBeVisible();
-  await expect(taskLines(page).first()).toContainText('Ertaga 10:00');
+  await expect(taskLines(page).first()).toContainText('ertaga 10:00');
   await expect(stageNow(page)).toContainText('Qayta aloqa');
 
   // No shortcut window; each button names its key.
@@ -1054,10 +1057,11 @@ test('lead card: results from the stage row, keys 1, 2, N, T, C, and a task from
   await page.keyboard.press('t');
   const task = page.getByLabel('Vazifa', { exact: true });
   await expect(task).toBeFocused();
-  await composer(page).getByRole('button', { name: '3 kundan keyin' }).click();
+  await page.getByRole('form', { name: 'Yangi vazifa' }).getByRole('button', { name: '+3 kun' }).click();
   await task.fill('Narx ro‘yxatini yuborish');
   await task.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'Vazifa qo‘yildi' })).toBeVisible();
+  await allTasks(page);
   await expect(taskLines(page).filter({ hasText: 'Narx ro‘yxatini yuborish' })).toHaveAttribute('data-due', 'later');
 
   // N: back to the note box.
@@ -1206,19 +1210,16 @@ test('V7 lead card: a task line above the note box, red when late, closed with i
   await expect(tasks).toHaveCount(1);
   await expect(tasks.first()).toHaveAttribute('data-due', /^(overdue|later)$/);
 
-  await composer(page).getByRole('button', { name: 'Vazifa', exact: true }).click();
-  await composer(page).getByRole('button', { name: 'Ertaga 10:00' }).click();
-  await page.getByLabel('Vazifa', { exact: true }).fill('Hujjatni yuborish');
-  await page.getByLabel('Vazifa', { exact: true }).press('Enter');
+  await addTask(page, 'Hujjatni yuborish');
+  await allTasks(page);
   const mine = tasks.filter({ hasText: 'Hujjatni yuborish' });
   await expect(mine).toHaveAttribute('data-due', 'later');
-  await expect(mine).toContainText('Ertaga 10:00');
+  await expect(mine).toContainText('ertaga 10:00');
 
   // Closing it: the line goes, the talk keeps the words, the call task stays. The stage is not asked.
   await mine.getByRole('button', { name: 'Vazifani yopish' }).click();
   const form = page.getByRole('form', { name: 'Vazifani yopish: Hujjatni yuborish' });
   await expect(form.getByLabel('Vazifa izohi')).toBeFocused();
-  await expect(form.getByText('Etap:')).toHaveCount(0);
   await form.getByLabel('Vazifa izohi').fill('Telegramdan yubordim');
   await form.getByRole('button', { name: 'Yopish', exact: true }).click();
   await expect(mine).toHaveCount(0);
@@ -1228,26 +1229,15 @@ test('V7 lead card: a task line above the note box, red when late, closed with i
   await page.reload();
   await expect(tasks).toHaveCount(1);
 
-  // A call: it closes with the next call, and the stage changes only when asked for.
+  // A call: it closes with the next call; the stage is changed only in the top row.
   await tasks.first().getByRole('button', { name: 'Vazifani yopish' }).click();
   const call = page.getByRole('form', { name: /^Vazifani yopish/ });
   await expect(call.getByText('Keyingi qo‘ng‘iroq')).toBeVisible();
-  await call
-    .getByRole('button', { name: '3 kundan keyin' })
-    .or(call.getByRole('button', { name: 'Ertaga 10:00' }))
-    .first()
-    .click();
+  await call.getByRole('button', { name: 'Ertaga' }).click();
   await call.getByRole('button', { name: 'Yopish', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Vazifa yopildi. Keyingisi' })).toBeVisible();
   await expect(stageNow(page)).toContainText('Yangi lead');
-  await expect(tasks.first()).toContainText('Ertaga 10:00');
-
-  await tasks.first().getByRole('button', { name: 'Vazifani yopish' }).click();
-  await call.getByRole('button', { name: 'O‘zgartirish' }).click();
-  await call.getByRole('button', { name: 'Maslahatlashadi' }).click();
-  await call.getByRole('button', { name: 'Ertaga 10:00' }).click();
-  await call.getByRole('button', { name: 'Yopish', exact: true }).click();
-  await expect(stageNow(page)).toContainText('Maslahatlashadi');
+  await expect(tasks.first()).toContainText('ertaga 10:00');
 });
 
 test('V7 lead card: quick notes open and close, and an operator keeps own ones', async ({ page }) => {

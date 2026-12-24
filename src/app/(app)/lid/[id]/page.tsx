@@ -8,10 +8,10 @@ import { CardProvider } from '@/features/leads/card/card-context';
 import { CardShortcuts } from '@/features/leads/card/card-keys';
 import { CAUTION_LABEL } from '@/features/leads/card/caution-rows';
 import { ClientFacts, type Facts } from '@/features/leads/card/client-facts';
-import { joinAnswers, scriptFor, speakTo } from '@/features/leads/card/client-fields';
+import { joinAnswers, speakTo } from '@/features/leads/card/client-fields';
 import { ClientPanel } from '@/features/leads/card/client-panel';
 import { buildFeed } from '@/features/leads/card/feed';
-import { CardHead, CardNav } from '@/features/leads/card/head';
+import { CardHead, CardNav, CardTop } from '@/features/leads/card/head';
 import type { MyTemplate } from '@/features/leads/card/quick-notes';
 import { colleagues, firstName, type StaffRow } from '@/features/leads/card/talk';
 import { WorkPanel } from '@/features/leads/card/work-panel';
@@ -27,7 +27,7 @@ import {
   salesScripts,
   type EventRow,
 } from '@/features/leads/queries';
-import { allowedActions } from '@/features/leads/stage-rules';
+import { allowedActions, type Action } from '@/features/leads/stage-rules';
 import { Objections, type Objection } from '@/features/objections/objections';
 import { dueCursor, taskLeadHref } from '@/features/tasks/links';
 import { callQueue } from '@/features/tasks/queries';
@@ -41,10 +41,13 @@ export const metadata = { title: 'Mijoz kartasi' };
 
 type SP = Record<string, string | string[] | undefined>;
 
+/** Stages that need an answer; a link may ask for one (`?do=callback`). */
+const ASKED = STAGES.filter((s): s is Action => !['new', 'no_answer', 'confirmed'].includes(s));
+
 /** The card was not opened from a lead list: no "3 / 57" and no list neighbours. */
 const NO_LIST = { index: -1, total: 0, prev: null, next: null };
 
-/** How long the lead stayed in each stage it already left ("✓ 2 kun" on the arrows). */
+/** How long the lead stayed in each stage it already left (under the names of the stages). */
 function stageSpent(events: EventRow[], created: Date, current: Stage): Partial<Record<Stage, string>> {
   const marks: { stage: Stage; at: number }[] = [{ stage: 'new', at: new Date(created).getTime() }];
   for (const e of events)
@@ -191,6 +194,35 @@ export default async function LeadCardPage({
   const before = orders.some((o) => o.lead_id !== lead.id);
   const greeting = speakTo(lead.full_name, profile?.gender);
 
+  // In the client panel, and on a phone above the stages.
+  const top = (
+    <CardTop
+      back={back}
+      chat={<ChatButton />}
+      nav={
+        queue ? (
+          <CardNav
+            label="Qo‘ng‘iroqlar bo‘yicha"
+            text={queue.left ? `Bugun yana ${queue.left} ta` : 'Bugun boshqa yo‘q'}
+            hint={queue.next ? `Keyingi: ${queue.next.full_name}, ${when(queue.next.due_at, now)}` : undefined}
+            left={queue.left}
+            prev={{ href: prevHref, label: `Oldingi qo‘ng‘iroq: ${queue.prev?.full_name ?? ''}` }}
+            next={{ href: nextHref, label: `Keyingi qo‘ng‘iroq: ${queue.next?.full_name ?? ''}` }}
+          />
+        ) : (
+          nav.index >= 0 && (
+            <CardNav
+              label="Lidlar bo‘yicha"
+              text={`${nav.index + 1} / ${nav.total}`}
+              prev={{ href: prevHref, label: 'Oldingi lid' }}
+              next={{ href: nextHref, label: 'Keyingi lid' }}
+            />
+          )
+        )
+      }
+    />
+  );
+
   return (
     <CardProvider
       key={lead.id}
@@ -207,40 +239,15 @@ export default async function LeadCardPage({
       }}
       unread={chat.some((t) => t.lead === lead.id && t.unread)}
       startOrder={sp.do === 'confirmed' && canOrder}
+      startAsk={ASKED.find((s) => s === sp.do && allowed.includes(s)) ?? null}
     >
-      <div
-        data-card-page
-        className="kc relative flex min-h-dvh flex-col gap-3 p-3 text-[14px] leading-[1.45] max-[700px]:p-2"
-      >
+      <div data-card-page className="kc relative flex min-h-dvh flex-col text-[14px] leading-[1.45]">
         <CardShortcuts prev={prevHref} next={nextHref} />
         <CardHead
-          back={back}
           stageFor={duration(minutesSince(lead.stage_changed_at, now))}
           attempts={lead.attempts}
           spent={stageSpent(events, lead.created_at, lead.stage)}
-          start={STAGES.find((s) => s === sp.do) ?? null}
-          chat={<ChatButton />}
-          nav={
-            queue ? (
-              <CardNav
-                label="Qo‘ng‘iroqlar bo‘yicha"
-                text={queue.left ? `Bugun yana ${queue.left} ta` : 'Bugun boshqa yo‘q'}
-                hint={queue.next ? `Keyingi: ${queue.next.full_name}, ${when(queue.next.due_at, now)}` : undefined}
-                left={queue.left}
-                prev={{ href: prevHref, label: `Oldingi qo‘ng‘iroq: ${queue.prev?.full_name ?? ''}` }}
-                next={{ href: nextHref, label: `Keyingi qo‘ng‘iroq: ${queue.next?.full_name ?? ''}` }}
-              />
-            ) : (
-              nav.index >= 0 && (
-                <CardNav
-                  label="Lidlar bo‘yicha"
-                  text={`${nav.index + 1} / ${nav.total}`}
-                  prev={{ href: prevHref, label: 'Oldingi lid' }}
-                  next={{ href: nextHref, label: 'Keyingi lid' }}
-                />
-              )
-            )
-          }
+          top={top}
         />
         <CardBody
           initial={parseSplit(jar.get(CARD_SPLIT_COOKIE)?.value)}
@@ -257,6 +264,7 @@ export default async function LeadCardPage({
               orders={orders.length}
               canOrder={canOrder}
               ownOrder={own && !!order}
+              top={top}
             />
           }
           right={
@@ -274,7 +282,6 @@ export default async function LeadCardPage({
                 id: t.id,
                 title: t.title ?? TASK_LABEL[t.kind],
                 due: t.due_at.toISOString(),
-                call: t.kind !== 'other',
                 // A manager sees who has to do it; an operator, who asked for it.
                 meta:
                   me.role !== 'operator'
@@ -288,12 +295,18 @@ export default async function LeadCardPage({
               staff={staff.filter((s) => s.id !== me.id)}
               templates={templates}
               scripts={scripts.map((s) => ({ ...s, greeting: s.greeting.replaceAll('{ism}', greeting) }))}
+              owner={{ id: lead.owner_id, name: lead.owner_name && firstName(lead.owner_name) }}
               objections={
                 OPEN_STAGES.includes(lead.stage) && (
                   <Objections rows={objections} productIds={lead.product_id ? [lead.product_id] : []} />
                 )
               }
-              scriptFor={scriptFor(profile?.problem ?? '', scripts)}
+              health={{
+                problem: profile?.problem ?? '',
+                gender: profile?.gender ?? null,
+                answers: profile?.answers ?? {},
+                missing: { allergy: !profile?.allergy, chronic: !profile?.chronic },
+              }}
               orders={orders.map((o) => ({
                 id: o.id,
                 day: date(o.at),

@@ -194,14 +194,13 @@ export function ChatButton() {
         aria-label={unread ? `Chat: ${unread} ta yangi` : 'Chat'}
         title="Chat"
         onClick={() => setShown((v) => !v)}
-        className="inline-flex h-11 items-center gap-[7px] rounded-[22px] border border-k-field bg-card px-[13px] font-semibold text-fg max-[700px]:px-[11px]"
+        className="relative flex size-9 items-center justify-center rounded-[9px] text-subtle max-[700px]:size-11"
       >
         <ChatIcon size={17} />
-        <span className="max-[700px]:hidden">Chat</span>
         {unread > 0 && (
           <span
             aria-hidden
-            className="h-[19px] min-w-[19px] rounded-full bg-k-go px-[5px] text-center text-[12px] leading-[19px] font-semibold text-action-fg"
+            className="absolute top-0 right-0 h-[17px] min-w-[17px] rounded-full bg-k-go px-1 text-center text-[12px] leading-[17px] font-semibold text-action-fg"
           >
             {unread}
           </span>
@@ -211,7 +210,7 @@ export function ChatButton() {
         <div
           role="dialog"
           aria-label="Chat"
-          className="absolute top-[calc(100%+10px)] right-0 z-[6] flex max-h-[min(560px,75vh)] w-[372px] flex-col rounded-[15px] border border-line bg-k-pop pb-2 text-[14px] leading-[1.45] text-fg shadow-k-pop max-[700px]:fixed max-[700px]:top-[150px] max-[700px]:right-3 max-[700px]:left-3 max-[700px]:w-auto"
+          className="fixed top-[118px] left-3 z-[60] flex max-h-[min(560px,75vh)] w-[372px] flex-col rounded-[15px] border border-line bg-k-pop pb-2 text-[14px] leading-[1.45] text-fg shadow-k-pop max-[700px]:top-[150px] max-[700px]:right-3 max-[700px]:left-3 max-[700px]:w-auto"
         >
           <div className="flex flex-none items-center justify-between pt-3 pr-2.5 pb-1.5 pl-[17px]">
             <div className="flex items-baseline gap-[9px]">

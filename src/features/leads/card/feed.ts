@@ -1,9 +1,51 @@
 /** Lead history (v_lead_events) → the days of "Umumiy chat" on the card (U31). */
 import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
-import { date, initials, local, money, time, when } from '@/lib/format';
-import { REASON_LABEL, STAGE_LABEL, TASK_LABEL, type LostReason, type Role, type TaskKind } from '@/lib/labels';
+import { date, duration, initials, local, money, time, when } from '@/lib/format';
+import {
+  REASON_LABEL,
+  STAGE_LABEL,
+  TASK_LABEL,
+  type LostReason,
+  ROLE_LABEL,
+  type Role,
+  type TaskKind,
+} from '@/lib/labels';
 import type { CustomerOrder, EventRow } from '../queries';
-import { firstName, type Author, type Colleague, type TalkDay, type TalkItem, type TalkLine } from './talk';
+import {
+  firstName,
+  mergeChanges,
+  type Author,
+  type ChangeRow,
+  type Colleague,
+  type TalkChange,
+  type TalkDay,
+  type TalkItem,
+  type TalkLine,
+} from './talk';
+
+/** data.changes of `update_lead` */
+const FIELD: Record<string, string> = {
+  full_name: 'Ismi',
+  region: 'Viloyat',
+  district: 'Shahar, tuman',
+  address: 'Ko‘cha, uy',
+  product: 'Mahsulot',
+};
+/** data.fields of the questionnaire: health answers, so only that they changed */
+const ANSWER: Record<string, string> = {
+  problem: 'Muammosi',
+  since: 'Muammosi',
+  for_whom: 'Kim uchun',
+  age: 'Yoshi, jinsi',
+  gender: 'Yoshi, jinsi',
+  allergy: 'Allergiya',
+  chronic: 'Surunkali kasallik',
+  pregnancy: 'Homiladorlik, emizish',
+  previous_product: 'Oldin nima ichgan',
+  answers: 'Kasallik savollari',
+};
+const UPDATED = 'yangilandi';
+const taskName = (s: unknown) => (typeof s === 'string' && s ? (TASK_LABEL[s as TaskKind] ?? s) : 'Vazifa');
 
 export function dayLabel(d: Date | string, now: Date): string {
   const a = local(d);
@@ -29,12 +71,21 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
   const byId = new Map(staff.map((s) => [s.id, s]));
   const author = (e: EventRow): Author => {
     if (e.actor_id && e.actor_id === me)
-      return { id: me, name: 'Siz', initial: initials(e.actor_name)[0]!, kind: 'me', role: '', tag: null };
+      return {
+        id: me,
+        name: 'Siz',
+        full: e.actor_name ?? '',
+        initial: initials(e.actor_name)[0]!,
+        kind: 'me',
+        role: ROLE_LABEL[(e.actor_role ?? 'operator') as Role],
+        tag: null,
+      };
     const s = e.actor_id ? byId.get(e.actor_id) : undefined;
     const role = e.actor_role as Role | null;
     return {
       id: e.actor_id,
       name: s?.name ?? (e.actor_name ? firstName(e.actor_name) : 'Tizim'),
+      full: e.actor_name ?? 'Tizim',
       initial: initials(e.actor_name ?? 'Tizim')[0]!,
       kind: role === 'rop' ? 'rop' : role === 'admin' ? 'admin' : role ? 'op' : 'system',
       role: s?.sub ?? (role === 'rop' ? 'ROP' : role === 'admin' ? 'Admin' : role ? 'Operator' : ''),
@@ -49,7 +100,16 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
 
   const item = (e: EventRow): TalkItem => {
     const d = e.data ?? {};
-    const base = { id: e.id, time: time(e.created_at) };
+    const base = { id: e.id, time: time(e.created_at), at: new Date(e.created_at).getTime() };
+    const due = (v: unknown) => (typeof v === 'string' ? { due: when(v, now) } : {});
+    const next = (v: unknown) => (typeof v === 'string' ? { next: when(v, now) } : {});
+    const change = (what: TalkChange['what'], rows: ChangeRow[]): TalkChange => ({
+      ...base,
+      type: 'change',
+      by: author(e),
+      what,
+      rows,
+    });
     const line = (text: string, about: TalkLine['about'] = 'change', quiet = false): TalkLine => ({
       ...base,
       type: 'line',
@@ -67,12 +127,17 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
           tags: Array.isArray(d.mentions) ? (d.mentions as { id: string; tag: string }[]) : [],
           replyTo: e.reply_to,
         };
-      case 'task_done': {
-        const title = TASK_LABEL[(e.note ?? '') as TaskKind] ?? e.note ?? 'Vazifa';
-        if (typeof d.comment === 'string')
-          return { ...base, type: 'msg', by: author(e), text: d.comment, tags: [], replyTo: null, done: title };
-        return line(join(`Vazifa yopildi: ${title}`, who(e)), 'task');
-      }
+      case 'task_done':
+        return {
+          ...base,
+          type: 'task',
+          state: 'done',
+          by: author(e),
+          title: taskName(e.note),
+          ...(d.result === 'talked' || d.result === 'no_answer' ? { result: d.result } : {}),
+          ...(typeof d.comment === 'string' ? { note: d.comment } : {}),
+          ...next(d.next),
+        };
       case 'call': {
         const secs = Number(d.duration ?? 0);
         const contact = typeof d.contact === 'string' ? d.contact : null;
@@ -113,22 +178,35 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
       }
       case 'stage': {
         const to = e.to_stage ? STAGE_LABEL[e.to_stage] : '';
-        const move =
-          e.from_stage && e.from_stage !== e.to_stage ? `${STAGE_LABEL[e.from_stage]} → ${to}` : `${to}, yana`;
-        return line(join(move, d.reason ? REASON_LABEL[d.reason as LostReason] : null, quote(e.note), who(e)));
+        const same = !e.from_stage || e.from_stage === e.to_stage;
+        const reason = d.reason ? REASON_LABEL[d.reason as LostReason] : null;
+        return {
+          ...change('stage', [
+            {
+              label: 'Etap',
+              before: e.from_stage ? STAGE_LABEL[e.from_stage] : '',
+              after: join(to, same && 'yana', reason),
+            },
+          ]),
+          ...(e.note ? { note: e.note } : {}),
+          ...next(d.due_at),
+        };
       }
       case 'created':
         return line(join('Lid keldi', source, who(e)) + (e.note ? `: “${e.note}”` : ''));
       case 'repeat':
         return line(`Qayta ariza qoldirdi${e.note ? `: “${e.note}”` : ''}`);
       case 'assigned':
-        return line(
-          join(
-            `Mas’ul: ${d.from ? `${nameOf(d.from, '—')} → ` : ''}${nameOf(d.to, e.note) ?? '—'}`,
-            typeof d.reason === 'string' && d.reason,
-            who(e),
-          ),
-        );
+        return {
+          ...change('owner', [
+            {
+              label: 'Mas’ul',
+              before: d.from ? (nameOf(d.from, null) ?? null) : '',
+              after: nameOf(d.to, e.note) ?? '—',
+            },
+          ]),
+          ...(typeof d.reason === 'string' && d.reason ? { note: d.reason } : {}),
+        };
       case 'delivery':
         return line(
           join(
@@ -141,18 +219,59 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
             who(e),
           ),
         );
-      case 'task_created':
-        return line(
-          join(`Vazifa qo‘yildi: ${e.note ?? ''}`, typeof d.due_at === 'string' && when(d.due_at, now), who(e)),
-          'task',
-          true,
-        );
+      case 'task_created': {
+        const moved = d.from !== undefined;
+        const to = nameOf(d.to, null);
+        return {
+          ...base,
+          type: 'task',
+          state: moved ? 'moved' : 'set',
+          by: author(e),
+          title: taskName(moved ? d.title : e.note),
+          ...due(d.due_at),
+          ...(to ? { to } : {}),
+        };
+      }
       case 'phone_viewed':
         return line(join(d.copy ? 'Raqam nusxalandi' : 'Raqam ochildi', who(e)), 'change', true);
       case 'edited': {
-        const c = typeof d.contact === 'string' ? d.contact : null;
-        const act = { added: 'qo‘shildi', removed: 'o‘chirildi' }[String(d.action)] ?? 'o‘zgardi';
-        return line(join(c ? `Kontakt ${act}: ${c}` : (e.note ?? 'Ma’lumot o‘zgardi'), who(e)), 'change', true);
+        if (typeof d.contact === 'string') {
+          const added = d.action === 'added';
+          const removed = d.action === 'removed';
+          return change('data', [
+            {
+              label: 'Kontakt',
+              before: added ? '' : removed ? d.contact : null,
+              after: removed ? 'o‘chirildi' : added ? d.contact : `${d.contact}, ${UPDATED}`,
+            },
+          ]);
+        }
+        if (d.changes && typeof d.changes === 'object')
+          return change(
+            'data',
+            Object.keys(FIELD).flatMap((k): ChangeRow[] => {
+              const v = (d.changes as Record<string, [string | null, string | null]>)[k];
+              return v ? [{ label: FIELD[k]!, before: v[0] ?? '', after: v[1] ?? '' }] : [];
+            }),
+          );
+        // The questionnaire, and changes made before the history kept both values.
+        const fields = Array.isArray(d.fields) ? (d.fields as string[]) : null;
+        const labels = fields
+          ? fields.map((f) => ANSWER[f] ?? 'Anketa')
+          : e.note
+            ? ['Anketa']
+            : Object.keys(FIELD).flatMap((k) => (k in d || (k === 'product' && 'product_id' in d) ? [FIELD[k]!] : []));
+        return change(
+          'data',
+          [...new Set(labels.length || fields ? labels : ['Ma’lumot'])].map((label) => ({
+            label,
+            before: null,
+            after:
+              typeof d[Object.keys(FIELD).find((k) => FIELD[k] === label) ?? ''] === 'string'
+                ? String(d[Object.keys(FIELD).find((k) => FIELD[k] === label)!])
+                : UPDATED,
+          })),
+        );
       }
       default:
         return line(join(e.kind, who(e)));
@@ -165,5 +284,37 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
     if (days.at(-1)?.day !== day) days.push({ day, items: [] });
     days.at(-1)!.items.push(item(e));
   }
-  return days;
+  return days.map((d) => ({ ...d, items: mergeChanges(d.items) })).filter((d) => d.items.length > 0);
+}
+
+/** The same days with a red line for every open task that is late, at the time it was due. */
+export function withLate(days: TalkDay[], tasks: { title: string; due: string }[], now: Date): TalkDay[] {
+  const late = tasks
+    .map((t, i): TalkItem & { day: string } => {
+      const at = new Date(t.due).getTime();
+      return {
+        type: 'late',
+        id: -1 - i,
+        at,
+        time: time(t.due),
+        title: t.title,
+        late: duration(Math.max(1, (now.getTime() - at) / 60_000)),
+        day: dayLabel(t.due, now),
+      };
+    })
+    .filter((x) => x.at < now.getTime())
+    .sort((a, b) => a.at - b.at);
+  if (!late.length) return days;
+  const out = days.map((d) => ({ ...d, items: [...d.items] }));
+  for (const { day, ...x } of late) {
+    let to = out.find((d) => d.day === day);
+    if (!to) {
+      to = { day, items: [] };
+      const after = out.findIndex((d) => (d.items[0]?.at ?? 0) > x.at);
+      out.splice(after < 0 ? out.length : after, 0, to);
+    }
+    const next = to.items.findIndex((y) => y.at > x.at);
+    to.items.splice(next < 0 ? to.items.length : next, 0, x);
+  }
+  return out;
 }

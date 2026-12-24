@@ -2,11 +2,11 @@
 import { Check, Clock, ListChecks, Pencil, Phone, PhoneMissed, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
 import { Toast } from '@/components/toast';
-import { Button, buttonClass, cx, Field, Input } from '@/components/ui';
+import { Button, buttonClass, cx, Field, Input, PageHeader } from '@/components/ui';
 import { changeStage } from '@/features/leads/actions';
 import { CopyPhone } from '@/features/leads/copy-phone';
 import { DuePicker, quickDue } from '@/features/leads/due-picker';
@@ -55,8 +55,11 @@ export function TaskBoard({
   tasks,
   counts,
   products,
+  tabs,
 }: {
   tasks: TaskCard[];
+  /** "Hammasi | Qo‘ng‘iroqlar" */
+  tabs: ReactNode;
   counts: Record<Bucket, number>;
   products: ProductOption[];
 }) {
@@ -126,18 +129,23 @@ export function TaskBoard({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        {error && !result ? (
-          <p role="alert" className="text-sm font-semibold text-danger">
-            {error}
-          </p>
-        ) : (
-          <p className="text-xs text-subtle">Vaqtini o‘zgartirish: vaqt ustiga bosing yoki kartochkani sudrang.</p>
-        )}
-        <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-          <Plus className="size-4" aria-hidden /> Vazifa qo‘shish
-        </Button>
-      </div>
+      <PageHeader
+        title="Vazifalar"
+        subtitle={
+          <>
+            Muddati o‘tgan: <b className={counts.overdue ? 'text-danger' : ''}>{counts.overdue}</b> · Bugun:{' '}
+            <b>{counts.today}</b> · Keyingi: <b>{counts.later}</b>
+          </>
+        }
+        actions={
+          <>
+            {tabs}
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              <Plus className="size-4" aria-hidden /> <span className="max-sm:sr-only">Vazifa qo‘shish</span>
+            </Button>
+          </>
+        }
+      />
       <div className={cx('grid gap-3 md:grid-cols-3', pending && 'opacity-70')}>
         {COLS.map((col) => {
           const list = tasks.filter((t) => t.bucket === col.bucket);
@@ -169,7 +177,7 @@ export function TaskBoard({
                 </span>
                 <span className="text-xs font-semibold text-subtle tabular-nums">{counts[col.bucket]}</span>
               </header>
-              <ul className="flex max-h-[calc(100vh-240px)] min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2">
+              <ul className="flex max-h-[calc(100dvh-196px)] max-md:max-h-none min-h-32 flex-col gap-2 overflow-y-auto px-2 pb-2">
                 {list.map((t) => (
                   <li
                     id={`vazifa-${t.id}`}
@@ -230,6 +238,11 @@ export function TaskBoard({
             setResult(null);
           }}
         />
+      )}
+      {error && !result && (
+        <Toast key={error} tone="danger" onClose={() => setError(null)}>
+          {error}
+        </Toast>
       )}
       {notice && (
         <Toast key={notice} onClose={() => setNotice(null)}>
@@ -304,7 +317,7 @@ function TaskItem({
           type="button"
           disabled={pending}
           aria-label={`Vaqtini o‘zgartirish: ${name}`}
-          title="Vaqtini o‘zgartirish"
+          title="Vaqtini o‘zgartirish: bosing yoki kartochkani boshqa ustunga suring"
           onClick={onMove}
           className={cx(
             '-ml-1.5 inline-flex min-h-7 items-center gap-1 rounded-md px-1.5 font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 [@media(hover:none)]:min-h-10',

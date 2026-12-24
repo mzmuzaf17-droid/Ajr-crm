@@ -41,7 +41,6 @@ export function times(kinds: When[], now: Date = new Date()): Answer[] {
 }
 
 export const NEXT_CALL: When[] = ['1h', 'evening', 'tomorrow', 'time'];
-export const TASK_TIMES: When[] = ['evening', 'tomorrow', '3days', 'time'];
 
 const reasons = (list: LostReason[]): Answer[] =>
   list.map((r) => ({

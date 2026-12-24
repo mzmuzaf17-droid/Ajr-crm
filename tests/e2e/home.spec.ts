@@ -7,7 +7,9 @@ const stat = (page: Page, label: string) => page.locator(`[data-stat="${label}"]
 const num = async (l: ReturnType<Page['locator']>) => Number((await l.innerText()).replace(/\D/g, ''));
 const chart = (page: Page) => page.locator('[data-sales-chart]');
 
-test('U34 operator: the numbers of the month agree with each other, with the pay and with the chart', async ({ page }) => {
+test('U34 operator: the numbers of the month agree with each other, with the pay and with the chart', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   const placed = await num(stat(page, 'Chiqargan zakaz').locator('[data-value]'));
@@ -49,7 +51,10 @@ test('U34 operator: who to call and which orders are expected, with full phones 
   const rows = calls.locator('li');
   expect(await rows.count()).toBe(Math.min(30, await num(calls.locator('[data-count]'))));
   await expect(rows.first().locator('[data-phone]')).toHaveText(/^\+998 \d{2} \d{3} \d{2} \d{2}$/);
-  await expect(rows.first().getByRole('link', { name: /qo‘ng‘iroq qilish$/ })).toHaveAttribute('href', /^(sip|tel|callto):/);
+  await expect(rows.first().getByRole('link', { name: /qo‘ng‘iroq qilish$/ })).toHaveAttribute(
+    'href',
+    /^(sip|tel|callto):/,
+  );
   // The first calls are on a small laptop screen without a scroll of the page.
   const second = (await rows.nth(1).boundingBox())!;
   expect(second.y + second.height).toBeLessThanOrEqual(768);
@@ -95,7 +100,9 @@ for (const [user, title] of [
     await expect(page.getByText(/oylig/i)).toHaveCount(0);
     await expect(stat(page, 'Kelgan lidlar')).toBeVisible();
     await page.getByRole('link', { name: 'Reyting', exact: true }).click();
-    await expect(page.getByRole('table', { name: 'Operatorlar reytingi' }).locator('[data-rank]').first()).toBeVisible();
+    await expect(
+      page.getByRole('table', { name: 'Operatorlar reytingi' }).locator('[data-rank]').first(),
+    ).toBeVisible();
   });
 
 test('U34 phone: tabs, numbers, pay, chart, calls, expected orders — in this order, no sideways scroll', async ({

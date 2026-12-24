@@ -107,6 +107,5 @@ test('U21 Analitika: period dates use the Uzbek field and still filter', async (
   await expect(from).toHaveText(/^\d{1,2}-[a-z]+, [a-z]+$/);
   await from.click();
   await page.getByRole('dialog', { name: 'Sana tanlash' }).getByRole('button', { name: 'Bugun' }).click();
-  await page.getByRole('button', { name: 'Ko‘rsatish' }).click();
   await expect(page).toHaveURL(new RegExp(`dan=${await tashkentDay(page)}`));
 });

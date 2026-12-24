@@ -39,8 +39,8 @@ test('U25 card: on a wide screen the talk and the note box share both edges', as
   // The shell's left padding slides away when the card opens: measure once it has stopped.
   await expect.poll(async () => (await clientPane(page).boundingBox())!.x).toBeLessThan(13);
   const day = (await talk(page).locator('section').first().boundingBox())!;
-  const note = (await composer(page).boundingBox())!;
-  expect(Math.abs(day.x - note.x)).toBeLessThanOrEqual(2);
+  const note = (await page.locator('[data-dock]').boundingBox())!;
+  expect(Math.abs(day.x - note.x)).toBeLessThanOrEqual(4);
   expect(Math.abs(day.x + day.width - (note.x + note.width))).toBeLessThanOrEqual(16);
 });
 

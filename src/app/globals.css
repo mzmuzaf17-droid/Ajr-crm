@@ -505,7 +505,9 @@
   color: var(--k-hint);
   opacity: 1;
 }
-.kc :is([data-composer]) textarea:focus-visible {
+.kc :is([data-composer]) textarea:focus-visible,
+/* The line or the box around the field shows the focus. */
+.kc .kc-bare:focus-visible {
   outline: none;
 }
 /* The drawing of a recording: 990 × 32, one third for each part of the summary. */
@@ -754,28 +756,6 @@ dialog::backdrop {
   background: rgb(4 16 28 / 0.55);
 }
 
-/* Stage arrows of the customer card: each one is cut to a point and has the notch of the one before it. */
-.stage-seg {
-  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%, 13px 50%);
-}
-.stage-seg:first-child {
-  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 0 100%);
-}
-.stage-seg:last-child {
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 13px 50%);
-}
-.stage-seg:focus-visible {
-  outline: 2px solid currentcolor;
-  outline-offset: -5px;
-  border-radius: 14px;
-}
-@media (forced-colors: active) {
-  .stage-seg {
-    clip-path: none;
-    border: 1px solid;
-  }
-}
-
 .dots {
   background-image: radial-gradient(var(--border) 1px, transparent 1px);
   background-size: 16px 16px;
@@ -914,3 +894,27 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
   body:has(.ajr-shell[data-side='open']) { --toast-side: 14.75rem; }
   body:has(.ajr-shell[data-side='folded']) { --toast-side: 4.5rem; }
 }
+
+/* U35: soft answers to the hand. Nothing here waits: the page works from the first frame. */
+@layer base {
+  button,
+  a,
+  [role='button'] {
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease, scale 120ms ease;
+  }
+  button:not(:disabled, .absolute):active,
+  a[class*='rounded']:active {
+    scale: 0.97;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ajr-page > * { animation: ajr-page-in 140ms ease-out; }
+  .ajr-veil { animation: ajr-page-in 140ms ease-out; }
+  .ajr-pop { animation: ajr-pop-in 160ms cubic-bezier(.21, .65, .3, 1); }
+  .ajr-nav-line::after { animation: ajr-nav-line 1.1s ease-in-out infinite; }
+}
+@keyframes ajr-page-in { from { opacity: 0; } }
+@keyframes ajr-pop-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@keyframes ajr-nav-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.ajr-nav-line { position: fixed; inset: 0 0 auto; z-index: 80; height: 3px; overflow: hidden; pointer-events: none; background: var(--color-primary-soft); }
+.ajr-nav-line::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--color-primary); }

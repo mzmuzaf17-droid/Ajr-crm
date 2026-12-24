@@ -1,6 +1,6 @@
 // B2.1 (docs/loyiha.md 17): "1 dona necha kun" per product; after delivery the card shows the course end,
 // and the operator gets "Natija qo'ng'irog'i" and "Qayta sotuv" tasks.
-import { cardTab, expect, login, placeOrder, step, talk, taskLines, test } from './helpers';
+import { allTasks, cardTab, expect, login, placeOrder, step, talk, taskLines, test } from './helpers';
 
 test('B2.1: admin sets course days; a delivered order shows the course end and the two follow-up tasks', async ({
   page,
@@ -51,6 +51,7 @@ test('B2.1: admin sets course days; a delivered order shows the course end and t
   const mm = String(end.getUTCMonth() + 1).padStart(2, '0');
   await expect(delivery.getByTestId('course-end')).toHaveText(new RegExp(`^Kurs tugashi: ${end.getUTCDate()}-`));
   await cardTab(page, 'Umumiy chat').click();
+  await allTasks(page);
   await expect(
     taskLines(page).filter({ hasText: `Qayta sotuv: kurs ${dd}.${mm}.${end.getUTCFullYear()} da tugaydi` }),
   ).toBeVisible();

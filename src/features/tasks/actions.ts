@@ -23,6 +23,8 @@ export async function rescheduleTask(id: string, due: string) {
 const closeSchema = z.object({
   note: z.string().trim().max(2000, 'Izoh 2000 belgidan oshmasin').optional(),
   next_due_at: z.iso.datetime({ offset: true }).optional(),
+  /** how it went; kept in the history */
+  result: z.enum(['talked', 'no_answer']).optional(),
   stage: z.enum(STAGES).optional(),
   /** what the new stage asks (change_stage) */
   data: z
@@ -49,6 +51,8 @@ const taskSchema = z.object({
   title: z.string().trim().min(1, 'Vazifa nomini yozing').max(200),
   due_at: z.iso.datetime({ offset: true }),
   lead_id: z.uuid().optional(),
+  /** myself, the operator of the client or the ROP of the room */
+  assignee_id: z.uuid().optional(),
 });
 
 export async function createTask(input: z.input<typeof taskSchema>) {

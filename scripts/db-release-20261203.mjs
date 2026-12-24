@@ -2,6 +2,7 @@
 // Never bootstrap, seed, or replace an existing AJR schema from a deploy.
 import { readFile, readdir } from 'node:fs/promises';
 import postgres from 'postgres';
+import { activeDatabaseUrl } from './active-db.mjs';
 
 const pending = [
   '20261207000000_separate_baza.sql',
@@ -25,10 +26,12 @@ const pending = [
   '20261224000400_u31_quick_notes.sql',
   '20261224000500_u33_messages_seen.sql',
   '20261224000600_u34_home.sql',
+  '20261225000000_u36_card.sql',
 ];
-if (!process.env.DATABASE_URL) throw new Error('AJR production release requires DATABASE_URL');
+const url = await activeDatabaseUrl();
+if (!url) throw new Error('AJR production release requires DATABASE_URL');
 // Use the same database that the running application reads, not an unverified second URL.
-const sql = postgres(process.env.DATABASE_URL, { max: 1, prepare: false });
+const sql = postgres(url, { max: 1, prepare: false });
 try {
   await sql.begin(async (tx) => {
     await tx`set local lock_timeout = '8s'`;

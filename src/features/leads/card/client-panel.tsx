@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { initials } from '@/lib/format';
 import { formatPhone, normalizePhone } from '@/lib/phone';
@@ -34,6 +34,7 @@ export function ClientPanel({
   orders,
   canOrder,
   ownOrder,
+  top,
 }: {
   dial: string;
   /** "Eski mijoz" / "Yangi mijoz" */
@@ -48,6 +49,8 @@ export function ClientPanel({
   canOrder: boolean;
   /** this lead has its order already: the button opens it */
   ownOrder: boolean;
+  /** the way back and the place in the list */
+  top: ReactNode;
 }) {
   const { lead, openOrder, setTab } = useCard();
   const [ownerOpen, setOwnerOpen] = useState(false);
@@ -56,10 +59,11 @@ export function ClientPanel({
   return (
     <section
       aria-label="Mijoz"
-      className="flex min-w-0 flex-[1_1_max(276px,var(--client-w,20%))] flex-col overflow-hidden rounded-[22px] bg-k-panel shadow-k-panel"
+      className="flex min-w-0 flex-[1_1_max(272px,var(--client-w,20%))] flex-col overflow-hidden border-line bg-k-panel min-[721px]:border-r"
     >
-      <div className="flex min-h-[260px] flex-[1_1_0px] flex-col gap-[11px] overflow-y-auto px-4 pt-[15px] pb-2.5 [scrollbar-width:thin] max-[700px]:min-h-0 max-[700px]:flex-none">
-        <div className="flex items-center gap-[11px]">
+      <div className="flex min-h-[260px] flex-[1_1_0px] flex-col gap-[11px] overflow-y-auto px-[18px] pt-2 pb-2.5 [scrollbar-width:thin] max-[700px]:min-h-0 max-[700px]:flex-none">
+        <div className="-mx-1.5 max-[700px]:hidden">{top}</div>
+        <div className="flex items-center gap-[11px] max-[700px]:pt-1.5">
           <span
             aria-hidden
             className="flex size-11 flex-none items-center justify-center rounded-full bg-k-18 font-semibold text-k-accent"
@@ -107,14 +111,14 @@ export function ClientPanel({
         )}
       </div>
       {(canOrder || ownOrder) && (
-        <div className="flex flex-none flex-col border-t border-line px-4 pt-3 pb-4">
+        <div className="flex flex-none flex-col px-[18px] pt-2.5 pb-4">
           <button
             type="button"
             aria-keyshortcuts={canOrder ? 'B' : undefined}
             title={canOrder ? 'Buyurtma urish (B)' : undefined}
             onClick={() => (canOrder ? openOrder() : setTab('orders'))}
             className={cx(
-              'flex min-h-[46px] flex-none items-center justify-center gap-2 rounded-[23px] text-[15px] font-semibold',
+              'flex min-h-11 flex-none items-center justify-center gap-2 rounded-[10px] text-[15px] font-semibold',
               canOrder ? GO : 'bg-muted text-fg',
             )}
           >
@@ -198,7 +202,7 @@ function MainPhone({ dial }: { dial: string }) {
         href={dial}
         title="SIP orqali qo‘ng‘iroq"
         aria-label={`SIP orqali qo‘ng‘iroq: ${formatPhone(lead.phone)}`}
-        className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-[22px] bg-call text-[15px] font-semibold whitespace-nowrap text-call-fg"
+        className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-[10px] bg-call text-[15px] font-semibold whitespace-nowrap text-call-fg"
       >
         <PhoneIcon size={17} />
         <span ref={number} data-phone>
@@ -211,7 +215,7 @@ function MainPhone({ dial }: { dial: string }) {
         aria-keyshortcuts="C"
         title="Nusxalash (C)"
         onClick={() => void copy(lead.phone, number.current)}
-        className="flex size-11 flex-none items-center justify-center rounded-full border border-line bg-card text-fg"
+        className="flex size-11 flex-none items-center justify-center rounded-[10px] border border-line bg-card text-fg"
       >
         <CopyIcon size={17} />
       </button>

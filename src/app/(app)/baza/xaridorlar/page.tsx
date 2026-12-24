@@ -1,4 +1,5 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Database, Phone, Search } from 'lucide-react';
+import Form from 'next/form';
 import Link from 'next/link';
 import { Button, Card, EmptyState, Input, PageHeader, cx } from '@/components/ui';
 import { baseFilter, customerHistory, latestCustomerPurchase, listCustomers } from '@/features/customers/queries';
@@ -13,7 +14,7 @@ import { formatPhone } from '@/lib/phone';
 export const metadata = { title: 'Eski xaridorlar' };
 type SP = Record<string, string | string[] | undefined>;
 const ICON =
-  'flex size-9 shrink-0 items-center justify-center rounded-lg text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary';
+  'flex size-9 shrink-0 items-center justify-center rounded-full text-subtle hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary';
 
 export default async function CustomerBase({ searchParams }: { searchParams: Promise<SP> }) {
   const [me, sp] = await Promise.all([requireMe(), searchParams]);
@@ -100,8 +101,11 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
           </Link>
         }
       />
-      <Card className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <form action="/baza/xaridorlar" className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
+      <Card className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-2">
+        <Form
+          action="/baza/xaridorlar"
+          className="flex min-w-0 flex-1 items-center gap-2 max-md:basis-full max-md:flex-none"
+        >
           {filter.months > 0 && <input type="hidden" name="oy" value={filter.months} />}
           <Input
             type="search"
@@ -110,12 +114,12 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
             placeholder="Mijoz ismi yoki telefon raqami…"
             defaultValue={filter.q}
             maxLength={60}
-            className="min-w-40 flex-1"
+            className="min-w-0 flex-1"
           />
           <Button type="submit" variant="outline">
-            <Search className="size-4" aria-hidden /> Qidirish
+            <Search className="size-4" aria-hidden /> <span className="max-sm:sr-only">Qidirish</span>
           </Button>
-        </form>
+        </Form>
         <nav className="flex flex-wrap gap-1" aria-label="Oxirgi xariddan beri">
           {[
             [0, 'Hammasi'],
@@ -152,7 +156,45 @@ export default async function CustomerBase({ searchParams }: { searchParams: Pro
       </div>
       {rows.length ? (
         <Card className="min-w-0 overflow-hidden p-0">
-          <div className="overflow-x-auto">
+          {/* Phones: one block per client; the table is wider than the screen there. */}
+          <ul aria-label="Eski xaridorlar ro‘yxati" className="divide-y divide-line md:hidden">
+            {rows.map((row) => (
+              <li key={row.customer_id} className="relative flex items-center gap-2 py-2.5 pr-2 pl-4 hover:bg-muted">
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Link
+                    href={href({ mijoz: row.customer_id })}
+                    className="font-semibold break-words after:absolute after:inset-0"
+                  >
+                    {row.full_name}
+                  </Link>
+                  <span className="text-[13px] whitespace-nowrap tabular-nums">{formatPhone(row.phone_e164)}</span>
+                  <span className="text-xs text-subtle">
+                    {[
+                      row.region,
+                      row.last_order && `oxirgi xarid ${date(row.last_order)}`,
+                      row.deliveries ? `${number(row.deliveries)} marta, ${money(row.ltv)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </div>
+                <a
+                  href={dialHref(row.phone_e164, tel?.v ?? DEFAULT_DIAL)}
+                  aria-label={`${row.full_name}ga qo‘ng‘iroq qilish`}
+                  className={cx(ICON, 'relative size-11 bg-primary-soft text-primary-strong')}
+                >
+                  <Phone className="size-4" aria-hidden />
+                </a>
+                <CopyPhone
+                  lead={row.lead_id}
+                  phone={row.phone_e164}
+                  name={row.full_name}
+                  className={cx(ICON, 'relative size-11')}
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="overflow-x-auto max-md:hidden">
             <table className="w-full min-w-[820px] border-collapse text-sm">
               <thead className="bg-muted text-left text-xs text-subtle">
                 <tr>
