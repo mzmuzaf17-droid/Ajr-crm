@@ -538,8 +538,38 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 | B4.1 | Reklama xarajati va haqiqiy CPA | Menyu → **Reklama**: admin yozadi va ko'radi, ROP faqat ko'radi (Muzaffar, 2026-12-25), operatorga ochilmaydi. Xarajat xonalarga bo'linmaydi, shuning uchun hisobot ikkalasiga ham butun kompaniya bo'yicha. **Yozish:** manba + sana (yoki 92 kungacha davr: summa kunlarga teng bo'linadi) + summa, so'mda (0 — "o'sha kuni reklama yo'q"); kelajak sana mumkin emas. Yozilgan kun ustidan faqat "Almashtirish" bosilganda yoziladi; o'chirish — ikki bosishda. **Hisobot** (davr — lid kelgan kun, Toshkent): shu davrda kelgan lidlar **bugungacha** nimaga aylandi; "Baza"dagi qayta qo'ng'iroqlar kirmaydi. Lid narxi = xarajat ÷ lid; zakaz narxi = xarajat ÷ tasdiqlangan; **yetkazilgan zakaz narxi** = xarajat ÷ yetkazilgan; **ROMI** = (yetkazilgan summa − xarajat) ÷ xarajat, mahsulot tannarxisiz. "Reklama jami" — faqat xarajati bor manbalar (bepul manba reklamani arzon ko'rsatmasin); "Hamma manbalar"da narx chiqmaydi. "Yozilgan kun" davrdan kam bo'lsa sariq: xarajat to'liq kiritilmagan, narxlar haqiqiydan past. Baza: `ad_spend`, `save_ad_spend()`, `delete_ad_spend()`, `ad_report()` | ✅ 2026-12-25 |
 | B4.2 | Birinchi qo'ng'iroq SLA | Yangi lidga **15 ish daqiqasida** qo'ng'iroq. Ish vaqti (Muzaffar, 2026-12-25): 2 smena, **09:00–21:00**, Toshkent; xonaning ish kunlari ("Xona"da belgilanadi, standart — yakshanba dam). 20:50 da kelgan lidga muddat — ertasi ish kuni 09:05, kechasi kelganiga — 09:15. Analitika → **"Birinchi qo'ng'iroq: 15 daqiqada"**: vaqtida / kechikdi / vaqti bor, operator bo'yicha (lid hozir kimda bo'lsa) va "Jami"; % = vaqtida ÷ (vaqtida + kechikdi). Qo'ng'iroq vaqti — telefoniya yuborgan haqiqiy boshlanish; telefoniya bo'lmasa, operator birinchi natijani yozgan payt. Kirmaydi: "Baza", Excel import, qo'ng'iroqsiz yopilgan lid (dubl). **"Xabarlar"** ichida qizil belgili qator: "N ta yangi lidga 15 daqiqada qo'ng'iroq qilinmagan". Baza: `first_call_deadline()`, `v_first_call`, `first_call_report()` (chaqiruvchining RLS'i) | ✅ 2026-12-25 |
 | B4.3 | Ko'p qaytargan mijoz | Muzaffar (2026-12-25): **3 ta** qaytgan buyurtmadan keyin oldindan to'lov olish **tavsiya qilinadi**. Kartada ("Savdo") va zakaz oynasida: "N ta buyurtmasi qaytgan. Oldindan to'lov oling." Faqat maslahat: zakaz to'xtatilmaydi, ROP tasdig'i yo'q. Mijozning hamma buyurtmalari sanaladi, qaysi operator sotganidan qat'i nazar; qaytgan = vykup hisobotidagidek (kuryerga berilib, hozir "Qaytdi" yoki shundan keyin "Bekor"). Baza: `prepay_advice()` | ✅ 2026-12-25 |
-| B4.4 | Avtomatik lid taqsimlash | Xonadagi ishlayotgan operatorlarga navbat bilan | ☐ |
+| B4.4 | Har xonaga o'z targeti, ROP qo'lda taqsimlaydi | Muzaffar (2026-12-25): lidlar har xonaga alohida targetdan keladi; operatorlarga navbat bilan avtomatik **berilmaydi**, ROP qo'lda taqsimlaydi. Bor: manbada xona ustuni (`sources.room_id`, lid shu xonaga tushadi), ROP uchun tanlab berish (D4) va "Biriktirilmagan" ro'yxati. **Yo'q:** Sozlamalarda manbani xonaga bog'lash — shuning uchun hozir saytdan va reklamadan kelgan hamma lid birinchi xonaga tushadi. Hal qilinadi: xonada bitta operator bo'lsa, lid unga o'zi biriktiriladi (D2 qoidasi) — bu qolsinmi | ☐ |
 | B4.5 | Dubl va spamdan himoya | — | ☐ |
 
 ### B5 Qolgan amoCRM darajasidagi imkoniyatlar
 Telegram/Instagram chatlari, qo'ng'iroq yozuvlari — Muzaffar xizmatlarni bergach. ☐
+
+## 18. Poydevor — 100+ operatorga tayyorlash (2026-12-25)
+
+Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurnali → B4.4 (har xonaga o'z targeti). Har biri alohida bo'lak.
+
+### 18.1 Tezlik — ruxsat so'rovda bir marta tekshiriladi — ✅ 2026-12-25
+
+- **Muammo:** "bu xodim shu qatorni ko'ra oladimi" tekshiruvi (RLS) har qatorda qayta chaqirilardi. 100 operator va 60 000 soxta lidda operator doskasining asosiy so'rovi 5,1 s, ROP va adminda 3 s da ham tugamadi.
+- **Qoida:** policy ichida `current_app_role()`, `current_room_id()`, `auth.uid()` faqat `(select …)` ichida yoziladi — Postgres uni so'rovga bir marta hisoblaydi. Rol "ha/yo'q" shaklida so'raladi: `(select current_app_role() = 'admin')`; aks holda Postgres "adminga deyarli hech narsa ko'rinmaydi" deb o'ylab, har vazifani har lid bilan solishtiradi. `can_see_lead()` policy'da ishlatilmaydi: lidga tegishli jadval (`customers`, `orders`, `lead_events`…) `exists (select 1 from public.leads …)` deb so'raydi, ruxsatni `leads`ning o'z policy'si hal qiladi.
+- **JIT o'chiq** (`asUser`): Postgres qisqa so'rovni ham avval kompilyatsiya qilib, ~250 ms yo'qotardi.
+- **O'zgarmaydi:** ekranlar va kim nimani ko'rishi (operator — o'z lidi, ROP — xonasi, admin — hammasi, chaqirilgan hamkasb — bitta karta).
+- **Natija** (100 operator, 60 000 soxta lid, mahalliy Postgres 16; doskaning asosiy so'rovi):
+
+| Rol | Oldin | Keyin |
+|---|---|---|
+| Operator | 5,1 s | 0,1 s |
+| ROP | 3 s da tugamadi | 0,2 s |
+| Admin | 3 s da tugamadi | 0,7 s |
+
+- **Yo'l tanlovi:** (a) policy'larni tuzatish — tanlandi: bitta migratsiya, ekran o'zgarmaydi; (b) ruxsatni server kodida tekshirish — rad: himoya bazadan chiqib ketadi; (c) hisoblarni oldindan saqlab qo'yish — hozir ortiqcha: eskirgan raqam xavfi bor.
+- **Baza:** `20261225040000_fast_access_checks.sql` (faqat policy; jadval va ma'lumotga tegmaydi).
+- **Tekshirish:** `tests/load/many-leads.test.ts` (`npm run test:load`, CI'da ham): ko'p lidda har ekran so'rovi ruxsatni sanoqli marta tekshiradi. `tests/db/access.test.ts`: har rol ko'radigan qatorlar va policy yozilish qoidasi.
+
+### 18.2 Server — ☐
+
+`docs/deploy.md`dagi `db-migrate` va `create-user` buyruqlari Docker nusxasida ishlamaydi: `postgres` va `bcryptjs` nusxaga kirmagan (2026-12-25 da tekshirildi). Haqiqiy mijoz ma'lumoti O'zbekistondagi serverda turishi kerak, jonli baza esa hozir Frankfurtda — ish boshlanishidan oldin hal qilinadi.
+
+### 18.3 Arizalar jurnali — ☐
+
+Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi.

@@ -58,9 +58,11 @@ export async function asUser<T>(userId: string, fn: (tx: Tx) => Promise<T>): Pro
   const db = await getDb();
   return db.tx(async (tx) => {
     // One round trip: JWT claims + role for this transaction only (same as SET LOCAL ROLE).
-    await tx.q(`select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`, [
-      JSON.stringify({ sub: userId, role: 'authenticated' }),
-    ]);
+    // JIT off: Postgres would compile the short queries of a screen first, ~250 ms for nothing (docs/loyiha.md 18.1).
+    await tx.q(
+      `select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true), set_config('jit', 'off', true)`,
+      [JSON.stringify({ sub: userId, role: 'authenticated' })],
+    );
     return fn(tx);
   });
 }

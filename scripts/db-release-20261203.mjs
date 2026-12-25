@@ -32,6 +32,7 @@ const pending = [
   '20261225030000_b4_ad_rop_read.sql',
   '20261225030100_b4_prepay_advice.sql',
   '20261225030200_b4_first_call_sla.sql',
+  '20261225040000_fast_access_checks.sql',
 ];
 const url = await activeDatabaseUrl();
 if (!url) throw new Error('AJR production release requires DATABASE_URL');
