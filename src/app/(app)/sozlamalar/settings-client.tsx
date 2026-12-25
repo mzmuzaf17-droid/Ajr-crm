@@ -898,6 +898,10 @@ function Sources({ data }: { data: SettingsData }) {
           JSON yoki forma yuboring: <code>name</code>, <code>phone</code>, ixtiyoriy <code>product</code>,{' '}
           <code>region</code>, <code>address</code>, <code>note</code>.
         </p>
+        <p className="text-xs text-subtle">
+          Zapier yoki Make’da <code>lead_id</code> ham qo‘shing (Facebook’dagi Lead ID, Form ID yoki Ad ID emas): bitta
+          ariza ikki marta yuborilsa, CRM ikkinchisini hisobga olmaydi.
+        </p>
       </div>
     </Card>
   );

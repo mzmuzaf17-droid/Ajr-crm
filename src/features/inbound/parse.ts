@@ -19,8 +19,10 @@ const PRODUCT = ['product', 'Product', 'mahsulot', 'Mahsulot'];
 const REGION = ['region', 'viloyat', 'Viloyat', 'city', 'shahar'];
 const ADDRESS = ['address', 'manzil', 'Manzil'];
 const NOTE = ['note', 'comment', 'izoh', 'Izoh', 'message'];
-const EXTERNAL = ['tranid', 'leadgen_id', 'id', 'lead_id'];
-const SKIP = new Set(['token', 'formid', 'formname', 'test', 'COOKIES', 'referer']);
+const EXTERNAL = ['tranid', 'leadgen_id', 'lead_id', 'update_id'];
+/** Facebook's own names next to a bare `id`; without them the `id` may be the form's or the client's, always the same. */
+const FACEBOOK = ['form_id', 'ad_id', 'created_time'];
+const SKIP = new Set(['token', 'formid', 'formname', 'test', 'COOKIES', 'referer', 'timestamp', 'g-recaptcha-response', 'created_time']);
 
 function pick(o: Record<string, string>, keys: string[]): string | null {
   for (const k of keys) {
@@ -61,12 +63,14 @@ export function flatten(input: unknown): Record<string, string> {
 export function parseApplication(raw: Record<string, string>): ParsedApplication {
   const utm: Record<string, string> = {};
   const answers: Record<string, string> = {};
-  const used = new Set([...NAME, ...PHONE, ...PRODUCT, ...REGION, ...ADDRESS, ...NOTE, ...EXTERNAL]);
+  const used = new Set([...NAME, ...PHONE, ...PRODUCT, ...REGION, ...ADDRESS, ...NOTE, ...EXTERNAL, 'id']);
   for (const [k, v] of Object.entries(raw)) {
     if (k.startsWith('utm_')) utm[k] = v.slice(0, 200);
     else if (!used.has(k) && !SKIP.has(k)) answers[k.slice(0, 100)] = v.slice(0, 1000);
   }
   const phone = pick(raw, PHONE);
+  const id = pick(raw, FACEBOOK) ? pick(raw, ['id']) : null;
+  const number = pick(raw, EXTERNAL) ?? (id && /^(l:)?\d{15,}$/.test(id) ? id : null);
   return {
     name: pick(raw, NAME)?.slice(0, 120) ?? null,
     phone: phone?.slice(0, 40) ?? null,
@@ -74,7 +78,7 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
     region: pick(raw, REGION)?.slice(0, 100) ?? null,
     address: pick(raw, ADDRESS)?.slice(0, 300) ?? null,
     note: pick(raw, NOTE)?.slice(0, 1000) ?? null,
-    externalId: pick(raw, EXTERNAL)?.slice(0, 200) ?? null,
+    externalId: number && number.length <= 200 ? number : null,
     utm,
     answers,
     token: raw.token ?? null,

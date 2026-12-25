@@ -268,6 +268,28 @@ test('webhook: token required; a valid form creates a lead', async ({ request })
   expect(await again.json()).toMatchObject({ status: 'duplicate' });
 });
 
+test('webhook: the same application sent again changes nothing, a new one is written on the card (18.5)', async ({
+  page,
+  request,
+}) => {
+  const phone = '+998933219877';
+  const send = (lead_id: string, note: string, formname = 'Sedana') =>
+    request.post('/api/inbound/demo-telegram?token=demo-token', {
+      data: { name: 'Takror Mijoz', phone, lead_id, note, formname },
+    });
+  expect(await (await send('fb-1', 'Birinchi ariza')).json()).toMatchObject({ status: 'created' });
+  expect(await (await send('fb-1', 'O‘sha ariza')).json()).toEqual({ ok: true, status: 'duplicate' });
+  expect(await (await send('fb-2', 'Yangi ariza')).json()).toEqual({ ok: true, status: 'duplicate' });
+  // The same answers in another form, a moment later: another application.
+  await send('fb-3', 'Yangi ariza', 'Kids');
+  await login(page, 'admin');
+  await page.goto('/lidlar?view=list&q=933219877');
+  await page.locator('a[href^="/lid/"]:visible').first().click();
+  await expect(page.getByRole('heading', { name: 'Takror Mijoz' })).toBeVisible();
+  await expect(page.getByText('Qayta ariza qoldirdi: “Yangi ariza”')).toHaveCount(2);
+  await expect(page.getByText('O‘sha ariza')).toHaveCount(0);
+});
+
 test('settings: admin only', async ({ page }) => {
   await login(page);
   await page.goto('/sozlamalar');

@@ -566,8 +566,13 @@ describe('an ad brings leads to its own room', () => {
 
 describe('a client applies again through an ad: the operator calls today', () => {
   const OP = DEMO_USERS.operator;
+  // Each one is a new application: the same one sent again is ignored (18.5).
+  let sent = 0;
   const applies = (tx: Tx, number: string) =>
-    tx.q('select public.ingest_lead($1, $2)', ['demo-website', { full_name: 'Mijoz', phone: number }]);
+    tx.q('select public.ingest_lead($1, $2)', [
+      'demo-website',
+      { full_name: 'Mijoz', phone: number, external_id: `ariza-${++sent}`, note: `${sent}-ariza` },
+    ]);
   /** The operator's client in "Qayta aloqa" with the next call at this SQL time. */
   async function client(tx: Tx, due: string) {
     const number = nextPhone();
