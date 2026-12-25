@@ -33,6 +33,11 @@ supabase/.temp/
 *.sqlite3
 *.dump
 *.backup
+/backups/
+
+# server secrets (docs/deploy.md)
+/app.secrets
+/db_password.txt
 /exports/
 
 # claude code (shaxsiy sozlamalar)
