@@ -8,3 +8,12 @@ docs
 .env
 .env.*
 !.env.example
+# On the server these lie next to the code: secrets and customer data never go into a build.
+app.secrets
+db_password.txt
+docker-compose.yml
+backups
+exports
+**/*.dump
+**/*.backup
+.vercel
