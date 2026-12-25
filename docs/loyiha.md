@@ -541,7 +541,7 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 | B4.2 | Birinchi qo'ng'iroq SLA | Yangi lidga **15 ish daqiqasida** qo'ng'iroq. Ish vaqti (Muzaffar, 2026-12-25): 2 smena, **09:00–21:00**, Toshkent; xonaning ish kunlari ("Xona"da belgilanadi, standart — yakshanba dam). 20:50 da kelgan lidga muddat — ertasi ish kuni 09:05, kechasi kelganiga — 09:15. Analitika → **"Birinchi qo'ng'iroq: 15 daqiqada"**: vaqtida / kechikdi / vaqti bor, operator bo'yicha (lid hozir kimda bo'lsa) va "Jami"; % = vaqtida ÷ (vaqtida + kechikdi). Qo'ng'iroq vaqti — telefoniya yuborgan haqiqiy boshlanish; telefoniya bo'lmasa, operator birinchi natijani yozgan payt. Kirmaydi: "Baza", Excel import, qo'ng'iroqsiz yopilgan lid (dubl). **"Xabarlar"** ichida qizil belgili qator: "N ta yangi lidga 15 daqiqada qo'ng'iroq qilinmagan". Baza: `first_call_deadline()`, `v_first_call`, `first_call_report()` (chaqiruvchining RLS'i) | ✅ 2026-12-25 |
 | B4.3 | Ko'p qaytargan mijoz | Muzaffar (2026-12-25): **3 ta** qaytgan buyurtmadan keyin oldindan to'lov olish **tavsiya qilinadi**. Kartada ("Savdo") va zakaz oynasida: "N ta buyurtmasi qaytgan. Oldindan to'lov oling." Faqat maslahat: zakaz to'xtatilmaydi, ROP tasdig'i yo'q. Mijozning hamma buyurtmalari sanaladi, qaysi operator sotganidan qat'i nazar; qaytgan = vykup hisobotidagidek (kuryerga berilib, hozir "Qaytdi" yoki shundan keyin "Bekor"). Baza: `prepay_advice()` | ✅ 2026-12-25 |
 | B4.4 | Lid taqsimlash: usulni ROP tanlaydi | Muzaffar (2026-12-25): lidlar har xonaga alohida targetdan keladi; ROP o'z panelida usulni tanlaydi — qo'lda, avtomatik yoki samaradorlikka qarab. Reklama manbasini xonaga admin bog'laydi. Qoida va chekka holatlar — **18.4** | ✅ 2026-12-25 |
-| B4.5 | Dubl va spamdan himoya | (1) Bir ariza ikki marta yuborilsa, ikkinchisi hisobga olinmaydi; (2) spam — qoidani Muzaffar tanlaydi. Qoida va chekka holatlar — **18.5** | (1) ✅ 2026-12-25 · (2) ☐ |
+| B4.5 | Dubl va spamdan himoya | (1) Bir ariza ikki marta yuborilsa, ikkinchisi hisobga olinmaydi; (2) "Spam" bo'lgan raqam qayta kelsa, lid izoh bilan ochilib, yangi operatorga tushadi (Muzaffar, 2026-12-25). Qoida va chekka holatlar — **18.5** | ✅ 2026-12-25 |
 
 ### B5 Qolgan amoCRM darajasidagi imkoniyatlar
 Telegram/Instagram chatlari, qo'ng'iroq yozuvlari — Muzaffar xizmatlarni bergach. ☐
@@ -624,6 +624,12 @@ Tasdiq: Muzaffar, 2026-12-25 ("hamma zakazlar jami").
 
 **Yo'l tanlovi:** (a) alohida yopiq jadval — tanlandi: tarixga tegmaydi, 18.3 "Arizalar jurnali" ham shuning ustiga quriladi; (b) raqamni karta tarixida saqlash — rad: ikki marta bosilganda ikkinchi raqam yo'qoladi; (c) telefon bo'yicha vaqtinchalik to'siq — rad: haqiqiy qayta arizani ham yo'qotadi.
 
-**(2) Spam — ☐** Qoidani Muzaffar tanlaydi: "Spam" deb yopilgan raqamdan yangi ariza kelsa nima bo'lishi.
+**(2) "Spam" bo'lgan raqam qayta kelsa — ✅ 2026-12-25** (Muzaffar: "oldin spam bo'lgan deb yangi odamga tushsin, izohda ko'rinsin")
 
-**Baza:** `20261226030000_b45_same_application.sql`. **Test:** `tests/db/inbound-duplicates.test.ts`, `src/features/inbound/parse.test.ts`, `tests/e2e/flows.spec.ts`.
+- Mijozning oxirgi yopilgan kartasi (Lidlar yoki Baza) "Spam" bo'lsa, yangi lid ochiladi va kartaga tizim izoh yozadi: "Oldin Spam bo'lgan: noto'g'ri raqam (12.12.2026, Aziza)". Izoh doska kartasida ham ko'rinadi. Eski karta boshqa xonada bo'lsa, operator ismi yozilmaydi.
+- **Yangi odam:** avtomatik va samaradorlik usulida lid shu mijozni "Spam" qilgan operatorlarga tushmaydi. Navbat faqat ularda bo'lsa, lid boshqa operatorning navbatini kutadi; boshqa lidlar kutmaydi. ROP esa kutmasdan qo'lda berishi mumkin.
+- Xonadagi hamma operator bu mijozni "Spam" qilgan yoki xonada bitta operator bo'lsa — odatdagi navbat: mijoz egasiz qolmaydi.
+- Qo'lda usulida lid "Biriktirilmagan"da turadi, ROP izohdagi ismga qarab beradi (xohlasa, o'sha operatorga ham).
+- Raqamni operator o'zi kiritsa, izoh yoziladi, lid o'zida qoladi. "Baza" kartasiga izoh yozilmaydi. "Spam"dan keyin mijozning boshqa kartasi yopilgan bo'lsa (zakaz, atkaz) yoki Bazada ochiq kartasi bo'lsa — belgi yo'q, odatdagi navbat. Excel'dan "Spam" bo'lib kelgan eski qator fayldagi sanasi bilan hisoblanadi.
+
+**Baza:** `20261226030000_b45_same_application.sql`, `20261226040000_b45_spam_again.sql`. **Test:** `tests/db/inbound-duplicates.test.ts`, `tests/db/lead-distribution.test.ts`, `src/features/inbound/parse.test.ts`, `tests/e2e/flows.spec.ts`.

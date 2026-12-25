@@ -39,7 +39,7 @@ const later = (tx: Tx, by = '1 second') =>
     `with t as (select $1::interval as d),
        r as (update public.rooms set lead_mode_at = lead_mode_at - d from t where lead_mode_at is not null),
        p as (update app_private.lead_portions set started_at = started_at - d from t),
-       l as (update public.leads set created_at = created_at - d, assigned_at = assigned_at - d, received_at = received_at - d from t where room_id = $2 returning id),
+       l as (update public.leads set created_at = created_at - d, assigned_at = assigned_at - d, received_at = received_at - d, closed_at = closed_at - d, stage_changed_at = stage_changed_at - d from t where room_id = $2 returning id),
        e as (update public.lead_events set created_at = created_at - d from t where lead_id in (select id from l))
      update public.orders set confirmed_at = confirmed_at - d from t where lead_id in (select id from l)`,
     [by, ROOM],
@@ -622,6 +622,232 @@ describe('a client applies again through an ad: the operator calls today', () =>
       const c = await client(tx, `now() + interval '5 days'`);
       await as(tx, OP, () => tx.q('select public.create_lead($1)', [{ full_name: 'Mijoz', phone: c.number }]));
       expect(await open(tx, c.id)).toEqual([{ kind: 'callback', who: OP, due_now: false, today: false }]);
+    });
+  });
+});
+
+describe('a number closed as Spam applies again (18.5): a new lead with a note, for somebody new', () => {
+  /** An application of this number; time passes before it, so it is never the same one sent again. */
+  const applies = async (tx: Tx, number: string) => {
+    await later(tx);
+    const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', [
+      'demo-website',
+      { full_name: 'Mijoz', phone: number, note: 'Narxi qancha?' },
+    ]);
+    return r.id as string;
+  };
+  const closes = (tx: Tx, uid: string, id: string, stage = 'invalid', reason = 'wrong_number') =>
+    as(tx, uid, () => tx.q('select public.change_stage($1, $2, $3)', [id, stage, { reason }]));
+  const notes = async (tx: Tx, id: string) =>
+    (
+      await tx.q<{ note: string; actor_id: string | null }>(
+        `select note, actor_id from public.lead_events where lead_id = $1 and kind = 'note' order by id`,
+        [id],
+      )
+    ).map((n) => [n.note, n.actor_id]);
+  /** A's client, closed as Spam. */
+  async function spam(tx: Tx, reason = 'wrong_number') {
+    const number = nextPhone();
+    const id = await applies(tx, number);
+    if ((await owner(tx, id)) !== A) {
+      await tx.q('update public.leads set owner_id = $2 where id = $1', [id, A]);
+      await tx.q('update public.tasks set assignee_id = $2 where lead_id = $1', [id, A]);
+    }
+    await closes(tx, A, id, 'invalid', reason);
+    return { id, number };
+  }
+  const today = (tx: Tx) => one<string>(tx, `select to_char(now() at time zone 'Asia/Tashkent', 'DD.MM.YYYY') as r`);
+
+  it('the note says it was Spam, why, when and whose card it was', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      for (const [reason, label] of [
+        ['wrong_number', 'noto‘g‘ri raqam'],
+        ['duplicate', 'dubl'],
+      ] as const) {
+        const { id, number } = await spam(tx, reason);
+        const again = await applies(tx, number);
+        expect(again).not.toBe(id);
+        expect(await notes(tx, again)).toEqual([[`Oldin Spam bo‘lgan: ${label} (${await today(tx)}, Aziza)`, null]]);
+        expect(await notes(tx, id)).toEqual([]);
+      }
+    });
+  });
+
+  it('the card was in another room: its operator is not named', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      await bind(tx, DEMO_ROOM);
+      const again = await applies(tx, number);
+      expect(await notes(tx, again)).toEqual([[`Oldin Spam bo‘lgan: noto‘g‘ri raqam (${await today(tx)})`, null]]);
+    });
+  });
+
+  it('automatic: goes to an operator who has not had this client, while there is one', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      await choose(tx, 'auto');
+      // A has the fewest leads today, but it was A's Spam.
+      await tx.q('update public.users set is_active = false where id = $1', [A]);
+      await owners(tx, 4);
+      await tx.q('update public.users set is_active = true where id = $1', [A]);
+      const second = await applies(tx, number);
+      const who = (await owner(tx, second))!;
+      expect([B, C]).toContain(who);
+      expect(await one(tx, 'select assignee_id as r from public.tasks where lead_id = $1', [second])).toBe(who);
+      // An ordinary lead still goes to A.
+      expect(await owners(tx, 1)).toEqual(['A']);
+
+      await closes(tx, who, second);
+      const third = await applies(tx, number);
+      expect(await owner(tx, third)).toBe(who === B ? C : B);
+      // Everybody in the room has had this client: the usual turn.
+      await closes(tx, who === B ? C : B, third);
+      expect(await owner(tx, await applies(tx, number))).not.toBeNull();
+    });
+  });
+
+  it('by result: only the old operator has a turn — this lead waits for somebody else, the others do not', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      await later(tx);
+      await choose(tx, 'quota', 1, 500_000);
+      await tx.q('update public.users set is_active = false where id = $1', [A]);
+      await owners(tx, 2);
+      await tx.q('update public.users set is_active = true where id = $1', [A]);
+      const again = await applies(tx, number);
+      expect(await owner(tx, again)).toBeNull();
+      expect(await owners(tx, 1)).toEqual(['A']);
+      await sells(tx, A, 500_000);
+      expect(await owner(tx, again)).toBeNull();
+      await sells(tx, B, 500_000);
+      expect(await owner(tx, again)).toBe(B);
+    });
+  });
+
+  it('by hand: waits for the ROP, who may give it to anybody', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      await choose(tx, 'manual');
+      const again = await applies(tx, number);
+      expect(await owner(tx, again)).toBeNull();
+      expect(await notes(tx, again)).toHaveLength(1);
+      await as(tx, ROP, () => tx.q('select public.assign_leads($1::uuid[], $2)', [[again], A]));
+      expect(await owner(tx, again)).toBe(A);
+    });
+  });
+
+  it('the only operator of the room gets it: a client is not left without anybody', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      await tx.q('update public.users set is_active = false where id = any($1)', [[B, C]]);
+      expect(await owner(tx, await applies(tx, number))).toBe(A);
+      const other = await spam(tx);
+      await choose(tx, 'auto');
+      expect(await owner(tx, await applies(tx, other.number))).toBe(A);
+    });
+  });
+
+  it('typed in by an employee: the note is there, the operator keeps the lead', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      const r = await as(tx, A, () =>
+        one<J>(tx, 'select public.create_lead($1) as r', [{ full_name: 'Mijoz', phone: number }]),
+      );
+      expect(await owner(tx, r.id as string)).toBe(A);
+      expect(await notes(tx, r.id as string)).toHaveLength(1);
+    });
+  });
+
+  it('only when the last card was Spam: not after a refusal, not after Spam that was followed by another card', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const number = nextPhone();
+      const first = await applies(tx, number);
+      await closes(tx, ADMIN, first, 'refused', 'expensive');
+      const second = await applies(tx, number);
+      expect(await notes(tx, second)).toEqual([]);
+      await closes(tx, ADMIN, second);
+      const third = await applies(tx, number);
+      expect(await notes(tx, third)).toHaveLength(1);
+      await closes(tx, ADMIN, third, 'refused', 'expensive');
+      expect(await notes(tx, await applies(tx, number))).toEqual([]);
+    });
+  });
+
+  it('a Baza card after the Spam one, open or sold: no note, and the usual turn', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      await choose(tx, 'auto');
+      await tx.q('update public.users set is_active = false where id = $1', [A]);
+      await owners(tx, 4);
+      await tx.q('update public.users set is_active = true where id = $1', [A]);
+      await later(tx);
+      const baza = await as(tx, A, () =>
+        one<J>(tx, 'select public.create_baza_lead($1) as r', [{ full_name: 'Mijoz', phone: number }]),
+      );
+      const open = await applies(tx, number);
+      expect(await notes(tx, open)).toEqual([]);
+      expect(await owner(tx, open)).toBe(A);
+
+      await closes(tx, A, open);
+      await later(tx);
+      await closes(tx, A, baza.id as string, 'refused', 'expensive');
+      expect(await notes(tx, await applies(tx, number))).toEqual([]);
+    });
+  });
+
+  it('a Baza card closed as Spam counts as well', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const number = nextPhone();
+      const baza = await as(tx, A, () =>
+        one<J>(tx, 'select public.create_baza_lead($1) as r', [{ full_name: 'Mijoz', phone: number }]),
+      );
+      await closes(tx, A, baza.id as string);
+      await choose(tx, 'auto');
+      const again = await applies(tx, number);
+      expect(await notes(tx, again)).toHaveLength(1);
+      expect([B, C]).toContain(await owner(tx, again));
+    });
+  });
+
+  it('an old Spam row from Excel: its own date decides which card was the last', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const imports = (number: string) =>
+        as(tx, ROP, () =>
+          tx.q('select public.import_leads($1::jsonb)', [
+            [{ full_name: 'Mijoz', phone: number, stage: 'invalid', date: '2025-01-10' }],
+          ]),
+        );
+      const known = nextPhone();
+      await closes(tx, ADMIN, await applies(tx, known), 'refused', 'expensive');
+      await later(tx);
+      await imports(known);
+      expect(await notes(tx, await applies(tx, known))).toEqual([]);
+
+      const other = nextPhone();
+      await imports(other);
+      expect((await notes(tx, await applies(tx, other)))[0]![0]).toContain('10.01.2025');
+    });
+  });
+
+  it('a Baza card gets no note', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const { number } = await spam(tx);
+      const r = await as(tx, A, () =>
+        one<J>(tx, 'select public.create_baza_lead($1) as r', [{ full_name: 'Mijoz', phone: number }]),
+      );
+      expect(await notes(tx, r.id as string)).toEqual([]);
     });
   });
 });
