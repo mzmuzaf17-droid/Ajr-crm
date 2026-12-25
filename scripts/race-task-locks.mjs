@@ -6,7 +6,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import postgres from 'postgres';
 
-const FIX = '20261226030000_task_lock_order.sql';
+const FIX = '20261226040000_task_lock_order.sql';
 const url = new URL(process.env.RACE_PG_URL ?? '');
 if (!['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
   throw new Error('RACE_PG_URL must be a local Postgres');

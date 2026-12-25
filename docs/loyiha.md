@@ -175,7 +175,7 @@ Qoidalar:
 
 Biznes qoidalari (etap o'tishi, avtomatik vazifa, dubl) — Postgres funksiyalarida, bitta tranzaksiyada. Raqamlar — view'lardan.
 
-Funksiya qatorlarni shu tartibda qulflaydi: mijoz → lid → vazifa. Aks holda bitta mijoz bilan bir paytda ishlagan ikki kishidan biriga xato chiqadi (deadlock). Vazifa tomoni 2026-12-25 da tuzatildi: `20261226030000_task_lock_order.sql`, tekshirish — `scripts/race-task-locks.mjs`. Hali ochiq: anketa va kontaktni saqlash (`save_customer_profile`, `save_illness`, `save_script_answer`, `save_contact`) avval lidni, keyin mijozni oladi.
+Funksiya qatorlarni shu tartibda qulflaydi: mijoz → lid → vazifa. Aks holda bitta mijoz bilan bir paytda ishlagan ikki kishidan biriga xato chiqadi (deadlock). Vazifa tomoni 2026-12-25 da tuzatildi: `20261226040000_task_lock_order.sql`, tekshirish — `scripts/race-task-locks.mjs`. Hali ochiq: anketa va kontaktni saqlash (`save_customer_profile`, `save_illness`, `save_script_answer`, `save_contact`) avval lidni, keyin mijozni oladi.
 
 ## 8. Texnik asos
 
