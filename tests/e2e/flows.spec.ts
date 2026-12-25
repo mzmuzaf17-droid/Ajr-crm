@@ -282,6 +282,12 @@ test('webhook: an application without a phone we know is an error the sender see
   });
   const empty = await send({ name: 'Ali', phone: '' });
   expect([empty.status(), (await empty.json()).message]).toEqual([422, 'Telefon maydoni bo‘sh keldi.']);
+  // A site that sends JSON as plain text: a lead, not a "connection test".
+  const plain = await request.post('/api/inbound/demo-telegram?token=demo-token', {
+    data: JSON.stringify({ name: 'Matn Mijoz', phone: '+998933219870' }),
+    headers: { 'content-type': 'text/plain' },
+  });
+  expect(await plain.json()).toEqual({ ok: true, status: 'created' });
   // Without the token nothing is told about the fields.
   expect(await (await send({ ism: 'Ali' }, 'wrong')).json()).toEqual({ error: 'unauthorized' });
   for (const test of [{}, { test: 'test' }, { update_id: 5, message: { text: '/start' } }]) {

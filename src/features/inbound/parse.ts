@@ -77,6 +77,21 @@ export function flatten(input: unknown): Record<string, string> {
   return out;
 }
 
+/**
+ * The body as flat fields. JSON is known by how it looks as well: a site that sends it without the right header would
+ * get "connection test" and lose the client. Throws when it is broken.
+ */
+export function readBody(text: string, type: string): Record<string, string> {
+  if (!type.toLowerCase().includes('application/json') && !/^\s*["[{]/.test(text))
+    return Object.fromEntries(new URLSearchParams(text));
+  const body: unknown = JSON.parse(text.trim() || '{}');
+  if (!body || typeof body !== 'object') throw new Error('not an object');
+  return flatten(body);
+}
+
+/** A broken body can turn an answer or a phone into a "name": those are not repeated. */
+const fieldName = (k: string) => (/[{}"\r\n]|\d(\D{0,2}\d){6}/.test(k) ? '(noaniq nom)' : k.slice(0, 60));
+
 export function parseApplication(raw: Record<string, string>): ParsedApplication {
   const utm: Record<string, string> = {};
   const answers: Record<string, string> = {};
@@ -104,8 +119,6 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
     token: raw.token ?? null,
     isTest,
     noPhone:
-      phone || isTest
-        ? null
-        : { empty: PHONE.some((k) => k in raw), fields: fields.slice(0, 20).map((k) => k.slice(0, 60)) },
+      phone || isTest ? null : { empty: PHONE.some((k) => k in raw), fields: fields.slice(0, 20).map(fieldName) },
   };
 }
