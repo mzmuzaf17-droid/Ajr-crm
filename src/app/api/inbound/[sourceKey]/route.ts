@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { flatten, parseApplication } from '@/features/inbound/parse';
 import { asService, toAppError } from '@/lib/db';
@@ -12,6 +12,8 @@ function safeEqualHex(a: string, b: string) {
   const y = Buffer.from(b, 'hex');
   return x.length === y.length && x.length > 0 && timingSafeEqual(x, y);
 }
+
+const sorted = (o: Record<string, string>) => Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1));
 
 /**
  * Lead intake (docs/loyiha.md 6, C8): website forms (form-urlencoded), Facebook/Instagram lead forms
@@ -62,6 +64,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ sourceK
           region: app.region,
           address: app.address,
           note: app.note,
+          external_id: app.externalId,
+          // Which form and its other answers: two different forms are not a double click (18.5). Answers may be about
+          // health, so only a digest, keyed with the token the database does not hold.
+          form: createHmac('sha256', token)
+            .update(JSON.stringify([raw.formid, raw.formname, sorted(app.utm), sorted(app.answers)]))
+            .digest('hex'),
         },
       ]),
     );

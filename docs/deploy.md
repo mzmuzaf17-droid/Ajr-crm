@@ -83,11 +83,11 @@ Sozlamalar → "Lid manbalari" → yangi manba qo'shing. URL va token bir marta 
 
 | Manba | Qanday ulanadi |
 |---|---|
-| Sayt formasi | Forma `POST` qiladi: `name`, `phone`, ixtiyoriy `product`, `region`, `address`, `note`; tokenni `?token=` bilan |
-| Facebook / Instagram | Zapier yoki Make: "New Lead" → Webhook (JSON) shu URL'ga, sarlavha `X-Ajr-Token` |
+| Sayt formasi | Forma `POST` qiladi: `name`, `phone`, ixtiyoriy `product`, `region`, `address`, `note`, `lead_id`; tokenni `?token=` bilan. Tilda ariza raqamini (`tranid`) o'zi yuboradi |
+| Facebook / Instagram | Zapier yoki Make: "New Lead" → Webhook (JSON) shu URL'ga, sarlavha `X-Ajr-Token`. `lead_id` maydoniga Facebook'ning Lead ID'sini qo'ying (Form ID yoki Ad ID emas): usiz takror yuborilgan ariza yangi hisoblanadi |
 | Telegram bot | Bot kontakt yuborilganda JSON'ni shu URL'ga yo'naltiradi (`message.contact` tushunadi) |
 
-Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq lidiga qo'shildi, `401` — token xato, `422` — telefon noto'g'ri.
+Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq lidiga qo'shildi yoki shu ariza oldin kelgan, `401` — token xato, `422` — telefon noto'g'ri.
 
 ## 6. Tekshiruv
 
