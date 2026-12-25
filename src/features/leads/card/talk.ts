@@ -206,6 +206,8 @@ export interface TalkTask extends Base {
   by: Author;
   title: string;
   due?: string;
+  /** a moved task: the time it had before */
+  from?: string;
   /** who has to do it, when it is not the author */
   to?: string;
   result?: 'talked' | 'no_answer';

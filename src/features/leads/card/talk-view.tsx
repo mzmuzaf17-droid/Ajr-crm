@@ -393,9 +393,16 @@ function TaskRow({ item: x, me }: { item: TalkTask; me: string }) {
       data-task-log={x.state}
       sign={<Sign tone="soft">{icon(moved ? CalendarClock : CalendarPlus)}</Sign>}
     >
-      <p className={TASK_LINE}>
+      <p className={cx(TASK_LINE, 'max-[700px]:pr-11')}>
         <span>{moved ? 'Ko‘chirildi:' : 'Vazifa:'}</span>
         <b className="min-w-0 font-semibold [overflow-wrap:anywhere]">{x.title}</b>
+        {x.from && (
+          <>
+            <span className="text-subtle">{x.from}</span>
+            <span className="sr-only"> → </span>
+            <ArrowRight size={14} aria-hidden className="flex-none text-subtle" />
+          </>
+        )}
         {x.due && <span className="text-subtle">{x.due}</span>}
         {x.to && <span className="text-subtle">{x.to}ga</span>}
         <By by={x.by} />
