@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
+import { Objections, type Objection } from '@/features/objections/objections';
 import { saveField, saveIllness, saveScriptAnswer } from '../actions';
 import type { SalesScript } from '../queries';
 import { BodyMap, LETTERS, numbered } from './body-map';
@@ -46,6 +47,8 @@ export interface ClientHealth extends Person {
   products: ProductRow[];
   /** the product of this lead */
   chosen: string | null;
+  /** ready answers (B3.3); none on a closed lead */
+  objections: Objection[];
 }
 
 const CARD = 'rounded-2xl bg-card px-5 py-4 @max-[640px]:px-4 @max-[640px]:py-4';
@@ -234,6 +237,7 @@ export function IllnessView({
                   <b className="font-semibold">Aytmang:</b> {NEVER}
                 </p>
               </div>
+              <Objections rows={health.objections} product={health.chosen} className={cx(CARD, 'mt-3.5')} />
             </div>
           )
         )}
@@ -802,6 +806,7 @@ function OnCall({ illness: x, health, typed, setTyped }: Page) {
       })}
       <h4 className={H4}>2. Ayting</h4>
       <p className="col-span-full rounded-[10px] bg-k-13 px-3 py-2.5 text-fg">«{x.say}»</p>
+      <Objections rows={health.objections} product={health.chosen} className="col-span-full mt-3.5" />
       <h4 className={H4}>Aytmang</h4>
       <p className="col-span-full text-danger-strong">{NEVER}</p>
     </aside>

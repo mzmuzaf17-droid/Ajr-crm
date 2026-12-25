@@ -191,6 +191,23 @@ test('U32 order window: products, prices and the sum; the order shows under "Zak
   await expect(mine.getByRole('button', { name: 'Kuryerga berish' })).toBeVisible();
 });
 
+test('U32 Esc closes the order window from the first moment it is on the screen', async ({ page }) => {
+  await login(page);
+  await newLeadCard(page, 'E2E Tez Esc', '97 004 31 77');
+  // Esc in the same moment the window is added to the page, before anything else can run.
+  await page.evaluate(() => {
+    new MutationObserver((_, seen) => {
+      if (!document.querySelector('[role="dialog"][aria-label="Buyurtma urish"]')) return;
+      seen.disconnect();
+      document.body.dataset.esc = 'sent';
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.keyboard.press('b');
+  await expect(page.locator('body')).toHaveAttribute('data-esc', 'sent');
+  await expect(orderWindow(page)).toHaveCount(0);
+});
+
 test('U32 the same order window opens from the board and from "Vazifalar"', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
@@ -313,7 +330,7 @@ test('U36 tasks: a late one is red above the note box and in the talk, the other
   await addTask(page, 'E2E sokin vazifa');
   const calm = taskLines(page).filter({ hasText: 'E2E sokin vazifa' });
   await expect(calm).toHaveCount(0);
-  await allTasks(page);
+  await allTasks(page, calm);
   await expect(calm).toHaveAttribute('data-due', 'later');
   const bg = (l: typeof calm) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(await bg(calm)).not.toBe(await bg(late));

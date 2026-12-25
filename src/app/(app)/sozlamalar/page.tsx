@@ -22,6 +22,12 @@ export default async function SettingsPage() {
     const cautions = await tx.q<SettingsData['cautions'][number]>(
       'select product_id, pregnancy, chronic, allergy, min_age, max_age, age_note from public.product_cautions',
     );
+    const claims = await tx.q<SettingsData['claims'][number]>(
+      'select id, phrase, hint, exceptions from public.claim_rules order by created_at, phrase',
+    );
+    const objections = await tx.q<SettingsData['objections'][number]>(
+      'select id, product_id, question, answer, sort from public.product_objections order by sort, created_at',
+    );
     const couriers = await tx.q<SettingsData['couriers'][number]>(
       'select id, full_name, phone, is_active from public.couriers order by is_active desc, full_name',
     );
@@ -43,6 +49,8 @@ export default async function SettingsPage() {
       rooms,
       products,
       cautions,
+      claims,
+      objections,
       couriers,
       sources,
       scripts: await salesScripts(tx),
@@ -57,7 +65,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader
         title="Sozlamalar"
-        subtitle="Xonalar, foydalanuvchilar, mahsulotlar, kuryerlar, kasallik skriptlari, lid manbalari, telefoniya va oylik qoidasi"
+        subtitle="Xonalar, foydalanuvchilar, mahsulotlar, e’tirozlar, kuryerlar, kasallik skriptlari, lid manbalari, telefoniya va oylik qoidasi"
       />
       <SettingsClient data={{ ...data, baseUrl: `${proto}://${host}`, meId: me.id }} />
     </>

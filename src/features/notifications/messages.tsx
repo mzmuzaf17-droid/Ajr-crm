@@ -130,6 +130,19 @@ export function MessagesButton({ className }: { className: string }) {
             ))}
             {rows.length === 0 && <li className="px-3 py-3 text-[13px] text-subtle">Yangi xabar yo‘q</li>}
           </ul>
+          {news.lateCalls > 0 && (
+            <Link
+              href="/lidlar?view=list&etap=new"
+              onClick={close}
+              className="mt-1.5 flex min-h-11 flex-none items-center gap-2.5 rounded-[14px] bg-muted px-3 text-[13px] font-medium"
+            >
+              <CircleAlert className="size-4 shrink-0 text-danger" aria-hidden />
+              {news.lateCalls} ta yangi lidga 15 daqiqada qo‘ng‘iroq qilinmagan
+              <span className="ml-auto flex items-center font-semibold text-primary">
+                Ko‘rish <ChevronRight className="size-4" aria-hidden />
+              </span>
+            </Link>
+          )}
           {news.overdue > 0 && (
             <Link
               href="/vazifalar"

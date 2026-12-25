@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { DateField } from '@/components/date-time-fields';
 import { Button, cx, Field, Textarea } from '@/components/ui';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import { fromLocal, localDateISO } from '@/lib/format';
 import { INVALID_REASONS, REASON_LABEL, REFUSE_REASONS, type LostReason } from '@/lib/labels';
 import { DuePicker, quickDue } from './due-picker';
@@ -79,6 +80,7 @@ function DueForm({
       <Field label={noteLabel} htmlFor="stage-note">
         <Textarea id="stage-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
+      <ClaimWarning text={note} />
       <Button type="submit" disabled={pending} className="self-start">
         Saqlash
       </Button>
@@ -112,6 +114,7 @@ function AlmostForm({ pending, onSubmit }: { pending: boolean; onSubmit: Submit 
       <Field label="Nima uchun keyinroq? (masalan: pensiyadan keyin)" htmlFor="almost-note">
         <Textarea id="almost-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
+      <ClaimWarning text={note} />
       <Button type="submit" disabled={pending} className="self-start">
         Saqlash
       </Button>
@@ -166,6 +169,7 @@ function ReasonForm({ reasons, pending, onSubmit }: { reasons: LostReason[]; pen
           }}
         />
       </Field>
+      <ClaimWarning text={note} />
       {err && (
         <p role="alert" className="text-sm font-semibold text-danger">
           {err}

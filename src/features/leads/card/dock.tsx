@@ -2,6 +2,7 @@
 import { CalendarClock, ChevronDown, ChevronUp, CircleAlert, Clock } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import { closeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
 import type { ActionResult } from '@/lib/action';
 import { duration, when } from '@/lib/format';
@@ -321,6 +322,7 @@ function NewForm({
         )}
         <Cancel onClose={onDone} />
       </div>
+      <ClaimWarning text={title} />
       <div className={LINE}>
         <WhenField value={at} onChange={set} />
         <button type="submit" disabled={saving} className={cx(SAVE, 'ml-auto max-[700px]:w-full')}>
@@ -432,6 +434,7 @@ function CloseForm({
           Yopish
         </button>
       </div>
+      <ClaimWarning text={note} />
     </Frame>
   );
 }

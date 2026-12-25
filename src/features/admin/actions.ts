@@ -76,6 +76,52 @@ export async function saveProductCaution(input: z.input<typeof cautionSchema>) {
   return run(() => db(me, (tx) => tx.q('select public.admin_save_product_caution($1)', [parsed.data])), PAGES);
 }
 
+const claimSchema = z.object({
+  id: z.uuid().optional(),
+  phrase: z.string().trim().min(2, 'So‘z yoki ibora 2–60 belgi bo‘lsin').max(60, 'So‘z yoki ibora 2–60 belgi bo‘lsin'),
+  hint: z.string().trim().max(200, 'Maslahat 200 belgidan oshmasin'),
+  exceptions: z.string().trim().max(300, 'Istisnolar 300 belgidan oshmasin'),
+});
+
+/** B3.2: one forbidden promise. */
+export async function saveClaimRule(input: z.input<typeof claimSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = claimSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_claim_rule($1)', [parsed.data])), PAGES);
+}
+
+export async function deleteClaimRule(id: string) {
+  const me = await requireMe(['admin']);
+  const rule = z.uuid().parse(id);
+  return run(() => db(me, (tx) => tx.q('select public.admin_delete_claim_rule($1)', [rule])), PAGES);
+}
+
+const objectionSchema = z.object({
+  id: z.uuid().optional(),
+  product_id: z.uuid().or(z.literal('')),
+  question: z.string().trim().min(1, 'E’tirozni yozing').max(200, 'E’tiroz 200 belgidan oshmasin'),
+  answer: z.string().trim().min(1, 'Javobni yozing').max(1000, 'Javob 1000 belgidan oshmasin'),
+  sort: z
+    .string()
+    .trim()
+    .regex(/^\d{0,4}$/, 'Tartib raqami 0–1000 bo‘lsin'),
+});
+
+/** B3.3: one objection and its answer (product_id '' — for every product). */
+export async function saveObjection(input: z.input<typeof objectionSchema>) {
+  const me = await requireMe(['admin']);
+  const parsed = objectionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
+  return run(() => db(me, (tx) => tx.q('select public.admin_save_objection($1)', [parsed.data])), PAGES);
+}
+
+export async function deleteObjection(id: string) {
+  const me = await requireMe(['admin']);
+  const objection = z.uuid().parse(id);
+  return run(() => db(me, (tx) => tx.q('select public.admin_delete_objection($1)', [objection])), PAGES);
+}
+
 const sourceSchema = z.object({
   name: z.string().trim().min(1, 'Nomini yozing').max(100),
   kind: z.enum(['website', 'facebook', 'instagram', 'telegram', 'other']),

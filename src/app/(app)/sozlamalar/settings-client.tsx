@@ -1,9 +1,9 @@
 'use client';
 import { Copy } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useState, useTransition } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { Overlay } from '@/components/overlay';
 import { Badge, Button, Card, CardTitle, Field, Input, Notice, Select, Textarea } from '@/components/ui';
+import { ClaimWarning } from '@/features/claims/claim-warning';
 import {
   createSource,
   deleteScript,
@@ -22,6 +22,9 @@ import type { SalesScript } from '@/features/leads/queries';
 import type { DialSettings } from '@/features/telephony/parse';
 import { groupDigits, money } from '@/lib/format';
 import { ROLE_LABEL, SOURCE_LABEL, type Role, type SourceKind } from '@/lib/labels';
+import { ClaimRules, type ClaimRow } from './claim-rules';
+import { ObjectionLibrary, type ObjectionRow } from './objection-library';
+import { Err, useSave } from './use-save';
 
 export interface SettingsData {
   meId: string;
@@ -47,29 +50,13 @@ export interface SettingsData {
     max_age: number | null;
     age_note: string | null;
   }[];
+  claims: ClaimRow[];
+  objections: ObjectionRow[];
   couriers: { id: string; full_name: string; phone: string; is_active: boolean }[];
   sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
   scripts: SalesScript[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
-}
-
-type Result = { ok: true; data?: unknown } | { ok: false; error: string };
-
-function useSave() {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const save = (fn: () => Promise<Result>, after?: (r: Result & { ok: true }) => void) => {
-    setError(null);
-    start(async () => {
-      const r = await fn();
-      if (!r.ok) return setError(r.error);
-      after?.(r);
-      router.refresh();
-    });
-  };
-  return { pending, error, save, clear: () => setError(null) };
 }
 
 const PAY_KEYS = ['pay_percent', 'bonus_step', 'bonus_amount', 'max_attempts'] as const;
@@ -159,6 +146,8 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Users data={data} />
         <Products data={data} />
         <ProductCautions data={data} />
+        <ObjectionLibrary rows={data.objections} products={data.products} />
+        <ClaimRules rows={data.claims} />
         <Couriers data={data} />
         <Scripts data={data} />
         <Sources data={data} />
@@ -207,14 +196,6 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
       )}
     </DraftCtx.Provider>
   );
-}
-
-function Err({ error }: { error: string | null }) {
-  return error ? (
-    <p role="alert" className="text-sm font-semibold text-danger">
-      {error}
-    </p>
-  ) : null;
 }
 
 function Users({ data }: { data: SettingsData }) {
@@ -761,6 +742,7 @@ function ScriptForm({ script, onClose }: { script: SalesScript | null; onClose: 
         <Field label="«Qimmat» desa" htmlFor="script-objection">
           <Textarea id="script-objection" rows={3} maxLength={1000} value={v.objection} onChange={set('objection')} />
         </Field>
+        <ClaimWarning text={[v.greeting, v.questions, v.explain, v.objection].join('\n')} />
         <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs text-warning-strong">
           Yozmang: «davolaydi», «100% kafolat», «boshqasini ichmang». BAD dori emas.
         </p>

@@ -16,6 +16,9 @@ const pending = [
   '20261221000000_b2_course.sql',
   '20261222000000_b2_repeat_ltv.sql',
   '20261223000000_b3_cautions.sql',
+  '20261224000000_b3_claim_rules.sql',
+  '20261224000100_b3_objections.sql',
+  '20261224000200_b3_claim_exceptions.sql',
   '20261224000000_u31_contacts_address.sql',
   '20261224000100_u31_talk.sql',
   '20261224000200_u31_tasks_owner.sql',
@@ -25,6 +28,10 @@ const pending = [
   '20261224000600_u34_home.sql',
   '20261225000000_u36_card.sql',
   '20261225010000_u37_illnesses.sql',
+  '20261225020000_b4_ad_spend.sql',
+  '20261225030000_b4_ad_rop_read.sql',
+  '20261225030100_b4_prepay_advice.sql',
+  '20261225030200_b4_first_call_sla.sql',
 ];
 const url = await activeDatabaseUrl();
 if (!url) throw new Error('AJR production release requires DATABASE_URL');
