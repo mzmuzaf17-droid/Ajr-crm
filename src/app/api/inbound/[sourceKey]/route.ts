@@ -54,7 +54,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ sourceK
       () => 'kept',
       (e: unknown) => {
         // The list of this source is full (a flood): sending it again would change nothing.
-        if (e instanceof Error && e.message.startsWith('TOO_MANY')) return 'full';
+        if (e instanceof Error && e.message.startsWith('TOO_MANY')) {
+          console.error('An application was not kept: the list of this source is full', sourceKey);
+          return 'full';
+        }
         // Only the code: the database repeats the refused row, with the client in it, in its message.
         console.error('An application was not kept', (e as { code?: string }).code);
         return null;

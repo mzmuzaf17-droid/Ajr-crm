@@ -44,6 +44,13 @@ export function FailedList({ rows, total, now }: { rows: FailedApplication[]; to
             </p>
           )}
         </div>
+        {/* keep_application stops at 1000 open ones of a source. */}
+        {total >= 1000 && (
+          <p className="rounded-xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger-strong">
+            Ochiq arizalar juda ko‘p: yangilari saqlanmay qolishi mumkin. Keraksizlarini yoping, begona arizalar
+            kelayotgan bo‘lsa, admin Sozlamalarda manba tokenini yangilasin.
+          </p>
+        )}
         {rows.length === 0 ? (
           <EmptyState title="Hamma ariza lidga aylangan">
             Telefoni yo‘q yoki noto‘g‘ri kelgan ariza shu yerda chiqadi.

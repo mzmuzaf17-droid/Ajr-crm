@@ -195,14 +195,22 @@ describe('what is kept of an application that failed (18.3)', () => {
     expect(typed('Ali 90 111 22 33')).toMatchObject({
       isTest: false,
       note: 'Ali 90 111 22 33',
-      phones: [{ value: '+998 90 111 22 33' }],
+      phones: [{ field: 'izoh', value: '+998 90 111 22 33' }],
     });
     expect(typed('Narxi 150 000 mi?').isTest).toBe(true);
+    // A number from abroad next to a name: never turned into somebody's Uzbek number, and not lost.
+    for (const [text, value] of [
+      ['+992 901112233 Ali', '+992 901112233'],
+      ['Tel +996 555 123 456', '+996 555 123 456'],
+      ['+7 916 123 45 67 Ali', '+7 916 123 45 67'],
+      ['8 916 123 45 67 Ali', '+7 916 123 45 67'],
+    ] as const)
+      expect(typed(text)).toMatchObject({ isTest: false, phones: [{ field: 'izoh', value }] });
     const photo = (message: object) => parseApplication(flatten({ update_id: 6, message }));
     expect(photo({ caption: 'Ali 90 111 22 33', photo: [{ file_id: 'x' }] })).toMatchObject({
       isTest: false,
       note: 'Ali 90 111 22 33',
-      phones: [{ value: '+998 90 111 22 33' }],
+      phones: [{ field: 'izoh', value: '+998 90 111 22 33' }],
     });
     // Telegram's own numbers and the bot's own text are nobody's phone.
     const id = { id: 901112233, first_name: 'Ali' };

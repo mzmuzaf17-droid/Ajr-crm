@@ -50,8 +50,12 @@ const cut = (s: string | null, max: number) => s?.replaceAll('\0', '').slice(0, 
 /** Nine digits that begin with an Uzbek operator or city code: other numbers in an answer may be about health. */
 const LOCAL = String.raw`((?:20|33|5[05]|6[1-79]|7\d|8[078]|9\d)(?:[-() .]{0,3}\d){7})(?!\d)`;
 const FULL = new RegExp(String.raw`(?<!\d)0{0,2}998[-() .]{0,3}${LOCAL}`);
-const SHORT = new RegExp(String.raw`(?<!\d)(?:[08][-() .]{0,3})?${LOCAL}`, 'g');
+// Not the end of a number from abroad: "+992 901112233" would become somebody else's phone.
+const SHORT = new RegExp(String.raw`(?<!\d|\+\d{0,3}[-() .]{0,3})(?:[08][-() .]{0,3})?${LOCAL}`, 'g');
 const ABROAD = /^\+[-() .\d]{7,25}$/;
+const ABROAD_IN_TEXT = /\+(?!\s*998)\d(?:[-() .]{0,3}\d){6,14}(?!\d)/;
+/** The way it is written in Russia: 8 916 ... */
+const RUSSIAN = /(?<!\d)8[-() .]{0,3}(9\d\d(?:[-() .]{0,3}\d){7})(?!\d)/;
 const digits = (s: string) => s.replace(/\D/g, '');
 
 /**
@@ -60,9 +64,13 @@ const digits = (s: string) => s.replace(/\D/g, '');
  */
 function phoneIn(value: string, note: boolean): string | null {
   const v = value.trim();
+  const abroad = ABROAD.test(v) && digits(v).length >= 7 && digits(v).length <= 15 ? v : null;
+  if (abroad && !/^\+\s*998/.test(v)) return abroad;
   const local = FULL.exec(v)?.[1] ?? (note || !/\d/.test(v.replace(SHORT, '')) ? [...v.matchAll(SHORT)][0]?.[1] : null);
-  if (local && !(ABROAD.test(v) && !/^\+\s*998/.test(v))) return formatPhone(`+998${digits(local)}`);
-  return ABROAD.test(v) && digits(v).length >= 7 && digits(v).length <= 15 ? v : null;
+  if (local) return formatPhone(`+998${digits(local)}`);
+  if (abroad || !note) return abroad;
+  const russian = RUSSIAN.exec(v)?.[1];
+  return ABROAD_IN_TEXT.exec(v)?.[0] ?? (russian ? `+7 ${russian}` : null);
 }
 
 function pick(o: Record<string, string>, keys: string[]): string | null {
@@ -146,7 +154,7 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
   const phones = Object.entries(raw).flatMap(([k, v]) => {
     const note = NOTE.includes(k);
     const value = (used.has(k) && !note) || SKIP.has(k) || k.startsWith('utm_') ? null : phoneIn(v, note);
-    return value ? [{ field: fieldName(k), value }] : [];
+    return value ? [{ field: note ? 'izoh' : fieldName(k), value }] : [];
   });
   const fields = Object.keys(raw).filter((k) => !SKIP.has(k) && !k.startsWith('utm_') && raw[k]!.trim() !== '');
   // Telegram's updates without any phone ("/start"): after an error Telegram would send the same one again and again.
