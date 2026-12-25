@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { flatten, parseApplication } from '@/features/inbound/parse';
+import { parseApplication, readBody } from '@/features/inbound/parse';
 import { asService, toAppError } from '@/lib/db';
 
 export const runtime = 'nodejs';
@@ -27,11 +27,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ sourceK
   if (text.length > MAX_BYTES) return NextResponse.json({ error: 'too large' }, { status: 413 });
 
   let raw: Record<string, string>;
-  const type = req.headers.get('content-type') ?? '';
   try {
-    raw = type.includes('application/json')
-      ? flatten(JSON.parse(text || '{}'))
-      : Object.fromEntries(new URLSearchParams(text));
+    raw = readBody(text, req.headers.get('content-type') ?? '');
   } catch {
     return NextResponse.json({ error: 'bad request' }, { status: 400 });
   }
@@ -51,8 +48,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ sourceK
     if (!src?.secret_hash || !token || !safeEqualHex(given, src.secret_hash)) {
       return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
     }
-    // A connection test (no phone) is accepted without creating a lead.
+    // A connection test (no data at all) is accepted without creating a lead.
     if (app.isTest) return NextResponse.json({ ok: true, status: 'test' });
+    if (app.noPhone) {
+      const message = app.noPhone.empty
+        ? 'Telefon maydoni bo‘sh keldi.'
+        : 'Telefon topilmadi. Telefon maydonini "phone" deb nomlang.';
+      return NextResponse.json({ error: 'no phone', message, fields: app.noPhone.fields }, { status: 422 });
+    }
 
     const [r] = await asService((tx) =>
       tx.q<{ r: { id: string; duplicate: boolean } }>('select public.ingest_lead($1, $2) as r', [

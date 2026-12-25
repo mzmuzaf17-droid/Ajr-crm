@@ -10,7 +10,10 @@ export interface ParsedApplication {
   utm: Record<string, string>;
   answers: Record<string, string>;
   token: string | null;
+  /** The body holds nothing but service fields: somebody checks the connection. */
   isTest: boolean;
+  /** Data came without a phone: the client would be lost silently, so the sender is told (18.3). Names only, no answers. */
+  noPhone: { empty: boolean; fields: string[] } | null;
 }
 
 const NAME = ['name', 'Name', 'ism', 'Ism', 'full_name', 'fio', 'first_name'];
@@ -22,7 +25,17 @@ const NOTE = ['note', 'comment', 'izoh', 'Izoh', 'message'];
 const EXTERNAL = ['tranid', 'leadgen_id', 'lead_id', 'update_id'];
 /** Facebook's own names next to a bare `id`; without them the `id` may be the form's or the client's, always the same. */
 const FACEBOOK = ['form_id', 'ad_id', 'created_time'];
-const SKIP = new Set(['token', 'formid', 'formname', 'test', 'COOKIES', 'referer', 'timestamp', 'g-recaptcha-response', 'created_time']);
+const SKIP = new Set([
+  'token',
+  'formid',
+  'formname',
+  'test',
+  'COOKIES',
+  'referer',
+  'timestamp',
+  'g-recaptcha-response',
+  'created_time',
+]);
 
 function pick(o: Record<string, string>, keys: string[]): string | null {
   for (const k of keys) {
@@ -46,7 +59,11 @@ export function flatten(input: unknown): Record<string, string> {
     }
   }
   // Telegram Bot API update with a shared contact: { message: { contact: { phone_number, first_name }, text } }
-  const msg = (input as { message?: { contact?: { phone_number?: unknown; first_name?: unknown; last_name?: unknown }; text?: unknown } }).message;
+  const msg = (
+    input as {
+      message?: { contact?: { phone_number?: unknown; first_name?: unknown; last_name?: unknown }; text?: unknown };
+    }
+  ).message;
   if (msg && typeof msg === 'object' && msg.contact) {
     out.phone = String(msg.contact.phone_number ?? '');
     out.name = [msg.contact.first_name, msg.contact.last_name].filter(Boolean).map(String).join(' ');
@@ -60,6 +77,21 @@ export function flatten(input: unknown): Record<string, string> {
   return out;
 }
 
+/**
+ * The body as flat fields. JSON is known by how it looks as well: a site that sends it without the right header would
+ * get "connection test" and lose the client. Throws when it is broken.
+ */
+export function readBody(text: string, type: string): Record<string, string> {
+  if (!type.toLowerCase().includes('application/json') && !/^\s*["[{]/.test(text))
+    return Object.fromEntries(new URLSearchParams(text));
+  const body: unknown = JSON.parse(text.trim() || '{}');
+  if (!body || typeof body !== 'object') throw new Error('not an object');
+  return flatten(body);
+}
+
+/** A broken body can turn an answer or a phone into a "name": those are not repeated. */
+const fieldName = (k: string) => (/[{}"\r\n]|\d(\D{0,2}\d){6}/.test(k) ? '(noaniq nom)' : k.slice(0, 60));
+
 export function parseApplication(raw: Record<string, string>): ParsedApplication {
   const utm: Record<string, string> = {};
   const answers: Record<string, string> = {};
@@ -69,6 +101,9 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
     else if (!used.has(k) && !SKIP.has(k)) answers[k.slice(0, 100)] = v.slice(0, 1000);
   }
   const phone = pick(raw, PHONE);
+  const fields = Object.keys(raw).filter((k) => !SKIP.has(k) && !k.startsWith('utm_') && raw[k]!.trim() !== '');
+  // Telegram's updates that are not a contact ("/start"): after an error Telegram would send the same one again and again.
+  const isTest = !phone && (fields.length === 0 || 'update_id' in raw);
   const id = pick(raw, FACEBOOK) ? pick(raw, ['id']) : null;
   const number = pick(raw, EXTERNAL) ?? (id && /^(l:)?\d{15,}$/.test(id) ? id : null);
   return {
@@ -82,6 +117,8 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
     utm,
     answers,
     token: raw.token ?? null,
-    isTest: !phone,
+    isTest,
+    noPhone:
+      phone || isTest ? null : { empty: PHONE.some((k) => k in raw), fields: fields.slice(0, 20).map(fieldName) },
   };
 }
