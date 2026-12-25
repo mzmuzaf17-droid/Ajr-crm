@@ -151,3 +151,31 @@ describe('screens with 8 000 leads', () => {
     },
   );
 });
+
+describe('a number that was Spam (18.5)', () => {
+  it('reads the cards of this client, not every Spam card: each waiting lead is looked at on every new lead and order', async () => {
+    await asOwner(db, async (tx) => {
+      await tx.exec(`
+        update public.leads set stage = 'invalid', lost_reason = 'wrong_number' where stage = 'refused';
+        analyze public.leads;
+      `);
+      const [lead] = await tx.q<{ id: string; owner: string }>(
+        `with s as (select customer_id, source_id, room_id, owner_id from public.leads where stage = 'invalid' and owner_id = $1 limit 1),
+           n as (insert into public.leads (customer_id, source_id, room_id, is_repeat)
+             select customer_id, source_id, room_id, true from s returning id)
+         select n.id, s.owner_id as owner from n, s`,
+        [DEMO_USERS.operator],
+      );
+      const read = async () =>
+        (
+          await tx.q<{ n: number }>(
+            `select (seq_tup_read + coalesce(idx_tup_fetch, 0))::int as n from pg_stat_xact_user_tables where relid = 'public.leads'::regclass`,
+          )
+        )[0]!.n;
+      const before = await read();
+      const [r] = await tx.q<{ had: string[] }>('select app_private.spam_operators($1) as had', [lead!.id]);
+      expect(r!.had).toEqual([lead!.owner]);
+      expect((await read()) - before).toBeLessThan(50);
+    });
+  });
+});
