@@ -541,7 +541,7 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 | B4.2 | Birinchi qo'ng'iroq SLA | Yangi lidga **15 ish daqiqasida** qo'ng'iroq. Ish vaqti (Muzaffar, 2026-12-25): 2 smena, **09:00–21:00**, Toshkent; xonaning ish kunlari ("Xona"da belgilanadi, standart — yakshanba dam). 20:50 da kelgan lidga muddat — ertasi ish kuni 09:05, kechasi kelganiga — 09:15. Analitika → **"Birinchi qo'ng'iroq: 15 daqiqada"**: vaqtida / kechikdi / vaqti bor, operator bo'yicha (lid hozir kimda bo'lsa) va "Jami"; % = vaqtida ÷ (vaqtida + kechikdi). Qo'ng'iroq vaqti — telefoniya yuborgan haqiqiy boshlanish; telefoniya bo'lmasa, operator birinchi natijani yozgan payt. Kirmaydi: "Baza", Excel import, qo'ng'iroqsiz yopilgan lid (dubl). **"Xabarlar"** ichida qizil belgili qator: "N ta yangi lidga 15 daqiqada qo'ng'iroq qilinmagan". Baza: `first_call_deadline()`, `v_first_call`, `first_call_report()` (chaqiruvchining RLS'i) | ✅ 2026-12-25 |
 | B4.3 | Ko'p qaytargan mijoz | Muzaffar (2026-12-25): **3 ta** qaytgan buyurtmadan keyin oldindan to'lov olish **tavsiya qilinadi**. Kartada ("Savdo") va zakaz oynasida: "N ta buyurtmasi qaytgan. Oldindan to'lov oling." Faqat maslahat: zakaz to'xtatilmaydi, ROP tasdig'i yo'q. Mijozning hamma buyurtmalari sanaladi, qaysi operator sotganidan qat'i nazar; qaytgan = vykup hisobotidagidek (kuryerga berilib, hozir "Qaytdi" yoki shundan keyin "Bekor"). Baza: `prepay_advice()` | ✅ 2026-12-25 |
 | B4.4 | Lid taqsimlash: usulni ROP tanlaydi | Muzaffar (2026-12-25): lidlar har xonaga alohida targetdan keladi; ROP o'z panelida usulni tanlaydi — qo'lda, avtomatik yoki samaradorlikka qarab. Reklama manbasini xonaga admin bog'laydi. Qoida va chekka holatlar — **18.4** | ✅ 2026-12-25 |
-| B4.5 | Dubl va spamdan himoya | — | ☐ |
+| B4.5 | Dubl va spamdan himoya | (1) Bir ariza ikki marta yuborilsa, ikkinchisi hisobga olinmaydi; (2) spam — qoidani Muzaffar tanlaydi. Qoida va chekka holatlar — **18.5** | (1) ✅ 2026-12-25 · (2) ☐ |
 
 ### B5 Qolgan amoCRM darajasidagi imkoniyatlar
 Telegram/Instagram chatlari, qo'ng'iroq yozuvlari — Muzaffar xizmatlarni bergach. ☐
@@ -575,7 +575,7 @@ Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurna
 
 ### 18.3 Arizalar jurnali — ☐
 
-Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi.
+Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi. Telefon maydonining nomi notanish bo'lsa (masalan, `telefon_raqamingiz`), ariza "ulanish sinovi" deb olinadi va u ham izsiz yo'qoladi (2026-12-25 da topildi).
 
 ### 18.4 Lid taqsimlash (B4.4) — ✅ 2026-12-25
 
@@ -607,3 +607,23 @@ Tasdiq: Muzaffar, 2026-12-25 ("hamma zakazlar jami").
 **Hozircha yo'q:** kim bugun ishda ekanini CRM bilmaydi, shuning uchun dam olayotgan operatorga ham lid berilishi mumkin; ROP uni qo'lda boshqasiga o'tkazadi.
 
 **Baza:** `20261226000000_b44_lead_distribution.sql`, `20261226010000_b44_repeat_from_other_room.sql`, `20261226020000_b44_repeat_call_today.sql`. **Test:** `tests/db/lead-distribution.test.ts`, `tests/e2e/lead-distribution.spec.ts`.
+
+### 18.5 Dubl va spamdan himoya (B4.5)
+
+**(1) Takror yuborilgan ariza — ✅ 2026-12-25** (Muzaffar: "Ha, B4.5 ni boshla")
+
+- **Muammo:** Zapier, Tilda yoki Telegram bitta arizani ikki marta yuborsa (qayta urinish, ikki marta bosish, eski lidlarni qayta yuborish), CRM uni yangi ariza deb hisoblardi: ochiq kartada qo'ng'iroq bugunga surilardi, zakaz yoki atkaz bo'lgan mijozga esa yangi lid ochilardi.
+- **Qoida:** ariza raqami, manbasi va telefoni bir xil bo'lsa — bu o'sha ariza. Qachon kelsa ham hech narsa o'zgarmaydi: lid, vazifa va tarix yozuvi qo'shilmaydi.
+- **Ariza raqami:** `tranid` (Tilda), `leadgen_id` yoki `lead_id` (Facebook/Instagram), `update_id` (Telegram). Oddiy `id` faqat Facebook'ning boshqa maydonlari (`form_id`, `ad_id`, `created_time`) bilan kelsa olinadi: yolg'iz o'zi formaning yoki mijozning doimiy raqami bo'lishi mumkin.
+- **Ikki marta bosish:** hamma javobi va formasi bir xil ariza shu manbadan 10 daqiqa ichida yana kelsa va karta hali ochiq bo'lsa, bitta hisoblanadi — raqami yo'q bo'lsa ham, boshqacha bo'lsa ham (Tilda har bosishga yangi raqam beradi). Bitta javobi boshqacha bo'lsa, 10 daqiqadan keyin yoki karta yopilgandan keyin kelsa — haqiqiy qayta ariza.
+- **Haqiqiy qayta ariza** (raqami yangi) 18.4 dagidek: ochiq kartaga yoziladi va operator bugun qo'ng'iroq qiladi.
+- **Noto'g'ri sozlangan raqam** (masalan, `lead_id`ga Form ID ulangan): bitta raqam ikki xil telefon bilan kelgach, CRM unga ishonmaydi va qaytgan mijoz yangi lid oladi. Chegara: `lead_id`ga har mijozning o'z doimiy raqami (masalan, Telegram ID) qo'yilsa, CRM buni bilmaydi va uning keyingi arizasi hisobga olinmaydi — buni faqat `ignored` soni ko'rsatadi.
+- Hisobga olinmagan ariza jadvalda sanaladi (`ignored`), kartada ko'rinmaydi. Ekranga 18.3 "Arizalar jurnali" bilan chiqadi.
+- Saqlanadi: telefon, ariza raqami va qolgan javoblarning xeshi (javoblarning o'zi emas; formaning qo'shimcha savollari manba tokeni bilan yopiladi). Mijoz ma'lumoti bazadan o'chirilsa, `app_private.inbound_applications`dagi qatorlari ham qo'lda o'chiriladi.
+- **Chegara:** raqamlar shu yangilanishdan boshlab saqlanadi. Undan oldin kelgan ariza qayta yuborilsa, birinchi safar yangi hisoblanadi.
+
+**Yo'l tanlovi:** (a) alohida yopiq jadval — tanlandi: tarixga tegmaydi, 18.3 "Arizalar jurnali" ham shuning ustiga quriladi; (b) raqamni karta tarixida saqlash — rad: ikki marta bosilganda ikkinchi raqam yo'qoladi; (c) telefon bo'yicha vaqtinchalik to'siq — rad: haqiqiy qayta arizani ham yo'qotadi.
+
+**(2) Spam — ☐** Qoidani Muzaffar tanlaydi: "Spam" deb yopilgan raqamdan yangi ariza kelsa nima bo'lishi.
+
+**Baza:** `20261226030000_b45_same_application.sql`. **Test:** `tests/db/inbound-duplicates.test.ts`, `src/features/inbound/parse.test.ts`, `tests/e2e/flows.spec.ts`.
