@@ -14,7 +14,8 @@ export default async function SettingsPage() {
        from public.users u left join public.rooms r on r.id = u.room_id order by r.name nulls first, u.role desc, u.full_name`,
     );
     const rooms = await tx.q<SettingsData['rooms'][number]>(
-      'select id, name, is_active from public.rooms order by name',
+      `select id, name, is_active, id = (select id from public.rooms where is_active order by created_at limit 1) as is_first
+       from public.rooms order by name`,
     );
     const products = await tx.q<SettingsData['products'][number]>(
       'select id, name, price, is_active, sort, course_days from public.products order by sort, name',
@@ -32,7 +33,7 @@ export default async function SettingsPage() {
       'select id, full_name, phone, is_active from public.couriers order by is_active desc, full_name',
     );
     const sources = await tx.q<SettingsData['sources'][number]>(
-      `select id, name, kind, public_key, is_active from public.sources where kind <> 'manual' and public_key not like 'internal-%' order by created_at`,
+      `select id, name, kind, public_key, is_active, room_id from public.sources where kind <> 'manual' and public_key not like 'internal-%' order by created_at`,
     );
     const settings = await tx.q<{ key: string; value: number }>(
       `select key, (value #>> '{}')::numeric as value from public.settings where jsonb_typeof(value) = 'number'`,
