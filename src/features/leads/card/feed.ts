@@ -230,6 +230,7 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
           by: author(e),
           title: taskName(moved ? d.title : e.note),
           ...due(d.due_at),
+          ...(typeof d.from === 'string' && !Number.isNaN(Date.parse(d.from)) ? { from: when(d.from, now) } : {}),
           ...(to ? { to } : {}),
         };
       }

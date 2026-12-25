@@ -136,6 +136,15 @@ describe('card feed', () => {
         }),
       ])[0]!.items[0],
     ).toMatchObject({ state: 'moved', title: 'Qayta qo‘ng‘iroq' });
+    // The time the client was promised stays on the line, also when the system moves the call (18.4).
+    expect(
+      feed([
+        ev('task_created', {
+          note: 'Vazifa vaqti o‘zgardi',
+          data: { due_at: '2026-12-24T06:00:00Z', from: '2026-12-25T05:00:00Z', title: 'callback' },
+        }),
+      ])[0]!.items[0],
+    ).toMatchObject({ state: 'moved', from: 'ertaga 10:00', due: 'bugun 11:00' });
     expect(
       feed([
         ev('task_done', { note: 'call', data: { result: 'no_answer', comment: 'Band', next: '2026-12-24T09:30:00Z' } }),

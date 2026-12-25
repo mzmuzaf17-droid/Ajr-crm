@@ -526,6 +526,101 @@ describe('an ad brings leads to its own room', () => {
   });
 });
 
+describe('a client applies again through an ad: the operator calls today', () => {
+  const OP = DEMO_USERS.operator;
+  const applies = (tx: Tx, number: string) =>
+    tx.q('select public.ingest_lead($1, $2)', ['demo-website', { full_name: 'Mijoz', phone: number }]);
+  /** The operator's client in "Qayta aloqa" with the next call at this SQL time. */
+  async function client(tx: Tx, due: string) {
+    const number = nextPhone();
+    const id = await as(tx, OP, async () => {
+      const r = await one<J>(tx, 'select public.create_lead($1) as r', [{ full_name: 'Mijoz', phone: number }]);
+      await tx.q(
+        `select public.change_stage($1, 'callback', jsonb_build_object('due_at', now() + interval '3 days'))`,
+        [r.id],
+      );
+      return r.id as string;
+    });
+    await tx.q(`update public.tasks set due_at = ${due} where lead_id = $1 and done_at is null`, [id]);
+    return { id, number };
+  }
+  const open = (tx: Tx, id: string) =>
+    tx.q<J>(
+      `select kind, assignee_id as who, due_at = now() as due_now, due_at < app_private.local_at(1, 0) as today
+         from public.tasks where lead_id = $1 and done_at is null and canceled_at is null order by kind`,
+      [id],
+    );
+  const history = (tx: Tx, id: string) =>
+    tx.q<J>(
+      `select actor_id, data ->> 'title' as title, (data ->> 'from')::timestamptz > (data ->> 'due_at')::timestamptz as earlier
+         from public.lead_events where lead_id = $1 and kind = 'task_created'`,
+      [id],
+    );
+
+  for (const [where, room] of [
+    ['another room', ROOM],
+    ['the same room', null],
+  ] as const)
+    it(`a call planned for a later day moves to now, once (the ad of ${where})`, async () => {
+      await asOwner(db, async (tx) => {
+        await bind(tx, room);
+        const c = await client(tx, 'app_private.local_at(1, 0)');
+        expect(await open(tx, c.id)).toEqual([{ kind: 'callback', who: OP, due_now: false, today: false }]);
+        await applies(tx, c.number);
+        expect(await open(tx, c.id)).toEqual([{ kind: 'callback', who: OP, due_now: true, today: true }]);
+        await applies(tx, c.number);
+        expect(await open(tx, c.id)).toHaveLength(1);
+        expect(await history(tx, c.id)).toEqual([{ actor_id: null, title: 'callback', earlier: true }]);
+      });
+    });
+
+  it('a call already planned for today keeps its time', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const c = await client(tx, `app_private.local_at(1, 0) - interval '1 second'`);
+      await applies(tx, c.number);
+      expect(await open(tx, c.id)).toEqual([{ kind: 'callback', who: OP, due_now: false, today: true }]);
+      expect(await history(tx, c.id)).toEqual([]);
+    });
+  });
+
+  it('no call planned, only another task: a call is added for the owner', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const c = await client(tx, `now() + interval '5 days'`);
+      await tx.q(
+        `update public.tasks set kind = 'other', title = 'Hujjat yuborish' where lead_id = $1 and done_at is null`,
+        [c.id],
+      );
+      await applies(tx, c.number);
+      expect(await open(tx, c.id)).toEqual([
+        { kind: 'callback', who: OP, due_now: true, today: true },
+        { kind: 'other', who: OP, due_now: false, today: false },
+      ]);
+      expect(await history(tx, c.id)).toHaveLength(1);
+    });
+  });
+
+  it('the open card is locked softly: moving its task at the same moment must not deadlock', async () => {
+    // PGlite has one connection, so the race itself cannot run here; this guards the next copy of ingest().
+    await asOwner(db, async (tx) => {
+      const body = await one<string>(
+        tx,
+        `select pg_get_functiondef('app_private.ingest(uuid, jsonb, uuid, text, boolean)'::regprocedure) as r`,
+      );
+      expect(body).toMatch(/into v_open from public\.leads[\s\S]*?\n\s*for no key update;\s*if v_open\.id/);
+    });
+  });
+
+  it('the operator who types the number again is already with the client: the plan stays', async () => {
+    await asOwner(db, async (tx) => {
+      const c = await client(tx, `now() + interval '5 days'`);
+      await as(tx, OP, () => tx.q('select public.create_lead($1)', [{ full_name: 'Mijoz', phone: c.number }]));
+      expect(await open(tx, c.id)).toEqual([{ kind: 'callback', who: OP, due_now: false, today: false }]);
+    });
+  });
+});
+
 describe('who may choose and see', () => {
   it('the ROP of the room and the admin; not an operator, another room’s ROP or a person who left', async () => {
     await asOwner(db, async (tx) => {
