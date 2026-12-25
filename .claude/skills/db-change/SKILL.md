@@ -23,7 +23,8 @@ Oddiy Postgres: Vercel sinovida bulutda, keyin o'z serverimizda. Faqat Supabase'
 ## Ruxsat (RLS)
 - Darhol: `alter table ... enable row level security;`
 - Jadval yopiq boshlanadi: `revoke all on public.<jadval> from public, anon, authenticated;`, keyin faqat kerakli `grant select ... to authenticated`. `anon`ga hech narsa berilmaydi.
-- Policy aniq: `for select to authenticated using (...)`. Rol, xona va lid ruxsati: `public.current_app_role()`, `public.current_room_id()`, `public.can_see_lead(id)`. Operator faqat o'z lidini, ROP o'z xonasini, admin hammasini ko'radi.
+- Policy aniq: `for select to authenticated using (...)`. Operator faqat o'z lidini, ROP o'z xonasini, admin hammasini ko'radi.
+- Policy ichida ruxsat funksiyasi faqat `(select …)` ichida, rol "ha/yo'q" shaklida: `(select public.current_app_role() = 'admin')`, `(select public.current_room_id())`, `(select auth.uid())`. Lidga tegishli jadval: `exists (select 1 from public.leads l where l.id = lead_id)`. `can_see_lead()` faqat funksiyalarda, policy'da emas: har qatorda chaqirilib, ko'p lidda ekranni sekinlashtiradi (`docs/loyiha.md` 18.1; `tests/db/access.test.ts` ushlaydi).
 - Yozish — funksiya orqali; to'g'ridan-to'g'ri `insert/update/delete` ruxsati bermang (yagona istisno: `note_templates`da o'z qatorini o'chirish).
 - `customers` va `sources` jadvallarida ruxsat ustunma-ustun berilgan: yangi ustun ekranda kerak bo'lsa, `grant select (<ustun>)` yozing. `sources.secret_hash` hech qachon ochilmaydi.
 - Maxfiy narsa (parol, token xeshi) — `app_private` sxemasida.
@@ -53,7 +54,7 @@ Oddiy Postgres: Vercel sinovida bulutda, keyin o'z serverimizda. Faqat Supabase'
 - Test ma'lumotlari faqat soxta.
 
 ## Tekshiruv
-- [ ] `npm run check` yashil.
+- [ ] `npm run check` va `npm run test:load` yashil.
 - [ ] Fayl nomi `pending` ro'yxatida.
 - [ ] Migratsiya faqat qo'shuvchi (yoki Muzaffar rozi bo'lgan).
 - [ ] `security-reviewer` agenti ko'rib chiqqan.
