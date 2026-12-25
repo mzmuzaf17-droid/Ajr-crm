@@ -37,6 +37,10 @@ jobs:
       - name: Database tests (migrations + rules + RLS)
         run: npm run test:db
 
+      # 8 000 fake leads: a screen may not check permissions again for every row (docs/loyiha.md 18.1).
+      - name: Many leads (speed)
+        run: npm run test:load
+
       - name: Build
         run: npm run build
 
