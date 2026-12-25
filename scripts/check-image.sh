@@ -1,61 +1,107 @@
 #!/usr/bin/env bash
 # Installs the CRM in Docker the way docs/deploy.md tells, with fake data, and checks that every command works:
-# migrations, first user, health, nightly dump, restore on a new server, moving a live database here.
-#   bash scripts/check-image.sh             builds the image first
-#   bash scripts/check-image.sh --no-build  uses the image ajr-crm:latest that is already there
-# Needs only Docker. Works in its own temporary folder and compose project and removes both.
+# migrations, first user, health, dump, restore on a new server and after an update, moving a live database here.
+#   bash scripts/check-image.sh
+# Needs only Docker and git. Works in its own temporary folder, image and compose project and removes them.
+# DOCKER_BUILD_ARGS: more words for "docker build", such as a proxy.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ "${1:-}" = '--no-build' ] || docker build -t ajr-crm:latest .
 
 dir=$(mktemp -d)
+image="ajr-crm:check-$$"
 export COMPOSE_PROJECT_NAME="ajr-check-$$"
-cp docker-compose.example.yml "$dir/docker-compose.yml"
-cat > "$dir/docker-compose.override.yml" <<'YML'
-services:
-  app:
-    ports: !override ['127.0.0.1::3000']
-YML
-cd "$dir"
-trap 'code=$?; [ $code = 0 ] || docker compose logs --tail 20 app db || true; docker compose down -v --timeout 2 > /dev/null 2>&1; rm -rf "$dir" 2> /dev/null || true; exit $code' EXIT
+trap 'code=$?; cd "$dir"; [ $code = 0 ] || docker compose logs --tail 20 app db 2> /dev/null || true; docker compose down -v --timeout 2 > /dev/null 2>&1; docker rmi "$image" "$image-build" > /dev/null 2>&1; rm -rf "$dir" 2> /dev/null || true; exit $code' EXIT
 step() { echo "== $*"; }
 fail() { echo "XATO: $*" >&2; exit 1; }
 sql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ajr_owner -d "${2:-ajr}" -Atc "$1"; }
+healthy() { curl -fsS "http://$(docker compose port app 3000)/api/health" | grep -q '"ok":true,"demo":false' || fail "health: $1"; }
+
+step 'build, with the secrets of a server lying next to the code'
+mkdir "$dir/code"
+git ls-files -z | tar --null -T - -c | tar -x -C "$dir/code"
+mkdir "$dir/code/backups" "$dir/code/old"
+for f in app.secrets db_password.txt docker-compose.yml backups/a.txt old/a.dump; do echo ajr-fake-secret > "$dir/code/$f"; done
+read -ra more <<< "${DOCKER_BUILD_ARGS:-}"
+# The stage that sees the code is checked too: its layers stay on the server.
+docker build -q ${more[@]+"${more[@]}"} --target build -t "$image-build" "$dir/code" > /dev/null
+docker build -q ${more[@]+"${more[@]}"} -t "$image" "$dir/code" > /dev/null
+for i in "$image-build" "$image"; do
+  found=$(docker run --rm "$i" sh -c 'find /app -name node_modules -prune -o -type f -print0 | xargs -0 grep -lx ajr-fake-secret || true')
+  [ -z "$found" ] || fail "a secret is in the image: $found"
+done
+
+cp docker-compose.example.yml "$dir/docker-compose.yml"
+cat > "$dir/docker-compose.override.yml" <<YML
+services:
+  app:
+    image: $image
+    ports: !override ['127.0.0.1::3000']
+YML
+cd "$dir"
 
 step 'secrets (deploy.md 2)'
-openssl rand -hex 24 > db_password.txt
-cat > app.secrets <<TXT
+(
+  umask 077
+  mkdir -m 700 backups
+  openssl rand -hex 24 > db_password.txt
+  cat > app.secrets <<TXT
 DATABASE_URL=postgres://ajr_owner:$(cat db_password.txt)@db:5432/ajr
 SESSION_SECRET=$(openssl rand -base64 48)
 TXT
+)
+migrate() { docker compose run --rm -T app node scripts/db-migrate.mjs; }
+up() { docker compose up -d --no-build --wait > /dev/null 2>&1 || fail 'the app does not start'; }
+# deploy.md 4: the current database stays under another name.
+restore() {
+  docker compose stop app > /dev/null 2>&1
+  docker compose exec -T db psql -q -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -c 'alter database ajr rename to ajr_eski' -c 'create database ajr'
+  docker compose exec -T db pg_restore -U ajr_owner -d ajr --exit-on-error --single-transaction < "$1"
+  migrate
+  up
+}
 
-step 'migrations, before the app starts; the second run changes nothing'
-docker compose run --rm -T app node scripts/db-migrate.mjs > first.log
-[ "$(grep -c '^applied' first.log)" = "$(docker run --rm ajr-crm:latest sh -c 'ls supabase/migrations/*.sql | wc -l')" ] || fail 'not every migration was applied'
-[ -z "$(docker compose run --rm -T app node scripts/db-migrate.mjs)" ] || fail 'the second run applied something'
-
-step 'app and first user'
-docker compose up -d --no-build --wait
+step 'an older version (9 migrations less), its first user and a dump'
+docker compose run --rm -T app sh -c 'ls supabase/migrations/*.sql | tail -9 | xargs rm && node scripts/db-migrate.mjs' > old.log
+up
 docker compose exec -T app node scripts/create-user.mjs admin 'Sinov Admin' admin | grep -q 'Temporary password' || fail 'no first user'
-curl -fsS "http://$(docker compose port app 3000)/api/health" | grep -q '"ok":true,"demo":false' || fail 'health'
-docker run --rm ajr-crm:latest sh -c 'ls /app/app.secrets /app/db_password.txt /app/backups 2> /dev/null' && fail 'a secret is in the image'
+docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/ajr-old.dump'
+docker compose exec -T backup cat /backups/ajr-old.dump > old.dump
 
-step 'dump (deploy.md 4) and restore on a new, empty server'
-docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/ajr-check.dump'
-docker compose exec -T backup cat /backups/ajr-check.dump > check.dump
+step 'update (deploy.md 3); the second run changes nothing'
+migrate > new.log
+[ "$(cat old.log new.log | grep -c '^applied')" = "$(docker run --rm "$image" sh -c 'ls supabase/migrations/*.sql | wc -l')" ] || fail 'not every migration was applied'
+[ "$(grep -c '^applied' new.log)" = 9 ] || fail 'the update applied something else'
+[ -z "$(migrate)" ] || fail 'the second run applied something'
+healthy 'after the update'
+docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/ajr-new.dump'
+docker compose exec -T backup cat /backups/ajr-new.dump > new.dump
+
+step 'back to the dump of before the update (deploy.md 4)'
+restore old.dump > restore.log
+[ "$(grep -c '^applied' restore.log)" = 9 ] || fail 'the old dump was not brought up to date'
+[ "$(sql 'select login from public.users')" = 'admin' ] || fail 'the restored database has no admin'
+[ "$(sql 'select login from public.users' ajr_eski)" = 'admin' ] || fail 'the database of before the restore is gone'
+healthy 'after the restore'
+
+step 'a dump on a new, empty server'
 docker compose down -v --timeout 2 > /dev/null 2>&1
-docker compose run --rm -T app node scripts/db-migrate.mjs > /dev/null
-docker compose exec -T db pg_restore -U ajr_owner -d ajr --clean --if-exists --exit-on-error --single-transaction < check.dump
-[ "$(sql "select login from public.users")" = 'admin' ] || fail 'the restored database has no admin'
-docker compose up -d --no-build --wait
-curl -fsS "http://$(docker compose port app 3000)/api/health" | grep -q '"ok":true,"demo":false' || fail 'health after the restore'
+migrate > /dev/null
+restore new.dump > restore.log
+[ ! -s restore.log ] || fail 'the new dump needed migrations'
+[ "$(sql 'select login from public.users')" = 'admin' ] || fail 'the restored database has no admin'
+healthy 'on the new server'
 
 step 'move a live database to this server (deploy.md 9)'
 docker compose stop app > /dev/null 2>&1
 sql 'alter database ajr rename to old' postgres > /dev/null
 sql 'create database ajr' postgres > /dev/null
-docker compose run --rm -T -e OLD_DATABASE_URL="postgres://ajr_owner:$(cat db_password.txt)@db:5432/old" app node scripts/db-move.mjs | tail -1
-[ "$(sql "select login from public.users")" = 'admin' ] || fail 'the moved database has no admin'
+OLD_DATABASE_URL="postgres://ajr_owner:$(cat db_password.txt)@db:5432/old"
+export OLD_DATABASE_URL
+docker compose run --rm -T -e OLD_DATABASE_URL app node scripts/db-move.mjs | tail -1
+[ "$(sql 'select login from public.users')" = 'admin' ] || fail 'the moved database has no admin'
 [ "$(sql 'show default_transaction_read_only' old)" = 'on' ] || fail 'the old database still accepts writes'
-docker compose up -d --no-build --wait
+up
+healthy 'after the move'
+docker compose run --rm -T -e OLD_DATABASE_URL app node scripts/db-move.mjs --reopen
+[ "$(sql 'show default_transaction_read_only' old)" = 'off' ] || fail 'the old database was not opened again'
 echo 'OK'

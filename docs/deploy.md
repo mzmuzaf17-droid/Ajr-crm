@@ -11,14 +11,15 @@ Haqiqiy mijoz ma'lumoti faqat O'zbekistondagi serverda turadi. Sinov va demo —
 ## 2. Birinchi marta o'rnatish
 
 ```bash
+umask 077                                          # keyingi fayllarni faqat siz o'qiy olasiz
 git clone <repo> ajr-crm && cd ajr-crm
+mkdir -m 700 backups                               # zaxira nusxalar: ichida mijozlar ma'lumoti bor
 cp docker-compose.example.yml docker-compose.yml
 openssl rand -hex 24 > db_password.txt             # baza paroli (faqat harf va raqam: / belgisi baza manzilini buzadi)
 cat > app.secrets <<EOF
 DATABASE_URL=postgres://ajr_owner:$(cat db_password.txt)@db:5432/ajr
 SESSION_SECRET=$(openssl rand -base64 48)
 EOF
-chmod 600 db_password.txt app.secrets
 docker compose build
 docker compose run --rm app node scripts/db-migrate.mjs        # jadvallar va qoidalar
 docker compose up -d
@@ -39,17 +40,20 @@ crm.ajr.uz {
 ## 3. Yangilash
 
 ```bash
-docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/ajr-$(date +%F)-yangilashdan-oldin.dump'
-git pull
-docker compose build
-docker compose run --rm app node scripts/db-migrate.mjs        # yangi kod ishga tushishidan oldin
+docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/ajr-$(date +%F)-yangilashdan-oldin.dump' &&
+git pull &&
+docker compose build &&
+docker compose run --rm app node scripts/db-migrate.mjs &&     # yangi kod ishga tushishidan oldin
 docker compose up -d
 ```
+
+Buyruqlar `&&` bilan bog'langan: biri xato bersa, keyingisi ishlamaydi va eski versiya ishlab turaveradi. Yangilashdan
+oldingi nusxaga qaytish kerak bo'lsa: avval eski kod (`git checkout <eski commit> && docker compose build`), keyin 4-bo'lim.
 
 Migratsiyalar faqat bir marta qo'llanadi (`app_private.schema_migrations`).
 
 Shu fayldagi 2, 3, 4 va 9-bo'lim buyruqlarini `bash scripts/check-image.sh` soxta ma'lumot bilan boshidan oxirigacha
-bajarib tekshiradi (faqat Docker kerak). CI ham har PR'da shuni ishlatadi.
+bajarib tekshiradi (faqat Docker kerak, ishlab turgan tizimga tegmaydi). CI ham har PR'da shuni ishlatadi.
 
 **Birinchi v2 o‘rnatish faqat AJR uchun ajratilgan bo‘sh bazada ishlaydi.**
 Eski v1 yoki boshqa tizim ma'lumoti bo‘lsa, zaxira oling, v2'ni yangi bazaga
@@ -63,13 +67,15 @@ Tekshiruvni chetlab o‘tish uchun migratsiyani qo‘llangan deb qo‘lda belgil
 - Tiklash (yangi, bo'sh serverda avval `docker compose run --rm app node scripts/db-migrate.mjs`: u baza rollarini yaratadi, nusxada ular yo'q):
 
   ```bash
-  docker compose stop app
-  docker compose exec -T db pg_restore -U ajr_owner -d ajr --clean --if-exists --exit-on-error --single-transaction < backups/ajr-2026-12-01.dump
-  docker compose run --rm app node scripts/db-migrate.mjs      # nusxadan keyin chiqqan migratsiyalar
+  docker compose stop app &&
+  docker compose exec -T db psql -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -c 'alter database ajr rename to ajr_eski' -c 'create database ajr' &&
+  docker compose exec -T db pg_restore -U ajr_owner -d ajr --exit-on-error --single-transaction < backups/ajr-2026-12-01.dump &&
+  docker compose run --rm app node scripts/db-migrate.mjs &&   # nusxadan keyin chiqqan migratsiyalar
   docker compose up -d
   ```
 
-  Bitta tranzaksiyada: xato bo'lsa, baza avvalgi holatida qoladi.
+  Hozirgi baza o'chmaydi, `ajr_eski` nomi bilan turadi: nusxadan keyin kelgan lidlar o'shanda. Hammasi joyida ekaniga
+  ishonch hosil qilgach, `ajr_eski` bazasini o'chiring: keyingi tiklashda shu nom bo'sh bo'lishi kerak.
 
 ## 5. Lid manbalarini ulash (C8)
 
@@ -150,18 +156,24 @@ Hozir jonli baza Frankfurtda (Neon), ilova Vercel'da. Haqiqiy mijoz ma'lumoti O'
 Ko'chirishni Muzaffar boshlaydi: server, domen va ish to'xtaydigan vaqt (odatda bir necha daqiqa) kerak.
 
 1. Server 2-bo'limdagidek o'rnatiladi, lekin `create-user` **ishlatilmaydi**: foydalanuvchilar eski bazadan keladi. Baza bo'sh bo'lmasa, skript to'xtaydi.
-2. Serverdagi kod Vercel'dagi bilan bir xil bo'lsin (`git pull`): tuzilma farq qilsa, skript hech narsani o'zgartirmay to'xtaydi.
-3. Operatorlar ishni to'xtatadi. Neon'dagi **unpooled** manzil serverda qo'lda yoziladi, faylga saqlanmaydi:
+2. Serverdagi kod Vercel'dagi bilan bir xil bo'lsin (`git pull && docker compose build`): tuzilma farq qilsa, skript hech narsani o'zgartirmay to'xtaydi.
+3. Operatorlar ishni to'xtatadi. Eski bazaning manzili: Vercel → Environment Variables → **`CRM_DATABASE_URL_UNPOOLED`** (`DATABASE_URL` emas: u AQSHdagi eskirgan baza). Manzil oxirida `sslmode=require` o'rniga `sslmode=verify-full` yozing. U qo'lda kiritiladi, faylga saqlanmaydi. Aloqa uzilsa ham buyruq to'xtab qolmasligi uchun avval `tmux` oching:
 
    ```bash
    docker compose stop app
    read -rs OLD_DATABASE_URL && export OLD_DATABASE_URL        # manzilni qo'yib, Enter bosing
-   docker compose run --rm -e OLD_DATABASE_URL app node scripts/db-move.mjs
-   unset OLD_DATABASE_URL
-   docker compose up -d
+   docker compose run --rm -e OLD_DATABASE_URL app node scripts/db-move.mjs && docker compose up -d
    ```
 
    Skript eski bazani faqat o'qish holatiga o'tkazadi, bitta tranzaksiyada nusxalaydi va har jadvalni solishtiradi. Xato bo'lsa, eski baza yana yozishga ochiladi va hamma avvalgidek ishlaydi.
+
+   **Buyruq yarmida uzilsa** (server o'chdi, Ctrl+C), eski baza yopiq qoladi. Shu buyruqni qayta ishlating: yangi bazada chala narsa qolmaydi. Ko'chirishdan voz kechsangiz, eski bazani qayta oching:
+
+   ```bash
+   docker compose run --rm -e OLD_DATABASE_URL app node scripts/db-move.mjs --reopen
+   ```
+
+   Oxirida: `unset OLD_DATABASE_URL`.
 4. Yangi manzilda kirib ko'ring: lidlar soni, bugungi vazifalar, Analitika.
 5. Yangi domenga o'tkaziladigan havolalar: Zapier/Make, sayt formasi, Telegram bot (5-bo'lim) va telefoniya (8-bo'lim). Tokenlar o'zgarmaydi. Eski manzilga kelgan ariza xato oladi, chunki eski bazaga yozib bo'lmaydi.
-6. Vercel loyihasidagi baza havolasi uziladi. Eski baza bir necha kun zaxira bo'lib turadi, keyin o'chiriladi: unda ham mijozlar ma'lumoti bor.
+6. Vercel loyihasi to'xtatiladi (pause). Faqat baza havolasini uzish yetmaydi: sayt boshqa eski bazani yoki demo'ni ochadi. Ikkala Neon bazasi (Frankfurt va AQSH) bir necha kun zaxira bo'lib turadi, keyin o'chiriladi: ularda ham mijozlar ma'lumoti bor.

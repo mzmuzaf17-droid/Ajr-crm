@@ -13,4 +13,7 @@ app.secrets
 db_password.txt
 docker-compose.yml
 backups
-*.dump
+exports
+**/*.dump
+**/*.backup
+.vercel

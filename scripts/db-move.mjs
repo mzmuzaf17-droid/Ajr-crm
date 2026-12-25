@@ -62,6 +62,26 @@ async function assertSameShape(source, target) {
   if (diff.length) throw new Error(`the two databases have different structure:\n${diff.slice(0, 40).join('\n')}`);
 }
 
+async function hasUsers(url) {
+  const sql = connect(url);
+  try {
+    const [{ t }] = await sql`select to_regclass('public.users') as t`;
+    return t !== null && (await sql`select 1 from public.users limit 1`).length > 0;
+  } finally {
+    await sql.end();
+  }
+}
+
+async function isReadOnly(url) {
+  const sql = connect(url);
+  try {
+    const [{ mode }] = await sql`select current_setting('default_transaction_read_only') as mode`;
+    return mode === 'on';
+  } finally {
+    await sql.end();
+  }
+}
+
 async function setReadOnly(url, on) {
   const sql = connect(url);
   try {
@@ -136,6 +156,8 @@ export async function moveDatabase(sourceUrl, targetUrl) {
     console.log('db-move: already done, nothing copied');
     return false;
   }
+  // Before the migrations: a database in use by mistake is not touched at all.
+  if (await hasUsers(targetUrl)) throw new Error('db-move: the new database already has users, nothing was changed');
   // The migration script prefers the unpooled URL: point both at the new database.
   const migrated = spawnSync(process.execPath, ['scripts/db-migrate.mjs'], {
     stdio: 'inherit',
@@ -146,8 +168,6 @@ export async function moveDatabase(sourceUrl, targetUrl) {
   const check = connect(sourceUrl);
   const target = connect(targetUrl);
   try {
-    const [{ n }] = await target`select count(*)::int as n from public.users`;
-    if (n > 0) throw new Error('db-move: the new database already has users, nothing was changed');
     await target.begin((tx) => tx.unsafe('set local role authenticated; select 1 from public.users limit 0').simple());
     await assertSameShape(check, target);
     await check.end();
@@ -162,7 +182,8 @@ export async function moveDatabase(sourceUrl, targetUrl) {
     } catch (e) {
       await setReadOnly(sourceUrl, false);
       console.error('db-move: failed, the old database accepts writes again');
-      throw e;
+      // Only the message: the other fields of a database error repeat the refused row, with the client in it.
+      throw new Error(`db-move: ${e.message}`);
     }
     await target.unsafe('analyze');
   } finally {
@@ -174,11 +195,29 @@ export async function moveDatabase(sourceUrl, targetUrl) {
 }
 
 // By hand, on the new server (docs/deploy.md 9): OLD_DATABASE_URL=... DATABASE_URL=... node scripts/db-move.mjs
+// Cut off in the middle (a lost connection, a restart)? Run it again, or give up with --reopen: the old one takes writes.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { OLD_DATABASE_URL: from, DATABASE_URL: to } = process.env;
-  if (!from || !to || from === to) {
-    console.error('Usage: OLD_DATABASE_URL=<live> DATABASE_URL=<new, empty> node scripts/db-move.mjs');
+  const reopen = process.argv.includes('--reopen');
+  const stop = (text) => {
+    console.error(text);
     process.exit(1);
+  };
+  if (!from || (!reopen && (!to || from === to)))
+    stop('Usage: OLD_DATABASE_URL=<live> DATABASE_URL=<new, empty> node scripts/db-move.mjs [--reopen]');
+  // Behind a pooler every command may take another connection: the switch would not be sure.
+  if (/@[^/]*-pooler\./.test(from)) stop('db-move: use the unpooled address of the old database (without "-pooler")');
+  try {
+    if (reopen) {
+      await setReadOnly(from, false);
+      console.log('db-move: the old database accepts writes again');
+    } else if (!(await moveDatabase(from, to)) && !(await isReadOnly(from))) {
+      // The mark came with a restored copy, or somebody opened the old one again: what it got since then is not here.
+      stop(
+        'db-move: the new database has the mark of a move, but the old one still accepts writes. Start with an empty new database.',
+      );
+    }
+  } catch (e) {
+    stop(e.message);
   }
-  await moveDatabase(from, to);
 }

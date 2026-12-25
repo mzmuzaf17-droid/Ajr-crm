@@ -18,8 +18,8 @@ describe.skipIf(!adminUrl)('region move', () => {
     u.pathname = `/${db}`;
     return u.toString();
   };
-  const names = ['move_from', 'move_to', 'move_bad', 'move_broken'];
-  const [from, to, bad, broken] = names.map(url) as [string, string, string, string];
+  const names = ['move_from', 'move_to', 'move_bad', 'move_broken', 'move_used'];
+  const [from, to, bad, broken, used] = names.map(url) as [string, string, string, string, string];
   const run = async <T>(target: string, fn: (sql: postgres.Sql) => Promise<T>) => {
     const sql = postgres(target, { max: 1, onnotice: () => {} });
     try {
@@ -32,6 +32,16 @@ describe.skipIf(!adminUrl)('region move', () => {
     expect(
       spawnSync(process.execPath, args, { env: { ...process.env, DATABASE_URL: target }, encoding: 'utf8' }).status,
     ).toBe(0);
+
+  /** By hand, as in docs/deploy.md 9. */
+  const byHand = (env: Record<string, string>, ...args: string[]) => {
+    const r = spawnSync(process.execPath, ['scripts/db-move.mjs', ...args], {
+      env: { PATH: process.env.PATH, ...env } as unknown as NodeJS.ProcessEnv,
+      encoding: 'utf8',
+    });
+    return { status: r.status, text: r.stdout + r.stderr };
+  };
+  const write = (target: string) => run(target, (sql) => sql`update public.products set name = name`);
 
   beforeAll(async () => {
     await run(adminUrl!, async (sql) => {
@@ -75,6 +85,36 @@ describe.skipIf(!adminUrl)('region move', () => {
     expect(await activeDatabaseUrl({ DATABASE_URL: from, CRM_DATABASE_URL: broken })).toBe(from);
   });
 
+  it('a database in use is not touched at all, not even migrated', async () => {
+    await run(used, (sql) => sql.unsafe('create table public.users (id int); insert into public.users values (1)'));
+    await expect(moveDatabase(from, used)).rejects.toThrow(/already has users/);
+    const [r] = await run(used, (sql) => sql`select to_regnamespace('app_private') as schema`);
+    expect(r!.schema).toBeNull();
+  });
+
+  it('by hand: a refused row is not printed, it holds the client', async () => {
+    const r = byHand({ OLD_DATABASE_URL: from, DATABASE_URL: broken });
+    expect(r.status).toBe(1);
+    expect(r.text).toContain('orders_total_check');
+    expect(r.text).not.toMatch(/Failing row|detail|where:/);
+    await write(from);
+  });
+
+  it('by hand: cut off in the middle, the old database can be opened again', async () => {
+    // What a killed run leaves behind: the switch is on, the new database is empty.
+    await run(from, (sql) => sql.unsafe('alter database move_from set default_transaction_read_only = on'));
+    await expect(write(from)).rejects.toThrow(/read-only/);
+    expect(byHand({ OLD_DATABASE_URL: from }, '--reopen')).toMatchObject({ status: 0 });
+    await write(from);
+  });
+
+  it('by hand: a pooled address is refused, the switch would not reach every connection', () => {
+    const r = byHand({ OLD_DATABASE_URL: 'postgres://u:secret@ep-x-pooler.eu.neon.tech/db', DATABASE_URL: to });
+    expect(r.status).toBe(1);
+    expect(r.text).toContain('unpooled');
+    expect(r.text).not.toContain('secret');
+  });
+
   it('copies every row, stops writes on the old database and never runs twice', async () => {
     const leads = await run(from, (sql) => sql`select count(*)::int as n, max(updated_at) as last from public.leads`);
     expect(leads[0]!.n).toBeGreaterThan(0);
@@ -98,5 +138,14 @@ describe.skipIf(!adminUrl)('region move', () => {
     expect(await activeDatabaseUrl({ DATABASE_URL: from, CRM_DATABASE_URL: to })).toBe(to);
 
     expect(await moveDatabase(from, to)).toBe(false);
+    expect(byHand({ OLD_DATABASE_URL: from, DATABASE_URL: to })).toMatchObject({ status: 0 });
+  });
+
+  it('by hand: the mark is there but the old database takes writes (a restored copy): an error, not "already done"', async () => {
+    byHand({ OLD_DATABASE_URL: from }, '--reopen');
+    const r = byHand({ OLD_DATABASE_URL: from, DATABASE_URL: to });
+    expect(r.status).toBe(1);
+    expect(r.text).toContain('still accepts writes');
+    await write(from);
   });
 });
