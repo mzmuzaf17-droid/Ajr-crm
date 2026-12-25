@@ -22,6 +22,19 @@ const openTasks = async (tx: Tx, lead: string) =>
     [lead],
   );
 const inHour = () => new Date(Date.now() + 3600_000).toISOString();
+/** Another task of an open lead of the operator (demo data). */
+const clientTask = (tx: Tx) =>
+  one<string>(
+    tx,
+    `insert into public.tasks (lead_id, kind, title, due_at)
+     select id, 'other', 'Hujjat yuborish', now() from public.leads
+     where owner_id = $1 and stage = 'callback' order by id limit 1 returning id as r`,
+    [U.operator],
+  );
+const actAs = (tx: Tx, uid: string) =>
+  tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
+const OTHER_ROOM = '00000000-0000-4000-8000-0000000000c3';
+const OTHER_ROP = '00000000-0000-4000-8000-0000000000c4';
 const order = { order: { total: 950000, address: 'Toshkent', items: [{ product_id: '', qty: 4 }] } };
 async function withProduct(tx: Tx) {
   const [p] = await tx.q<{ id: string }>('select id from public.products order by sort limit 1');
@@ -260,6 +273,82 @@ describe('tasks', () => {
       await tx.q('select public.complete_task($1)', [tid]);
       expect(await tx.q('select 1 from public.v_tasks where id = $1', [tid])).toHaveLength(0);
     });
+  });
+
+  it('a task of a client is moved and closed only by those who see the client', async () => {
+    for (const [uid, sees] of [
+      [U.operator, true],
+      [U.rop, true],
+      [U.admin, true],
+      [U.operator2, false],
+      [OTHER_ROP, false],
+    ] as const)
+      for (const sql of ['select public.reschedule_task($1, $2)', 'select public.complete_task($1)'])
+        await asOwner(db, async (tx) => {
+          await tx.exec(`insert into public.rooms (id, name) values ('${OTHER_ROOM}', '2-xona');
+            insert into public.users (id, login, full_name, role, room_id)
+              values ('${OTHER_ROP}', 'other.rop', 'Boshqa Rop', 'rop', '${OTHER_ROOM}')`);
+          const tid = await clientTask(tx);
+          await actAs(tx, uid);
+          await tx.q('set local role authenticated');
+          const act = tx.q(sql, sql.includes('$2') ? [tid, inHour()] : [tid]);
+          if (sees) await act;
+          else await expect(act).rejects.toThrow('NOT_FOUND: Vazifa topilmadi');
+        });
+  });
+});
+
+// Two people who work with one client at the same moment must wait for each other, not deadlock: everybody takes the
+// lead first, then its task. PGlite has one connection, so the race itself runs in scripts/race-task-locks.mjs.
+describe('lock order: the lead, then its task', () => {
+  it('a task is taken together with its lead', async () => {
+    await asOwner(db, async (tx) => {
+      // A task from the demo data: writing a new one here would lock its lead already.
+      const tid = await one<string>(
+        tx,
+        `select t.id as r from public.tasks t join public.leads l on l.id = t.lead_id
+         where l.owner_id = $1 and t.done_at is null and t.canceled_at is null order by t.id limit 1`,
+        [U.operator],
+      );
+      await actAs(tx, U.operator);
+      const locked = () =>
+        one<boolean>(
+          tx,
+          `select l.xmax::text = pg_current_xact_id()::text as r
+             from public.leads l join public.tasks t on t.lead_id = l.id where t.id = $1`,
+          [tid],
+        );
+      expect(await locked()).toBe(false);
+      await tx.q('select app_private.task_for_change($1)', [tid]);
+      expect(await locked()).toBe(true);
+    });
+  });
+
+  it('every function that writes tasks takes the lead before them', async () => {
+    const LEAD =
+      /app_private\.(lead|task)_for_change\(|update public\.leads|from public\.leads[^;]*for (no key update|update|key share)/;
+    const TASK = /app_private\.task_for_change\(|update public\.tasks|from public\.tasks[^;]*for (no key )?update/;
+    const rows = await asOwner(db, (tx) =>
+      tx.q<{ name: string; body: string }>(
+        `select p.proname as name, p.prosrc as body from pg_proc p
+         where p.pronamespace in ('public'::regnamespace, 'app_private'::regnamespace)`,
+      ),
+    );
+    const writers = rows.filter((f) => TASK.test(f.body));
+    expect(writers.map((f) => f.name)).toEqual(
+      expect.arrayContaining(['task_for_change', 'reschedule_task', 'complete_task', 'close_task', 'change_stage']),
+    );
+    const wrong = writers.filter((f) => {
+      const lead = f.body.search(LEAD);
+      return lead < 0 || lead > f.body.search(TASK);
+    });
+    // ingest() holds the open lead when it calls call_today().
+    expect(wrong.map((f) => f.name)).toEqual(['call_today']);
+    // The full lock of the lead comes first: raising a shared one later is a deadlock of its own.
+    for (const name of ['change_stage', 'close_task']) {
+      const { body } = writers.find((f) => f.name === name)!;
+      expect(body.slice(0, body.search(TASK)), name).toContain('lead_for_change(');
+    }
   });
 });
 
