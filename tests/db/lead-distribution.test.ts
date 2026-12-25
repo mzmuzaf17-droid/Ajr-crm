@@ -420,6 +420,100 @@ describe('an ad brings leads to its own room', () => {
     });
   });
 
+  it('a client with an open card in another room: the application is written on that card, nothing else changes', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx, null);
+      const [number, other] = [nextPhone(), nextPhone()];
+      const sent = (full: string, p: J) =>
+        one<J>(tx, 'select public.ingest_lead($1, $2) as r', ['demo-website', { full_name: full, ...p }]);
+      const card = (await sent('Ismsiz', { phone: number })).id as string;
+      await tx.q('select public.ingest_lead($1, $2)', ['demo-website', { full_name: 'Boshqa', phone: other }]);
+      await as(tx, DEMO_USERS.rop, () =>
+        tx.q('select public.assign_leads($1::uuid[], $2)', [[card], DEMO_USERS.operator]),
+      );
+      const state = () =>
+        tx.q<J>(
+          `select l.room_id, l.owner_id, l.stage, l.stage_version, l.product_id, l.source_id, l.note, c.full_name, c.region, c.address,
+             (select count(*)::int from public.leads x where x.customer_id = c.id) as leads,
+             (select count(*)::int from public.tasks t where t.lead_id = l.id) as tasks
+           from public.leads l join public.customers c on c.id = l.customer_id where l.id = $1`,
+          [card],
+        );
+      const repeats = () =>
+        tx.q<J>(
+          `select actor_id, note, data ->> 'source_id' as source from public.lead_events where lead_id = $1 and kind = 'repeat'`,
+          [card],
+        );
+      const before = await state();
+      expect(await repeats()).toEqual([]);
+
+      await save(tx, ADMIN, { room_id: ROOM });
+      await choose(tx, 'auto');
+      const r = await sent('Yangi ism', {
+        phone: number,
+        note: 'Yana qiziqdim',
+        region: 'Buxoro',
+        address: 'Navoiy 1',
+      });
+      // The ad's room learns only that the number is known: no id of a card it may not see.
+      expect(r).toEqual({ duplicate: true, repeat: true });
+      expect(await repeats()).toEqual([{ actor_id: null, note: 'Yana qiziqdim', source: DEMO_SOURCES.website }]);
+      expect(await state()).toEqual(before);
+
+      const seen = (uid: string) =>
+        as(tx, uid, () => tx.q(`select id from public.lead_events where lead_id = $1 and kind = 'repeat'`, [card]));
+      expect(await seen(DEMO_USERS.operator)).toHaveLength(1);
+      expect(await seen(DEMO_USERS.rop)).toHaveLength(1);
+      expect(await seen(ROP)).toEqual([]);
+      expect(await seen(A)).toEqual([]);
+    });
+  });
+
+  it('no record on a closed card, on a Baza card, or when an employee of the other room types the number', async () => {
+    const repeats = (tx: Tx, number: string) =>
+      one<number>(
+        tx,
+        `select count(*)::int as r from public.lead_events e join public.leads l on l.id = e.lead_id
+           join public.customers c on c.id = l.customer_id where c.phone_e164 = $1 and e.kind = 'repeat'`,
+        [number],
+      );
+    const make = (tx: Tx, fn: string, number: string) =>
+      as(tx, DEMO_USERS.operator, () =>
+        one<J>(tx, `select public.${fn}($1) as r`, [{ full_name: 'Mijoz', phone: number }]),
+      );
+    const applies = (tx: Tx, number: string) =>
+      one<J>(tx, 'select public.ingest_lead($1, $2) as r', ['demo-website', { full_name: 'Mijoz', phone: number }]);
+
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const [closed, baza] = [nextPhone(), nextPhone()];
+      const old = await make(tx, 'create_lead', closed);
+      await as(tx, DEMO_USERS.operator, () =>
+        tx.q(`select public.change_stage($1, 'refused', '{"reason": "expensive"}'::jsonb)`, [old.id]),
+      );
+      await make(tx, 'create_baza_lead', baza);
+      for (const number of [closed, baza]) {
+        // Nobody works with this client in Lidlar now: the ad's room gets a new lead.
+        const r = await applies(tx, number);
+        expect(r).toMatchObject({ duplicate: false });
+        expect(await one(tx, 'select room_id as r from public.leads where id = $1', [r.id])).toBe(ROOM);
+        expect(await repeats(tx, number)).toBe(0);
+      }
+    });
+
+    await asOwner(db, async (tx) => {
+      const number = nextPhone();
+      await make(tx, 'create_lead', number);
+      await tx.exec('savepoint typed');
+      await expect(
+        as(tx, B, () => tx.q('select public.create_lead($1)', [{ full_name: 'Mijoz', phone: number }])),
+      ).rejects.toThrow(/DUPLICATE/);
+      await tx.exec('rollback to savepoint typed');
+      await tx.q('reset role');
+      expect(await repeats(tx, number)).toBe(0);
+    });
+  });
+
   it('only the admin binds, and only to an active room', async () => {
     for (const uid of [ROP, A])
       await asOwner(db, async (tx) => {

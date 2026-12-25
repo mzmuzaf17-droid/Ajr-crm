@@ -597,9 +597,10 @@ Tasdiq: Muzaffar, 2026-12-25 ("hamma zakazlar jami").
 - Excel import ham shu qoidada, faqat ochiq lidlar; fayldagi eski sana navbatga ta'sir qilmaydi (`leads.received_at` — CRM'ga tushgan vaqt). Yopilgan lid biriktirilmaydi.
 - Har avtomatik biriktirish kartaning tarixiga sababi bilan yoziladi.
 - Manbaning xonasi o'chirilgan yoki belgilanmagan bo'lsa, lid birinchi faol xonaga tushadi.
+- Mijozning ochiq kartasi boshqa xonada bo'lsa, yangi lid ochilmaydi: ariza o'sha kartaning tarixiga "Qayta ariza qoldirdi" bo'lib yoziladi (Muzaffar, 2026-12-25), mijoz bilan bitta operator gaplashadi. Kartaning boshqa hech narsasi o'zgarmaydi, reklama xonasi bu kartani ko'rmaydi.
 
 **Yo'l tanlovi:** (a) qoida bazada, lid yozilgan tranzaksiyaning o'zida — tanlandi: ikki lid bir vaqtda kelsa ham navbat buzilmaydi (xona qatori qulflanadi); (b) har daqiqada ishlaydigan alohida jarayon — rad: lid kutib qoladi va serverga yana bir qism qo'shiladi; (c) hisoblagichni alohida yuritish — rad: ROP lidni olib qo'ysa yoki zakaz bekor bo'lsa, raqam haqiqatdan ajralib ketadi.
 
 **Hozircha yo'q:** kim bugun ishda ekanini CRM bilmaydi, shuning uchun dam olayotgan operatorga ham lid berilishi mumkin; ROP uni qo'lda boshqasiga o'tkazadi.
 
-**Baza:** `20261226000000_b44_lead_distribution.sql`. **Test:** `tests/db/lead-distribution.test.ts`, `tests/e2e/lead-distribution.spec.ts`.
+**Baza:** `20261226000000_b44_lead_distribution.sql`, `20261226010000_b44_repeat_from_other_room.sql`. **Test:** `tests/db/lead-distribution.test.ts`, `tests/e2e/lead-distribution.spec.ts`.
