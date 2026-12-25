@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { DateField } from '@/components/date-time-fields';
 import { FilterForm } from '@/components/filter-form';
-import { PageHeader, segItem, segTrack } from '@/components/ui';
+import { PageHeader, cx, segItem, segTrack } from '@/components/ui';
 import { AdKpis, AdTable, type AdReport } from '@/features/ads/report';
 import { SpendForm } from '@/features/ads/spend-form';
 import { SpendList, type SpendRow } from '@/features/ads/spend-list';
@@ -13,7 +13,9 @@ export const metadata = { title: 'Reklama' };
 
 /** B4.1 (docs/loyiha.md 17): ad spend by source and day, and the real price of a lead and of an order. */
 export default async function AdsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const me = await requireMe(['admin']);
+  const me = await requireMe(['rop', 'admin']);
+  /** The ROP reads, the admin writes. */
+  const canWrite = me.role === 'admin';
   const r = periodRange(await searchParams);
   const { report, rows, sources } = await db(me, async (tx) => {
     const [[x], rows, sources] = await Promise.all([
@@ -67,9 +69,9 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
       </div>
       <AdKpis r={report} />
       <AdTable r={report} />
-      <div className="grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)] [&>*]:min-w-0">
-        <SpendForm sources={sources} today={localDateISO()} />
-        <SpendList rows={rows} />
+      <div className={cx('grid gap-4 [&>*]:min-w-0', canWrite && 'lg:grid-cols-[380px_minmax(0,1fr)]')}>
+        {canWrite && <SpendForm sources={sources} today={localDateISO()} />}
+        <SpendList rows={rows} canWrite={canWrite} />
       </div>
     </>
   );

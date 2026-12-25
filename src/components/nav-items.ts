@@ -48,13 +48,13 @@ export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue'>)
     { href: '/analitika', label: 'Analitika', icon: ChartColumn },
     { href: '/ai', label: 'AI agent', icon: Sparkles },
   ];
+  const ads: NavItem = { href: '/reklama', label: 'Reklama', icon: Megaphone };
   const admin: NavItem[] =
     role === 'admin'
-      ? [
-          { href: '/reklama', label: 'Reklama', icon: Megaphone },
-          { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings },
-        ]
-      : [];
+      ? [ads, { href: '/sozlamalar', label: 'Sozlamalar', icon: Settings }]
+      : role === 'rop'
+        ? [ads]
+        : [];
   return { work, team, grow, admin };
 }
 

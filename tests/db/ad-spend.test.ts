@@ -102,24 +102,38 @@ describe('save_ad_spend', () => {
       await expect(tx.q('select public.delete_ad_spend($1, $2)', [FB, '2026-01-05'])).rejects.toThrow('NOT_FOUND');
     }));
 
+  /** One written day, then the worker looks. */
+  const look = async (tx: Tx, uid: string) => {
+    await tx.q('insert into public.ad_spend (source_id, day, amount) values ($1, $2, 100)', [FB, '2026-01-05']);
+    await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
+    await tx.exec('set local role authenticated');
+  };
+
   it.each([
     ['operator', DEMO_USERS.operator],
     ['rop', DEMO_USERS.rop],
-  ])('%s cannot write, delete or read the spend', async (_, uid) => {
+  ])('%s cannot write or delete the spend', async (_, uid) => {
     await asUser(db, uid, async (tx) => {
       await expect(save(tx, FB, '2026-01-05', '2026-01-05', 100)).rejects.toThrow('FORBIDDEN');
     });
     await asUser(db, uid, async (tx) => {
       await expect(tx.q('select public.delete_ad_spend($1, $2)', [FB, '2026-01-05'])).rejects.toThrow('FORBIDDEN');
     });
-    await asOwner(db, async (tx) => {
-      await tx.q('insert into public.ad_spend (source_id, day, amount) values ($1, $2, 100)', [FB, '2026-01-05']);
-      await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
-      await tx.exec('set local role authenticated');
+  });
+
+  it('a ROP reads the spend and the report', () =>
+    asOwner(db, async (tx) => {
+      await look(tx, DEMO_USERS.rop);
+      expect(await days(tx)).toHaveLength(1);
+      expect((await report(tx, '2026-01-01', '2026-01-31')).all.spend).toBe(100);
+    }));
+
+  it('an operator reads neither', () =>
+    asOwner(db, async (tx) => {
+      await look(tx, DEMO_USERS.operator);
       expect(await days(tx)).toEqual([]);
       await expect(report(tx, '2026-01-01', '2026-01-31')).rejects.toThrow('FORBIDDEN');
-    });
-  });
+    }));
 
   it('is closed to a visitor who is not signed in', async () => {
     for (const q of [

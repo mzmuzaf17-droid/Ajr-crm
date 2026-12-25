@@ -368,6 +368,8 @@ export interface OrderStart {
   /** questions not asked yet, in small letters */
   ask: string[];
   cautions: Caution[];
+  /** orders the client sent back, from the third one on (B4.3): take the money first */
+  returns: number | null;
 }
 
 export function orderStartOf(
@@ -375,6 +377,7 @@ export function orderStartOf(
   profile: Pick<Profile, 'allergy' | 'chronic' | 'pregnancy' | 'gender'> | null,
   last: string | null,
   cautions: Caution[],
+  returns: number | null,
 ): OrderStart {
   const home = [lead.region, lead.district].filter(Boolean).join(', ');
   const empty = (v?: string | null) => !v?.trim();
@@ -389,8 +392,13 @@ export function orderStartOf(
       empty(profile?.pregnancy) && profile?.gender !== 'erkak' && 'homiladorlik, emizish',
     ].filter((x): x is string => !!x),
     cautions,
+    returns,
   };
 }
+
+/** B4.3: how many orders the client sent back; null while there is no reason to ask for money first. */
+export const prepayAdvice = async (tx: Tx, id: string) =>
+  (await tx.q<{ n: number | null }>('select public.prepay_advice($1) as n', [id]))[0]!.n;
 
 export const leadCautions = (tx: Tx, id: string) =>
   // B3.1: questionnaire answers against the product caution rules.
@@ -414,7 +422,7 @@ export async function orderStart(tx: Tx, id: string): Promise<OrderStart | null>
      from public.v_leads l where l.id = $1`,
     [id],
   );
-  return row ? orderStartOf(row, row.profile, row.last, await leadCautions(tx, id)) : null;
+  return row ? orderStartOf(row, row.profile, row.last, await leadCautions(tx, id), await prepayAdvice(tx, id)) : null;
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

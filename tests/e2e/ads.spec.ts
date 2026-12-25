@@ -72,8 +72,15 @@ test('B4.1: the report of 30 days: ads apart from free sources, fits both deskto
   }
 });
 
-test('B4.1: only the admin sees the page', async ({ page }) => {
+test('B4.1: the ROP reads the report but writes nothing; an operator does not see the page', async ({ page }) => {
   await login(page, 'rop');
+  await page.goto('/reklama?davr=30');
+  await expect(line(page, 'Facebook forma')).toBeVisible();
+  await expect(list(page).getByRole('listitem').first()).toBeVisible();
+  await expect(list(page).getByRole('button')).toHaveCount(0);
+  await expect(form(page)).toHaveCount(0);
+
+  await login(page);
   await expect(page.getByRole('link', { name: 'Reklama' })).toHaveCount(0);
   await page.goto('/reklama');
   await expect(page).not.toHaveURL(/reklama/);

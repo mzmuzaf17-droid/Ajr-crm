@@ -12,6 +12,7 @@ import { CAUTION_LABEL, groupCautions } from './card/caution-rows';
 import { AlertIcon, CloseIcon, MinusIcon, PlusIcon } from './card/icons';
 import { GO } from './card/kit';
 import { tablePrice } from './price-table';
+import { PrepayAdvice } from './prepay-advice';
 import type { OrderStart } from './queries';
 import type { OrderInput } from './schemas';
 
@@ -153,6 +154,7 @@ export function OrderWindow({
               </span>
             </div>
           )}
+          {start.returns !== null && <PrepayAdvice returns={start.returns} />}
           <div className="grid grid-cols-[repeat(auto-fill,minmax(122px,1fr))] gap-3">
             {products.map((p, i) => {
               const qty = cart[p.id]?.qty ?? 0;

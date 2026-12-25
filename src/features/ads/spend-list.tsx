@@ -14,7 +14,7 @@ export interface SpendRow {
 }
 
 /** Every written day of the period, newest first. */
-export function SpendList({ rows }: { rows: SpendRow[] }) {
+export function SpendList({ rows, canWrite }: { rows: SpendRow[]; canWrite: boolean }) {
   const [sure, setSure] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -42,23 +42,25 @@ export function SpendList({ rows }: { rows: SpendRow[] }) {
                   </span>
                 </span>
                 <span className="font-semibold whitespace-nowrap tabular-nums">{money(r.amount)}</span>
-                <Button
-                  size="sm"
-                  variant={sure === key ? 'danger' : 'ghost'}
-                  disabled={pending}
-                  aria-label={`${r.source_name}, ${dayLabelLong(r.day)}: ${sure === key ? 'rostdan o‘chirilsinmi?' : 'o‘chirish'}`}
-                  onBlur={() => setSure(null)}
-                  onClick={() => {
-                    if (sure !== key) return setSure(key);
-                    start(async () => {
-                      const x = await deleteAdSpend(r.source_id, r.day);
-                      setError(x.ok ? null : x.error);
-                      setSure(null);
-                    });
-                  }}
-                >
-                  {sure === key ? 'Rostdanmi?' : 'O‘chirish'}
-                </Button>
+                {canWrite && (
+                  <Button
+                    size="sm"
+                    variant={sure === key ? 'danger' : 'ghost'}
+                    disabled={pending}
+                    aria-label={`${r.source_name}, ${dayLabelLong(r.day)}: ${sure === key ? 'rostdan o‘chirilsinmi?' : 'o‘chirish'}`}
+                    onBlur={() => setSure(null)}
+                    onClick={() => {
+                      if (sure !== key) return setSure(key);
+                      start(async () => {
+                        const x = await deleteAdSpend(r.source_id, r.day);
+                        setError(x.ok ? null : x.error);
+                        setSure(null);
+                      });
+                    }}
+                  >
+                    {sure === key ? 'Rostdanmi?' : 'O‘chirish'}
+                  </Button>
+                )}
               </li>
             );
           })}

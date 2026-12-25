@@ -4,6 +4,7 @@ import { FilterForm } from '@/components/filter-form';
 import { Card, CardTitle, Kpi, PageHeader, segItem, segTrack } from '@/components/ui';
 import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/buyout';
 import { Repeat, REPEAT_CUTS, type RepeatCut, type RepeatReport } from '@/features/analytics/repeat';
+import { FirstCall, type FirstCallReport } from '@/features/analytics/first-call';
 import { CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
 import { date, duration, money, number, pct } from '@/lib/format';
@@ -45,18 +46,24 @@ export default async function AnalyticsPage({
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
   const cut: Cut = CUTS.find(([k]) => k === sp.kesim)?.[0] ?? 'operator';
   const cut2: RepeatCut = REPEAT_CUTS.find(([k]) => k === sp.qkesim)?.[0] ?? 'operator';
-  const { a, buyout, repeat, sources, products, cells } = await db(me, async (tx) => {
-    const [[x], [bo], [rr], sources, products, [ct]] = await Promise.all([
+  const { a, buyout, repeat, firstCall, sources, products, cells } = await db(me, async (tx) => {
+    const [[x], [bo], [rr], [fc], sources, products, [ct]] = await Promise.all([
       tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
       tx.q<{ b: BuyoutReport }>('select public.buyout_report($1, $2, $3, $4) as b', [r.from, r.to, source, product]),
       tx.q<{ r: RepeatReport }>('select public.repeat_report($1, $2, $3, $4) as r', [r.from, r.to, source, product]),
+      tx.q<{ r: FirstCallReport }>('select public.first_call_report($1, $2, $3, $4) as r', [
+        r.from,
+        r.to,
+        source,
+        product,
+      ]),
       tx.q<{ id: string; name: string }>('select id, name from public.sources order by created_at'),
       tx.q<{ id: string; name: string }>('select id, name from public.products order by sort'),
       tx.q<{ r: { cells: CallCell[] } }>(
         `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
       ),
     ]);
-    return { a: x!.a, buyout: bo!.b, repeat: rr!.r, sources, products, cells: ct!.r.cells };
+    return { a: x!.a, buyout: bo!.b, repeat: rr!.r, firstCall: fc!.r, sources, products, cells: ct!.r.cells };
   });
   const f = a.funnel;
   const steps = [
@@ -186,6 +193,7 @@ export default async function AnalyticsPage({
         </div>
       </Card>
 
+      <FirstCall r={firstCall} />
       <Buyout r={buyout} cut={cut} hrefFor={(k) => cutHref('kesim', k, 'buyout-title')} />
       <Repeat r={repeat} cut={cut2} hrefFor={(k) => cutHref('qkesim', k, 'repeat-title')} />
 

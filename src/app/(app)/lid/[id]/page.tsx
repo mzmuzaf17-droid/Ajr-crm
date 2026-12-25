@@ -24,6 +24,7 @@ import {
   openLead,
   orderStartOf,
   parseFilter,
+  prepayAdvice,
   salesScripts,
   type EventRow,
 } from '@/features/leads/queries';
@@ -77,7 +78,7 @@ export default async function LeadCardPage({
   const data = await db(me, async (tx) => {
     const { own, invited } = await openLead(tx, id);
     if (!own && !invited) return null;
-    const [card, nav, products, staff, [tel], templates, couriers, cautions, scripts, chat, objections] =
+    const [card, nav, products, staff, [tel], templates, couriers, cautions, scripts, chat, objections, returns] =
       await Promise.all([
         leadCard(tx, id),
         !own || fromDirectory
@@ -101,6 +102,7 @@ export default async function LeadCardPage({
         tx.q<Objection>(
           'select id, product_id, question, answer from public.product_objections order by sort, created_at',
         ),
+        own ? prepayAdvice(tx, id) : null,
       ]);
     return card
       ? {
@@ -116,11 +118,12 @@ export default async function LeadCardPage({
           scripts,
           chat,
           objections,
+          returns,
         }
       : null;
   });
   if (!data) notFound();
-  const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat, objections } = data;
+  const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat, objections, returns } = data;
   const { lead, events, profile, order, orders, value, tasks, contacts, summaries } = card;
   const now = new Date();
   const staff = colleagues(data.staff);
@@ -182,6 +185,7 @@ export default async function LeadCardPage({
     came: `${date(lead.created_at)}, ${time(lead.created_at)}`,
     owner: ownerName ?? '',
     risks,
+    returns,
   };
   const goods = (items: { name: string; qty: number }[]) => items.map((i) => `${i.name} × ${i.qty}`).join(', ');
   const newest = orders[0];
@@ -346,7 +350,7 @@ export default async function LeadCardPage({
           }
         />
       </div>
-      <CardOrder start={orderStartOf(lead, profile, newest?.address ?? null, cautions)} products={products} />
+      <CardOrder start={orderStartOf(lead, profile, newest?.address ?? null, cautions, returns)} products={products} />
     </CardProvider>
   );
 }

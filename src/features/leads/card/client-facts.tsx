@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { savePlace, saveField, type CardField } from '../actions';
 import { findPlaces, placesOf, PLACE_REGIONS } from '@/lib/places';
+import { PrepayAdvice } from '../prepay-advice';
 import { useCard } from './card-context';
 import { illnessById, type Marked } from './illness';
 import { AlertIcon, CloseIcon, DownIcon, LeftIcon } from './icons';
@@ -30,6 +31,8 @@ export interface Facts {
   came: string;
   owner: string;
   /** a risky answer: what to be careful about (B3.1) */
+  /** orders sent back, from the third one on (B4.3) */
+  returns: number | null;
   risks: Partial<Record<'allergy' | 'chronic' | 'pregnancy' | 'age', string>>;
 }
 export interface LastOrder {
@@ -327,6 +330,7 @@ export function ClientFacts({
       {more && <div className="flex flex-col gap-[7px]">{extra.map(line)}</div>}
       <div className={HR} />
       <Heading>Savdo</Heading>
+      {facts.returns !== null && <PrepayAdvice returns={facts.returns} />}
       <div className="flex justify-between gap-2 text-[13px] text-subtle">
         <span>{last ? 'Oxirgi zakaz' : 'Hali zakaz yo‘q'}</span>
         {last && (

@@ -89,7 +89,7 @@ test('U33 panel: what each role sees, and the month plan is the one of the ratin
   await expect(page.locator('main [data-rank][aria-current="true"]')).toContainText(`${percent}%`);
 
   await login(page, 'rop');
-  expect(await names()).toEqual(['Bosh ekran', 'Lidlar', 'Vazifalar', 'Xona', 'Kuryerlar', 'Analitika', 'AI agent']);
+  expect(await names()).toEqual(['Bosh ekran', 'Lidlar', 'Vazifalar', 'Xona', 'Kuryerlar', 'Analitika', 'AI agent', 'Reklama']);
   await expect(plan).toHaveCount(0);
 
   await login(page, 'admin');
