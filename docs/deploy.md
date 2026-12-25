@@ -66,7 +66,7 @@ Sozlamalar → "Lid manbalari" → yangi manba qo'shing. URL va token bir marta 
 | Facebook / Instagram | Zapier yoki Make: "New Lead" → Webhook (JSON) shu URL'ga, sarlavha `X-Ajr-Token`. `lead_id` maydoniga Facebook'ning Lead ID'sini qo'ying (Form ID yoki Ad ID emas): usiz takror yuborilgan ariza yangi hisoblanadi |
 | Telegram bot | Bot kontakt yuborilganda JSON'ni shu URL'ga yo'naltiradi (`message.contact` tushunadi) |
 
-Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq lidiga qo'shildi yoki shu ariza oldin kelgan, `401` — token xato, `422` — telefon noto'g'ri.
+Javoblar: `200 created` — yangi lid, `200 duplicate` — shu raqamning ochiq lidiga qo'shildi yoki shu ariza oldin kelgan, `200 test` — ulanish sinovi (ma'lumotsiz so'rov), `401` — token xato, `422 bad phone` — telefon noto'g'ri, `422 no phone` — telefon topilmadi: javobda kelgan maydonlar nomi yoziladi, telefon maydonini `phone` deb nomlang.
 
 ## 6. Tekshiruv
 

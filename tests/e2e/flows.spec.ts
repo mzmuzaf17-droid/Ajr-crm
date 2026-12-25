@@ -268,6 +268,28 @@ test('webhook: token required; a valid form creates a lead', async ({ request })
   expect(await again.json()).toMatchObject({ status: 'duplicate' });
 });
 
+test('webhook: an application without a phone we know is an error the sender sees, a connection test is not (18.3)', async ({
+  request,
+}) => {
+  const send = (data: object, token = 'demo-token') =>
+    request.post(`/api/inbound/demo-telegram?token=${token}`, { data });
+  const lost = await send({ ism: 'Ali', telefon_raqamingiz: '+998901112233' });
+  expect(lost.status()).toBe(422);
+  expect(await lost.json()).toEqual({
+    error: 'no phone',
+    message: 'Telefon topilmadi. Telefon maydonini "phone" deb nomlang.',
+    fields: ['ism', 'telefon_raqamingiz'],
+  });
+  const empty = await send({ name: 'Ali', phone: '' });
+  expect([empty.status(), (await empty.json()).message]).toEqual([422, 'Telefon maydoni bo‘sh keldi.']);
+  // Without the token nothing is told about the fields.
+  expect(await (await send({ ism: 'Ali' }, 'wrong')).json()).toEqual({ error: 'unauthorized' });
+  for (const test of [{}, { test: 'test' }, { update_id: 5, message: { text: '/start' } }]) {
+    const r = await send(test);
+    expect([r.status(), await r.json()]).toEqual([200, { ok: true, status: 'test' }]);
+  }
+});
+
 test('webhook: the same application sent again changes nothing, a new one is written on the card (18.5)', async ({
   page,
   request,
