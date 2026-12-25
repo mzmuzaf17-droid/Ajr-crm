@@ -575,7 +575,7 @@ Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurna
 
 ### 18.3 Arizalar jurnali — ☐
 
-Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi.
+Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi. Telefon maydonining nomi notanish bo'lsa (masalan, `telefon_raqamingiz`), ariza "ulanish sinovi" deb olinadi va u ham izsiz yo'qoladi (2026-12-25 da topildi).
 
 **Telefon topilmasa xato qaytariladi — ✅ 2026-12-25** (Muzaffar tasdiqladi). Telefon maydonining nomi notanish (masalan, `telefon_raqamingiz`) yoki bo'sh bo'lsa, CRM `422` va kelgan maydonlar nomini qaytaradi (javoblarini emas): Zapier buni xato deb ko'rsatadi. Ilgari bunday ariza "ulanish sinovi" deb olinib, izsiz yo'qolardi. JSON noto'g'ri sarlavha (`Content-Type`) bilan kelsa ham o'qiladi: ilgari u ham "sinov" bo'lib yo'qolardi. Ma'lumotsiz so'rov hali ham sinov hisoblanadi. Telegram botining oddiy xabarlari (`/start`) ham xato olmaydi: aks holda Telegram ularni qayta-qayta yuboradi.
 
