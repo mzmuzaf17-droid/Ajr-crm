@@ -8,6 +8,9 @@ const ROOM2 = '00000000-0000-4000-8000-0000000000b2';
 const ROP2 = '00000000-0000-4000-8000-0000000000b3';
 const OP3 = '00000000-0000-4000-8000-0000000000b4';
 const GONE = '00000000-0000-4000-8000-0000000000b5';
+const GONE_ROP = '00000000-0000-4000-8000-0000000000b6';
+const ROP_NO_ROOM = '00000000-0000-4000-8000-0000000000b7';
+const OP_NO_ROOM = '00000000-0000-4000-8000-0000000000b8';
 
 let db: Driver;
 beforeAll(async () => {
@@ -20,6 +23,12 @@ beforeAll(async () => {
          ($3, 'gone', 'Ishdan ketgan', 'operator', $5, false)`,
       [ROP2, OP3, GONE, ROOM2, DEMO_ROOM],
     );
+    await tx.q(
+      `insert into public.users (id, login, full_name, role, room_id, is_active) values
+         ($1, 'gone-rop', 'Ishdan ketgan ROP', 'rop', $4, false),
+         ($2, 'rop0', 'Xonasiz ROP', 'rop', null, true), ($3, 'op0', 'Xonasiz Operator', 'operator', null, true)`,
+      [GONE_ROP, ROP_NO_ROOM, OP_NO_ROOM, DEMO_ROOM],
+    );
     // Every fifth lead goes to the second room (some of them without an owner), some stay with the one who left.
     await tx.q(
       `with n as (select id, row_number() over (order by created_at, id) as n from public.leads)
@@ -28,6 +37,13 @@ beforeAll(async () => {
          owner_id = case when n.n % 10 = 0 then null when n.n % 5 = 0 then $2::uuid when n.n % 7 = 0 then $3::uuid else l.owner_id end
        from n where n.id = l.id`,
       [ROOM2, OP3, GONE],
+    );
+    // Leads without a room: "no room" must never count as "the same room".
+    await tx.q(
+      `with n as (select id, row_number() over (order by created_at, id) as n from public.leads)
+       update public.leads l set room_id = null, owner_id = case when n.n % 2 = 0 then $1::uuid end
+       from n where n.id = l.id and n.n % 11 = 0`,
+      [OP_NO_ROOM],
     );
     await tx.q('update public.tasks t set assignee_id = l.owner_id from public.leads l where l.id = t.lead_id');
     // A task for a colleague on a lead that is not theirs, and one without a lead.
@@ -87,7 +103,7 @@ const RULES: Record<string, [key: string, rule: string]> = {
   rooms: ['x.id', `(${ADMIN}) or (u.is_active and x.id = u.room_id)`],
   plans: [
     `x.user_id || ' ' || x.month`,
-    `(${ADMIN}) or x.user_id = u.id or (u.role = 'rop' and exists (select 1 from public.users k where k.id = x.user_id and k.room_id = u.room_id))`,
+    `(${ADMIN}) or x.user_id = u.id or (u.role = 'rop' and u.is_active and exists (select 1 from public.users k where k.id = x.user_id and k.room_id = u.room_id))`,
   ],
   export_log: ['x.id', `(${ADMIN}) or x.user_id = u.id`],
   settings: ['x.key', 'u.is_active'],
@@ -142,9 +158,29 @@ describe('who sees which rows', () => {
     });
   });
 
-  it('an employee who left sees no client, history, order or price', async () => {
+  it.each([
+    ['ROP without a room', ROP_NO_ROOM],
+    ['operator without a room', OP_NO_ROOM],
+  ])('%s: exactly the rows of the rule; "no room" is not a room', async (_, uid) => {
     await asOwner(db, async (tx) => {
-      const { seen } = await seenRows(tx, GONE, null);
+      const [{ n }] = (await tx.q<{ n: number }>(
+        'select count(*)::int as n from public.leads where room_id is null and owner_id is null',
+      )) as [{ n: number }];
+      expect(n).toBeGreaterThan(0);
+      const { wanted, seen } = await seenRows(tx, uid, null);
+      expect(seen).toEqual(wanted);
+      expect(seen.users).toEqual([uid]);
+      expect(seen.leads!.length > 0).toBe(uid === OP_NO_ROOM);
+    });
+  });
+
+  it.each([
+    ['operator', GONE],
+    ['ROP', GONE_ROP],
+  ])('%s who left: only rows with their own name, no client, history, order or price', async (_, uid) => {
+    await asOwner(db, async (tx) => {
+      const { wanted, seen } = await seenRows(tx, uid, null);
+      expect(seen).toEqual(wanted);
       for (const t of ['leads', 'customers', 'customer_contacts', 'customer_profile', 'orders', 'order_items'])
         expect(seen[t], t).toEqual([]);
       for (const t of ['lead_events', 'products', 'sources', 'settings', 'rooms']) expect(seen[t], t).toEqual([]);
@@ -177,6 +213,15 @@ describe('who sees which rows', () => {
         expect(seen).toEqual(wanted);
         await tx.exec('rollback to savepoint s');
       }
+      // An invitation does not outlive the job.
+      await tx.q('insert into public.note_mentions (event_id, user_id, lead_id) values ($1, $2, $3)', [
+        e!.id,
+        GONE_ROP,
+        card!.id,
+      ]);
+      const { wanted, seen } = await seenRows(tx, GONE_ROP, card!.id);
+      expect(seen).toEqual(wanted);
+      expect(seen.leads).toEqual([]);
     });
   });
 });
