@@ -5,6 +5,7 @@
 // Never prints connection strings or row contents.
 import { spawnSync } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
+import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
 import { isMoved } from './active-db.mjs';
 
@@ -170,4 +171,14 @@ export async function moveDatabase(sourceUrl, targetUrl) {
   }
   console.log('db-move: done, the old database is read-only');
   return true;
+}
+
+// By hand, on the new server (docs/deploy.md 9): OLD_DATABASE_URL=... DATABASE_URL=... node scripts/db-move.mjs
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { OLD_DATABASE_URL: from, DATABASE_URL: to } = process.env;
+  if (!from || !to || from === to) {
+    console.error('Usage: OLD_DATABASE_URL=<live> DATABASE_URL=<new, empty> node scripts/db-move.mjs');
+    process.exit(1);
+  }
+  await moveDatabase(from, to);
 }

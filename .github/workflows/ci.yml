@@ -59,3 +59,12 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  # The server installation of docs/deploy.md, from an empty machine to a restored and a moved database (18.2).
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install in Docker, back up, restore, move
+        run: bash scripts/check-image.sh

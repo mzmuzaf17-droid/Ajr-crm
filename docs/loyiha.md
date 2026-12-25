@@ -569,9 +569,17 @@ Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurna
 - **Baza:** `20261225040000_fast_access_checks.sql` (faqat policy; jadval va ma'lumotga tegmaydi).
 - **Tekshirish:** `tests/load/many-leads.test.ts` (`npm run test:load`, CI'da ham): ko'p lidda har ekran so'rovi ruxsatni sanoqli marta tekshiradi. `tests/db/access.test.ts`: har rol ko'radigan qatorlar va policy yozilish qoidasi.
 
-### 18.2 Server — ☐
+### 18.2 Server — (1) ✅ 2026-12-25 · (2) ☐
 
-`docs/deploy.md`dagi `db-migrate` va `create-user` buyruqlari Docker nusxasida ishlamaydi: `postgres` va `bcryptjs` nusxaga kirmagan (2026-12-25 da tekshirildi). Haqiqiy mijoz ma'lumoti O'zbekistondagi serverda turishi kerak, jonli baza esa hozir Frankfurtda — ish boshlanishidan oldin hal qilinadi.
+**(1) O'rnatish ishlaydi — ✅.** `docs/deploy.md`dagi har buyruq haqiqiy Docker'da bajarib ko'rildi va tuzatildi:
+
+- `db-migrate` va `create-user` nusxada yiqilardi: `postgres` va `bcryptjs` kirmagan edi.
+- Hujjatdagi parol buyrug'i ba'zan `/` belgili parol berardi va ilova bazaga ulanmasdi (200 ta sinovdan 77 tasi). Endi parol faqat harf va raqamdan.
+- Yangilashda migratsiya yangi koddan **oldin** qo'llanadi, undan oldin zaxira olinadi. Zaxiradan bo'sh serverga tiklash tekshirildi.
+- Parollar va zaxira nusxalar Docker yig'ishiga ham, repoga ham tushmaydi.
+- `scripts/check-image.sh` shularni boshidan oxirigacha bajaradi, CI har PR'da ishlatadi.
+
+**(2) Jonli bazani ko'chirish — ☐.** Haqiqiy mijoz ma'lumoti O'zbekistondagi serverda turishi kerak, jonli baza esa hozir Frankfurtda. Skript va qadamlar tayyor (`docs/deploy.md` 9), Muzaffardan server, domen va ko'chirish vaqti kerak.
 
 ### 18.3 Arizalar jurnali — ☐
 
