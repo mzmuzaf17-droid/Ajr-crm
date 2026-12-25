@@ -1,0 +1,487 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Driver, Tx } from '@/lib/db/driver';
+import { DEMO_ROOM, DEMO_SOURCES, DEMO_USERS } from '@/lib/db/seed-demo';
+import { asOwner, asUser, freshDb } from './helpers';
+
+/** 18.4 (B4.4): the ROP picks how new leads are given out. */
+const ROOM = '00000000-0000-4000-8000-0000000000d0';
+const ROP = '00000000-0000-4000-8000-0000000000d1';
+const A = '00000000-0000-4000-8000-0000000000d2';
+const B = '00000000-0000-4000-8000-0000000000d3';
+const C = '00000000-0000-4000-8000-0000000000d4';
+const LEFT = '00000000-0000-4000-8000-0000000000d5';
+const ADMIN = DEMO_USERS.admin;
+
+let db: Driver;
+beforeAll(async () => {
+  db = await freshDb();
+  await db.tx(async (tx) => {
+    await tx.q(`insert into public.rooms (id, name) values ($1, 'Target xonasi')`, [ROOM]);
+    await tx.q(
+      `insert into public.users (id, login, full_name, role, room_id, is_active) values
+         ($1, 'd-rop', 'Rustam ROP', 'rop', $6, true), ($2, 'd-a', 'Aziza', 'operator', $6, true),
+         ($3, 'd-b', 'Bobur', 'operator', $6, true), ($4, 'd-c', 'Charos', 'operator', $6, true),
+         ($5, 'd-left', 'Ketgan', 'operator', $6, false)`,
+      [ROP, A, B, C, LEFT, ROOM],
+    );
+  });
+});
+afterAll(async () => {
+  await db?.close();
+});
+
+type J = Record<string, unknown>;
+const one = async <T>(tx: Tx, sql: string, p: unknown[] = []) => (await tx.q<{ r: T }>(sql, p))[0]!.r;
+
+/** What the rule reads moves into the past (inside one transaction now() stands still). */
+const later = (tx: Tx, by = '1 second') =>
+  tx.q(
+    `with t as (select $1::interval as d),
+       r as (update public.rooms set lead_mode_at = lead_mode_at - d from t where lead_mode_at is not null),
+       p as (update app_private.lead_portions set started_at = started_at - d from t),
+       l as (update public.leads set created_at = created_at - d, assigned_at = assigned_at - d, received_at = received_at - d from t where room_id = $2 returning id),
+       e as (update public.lead_events set created_at = created_at - d from t where lead_id in (select id from l))
+     update public.orders set confirmed_at = confirmed_at - d from t where lead_id in (select id from l)`,
+    [by, ROOM],
+  );
+
+/** A call as this person inside the owner's transaction. */
+async function as<T>(tx: Tx, uid: string, fn: () => Promise<T>): Promise<T> {
+  await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid })]);
+  await tx.q('set local role authenticated');
+  const r = await fn();
+  await tx.q('reset role');
+  return r;
+}
+const choose = (tx: Tx, mode: string, leads = 4, sum = 2_500_000, uid = ROP) =>
+  as(tx, uid, () =>
+    one<number>(tx, 'select public.set_lead_distribution($1, $2, $3, $4) as r', [ROOM, mode, leads, sum]),
+  );
+
+let phone = 0;
+const nextPhone = () => `+99897${String(++phone).padStart(7, '0')}`;
+/** A lead from the site or an ad (webhook); returns its id. */
+async function arrives(tx: Tx, source = 'demo-website') {
+  await later(tx);
+  const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', [
+    source,
+    { full_name: 'Yangi', phone: nextPhone() },
+  ]);
+  return r.id as string;
+}
+const bind = (tx: Tx, room: string | null = ROOM) =>
+  tx.q('update public.sources set room_id = $2 where id = $1', [DEMO_SOURCES.website, room]);
+const owner = (tx: Tx, id: string) =>
+  one<string | null>(tx, 'select owner_id as r from public.leads where id = $1', [id]);
+const names: Record<string, string> = { [A]: 'A', [B]: 'B', [C]: 'C' };
+async function owners(tx: Tx, n: number) {
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) out.push(names[(await owner(tx, await arrives(tx))) ?? ''] ?? '-');
+  return out;
+}
+/** The operator writes an order on a client of their own. */
+async function sells(tx: Tx, uid: string, total: number, pipeline: 'lidlar' | 'baza' = 'lidlar') {
+  await later(tx);
+  const [product] = await tx.q<{ id: string }>('select id from public.products order by sort limit 1');
+  return as(tx, uid, async () => {
+    const lead = await one<J>(
+      tx,
+      `select public.${pipeline === 'baza' ? 'create_baza_lead' : 'create_lead'}($1) as r`,
+      [{ full_name: 'O‘zining mijozi', phone: nextPhone() }],
+    );
+    await tx.q('select public.change_stage($1, $2, $3)', [
+      lead.id,
+      'confirmed',
+      { order: { total, items: [{ product_id: product!.id, qty: 1 }] } },
+    ]);
+    return lead.id as string;
+  });
+}
+type Row = { name: string; today: number; given: number; sold: number; ready: boolean };
+const panel = (tx: Tx, uid = ROP) =>
+  as(tx, uid, () =>
+    one<{ mode: string; chosen: boolean; leads: number; sum: number; waiting: number; operators: Row[] }>(
+      tx,
+      'select public.lead_distribution($1) as r',
+      [ROOM],
+    ),
+  );
+
+describe('before the ROP chooses', () => {
+  it('nothing changes: several operators — by hand; the only operator gets the lead', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      expect(await owners(tx, 2)).toEqual(['-', '-']);
+      expect(await panel(tx)).toMatchObject({ mode: 'manual', chosen: false, leads: 4, sum: 2_500_000 });
+      await tx.q('update public.users set is_active = false where id = any($1)', [[B, C]]);
+      expect(await owners(tx, 1)).toEqual(['A']);
+      expect(await panel(tx)).toMatchObject({ mode: 'auto', chosen: false });
+      // The ROP of a one-operator room may still take it into their own hands.
+      await choose(tx, 'manual');
+      expect(await owners(tx, 1)).toEqual(['-']);
+      expect(await panel(tx)).toMatchObject({ mode: 'manual', chosen: true });
+    });
+  });
+});
+
+describe('by hand', () => {
+  it('leads wait for the ROP', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'manual');
+      expect(await owners(tx, 3)).toEqual(['-', '-', '-']);
+    });
+  });
+});
+
+describe('automatic', () => {
+  it('goes to the active operator with the fewest new leads today; the call task and the history follow', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'auto');
+      const got = await owners(tx, 7);
+      expect(got.slice(0, 3).sort()).toEqual(['A', 'B', 'C']);
+      expect(got.slice(3, 6)).toEqual(got.slice(0, 3));
+      const id = await arrives(tx);
+      const to = await owner(tx, id);
+      expect(await one(tx, 'select assignee_id as r from public.tasks where lead_id = $1', [id])).toBe(to);
+      const [e] = await tx.q<J>(
+        `select actor_id, note, data from public.lead_events where lead_id = $1 and kind = 'assigned'`,
+        [id],
+      );
+      expect(e).toMatchObject({ actor_id: null, data: { to, reason: 'Avtomatik taqsimlandi' } });
+      expect(e!.note).toMatch(/^(Aziza|Bobur|Charos)$/);
+    });
+  });
+
+  it('counts today only, and not the leads an operator typed in', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'auto');
+      await owners(tx, 3);
+      await sells(tx, A, 100_000);
+      await sells(tx, A, 100_000);
+      expect((await panel(tx)).operators.map((o) => o.today)).toEqual([1, 1, 1]);
+      await later(tx, '1 day');
+      expect((await panel(tx)).operators.map((o) => o.today)).toEqual([0, 0, 0]);
+    });
+  });
+
+  it('leads that waited before the choice stay with the ROP', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const old = await arrives(tx);
+      await later(tx);
+      expect(await choose(tx, 'auto')).toBe(0);
+      const fresh = await arrives(tx);
+      expect(await owner(tx, old)).toBeNull();
+      expect(await owner(tx, fresh)).not.toBeNull();
+    });
+  });
+
+  it('a lead the ROP adds follows the rule, an operator keeps their own, a Baza card stays with the ROP', async () => {
+    await asOwner(db, async (tx) => {
+      await choose(tx, 'auto');
+      const add = (uid: string, fn: string) =>
+        as(tx, uid, () => one<J>(tx, `select public.${fn}($1) as r`, [{ full_name: 'Qo‘lda', phone: nextPhone() }]));
+      expect(names[(await owner(tx, (await add(ROP, 'create_lead')).id as string))!]).toBeTruthy();
+      expect(await owner(tx, (await add(B, 'create_lead')).id as string)).toBe(B);
+      expect(await owner(tx, (await add(ROP, 'create_baza_lead')).id as string)).toBeNull();
+    });
+  });
+
+  it('nobody active: the lead waits and is given with the next one', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'auto');
+      await tx.q('update public.users set is_active = false where id = any($1)', [[A, B, C]]);
+      const first = await arrives(tx);
+      expect(await owner(tx, first)).toBeNull();
+      await tx.q('update public.users set is_active = true where id = $1', [B]);
+      const second = await arrives(tx);
+      expect([await owner(tx, first), await owner(tx, second)]).toEqual([B, B]);
+    });
+  });
+});
+
+describe('by result', () => {
+  it('N leads each; the next N after orders of S, new leads and Baza together', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await sells(tx, A, 9_000_000); // before the leads: does not count
+      await later(tx);
+      await choose(tx, 'quota', 2, 1_000_000);
+      expect((await owners(tx, 6)).sort()).toEqual(['A', 'A', 'B', 'B', 'C', 'C']);
+      const w1 = await arrives(tx);
+      const w2 = await arrives(tx);
+      const w3 = await arrives(tx);
+      expect([await owner(tx, w1), await owner(tx, w2)]).toEqual([null, null]);
+      expect(await panel(tx)).toMatchObject({ mode: 'quota', waiting: 3 });
+
+      await sells(tx, A, 600_000);
+      expect(await owner(tx, w1)).toBeNull();
+      expect((await panel(tx)).operators[0]).toMatchObject({ name: 'Aziza', given: 2, sold: 600_000, ready: false });
+
+      // Reaches 1 000 000 with an old client: the oldest waiting leads come at once, no more than N.
+      await sells(tx, A, 400_000, 'baza');
+      expect([await owner(tx, w1), await owner(tx, w2), await owner(tx, w3)]).toEqual([A, A, null]);
+      expect(await one(tx, 'select assignee_id as r from public.tasks where lead_id = $1', [w1])).toBe(A);
+      expect(
+        await one(
+          tx,
+          `select data ->> 'reason' as r from public.lead_events where lead_id = $1 and kind = 'assigned'`,
+          [w1],
+        ),
+      ).toBe('Samaradorlik bo‘yicha taqsimlandi');
+
+      // The count starts again from zero.
+      await later(tx);
+      expect((await panel(tx)).operators[0]).toMatchObject({ given: 2, sold: 0, ready: false });
+      await sells(tx, A, 999_999);
+      expect(await owner(tx, w3)).toBeNull();
+      await sells(tx, B, 1_000_000);
+      expect(await owner(tx, w3)).toBe(B);
+    });
+  });
+
+  it('reaching the sum early does not cut the current N short', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await tx.q('update public.users set is_active = false where id = any($1)', [[B, C]]);
+      await choose(tx, 'quota', 3, 500_000);
+      expect(await owners(tx, 1)).toEqual(['A']);
+      await sells(tx, A, 500_000);
+      expect(await owners(tx, 6)).toEqual(['A', 'A', 'A', 'A', 'A', '-']);
+    });
+  });
+
+  it('a canceled order does not count', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'quota', 1, 500_000);
+      await owners(tx, 3);
+      const lead = await sells(tx, A, 500_000);
+      expect((await panel(tx)).operators[0]).toMatchObject({ sold: 500_000, ready: true });
+      await as(tx, ADMIN, () =>
+        tx.q(`select public.change_stage($1, 'refused', '{"reason": "expensive"}'::jsonb)`, [lead]),
+      );
+      expect((await panel(tx)).operators[0]).toMatchObject({ sold: 0, ready: false });
+      expect(await owners(tx, 1)).toEqual(['-']);
+    });
+  });
+
+  it('changing only a number keeps the count and gives waiting leads at once; changing the way starts again', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'quota', 1, 2_000_000);
+      await owners(tx, 3);
+      const w1 = await arrives(tx);
+      await sells(tx, C, 700_000);
+      expect(await owner(tx, w1)).toBeNull();
+      await later(tx);
+      expect(await choose(tx, 'quota', 1, 700_000)).toBe(1);
+      expect(await owner(tx, w1)).toBe(C);
+
+      expect(await owners(tx, 1)).toEqual(['-']);
+      await later(tx);
+      await choose(tx, 'manual');
+      await later(tx);
+      expect(await choose(tx, 'quota', 1, 700_000)).toBe(0);
+      expect((await panel(tx)).operators.map((o) => [o.given, o.sold, o.ready])).toEqual([
+        [0, 0, true],
+        [0, 0, true],
+        [0, 0, true],
+      ]);
+    });
+  });
+
+  it('a new lead the ROP gives by hand counts; one moved from a colleague or taken back does not', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      const waiting = await arrives(tx);
+      await later(tx);
+      await choose(tx, 'quota', 2, 1_000_000);
+      const give = (lead: string, to: string) =>
+        as(tx, ROP, () => tx.q('select public.assign_leads($1::uuid[], $2)', [[lead], to]));
+      const given = async () => (await panel(tx)).operators.map((o) => o.given);
+      await give(waiting, A);
+      expect(await given()).toEqual([1, 0, 0]);
+      await later(tx);
+      await give(waiting, B);
+      expect(await given()).toEqual([0, 0, 0]);
+    });
+  });
+});
+
+describe('Excel import', () => {
+  const rows = (stages: string[]) =>
+    JSON.stringify(
+      stages.map((stage, i) => ({
+        row: i + 2,
+        full_name: `Excel ${i}`,
+        phone: nextPhone(),
+        stage,
+        date: '2026-01-10',
+      })),
+    );
+  const split = async (tx: Tx) =>
+    (
+      await tx.q<{ stage: string; who: string | null; n: number }>(
+        `select l.stage, u.full_name as who, count(*)::int as n from public.leads l left join public.users u on u.id = l.owner_id
+          where l.room_id = $1 group by 1, 2 order by 1, 2`,
+        [ROOM],
+      )
+    ).map((r) => `${r.stage} ${r.who ?? '-'} ${r.n}`);
+
+  it('open leads are given out by the rule even with an old date; closed ones are not', async () => {
+    await asOwner(db, async (tx) => {
+      await choose(tx, 'auto');
+      const r = await as(tx, ROP, () =>
+        one<J>(tx, 'select public.import_leads($1::jsonb) as r', [
+          rows(['new', 'new', 'new', 'new', 'callback', 'callback', 'refused']),
+        ]),
+      );
+      expect(r).toMatchObject({ created: 7, errors: [] });
+      const got = await split(tx);
+      expect(got.at(-1)).toBe('refused - 1');
+      expect((await panel(tx)).operators.map((o) => o.today)).toEqual([2, 2, 2]);
+      expect(
+        await one(
+          tx,
+          `select count(*)::int as r from public.tasks t join public.leads l on l.id = t.lead_id
+            where l.room_id = $1 and t.done_at is null and t.canceled_at is null and t.assignee_id is distinct from l.owner_id`,
+          [ROOM],
+        ),
+      ).toBe(0);
+    });
+  });
+
+  it('by result: nobody gets more than N', async () => {
+    await asOwner(db, async (tx) => {
+      await choose(tx, 'quota', 1, 1_000_000);
+      await as(tx, ROP, () =>
+        tx.q('select public.import_leads($1::jsonb)', [rows(['new', 'new', 'new', 'new', 'new'])]),
+      );
+      expect(await split(tx)).toEqual(['new Aziza 1', 'new Bobur 1', 'new Charos 1', 'new - 2']);
+    });
+  });
+
+  it('leads with an old date that had to wait are given as soon as somebody reaches the sum', async () => {
+    await asOwner(db, async (tx) => {
+      await choose(tx, 'quota', 1, 1_000_000);
+      await later(tx);
+      await as(tx, ROP, () =>
+        tx.q('select public.import_leads($1::jsonb)', [rows(['new', 'new', 'new', 'new', 'new'])]),
+      );
+      await sells(tx, B, 1_000_000);
+      expect(await panel(tx)).toMatchObject({ waiting: 1 });
+      expect((await split(tx)).filter((r) => r.startsWith('new'))).toEqual([
+        'new Aziza 1',
+        'new Bobur 2',
+        'new Charos 1',
+        'new - 1',
+      ]);
+    });
+  });
+
+  it('before the choice: the only operator gets every imported lead, as today', async () => {
+    await asOwner(db, async (tx) => {
+      await tx.q('update public.users set is_active = false where id = any($1)', [[B, C]]);
+      await as(tx, ROP, () => tx.q('select public.import_leads($1::jsonb)', [rows(['new', 'refused'])]));
+      expect(await split(tx)).toEqual(['new Aziza 1', 'refused Aziza 1']);
+    });
+  });
+});
+
+describe('an ad brings leads to its own room', () => {
+  const save = (tx: Tx, uid: string, p: J) =>
+    as(tx, uid, () => tx.q('select public.admin_save_source($1)', [{ id: DEMO_SOURCES.website, name: 'Sayt', ...p }]));
+  const roomOf = async (tx: Tx) =>
+    one<string>(tx, 'select room_id as r from public.leads where id = $1', [await arrives(tx)]);
+
+  it('the admin binds the source; without a room or with a closed one the first active room gets the lead', async () => {
+    await asOwner(db, async (tx) => {
+      expect(await roomOf(tx)).toBe(DEMO_ROOM);
+      await save(tx, ADMIN, { room_id: ROOM });
+      expect(await roomOf(tx)).toBe(ROOM);
+      // Other fields can be saved without touching the room.
+      await save(tx, ADMIN, { name: 'Sayt 2' });
+      expect(await roomOf(tx)).toBe(ROOM);
+      expect(
+        await as(tx, ADMIN, () =>
+          one(tx, 'select room_id as r from public.sources where id = $1', [DEMO_SOURCES.website]),
+        ),
+      ).toBe(ROOM);
+      await tx.q('update public.rooms set is_active = false where id = $1', [ROOM]);
+      expect(await roomOf(tx)).toBe(DEMO_ROOM);
+      await tx.q('update public.rooms set is_active = true where id = $1', [ROOM]);
+      await save(tx, ADMIN, { room_id: '' });
+      expect(await roomOf(tx)).toBe(DEMO_ROOM);
+    });
+  });
+
+  it('only the admin binds, and only to an active room', async () => {
+    for (const uid of [ROP, A])
+      await asOwner(db, async (tx) => {
+        await expect(save(tx, uid, { room_id: ROOM })).rejects.toThrow(/FORBIDDEN/);
+      });
+    await asOwner(db, async (tx) => {
+      await tx.q('update public.rooms set is_active = false where id = $1', [ROOM]);
+      await expect(save(tx, ADMIN, { room_id: ROOM })).rejects.toThrow(/BAD_ROOM/);
+    });
+  });
+});
+
+describe('who may choose and see', () => {
+  it('the ROP of the room and the admin; not an operator, another room’s ROP or a person who left', async () => {
+    await asOwner(db, async (tx) => {
+      expect(await choose(tx, 'quota', 5, 3_000_000, ADMIN)).toBe(0);
+      expect(await panel(tx, ADMIN)).toMatchObject({ mode: 'quota', chosen: true, leads: 5, sum: 3_000_000 });
+      expect((await panel(tx)).operators.map((o) => o.name)).toEqual(['Aziza', 'Bobur', 'Charos']);
+    });
+    for (const uid of [A, DEMO_USERS.rop, LEFT]) {
+      await asOwner(db, async (tx) => {
+        await expect(choose(tx, 'auto', 4, 1, uid)).rejects.toThrow(/FORBIDDEN|UNAUTHORIZED|AUTH/);
+      });
+      await asOwner(db, async (tx) => {
+        await expect(panel(tx, uid)).rejects.toThrow(/FORBIDDEN|UNAUTHORIZED|AUTH/);
+      });
+    }
+  });
+
+  it('a ROP without a room manages no room at all', async () => {
+    for (const sql of [
+      `select public.set_lead_distribution('${ROOM}', 'auto', 4, 1)`,
+      `select public.lead_distribution('${ROOM}')`,
+      `select public.set_room_workdays('${ROOM}', '{1}')`,
+    ])
+      await asOwner(db, async (tx) => {
+        await tx.q('update public.users set room_id = null where id = $1', [ROP]);
+        await expect(as(tx, ROP, () => tx.q(sql))).rejects.toThrow(/FORBIDDEN/);
+      });
+  });
+
+  it('refuses a wrong way or number', async () => {
+    for (const [mode, leads, sum, code] of [
+      ['best', 4, 1_000_000, /BAD_MODE/],
+      ['quota', 0, 1_000_000, /BAD_LEADS/],
+      ['quota', 101, 1_000_000, /BAD_LEADS/],
+      ['quota', 4, 0, /BAD_SUM/],
+    ] as const)
+      await asOwner(db, async (tx) => {
+        await expect(choose(tx, mode, leads, sum)).rejects.toThrow(code);
+      });
+  });
+
+  it('the inner functions and the start times are closed to every user', async () => {
+    for (const sql of [
+      `select app_private.hand_out('${ROOM}')`,
+      `select * from app_private.lead_turns('${ROOM}')`,
+      'select * from app_private.lead_portions',
+      `update public.rooms set lead_mode = 'auto'`,
+    ])
+      await asUser(db, ADMIN, async (tx) => {
+        await expect(tx.q(sql)).rejects.toThrow(/permission denied/);
+      });
+  });
+});

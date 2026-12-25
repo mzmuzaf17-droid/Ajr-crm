@@ -125,6 +125,8 @@ export async function deleteObjection(id: string) {
 const sourceSchema = z.object({
   name: z.string().trim().min(1, 'Nomini yozing').max(100),
   kind: z.enum(['website', 'facebook', 'instagram', 'telegram', 'other']),
+  /** 18.4: the room this ad brings leads to; '' — the first active room */
+  room_id: z.uuid().or(z.literal('')).optional(),
 });
 
 /** New webhook source: the token is shown once; only its hash is stored. */
@@ -139,6 +141,17 @@ export async function createSource(input: z.input<typeof sourceSchema>) {
     await db(me, (tx) => tx.q('select public.admin_save_source($1, $2, $3)', [parsed.data, key, hash]));
     return { key, token };
   }, PAGES);
+}
+
+export async function setSourceRoom(id: string, name: string, roomId: string) {
+  const me = await requireMe(['admin']);
+  const sid = z.uuid().parse(id);
+  const n = z.string().trim().min(1).max(100).parse(name);
+  const room = z.uuid().or(z.literal('')).parse(roomId);
+  return run(
+    () => db(me, (tx) => tx.q('select public.admin_save_source($1)', [{ id: sid, name: n, room_id: room }])),
+    PAGES,
+  );
 }
 
 export async function updateSource(id: string, name: string, isActive: boolean, newToken: boolean) {

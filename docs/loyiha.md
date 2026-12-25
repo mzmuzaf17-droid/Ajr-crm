@@ -538,7 +538,7 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 | B4.1 | Reklama xarajati va haqiqiy CPA | Menyu → **Reklama**: admin yozadi va ko'radi, ROP faqat ko'radi (Muzaffar, 2026-12-25), operatorga ochilmaydi. Xarajat xonalarga bo'linmaydi, shuning uchun hisobot ikkalasiga ham butun kompaniya bo'yicha. **Yozish:** manba + sana (yoki 92 kungacha davr: summa kunlarga teng bo'linadi) + summa, so'mda (0 — "o'sha kuni reklama yo'q"); kelajak sana mumkin emas. Yozilgan kun ustidan faqat "Almashtirish" bosilganda yoziladi; o'chirish — ikki bosishda. **Hisobot** (davr — lid kelgan kun, Toshkent): shu davrda kelgan lidlar **bugungacha** nimaga aylandi; "Baza"dagi qayta qo'ng'iroqlar kirmaydi. Lid narxi = xarajat ÷ lid; zakaz narxi = xarajat ÷ tasdiqlangan; **yetkazilgan zakaz narxi** = xarajat ÷ yetkazilgan; **ROMI** = (yetkazilgan summa − xarajat) ÷ xarajat, mahsulot tannarxisiz. "Reklama jami" — faqat xarajati bor manbalar (bepul manba reklamani arzon ko'rsatmasin); "Hamma manbalar"da narx chiqmaydi. "Yozilgan kun" davrdan kam bo'lsa sariq: xarajat to'liq kiritilmagan, narxlar haqiqiydan past. Baza: `ad_spend`, `save_ad_spend()`, `delete_ad_spend()`, `ad_report()` | ✅ 2026-12-25 |
 | B4.2 | Birinchi qo'ng'iroq SLA | Yangi lidga **15 ish daqiqasida** qo'ng'iroq. Ish vaqti (Muzaffar, 2026-12-25): 2 smena, **09:00–21:00**, Toshkent; xonaning ish kunlari ("Xona"da belgilanadi, standart — yakshanba dam). 20:50 da kelgan lidga muddat — ertasi ish kuni 09:05, kechasi kelganiga — 09:15. Analitika → **"Birinchi qo'ng'iroq: 15 daqiqada"**: vaqtida / kechikdi / vaqti bor, operator bo'yicha (lid hozir kimda bo'lsa) va "Jami"; % = vaqtida ÷ (vaqtida + kechikdi). Qo'ng'iroq vaqti — telefoniya yuborgan haqiqiy boshlanish; telefoniya bo'lmasa, operator birinchi natijani yozgan payt. Kirmaydi: "Baza", Excel import, qo'ng'iroqsiz yopilgan lid (dubl). **"Xabarlar"** ichida qizil belgili qator: "N ta yangi lidga 15 daqiqada qo'ng'iroq qilinmagan". Baza: `first_call_deadline()`, `v_first_call`, `first_call_report()` (chaqiruvchining RLS'i) | ✅ 2026-12-25 |
 | B4.3 | Ko'p qaytargan mijoz | Muzaffar (2026-12-25): **3 ta** qaytgan buyurtmadan keyin oldindan to'lov olish **tavsiya qilinadi**. Kartada ("Savdo") va zakaz oynasida: "N ta buyurtmasi qaytgan. Oldindan to'lov oling." Faqat maslahat: zakaz to'xtatilmaydi, ROP tasdig'i yo'q. Mijozning hamma buyurtmalari sanaladi, qaysi operator sotganidan qat'i nazar; qaytgan = vykup hisobotidagidek (kuryerga berilib, hozir "Qaytdi" yoki shundan keyin "Bekor"). Baza: `prepay_advice()` | ✅ 2026-12-25 |
-| B4.4 | Har xonaga o'z targeti, ROP qo'lda taqsimlaydi | Muzaffar (2026-12-25): lidlar har xonaga alohida targetdan keladi; operatorlarga navbat bilan avtomatik **berilmaydi**, ROP qo'lda taqsimlaydi. **Keyingi talab (shu kuni):** ROP o'z panelida taqsimlash usulini tanlaydi — qo'lda, avtomatik yoki samaradorlikka qarab (masalan 4 ta lid olgach, shu vaqtdan keyin lid yoki Baza'dan jami 2,5 mln so'mlik zakaz; raqamni ROP o'zgartiradi). Tafsiloti kelishilmoqda. Bor: manbada xona ustuni (`sources.room_id`, lid shu xonaga tushadi), ROP uchun tanlab berish (D4) va "Biriktirilmagan" ro'yxati. **Yo'q:** Sozlamalarda manbani xonaga bog'lash — shuning uchun hozir saytdan va reklamadan kelgan hamma lid birinchi xonaga tushadi. Hal qilinadi: xonada bitta operator bo'lsa, lid unga o'zi biriktiriladi (D2 qoidasi) — bu qolsinmi | ☐ |
+| B4.4 | Lid taqsimlash: usulni ROP tanlaydi | Muzaffar (2026-12-25): lidlar har xonaga alohida targetdan keladi; ROP o'z panelida usulni tanlaydi — qo'lda, avtomatik yoki samaradorlikka qarab. Reklama manbasini xonaga admin bog'laydi. Qoida va chekka holatlar — **18.4** | ✅ 2026-12-25 |
 | B4.5 | Dubl va spamdan himoya | — | ☐ |
 
 ### B5 Qolgan amoCRM darajasidagi imkoniyatlar
@@ -546,7 +546,7 @@ Telegram/Instagram chatlari, qo'ng'iroq yozuvlari — Muzaffar xizmatlarni berga
 
 ## 18. Poydevor — 100+ operatorga tayyorlash (2026-12-25)
 
-Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurnali → B4.4 (har xonaga o'z targeti). Har biri alohida bo'lak.
+Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurnali. Lid taqsimlash (18.4, B4.4) Muzaffar so'roviga ko'ra 18.2 dan oldin qilinadi. Har biri alohida bo'lak.
 
 ### 18.1 Tezlik — ruxsat so'rovda bir marta tekshiriladi — ✅ 2026-12-25
 
@@ -574,3 +574,32 @@ Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurna
 ### 18.3 Arizalar jurnali — ☐
 
 Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi.
+
+### 18.4 Lid taqsimlash (B4.4) — ✅ 2026-12-25
+
+Tasdiq: Muzaffar, 2026-12-25 ("hamma zakazlar jami").
+
+**Qayerda.** "Sozlamalar" faqat adminga ochiq, shuning uchun usul ROP'ning **Xona** sahifasida; admin har xonaniki uchun ham o'zgartira oladi. Manbani xonaga bog'lash — admin, "Sozlamalar → Lid manbalari".
+
+**Usullar** (har xona o'zi uchun):
+
+| Usul | Yangi lid |
+|---|---|
+| Qo'lda | "Biriktirilmagan"da turadi, ROP beradi |
+| Avtomatik | Bugun eng kam yangi lid olgan operatorga darhol o'tadi |
+| Samaradorlikka qarab | Operator bir martada N ta (standart 4) lid oladi. Shu lidlar berilgandan keyingi zakazlari jami S so'mga (standart 2 500 000) yetsa, yana N ta oladi |
+
+- **Tanlanmagan xona** avvalgidek (D2): bitta operator bo'lsa — lid unga, ko'p bo'lsa — qo'lda. O'zi hech narsa o'zgarmaydi.
+- **Zakaz summasi:** operator o'zi rasmiylashtirgan, bekor qilinmagan zakazlar, yangi lid va Baza birga ("Mening rejam" bilan bir xil hisob). Ortig'i keyingi safarga o'tmaydi.
+- **Olingan lid:** operatorga birinchi marta berilgan yangi lid — avtomatik ham, ROP qo'li bilan ham. Operator o'zi kiritgan lid, Baza kartasi va boshqa operatordan o'tkazilgan eski lid sanalmaydi. ROP lidni qaytarib olsa, sanoqdan chiqadi.
+- **Hech kim yetmagan bo'lsa** lid kutadi: ROP qo'lda beradi yoki kimdir summaga yetgan zahoti (yoki ROP raqamni o'zgartirganda) eng eskisi birinchi bo'lib o'zi o'tadi.
+- Usul **yangi** lidlarga tegishli: usul tanlanguncha biriktirilmay turgan lidlarni ROP o'zi beradi. Usul almashtirilsa, hisob noldan boshlanadi; faqat raqam o'zgarsa — davom etadi.
+- Excel import ham shu qoidada, faqat ochiq lidlar; fayldagi eski sana navbatga ta'sir qilmaydi (`leads.received_at` — CRM'ga tushgan vaqt). Yopilgan lid biriktirilmaydi.
+- Har avtomatik biriktirish kartaning tarixiga sababi bilan yoziladi.
+- Manbaning xonasi o'chirilgan yoki belgilanmagan bo'lsa, lid birinchi faol xonaga tushadi.
+
+**Yo'l tanlovi:** (a) qoida bazada, lid yozilgan tranzaksiyaning o'zida — tanlandi: ikki lid bir vaqtda kelsa ham navbat buzilmaydi (xona qatori qulflanadi); (b) har daqiqada ishlaydigan alohida jarayon — rad: lid kutib qoladi va serverga yana bir qism qo'shiladi; (c) hisoblagichni alohida yuritish — rad: ROP lidni olib qo'ysa yoki zakaz bekor bo'lsa, raqam haqiqatdan ajralib ketadi.
+
+**Hozircha yo'q:** kim bugun ishda ekanini CRM bilmaydi, shuning uchun dam olayotgan operatorga ham lid berilishi mumkin; ROP uni qo'lda boshqasiga o'tkazadi.
+
+**Baza:** `20261226000000_b44_lead_distribution.sql`. **Test:** `tests/db/lead-distribution.test.ts`, `tests/e2e/lead-distribution.spec.ts`.

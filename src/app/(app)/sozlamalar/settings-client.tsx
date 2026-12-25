@@ -16,6 +16,7 @@ import {
   saveTelephony,
   saveUser,
   setExtension,
+  setSourceRoom,
   updateSource,
 } from '@/features/admin/actions';
 import type { SalesScript } from '@/features/leads/queries';
@@ -39,7 +40,8 @@ export interface SettingsData {
     room_name: string | null;
     sip_ext: string | null;
   }[];
-  rooms: { id: string; name: string; is_active: boolean }[];
+  /** is_first: gets the leads of a source without a room */
+  rooms: { id: string; name: string; is_active: boolean; is_first: boolean | null }[];
   products: { id: string; name: string; price: number; is_active: boolean; sort: number; course_days: number }[];
   cautions: {
     product_id: string;
@@ -53,7 +55,14 @@ export interface SettingsData {
   claims: ClaimRow[];
   objections: ObjectionRow[];
   couriers: { id: string; full_name: string; phone: string; is_active: boolean }[];
-  sources: { id: string; name: string; kind: SourceKind; public_key: string; is_active: boolean }[];
+  sources: {
+    id: string;
+    name: string;
+    kind: SourceKind;
+    public_key: string;
+    is_active: boolean;
+    room_id: string | null;
+  }[];
   scripts: SalesScript[];
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
@@ -771,6 +780,18 @@ function Sources({ data }: { data: SettingsData }) {
   const { pending, error, save } = useSave();
   const [shown, setShown] = useState<{ key: string; token: string } | null>(null);
   const url = (key: string) => `${data.baseUrl}/api/inbound/${key}`;
+  const rooms = data.rooms.filter((r) => r.is_active);
+  const first = rooms.find((r) => r.is_first)?.name;
+  const roomOptions = (
+    <>
+      <option value="">Belgilanmagan{first ? ` (${first})` : ''}</option>
+      {rooms.map((r) => (
+        <option key={r.id} value={r.id}>
+          {r.name}
+        </option>
+      ))}
+    </>
+  );
   return (
     <Card>
       <CardTitle>Lid manbalari (webhook)</CardTitle>
@@ -814,6 +835,21 @@ function Sources({ data }: { data: SettingsData }) {
                 </span>
               </div>
               <Copyable label="URL" value={url(s.public_key)} />
+              <label className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-subtle">Lidlar qaysi xonaga tushadi:</span>
+                <Select
+                  aria-label={`${s.name}: lidlar qaysi xonaga tushadi`}
+                  className="w-auto min-w-44"
+                  disabled={pending}
+                  value={rooms.some((r) => r.id === s.room_id) ? s.room_id! : ''}
+                  onChange={(e) => {
+                    const room = e.target.value;
+                    save(() => setSourceRoom(s.id, s.name, room));
+                  }}
+                >
+                  {roomOptions}
+                </Select>
+              </label>
               {!s.is_active && (
                 <span className="text-xs font-semibold text-danger">O‘chirilgan: lid qabul qilmaydi</span>
               )}
@@ -825,7 +861,12 @@ function Sources({ data }: { data: SettingsData }) {
           action={(f) => {
             const v = Object.fromEntries(f) as Record<string, string>;
             save(
-              () => createSource({ name: v.name ?? '', kind: (v.kind as 'website') ?? 'website' }),
+              () =>
+                createSource({
+                  name: v.name ?? '',
+                  kind: (v.kind as 'website') ?? 'website',
+                  room_id: v.room_id ?? '',
+                }),
               (r) => setShown(r.data as { key: string; token: string }),
             );
           }}
@@ -840,6 +881,11 @@ function Sources({ data }: { data: SettingsData }) {
                   {SOURCE_LABEL[k]}
                 </option>
               ))}
+            </Select>
+          </Field>
+          <Field label="Xona" htmlFor="src-room">
+            <Select id="src-room" name="room_id" defaultValue="">
+              {roomOptions}
             </Select>
           </Field>
           <Button type="submit" disabled={pending}>

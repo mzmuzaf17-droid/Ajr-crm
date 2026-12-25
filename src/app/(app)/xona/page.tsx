@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { Card, CardTitle, Kpi, Notice, PageHeader } from '@/components/ui';
 import { db, requireMe } from '@/lib/auth';
 import { money, number, pct } from '@/lib/format';
+import type { Distribution } from '@/features/room/actions';
+import { DistributionCard } from './distribution';
 import { RoomClient, type OperatorRow } from './room-client';
 
 export const metadata = { title: 'Xona' };
@@ -30,7 +32,7 @@ export default async function RoomPage({
     );
     const room = rooms.find((r) => r.id === sp.xona) ?? rooms.find((r) => r.id === me.room_id) ?? rooms[0];
     if (!room) return null;
-    const [ops, [un]] = await Promise.all([
+    const [ops, [un], [dist]] = await Promise.all([
       tx.q<{ id: string; full_name: string; ps: PlanStatus; next_plan: number; open_leads: number; overdue: number }>(
         `select u.id, u.full_name, public.plan_status(u.id) as ps,
            coalesce((select amount from public.plans p where p.user_id = u.id
@@ -44,8 +46,9 @@ export default async function RoomPage({
         `select count(*)::int as n from public.v_leads where room_id = $1 and owner_id is null and is_open`,
         [room.id],
       ),
+      tx.q<{ r: Distribution }>('select public.lead_distribution($1) as r', [room.id]),
     ]);
-    return { rooms, room, ops, unassigned: un!.n };
+    return { rooms, room, ops, unassigned: un!.n, distribution: dist!.r };
   });
 
   if (!data) {
@@ -56,7 +59,7 @@ export default async function RoomPage({
       </>
     );
   }
-  const { rooms, room, ops, unassigned } = data;
+  const { rooms, room, ops, unassigned, distribution } = data;
   const sum = ops.reduce(
     (a, o) => ({
       plan: a.plan + o.ps.plan,
@@ -134,9 +137,11 @@ export default async function RoomPage({
         />
       </div>
 
+      <DistributionCard key={`dist-${room.id}`} roomId={room.id} data={distribution} />
+
       <Card>
         <CardTitle>Operatorlar va reja</CardTitle>
-        <RoomClient roomId={room.id} workdays={room.workdays} rows={rows} />
+        <RoomClient key={room.id} roomId={room.id} workdays={room.workdays} rows={rows} />
       </Card>
     </>
   );
