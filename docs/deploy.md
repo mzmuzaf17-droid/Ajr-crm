@@ -67,15 +67,28 @@ Tekshiruvni chetlab o‘tish uchun migratsiyani qo‘llangan deb qo‘lda belgil
 - Tiklash (yangi, bo'sh serverda avval `docker compose run --rm app node scripts/db-migrate.mjs`: u baza rollarini yaratadi, nusxada ular yo'q):
 
   ```bash
+  n=$(date +%Y%m%d_%H%M%S) &&
+  docker compose exec -T db createdb -U ajr_owner "ajr_yangi_$n" &&
+  docker compose exec -T db pg_restore -U ajr_owner -d "ajr_yangi_$n" --exit-on-error --single-transaction < backups/ajr-2026-12-01.dump &&
   docker compose stop app &&
-  docker compose exec -T db psql -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -c 'alter database ajr rename to ajr_eski' -c 'create database ajr' &&
-  docker compose exec -T db pg_restore -U ajr_owner -d ajr --exit-on-error --single-transaction < backups/ajr-2026-12-01.dump &&
+  docker compose exec -T db psql -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -1 -c "alter database ajr rename to ajr_eski_$n" -c "alter database ajr_yangi_$n rename to ajr" &&
   docker compose run --rm app node scripts/db-migrate.mjs &&   # nusxadan keyin chiqqan migratsiyalar
   docker compose up -d
   ```
 
-  Hozirgi baza o'chmaydi, `ajr_eski` nomi bilan turadi: nusxadan keyin kelgan lidlar o'shanda. Hammasi joyida ekaniga
-  ishonch hosil qilgach, `ajr_eski` bazasini o'chiring: keyingi tiklashda shu nom bo'sh bo'lishi kerak.
+  Nusxa avval alohida bazaga tiklanadi, sayt esa ishlab turadi. **Nusxa buzuq chiqsa yoki joy yetmasa**, buyruq shu yerda
+  to'xtaydi, jonli bazaga hech narsa bo'lmaydi: boshqa nusxa bilan qayta ishlating.
+
+  Hozirgi baza o'chmaydi, `ajr_eski_<sana_vaqt>` nomi bilan turadi: nusxadan keyin kelgan lidlar o'shanda. **Unga qaytish**
+  (almashgandan keyin biror narsa noto'g'ri chiqsa; nomini `docker compose exec db psql -U ajr_owner -d postgres -l` ko'rsatadi):
+
+  ```bash
+  docker compose stop app &&
+  docker compose exec -T db psql -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -1 -c 'alter database ajr rename to ajr_xato' -c 'alter database ajr_eski_<sana_vaqt> rename to ajr' &&
+  docker compose up -d
+  ```
+
+  Eski bazani faqat saytda lidlar joyida ekanini ko'rgandan keyin va bir necha kun o'tgach o'chiring. Sayt ishlamay turganda hech qaysi bazani o'chirmang.
 
 ## 5. Lid manbalarini ulash (C8)
 
@@ -160,18 +173,28 @@ Ko'chirishni Muzaffar boshlaydi: server, domen va ish to'xtaydigan vaqt (odatda 
 3. Operatorlar ishni to'xtatadi. Eski bazaning manzili: Vercel → Environment Variables → **`CRM_DATABASE_URL_UNPOOLED`** (`DATABASE_URL` emas: u AQSHdagi eskirgan baza). Manzil oxirida `sslmode=require` o'rniga `sslmode=verify-full` yozing. U qo'lda kiritiladi, faylga saqlanmaydi. Aloqa uzilsa ham buyruq to'xtab qolmasligi uchun avval `tmux` oching:
 
    ```bash
-   docker compose stop app
-   read -rs OLD_DATABASE_URL && export OLD_DATABASE_URL        # manzilni qo'yib, Enter bosing
-   docker compose run --rm -e OLD_DATABASE_URL app node scripts/db-move.mjs && docker compose up -d
+   read -rs OLD_DATABASE_URL && export OLD_DATABASE_URL
    ```
 
-   Skript eski bazani faqat o'qish holatiga o'tkazadi, bitta tranzaksiyada nusxalaydi va har jadvalni solishtiradi. Xato bo'lsa, eski baza yana yozishga ochiladi va hamma avvalgidek ishlaydi.
+   Faqat shu qatorni bajaring, manzilni qo'ying va Enter bosing (ekranda ko'rinmaydi). Keyingi buyruqni birga nusxalamang: u manzil o'rniga o'qiladi, haqiqiy manzil esa parol bilan birga buyruqlar tarixida qoladi. Keyin:
 
-   **Buyruq yarmida uzilsa** (server o'chdi, Ctrl+C), eski baza yopiq qoladi. Shu buyruqni qayta ishlating: yangi bazada chala narsa qolmaydi. Ko'chirishdan voz kechsangiz, eski bazani qayta oching:
+   ```bash
+   docker compose stop app &&
+   docker compose run --rm -e OLD_DATABASE_URL app node scripts/db-move.mjs &&
+   docker compose up -d
+   ```
+
+   Skript eski bazani faqat o'qish holatiga o'tkazadi, bitta tranzaksiyada nusxalaydi va har jadvalni solishtiradi. Xato bo'lsa, eski baza yana yozishga ochiladi va hamma avvalgidek ishlaydi. Ekranda `THE OLD DATABASE IS STILL READ-ONLY` chiqsa (eski bazagacha internet uzilgan), u hali yopiq: pastdagidek qiling.
+
+   **Buyruq yarmida uzilsa** (server o'chdi, Ctrl+C, internet uzildi), eski baza yopiq qoladi: operatorlar saqlay olmaydi, arizalar kirmaydi. Shu buyruqni qayta ishlating: yangi bazada chala narsa qolmaydi. Ko'chirishdan voz kechsangiz, eski bazani qayta oching:
 
    ```bash
    docker compose run --rm -e OLD_DATABASE_URL app node scripts/db-move.mjs --reopen
    ```
+
+   Ko'chirish tugagan bo'lsa, `--reopen` rad etiladi: ikkala baza ham yozuv olsa, mijozlar ikkiga bo'linadi. Baribir eskisiga qaytish kerak bo'lsa, shu yerdagi ilovani to'xtating va `--reopen --force` ishlating: ko'chgandan keyin yangi serverga yozilganlar eski bazada bo'lmaydi.
+
+   Skript `Start with an empty new database` desa: `docker compose stop app`, keyin 4-bo'limdagidek joriy bazaning nomini o'zgartiring va bo'sh `ajr` oching (`docker compose exec db createdb -U ajr_owner ajr`).
 
    Oxirida: `unset OLD_DATABASE_URL`.
 4. Yangi manzilda kirib ko'ring: lidlar soni, bugungi vazifalar, Analitika.

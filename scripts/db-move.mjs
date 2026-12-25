@@ -180,10 +180,18 @@ export async function moveDatabase(sourceUrl, targetUrl) {
         await source.end();
       }
     } catch (e) {
-      await setReadOnly(sourceUrl, false);
-      console.error('db-move: failed, the old database accepts writes again');
       // Only the message: the other fields of a database error repeat the refused row, with the client in it.
-      throw new Error(`db-move: ${e.message}`);
+      const reason = `db-move: ${e.message}`;
+      const closed = await setReadOnly(sourceUrl, false).then(
+        () => null,
+        (again) => again.message,
+      );
+      if (closed !== null)
+        throw new Error(
+          `${reason}\ndb-move: THE OLD DATABASE IS STILL READ-ONLY (${closed}). Run the same command again, or open it with --reopen.`,
+        );
+      console.error('db-move: failed, the old database accepts writes again');
+      throw new Error(reason);
     }
     await target.unsafe('analyze');
   } finally {
@@ -204,11 +212,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   };
   if (!from || (!reopen && (!to || from === to)))
-    stop('Usage: OLD_DATABASE_URL=<live> DATABASE_URL=<new, empty> node scripts/db-move.mjs [--reopen]');
+    stop('Usage: OLD_DATABASE_URL=<live> DATABASE_URL=<new, empty> node scripts/db-move.mjs [--reopen [--force]]');
   // Behind a pooler every command may take another connection: the switch would not be sure.
   if (/@[^/]*-pooler\./.test(from)) stop('db-move: use the unpooled address of the old database (without "-pooler")');
   try {
     if (reopen) {
+      // After a finished move the clients would be split between two databases.
+      if (to && !process.argv.includes('--force') && (await isMoved(to).catch(() => false)))
+        stop(
+          'db-move: the move is finished, new clients are in the new database. To go back to the old one all the same, stop the app here and add --force.',
+        );
       await setReadOnly(from, false);
       console.log('db-move: the old database accepts writes again');
     } else if (!(await moveDatabase(from, to)) && !(await isReadOnly(from))) {

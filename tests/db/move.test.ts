@@ -1,6 +1,7 @@
 // Region move between two real Postgres databases. Needs a server, so it runs only when
 // MOVE_TEST_ADMIN_URL points to one (a superuser connection to a throwaway cluster).
 import { spawnSync } from 'node:child_process';
+import net from 'node:net';
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // @ts-expect-error a plain Node script without types
@@ -18,8 +19,8 @@ describe.skipIf(!adminUrl)('region move', () => {
     u.pathname = `/${db}`;
     return u.toString();
   };
-  const names = ['move_from', 'move_to', 'move_bad', 'move_broken', 'move_used'];
-  const [from, to, bad, broken, used] = names.map(url) as [string, string, string, string, string];
+  const names = ['move_from', 'move_to', 'move_bad', 'move_broken', 'move_used', 'move_lost'];
+  const [from, to, bad, broken, used, lost] = names.map(url) as [string, string, string, string, string, string];
   const run = async <T>(target: string, fn: (sql: postgres.Sql) => Promise<T>) => {
     const sql = postgres(target, { max: 1, onnotice: () => {} });
     try {
@@ -108,6 +109,34 @@ describe.skipIf(!adminUrl)('region move', () => {
     await write(from);
   });
 
+  it('the network to the old database is lost: it stays closed, and the message says so', async () => {
+    // A line to the old database that breaks when the copy starts and does not come back.
+    const real = new URL(from);
+    const [host, port] = [real.hostname, Number(real.port)];
+    const line = net.createServer((client) => {
+      const server = net.connect(port, host);
+      for (const s of [client, server]) s.on('error', () => {});
+      server.pipe(client);
+      client.on('data', (d) => {
+        if (d.includes('to stdout')) {
+          line.close();
+          client.destroy();
+          server.destroy();
+        } else server.write(d);
+      });
+      client.on('close', () => server.destroy());
+    });
+    await new Promise<void>((done) => line.listen(0, '127.0.0.1', done));
+    real.hostname = '127.0.0.1';
+    real.port = String((line.address() as net.AddressInfo).port);
+    await run(lost, (sql) => sql`select 1`);
+    await expect(moveDatabase(real.toString(), lost)).rejects.toThrow(/STILL READ-ONLY.*--reopen/s);
+    await expect(write(from)).rejects.toThrow(/read-only/);
+    // The same command again, with the network back, or --reopen.
+    expect(byHand({ OLD_DATABASE_URL: from, DATABASE_URL: lost }, '--reopen')).toMatchObject({ status: 0 });
+    await write(from);
+  });
+
   it('by hand: a pooled address is refused, the switch would not reach every connection', () => {
     const r = byHand({ OLD_DATABASE_URL: 'postgres://u:secret@ep-x-pooler.eu.neon.tech/db', DATABASE_URL: to });
     expect(r.status).toBe(1);
@@ -139,10 +168,16 @@ describe.skipIf(!adminUrl)('region move', () => {
 
     expect(await moveDatabase(from, to)).toBe(false);
     expect(byHand({ OLD_DATABASE_URL: from, DATABASE_URL: to })).toMatchObject({ status: 0 });
+
+    // Finished: writes on both sides would split the clients in two. Going back is possible, but only on purpose.
+    const reopen = byHand({ OLD_DATABASE_URL: from, DATABASE_URL: to }, '--reopen');
+    expect(reopen.status).toBe(1);
+    expect(reopen.text).toContain('--force');
+    await expect(write(from)).rejects.toThrow(/read-only/);
   });
 
   it('by hand: the mark is there but the old database takes writes (a restored copy): an error, not "already done"', async () => {
-    byHand({ OLD_DATABASE_URL: from }, '--reopen');
+    expect(byHand({ OLD_DATABASE_URL: from, DATABASE_URL: to }, '--reopen', '--force')).toMatchObject({ status: 0 });
     const r = byHand({ OLD_DATABASE_URL: from, DATABASE_URL: to });
     expect(r.status).toBe(1);
     expect(r.text).toContain('still accepts writes');

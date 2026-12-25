@@ -51,13 +51,14 @@ TXT
 )
 migrate() { docker compose run --rm -T app node scripts/db-migrate.mjs; }
 up() { docker compose up -d --no-build --wait > /dev/null 2>&1 || fail 'the app does not start'; }
-# deploy.md 4: the current database stays under another name.
+# deploy.md 4: into a new database first; the current one stays under another name. "$2": the time in the names.
 restore() {
-  docker compose stop app > /dev/null 2>&1
-  docker compose exec -T db psql -q -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -c 'alter database ajr rename to ajr_eski' -c 'create database ajr'
-  docker compose exec -T db pg_restore -U ajr_owner -d ajr --exit-on-error --single-transaction < "$1"
-  migrate
-  up
+  docker compose exec -T db createdb -U ajr_owner "ajr_yangi_$2" &&
+    docker compose exec -T db pg_restore -U ajr_owner -d "ajr_yangi_$2" --exit-on-error --single-transaction < "$1" &&
+    docker compose stop app > /dev/null 2>&1 &&
+    docker compose exec -T db psql -q -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -1 -c "alter database ajr rename to ajr_eski_$2" -c "alter database ajr_yangi_$2 rename to ajr" &&
+    migrate &&
+    up
 }
 
 step 'an older version (9 migrations less), its first user and a dump'
@@ -76,17 +77,28 @@ healthy 'after the update'
 docker compose exec -T backup sh -c 'pg_dump -Fc > /backups/ajr-new.dump'
 docker compose exec -T backup cat /backups/ajr-new.dump > new.dump
 
+step 'a broken dump leaves the live database and the app alone (deploy.md 4)'
+head -c $(($(wc -c < old.dump) / 2)) old.dump > broken.dump
+if restore broken.dump 0 > restore.log 2>&1; then fail 'half a dump was restored'; fi
+[ "$(sql 'select login from public.users')" = 'admin' ] || fail 'a broken dump changed the live database'
+healthy 'after a broken dump'
+
 step 'back to the dump of before the update (deploy.md 4)'
-restore old.dump > restore.log
+restore old.dump 1 > restore.log
 [ "$(grep -c '^applied' restore.log)" = 9 ] || fail 'the old dump was not brought up to date'
 [ "$(sql 'select login from public.users')" = 'admin' ] || fail 'the restored database has no admin'
-[ "$(sql 'select login from public.users' ajr_eski)" = 'admin' ] || fail 'the database of before the restore is gone'
+[ "$(sql 'select login from public.users' ajr_eski_1)" = 'admin' ] || fail 'the database of before the restore is gone'
 healthy 'after the restore'
+docker compose stop app > /dev/null 2>&1
+docker compose exec -T db psql -q -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -1 -c 'alter database ajr rename to ajr_xato' -c 'alter database ajr_eski_1 rename to ajr'
+up
+[ -z "$(migrate)" ] || fail 'the database of before the restore did not come back'
+healthy 'back on the database of before the restore'
 
 step 'a dump on a new, empty server'
 docker compose down -v --timeout 2 > /dev/null 2>&1
 migrate > /dev/null
-restore new.dump > restore.log
+restore new.dump 2 > restore.log
 [ ! -s restore.log ] || fail 'the new dump needed migrations'
 [ "$(sql 'select login from public.users')" = 'admin' ] || fail 'the restored database has no admin'
 healthy 'on the new server'
