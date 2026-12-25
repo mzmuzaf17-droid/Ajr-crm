@@ -288,6 +288,14 @@ test('webhook: an application without a phone we know is an error the sender see
     headers: { 'content-type': 'text/plain' },
   });
   expect(await plain.json()).toEqual({ ok: true, status: 'created' });
+  // Kept for the ROP all the same, so Telegram is not asked to send it for ever.
+  const abroad = await send({
+    update_id: 77,
+    message: { contact: { phone_number: '+79161234567', first_name: 'Chet el' } },
+  });
+  expect([abroad.status(), await abroad.json()]).toEqual([200, { ok: true, status: 'kept' }]);
+  const long = await send({ name: 'x'.repeat(130), phone: '+998933219871' });
+  expect(await long.json()).toEqual({ ok: true, status: 'created' });
   // Without the token nothing is told about the fields.
   expect(await (await send({ ism: 'Ali' }, 'wrong')).json()).toEqual({ error: 'unauthorized' });
   for (const test of [{}, { test: 'test' }, { update_id: 5, message: { text: '/start' } }]) {

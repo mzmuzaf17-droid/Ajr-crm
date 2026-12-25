@@ -1,3 +1,5 @@
+import { formatPhone } from '@/lib/phone';
+
 /** Field mapping for inbound applications (spec 8.1). Pure: unit-tested. */
 export interface ParsedApplication {
   name: string | null;
@@ -12,8 +14,12 @@ export interface ParsedApplication {
   token: string | null;
   /** The body holds nothing but service fields: somebody checks the connection. */
   isTest: boolean;
-  /** Data came without a phone: the client would be lost silently, so the sender is told (18.3). Names only, no answers. */
-  noPhone: { empty: boolean; fields: string[] } | null;
+  /** Names of the filled fields, without the answers: they may be about health. */
+  fields: string[];
+  /** Phones found in fields we do not know: with them the ROP can save an application that failed (18.3). */
+  phones: { field: string; value: string }[];
+  /** Data came without a phone: the client would be lost silently, so the sender is told (18.3). */
+  noPhone: { empty: boolean } | null;
 }
 
 const NAME = ['name', 'Name', 'ism', 'Ism', 'full_name', 'fio', 'first_name'];
@@ -36,6 +42,28 @@ const SKIP = new Set([
   'g-recaptcha-response',
   'created_time',
 ]);
+
+const HALF = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+/** Cut to what the database takes: no half of an emoji, no zero bytes. */
+const cut = (s: string | null, max: number) => s?.replaceAll('\0', '').slice(0, max).replace(HALF, '').trim() || null;
+
+/** Nine digits that begin with an Uzbek operator or city code: other numbers in an answer may be about health. */
+const LOCAL = String.raw`((?:20|33|5[05]|6[1-79]|7\d|8[078]|9\d)(?:[-() .]{0,3}\d){7})(?!\d)`;
+const FULL = new RegExp(String.raw`(?<!\d)0{0,2}998[-() .]{0,3}${LOCAL}`);
+const SHORT = new RegExp(String.raw`(?<!\d)(?:[08][-() .]{0,3})?${LOCAL}`, 'g');
+const ABROAD = /^\+[-() .\d]{7,25}$/;
+const digits = (s: string) => s.replace(/\D/g, '');
+
+/**
+ * The phone in an answer, never the text around it. Without 998 it counts when the answer has no other numbers, or in a
+ * note, which is kept as a whole anyway.
+ */
+function phoneIn(value: string, note: boolean): string | null {
+  const v = value.trim();
+  const local = FULL.exec(v)?.[1] ?? (note || !/\d/.test(v.replace(SHORT, '')) ? [...v.matchAll(SHORT)][0]?.[1] : null);
+  if (local && !(ABROAD.test(v) && !/^\+\s*998/.test(v))) return formatPhone(`+998${digits(local)}`);
+  return ABROAD.test(v) && digits(v).length >= 7 && digits(v).length <= 15 ? v : null;
+}
 
 function pick(o: Record<string, string>, keys: string[]): string | null {
   for (const k of keys) {
@@ -61,17 +89,28 @@ export function flatten(input: unknown): Record<string, string> {
   // Telegram Bot API update with a shared contact: { message: { contact: { phone_number, first_name }, text } }
   const msg = (
     input as {
-      message?: { contact?: { phone_number?: unknown; first_name?: unknown; last_name?: unknown }; text?: unknown };
+      message?: {
+        contact?: { phone_number?: unknown; first_name?: unknown; last_name?: unknown };
+        text?: unknown;
+        caption?: unknown;
+      };
     }
   ).message;
-  if (msg && typeof msg === 'object' && msg.contact) {
-    out.phone = String(msg.contact.phone_number ?? '');
-    out.name = [msg.contact.first_name, msg.contact.last_name].filter(Boolean).map(String).join(' ');
-    if (typeof msg.text === 'string') out.note = msg.text;
+  const telegram = 'update_id' in input;
+  if (msg && typeof msg === 'object') {
+    if (msg.contact) {
+      out.phone = String(msg.contact.phone_number ?? '');
+      out.name = [msg.contact.first_name, msg.contact.last_name].filter(Boolean).map(String).join(' ');
+    }
+    // Without a contact too: the client may type the phone to the bot.
+    const typed = msg.text ?? msg.caption;
+    if ((msg.contact || telegram) && typeof typed === 'string') out.note = typed;
   }
   for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
     if (k === 'field_data' || (k === 'message' && out.phone)) continue;
     if (v === null || v === undefined) continue;
+    // The rest of a Telegram update: its ids look like phones, and the bot's own text may hold the phone of the shop.
+    if (telegram && typeof v === 'object') continue;
     out[k] = typeof v === 'object' ? JSON.stringify(v) : String(v);
   }
   return out;
@@ -82,15 +121,18 @@ export function flatten(input: unknown): Record<string, string> {
  * get "connection test" and lose the client. Throws when it is broken.
  */
 export function readBody(text: string, type: string): Record<string, string> {
-  if (!type.toLowerCase().includes('application/json') && !/^\s*["[{]/.test(text))
+  if (!type.toLowerCase().includes('application/json') && !/^\s*["[{]/.test(text)) {
+    // Plain text, XML or a form encoded twice: its phone would be lost as a field name.
+    if (/^\s*</.test(text) || !(text.includes('=') || /^\w*$/.test(text.trim()))) throw new Error('not a form');
     return Object.fromEntries(new URLSearchParams(text));
+  }
   const body: unknown = JSON.parse(text.trim() || '{}');
   if (!body || typeof body !== 'object') throw new Error('not an object');
   return flatten(body);
 }
 
 /** A broken body can turn an answer or a phone into a "name": those are not repeated. */
-const fieldName = (k: string) => (/[{}"\r\n]|\d(\D{0,2}\d){6}/.test(k) ? '(noaniq nom)' : k.slice(0, 60));
+const fieldName = (k: string) => (/[{}"\r\n]|\d(\D{0,2}\d){6}/.test(k) ? null : cut(k, 60)) ?? '(noaniq nom)';
 
 export function parseApplication(raw: Record<string, string>): ParsedApplication {
   const utm: Record<string, string> = {};
@@ -101,24 +143,30 @@ export function parseApplication(raw: Record<string, string>): ParsedApplication
     else if (!used.has(k) && !SKIP.has(k)) answers[k.slice(0, 100)] = v.slice(0, 1000);
   }
   const phone = pick(raw, PHONE);
+  const phones = Object.entries(raw).flatMap(([k, v]) => {
+    const note = NOTE.includes(k);
+    const value = (used.has(k) && !note) || SKIP.has(k) || k.startsWith('utm_') ? null : phoneIn(v, note);
+    return value ? [{ field: fieldName(k), value }] : [];
+  });
   const fields = Object.keys(raw).filter((k) => !SKIP.has(k) && !k.startsWith('utm_') && raw[k]!.trim() !== '');
-  // Telegram's updates that are not a contact ("/start"): after an error Telegram would send the same one again and again.
-  const isTest = !phone && (fields.length === 0 || 'update_id' in raw);
+  // Telegram's updates without any phone ("/start"): after an error Telegram would send the same one again and again.
+  const isTest = !phone && (fields.length === 0 || ('update_id' in raw && phones.length === 0));
   const id = pick(raw, FACEBOOK) ? pick(raw, ['id']) : null;
-  const number = pick(raw, EXTERNAL) ?? (id && /^(l:)?\d{15,}$/.test(id) ? id : null);
+  const number = cut(pick(raw, EXTERNAL) ?? (id && /^(l:)?\d{15,}$/.test(id) ? id : null), 201);
   return {
-    name: pick(raw, NAME)?.slice(0, 120) ?? null,
-    phone: phone?.slice(0, 40) ?? null,
-    product: pick(raw, PRODUCT)?.slice(0, 120) ?? null,
-    region: pick(raw, REGION)?.slice(0, 100) ?? null,
-    address: pick(raw, ADDRESS)?.slice(0, 300) ?? null,
-    note: pick(raw, NOTE)?.slice(0, 1000) ?? null,
+    name: cut(pick(raw, NAME), 100),
+    phone: cut(phone, 40),
+    product: cut(pick(raw, PRODUCT), 120),
+    region: cut(pick(raw, REGION), 100),
+    address: cut(pick(raw, ADDRESS), 300),
+    note: cut(pick(raw, NOTE), 1000),
     externalId: number && number.length <= 200 ? number : null,
     utm,
     answers,
     token: raw.token ?? null,
     isTest,
-    noPhone:
-      phone || isTest ? null : { empty: PHONE.some((k) => k in raw), fields: fields.slice(0, 20).map(fieldName) },
+    fields: fields.slice(0, 20).map(fieldName),
+    phones: phones.slice(0, 5),
+    noPhone: phone || isTest ? null : { empty: PHONE.some((k) => k in raw) },
   };
 }

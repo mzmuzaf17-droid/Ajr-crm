@@ -573,9 +573,22 @@ Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurna
 
 `docs/deploy.md`dagi `db-migrate` va `create-user` buyruqlari Docker nusxasida ishlamaydi: `postgres` va `bcryptjs` nusxaga kirmagan (2026-12-25 da tekshirildi). Haqiqiy mijoz ma'lumoti O'zbekistondagi serverda turishi kerak, jonli baza esa hozir Frankfurtda — ish boshlanishidan oldin hal qilinadi.
 
-### 18.3 Arizalar jurnali — ☐
+### 18.3 Arizalar jurnali — ✅ 2026-12-25
 
-Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi.
+**Muammo:** telefoni xato ariza rad etilardi va hech qayerga yozilmasdi: mijoz yo'qolardi.
+
+**Qoida** (ekran: "Arizalar", admin va ROP)
+
+- Lid ochilmagan ariza saqlanadi: telefon topilmadi, bo'sh keldi, noto'g'ri yozilgan yoki CRM ichki xatosi. Yuboruvchi baribir xato oladi (Zapier'da ko'rinadi). Telefoni xato ariza Telegram'dan kelsa, saqlangach xato qaytarilmaydi: aks holda Telegram uni qayta-qayta yuboradi.
+- Admin hammasini, ROP o'z xonasi manbalaridan kelganini ko'radi. Menyuda "Arizalar" yonida ochiq xatolar soni turadi. Operator ko'rmaydi.
+- **Lid ochish:** telefon (va ism) to'g'rilanadi, ariza webhook'dan kelgandek ishlanadi: takror tekshiruvi, "Oldin Spam bo'lgan" izohi, xonaning taqsimlash usuli. **Keraksiz:** ro'yxatdan olinadi.
+- Shu arizaning o'zi keyin to'g'ri kelsa (forma tuzatilib, qayta yuborilsa), xatosi o'zi yopiladi. Faqat shubha bo'lmaganda: xato arizada bitta telefon bor, u hozir kelgan telefon va shu manbada bunday ochiq ariza bitta; yoki unda telefon umuman yo'q, ariza raqami bir xil va u ham bitta. Aks holda ochiq qoladi: ro'yxatdagi ortiqcha qator yo'qolgan mijozdan yaxshi.
+- Telegram botga raqam matn qilib (yoki rasm tagiga) yozilsa, u ham ariza: "Arizalar"da kutadi. Raqamsiz xabar ("/start", savol, rasm, tugma) ariza emas.
+- Bir xil xato ariza qayta kelsa, yangi qator ochilmaydi, soni oshadi. Bitta manbada ko'pi bilan 1000 ta ochiq xato saqlanadi (forma tokeni ochiq turadi, uni suiiste'mol qilish mumkin); to'lsa, yangisi saqlanmaydi va yuboruvchi xato oladi. Shunday hujum bo'lsa: Sozlamalarda manbaning tokeni yangilanadi. Hammasini birdan yopish tugmasi hozircha yo'q.
+- **Maxfiylik:** notanish maydonlardan faqat telefon raqami saqlanadi (O'zbekiston raqami yoki `+` bilan boshlangani), telefon maydoni topilmaganda esa maydonlar nomi ham. Boshqa javoblar (kasallik haqida bo'lishi mumkin) saqlanmaydi. Xato yopilganda ism, telefon, izoh va ariza raqami o'chiriladi, faqat sana, manba, natija va kim yopgani qoladi.
+- Pastda oxirgi 50 ta qabul qilingan ariza: vaqti, manba, telefon va necha marta takror yuborilgani (18.5). ROP o'z xonasi manbasiga kelgan telefonni ko'radi, mijoz kartasi boshqa xonada bo'lsa ham; kimniki ekani aytilmaydi.
+
+**Yo'l tanlovi:** (a) faqat xatoni yozish — tanlandi: qabul qilingan ariza lidning o'zida va 18.5 jadvalida bor; (b) har arizani ishlashdan oldin yozish — rad: har lidga ortiqcha yozuv, baza ishlamasa u ham yozilmaydi, yuboruvchi esa xato olib qayta yuboradi.
 
 **Telefon topilmasa xato qaytariladi — ✅ 2026-12-25** (Muzaffar tasdiqladi). Telefon maydonining nomi notanish (masalan, `telefon_raqamingiz`) yoki bo'sh bo'lsa, CRM `422` va kelgan maydonlar nomini qaytaradi (javoblarini emas): Zapier buni xato deb ko'rsatadi. Ilgari bunday ariza "ulanish sinovi" deb olinib, izsiz yo'qolardi. JSON noto'g'ri sarlavha (`Content-Type`) bilan kelsa ham o'qiladi: ilgari u ham "sinov" bo'lib yo'qolardi. Ma'lumotsiz so'rov hali ham sinov hisoblanadi. Telegram botining oddiy xabarlari (`/start`) ham xato olmaydi: aks holda Telegram ularni qayta-qayta yuboradi.
 
