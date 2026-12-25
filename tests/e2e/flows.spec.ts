@@ -1115,7 +1115,7 @@ test('Kanban column counts match the cards; ROP still sees who is responsible', 
   await login(page);
   await page.goto('/lidlar');
   const columns = page.locator('[data-kanban-board] [data-stage]');
-  await expect(columns).toHaveCount(8);
+  await expect(columns).toHaveCount(9);
   let total = 0;
   for (const col of await columns.all()) {
     const count = Number(await col.locator('[data-count]').innerText());
