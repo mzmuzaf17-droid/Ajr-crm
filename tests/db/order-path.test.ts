@@ -379,6 +379,38 @@ describe('what the logistics sees', () => {
     });
   });
 
+  const OWN = ['calls', 'tasks', 'v_tasks', 'plans', 'note_mentions'];
+  it('not even the call-back task its own Atkaz creates', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id, lead } = await place(tx);
+      await as(tx, U.rop);
+      await review(tx, id, true, { expected_version: 0 });
+      await as(tx, U.logistics);
+      const version = async () =>
+        (await raw<{ v: number }>(tx, 'select delivery_version as v from public.orders where id = $1', [id]))[0]!.v;
+      await send(tx, id, await version());
+      await move(tx, id, 'returned', { expected_version: await version(), reason: 'not_home' });
+      expect((await tasks(tx, lead)).length).toBeGreaterThan(0);
+      for (const t of OWN) expect(await tx.q(`select 1 from public.${t} limit 1`), t).toEqual([]);
+    });
+  });
+
+  it('an operator made logistics keeps nothing of the old work', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      expect(await tx.q('select 1 from public.tasks limit 1')).toHaveLength(1);
+      await raw(tx, `update public.users set role = 'logistics', room_id = null where id = $1`, [U.operator]);
+      for (const t of OWN) expect(await tx.q(`select 1 from public.${t} limit 1`), t).toEqual([]);
+    });
+  });
+
+  it('of the settings only how to dial; no sources, scripts or product rules', async () => {
+    await asUser(db, U.logistics, async (tx) => {
+      expect(await tx.q(`select 1 from public.settings where key <> 'telephony'`)).toEqual([]);
+      for (const t of ['sources', 'sales_scripts', 'product_objections', 'product_cautions', 'claim_rules'])
+        expect(await tx.q(`select 1 from public.${t} limit 1`), t).toEqual([]);
+    });
+  });
+
   it('nothing else: no leads, clients, tasks, talk, staff, ratings or the functions of others', async () => {
     await asUser(db, U.logistics, async (tx) => {
       for (const t of [

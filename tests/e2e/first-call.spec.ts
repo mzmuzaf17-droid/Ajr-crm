@@ -1,5 +1,5 @@
 // B4.2, B4.3 (docs/loyiha.md 17): the first call in 15 working minutes; advice to take the money first.
-import { clientPane, expect, login, newLeadCard, orderPath, orderWindow, placeOrder, step, test } from './helpers';
+import { adminSends, clientPane, expect, login, newLeadCard, orderPath, orderWindow, placeOrder, step, test } from './helpers';
 
 test('B4.2: Analitika shows who called new leads in time; the rows add up to the total', async ({ page }) => {
   const errors: string[] = [];

@@ -151,7 +151,7 @@ Rejadagi imkoniyatlar (tartib bilan):
 Qoidalar:
 - Ochiq lid (1–4) **har doim bitta ochiq vazifaga ega**. Vazifasiz ochiq lid — xato, ekranda qizil.
 - Bir telefon raqam = bitta mijoz. Yangi lid eski mijoz raqamidan kelsa — o'sha mijozga bog'lanadi, "eski mijoz" belgisi bilan.
-- Tasdiqlangan buyurtmani qaytarish faqat Admin.
+- Zakaz bosqichidan qaytarish faqat Admin; zakaz kuryerda yoki Uspeshka bo'lsa, u ham qaytarmaydi (17, B1.4).
 
 ## 6. Lid qayerdan keladi
 
@@ -365,7 +365,7 @@ Muzaffar tasdiqlagan maket (Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 
 - **Baza (faqat qo'shuvchi):** `20261224000500_u33_messages_seen.sql` — `users.messages_seen_at`, `mark_messages_read()`.
 - Tekshirish: `tests/e2e/panel-board.spec.ts`, `tests/db/messages.test.ts`, `src/lib/ui-prefs.test.ts`, `src/features/leads/kanban-status.test.ts`, `src/app/theme-contrast.test.ts`.
 
-Hali yo'q (alohida bo'lak, tasdiq kerak): "Zakaz yo'li" (ROP tasdig'i, logistika, zakazdan keyin operator o'zgartira olmasligi) va **Uspeshka** ustuni.
+"Zakaz yo'li" va **Uspeshka** ustuni: 17-bo'lim, B1.4.
 
 ### UX tuzatish 10 (2026-12-24) — U34: yangi bosh ekran va xonalar reytingi
 
@@ -373,7 +373,7 @@ Holat: ✅ 2026-12-24. Muzaffar tasdiqlagan maket ("Yangi: bosh ekran va reyting
 
 - **Tepa qator:** "Salom, ism" va sana · Umumiy | Reyting · qidiruv · Xabarlar · Yangi lid.
 - **Shu oy (4 ta raqam):** Chiqargan zakaz va Tasdiqlangan zakaz (summasi katta, soni kichik), Olgan lidlar (bugun nechta yangi), Kutilayotgan zakaz (bugun nechtasi).
-  - **Chiqargan** — shu oy yozilgan hamma zakaz, keyin bekor qilingani ham. **Tasdiqlangan** — bekor bo'lmagani; oylik, reja va reyting shundan hisoblanadi. "Zakaz yo'li" (ROP tasdig'i) qurilganda faqat `home_summary` ichidagi shu ta'rif o'zgaradi.
+  - **Chiqargan** — shu oy yozilgan hamma zakaz, keyin bekor qilingani ham. **Tasdiqlangan** — ROP tasdiqlagan va bekor bo'lmagani (B1.4); oylik, reja va reyting shundan hisoblanadi.
   - **Olgan lidlar** — shu oy "Lidlar"ga kelgan, hozir operatorga biriktirilgan lidlar (Bazaga qo'shilgani kirmaydi).
   - **Kutilayotgan** — "Lidlar" doskasida "Most zakaz" etapidagi mijozlar (Bazadagilar o'z doskasida); "bugun" — keyingi aloqa vaqti bugun yoki o'tib ketgan.
 - **Shu oy oyligim:** jami oylik katta raqamda, ostida "Zakazlardan 10%" va "Fiksa", pastda "1 mln fiksagacha qoldi" va yo'lak (har 40 mln). Hisob — 4.5, `pay_calc`.
@@ -402,7 +402,7 @@ Muzaffar: "CRM qattiq, o'tish tezligi noqulay". Ko'rinish (U30–U34) o'zgarmadi
 
 Maketni Muzaffar tasdiqladi (25-dekabr). `docs/design/kartochka/` (B2) o'rniga shu bo'lim amal qiladi.
 
-- **Etaplar:** ikonkali aylanalar ingichka chiziqda, hozirgisi to'ldirilgan, o'tilganida ✓ va vaqti. Hammasi 860 px oynada ham ko'rinadi. "Uspeshka" — faqat ko'rinish: "Zakaz yo'li" qurilgach logistika belgilaydi; bosilsa shuni aytadi.
+- **Etaplar:** ikonkali aylanalar ingichka chiziqda, hozirgisi to'ldirilgan, o'tilganida ✓ va vaqti. Hammasi 860 px oynada ham ko'rinadi. "Uspeshka"ni logistika belgilaydi (B1.4), bosilsa shuni aytadi.
 - **Chap panel:** Salomatligi, Kim uchun, Manzil, Qo'shimcha. Javobsiz allergiya va surunkali kasallik — sariq "So'rang". "← Lidlar", Chat va "2 / 147" shu panel tepasida (telefonda — eng tepada).
 - **Chat:** pufaksiz. O'zgarish — ramkada "eski → yangi" qatorlari; bir kishi 10 daqiqa ichida ketma-ket kiritgan maydonlar bitta ramkada. Yopilgan vazifa natijasi bilan chiziqda, kechikkan vazifa qizil. Izlash bor. Sog'liq javobining o'zi tarixga yozilmaydi, faqat qaysi maydon yangilangani.
 - **Vazifa:** izoh maydoni ustida eng yaqini, qolgani "yana N ta". Qo'yish, ko'chirish va yopish — shu joyda ikki qatorli shakl: +1 soat / Ertaga / +3 kun, kichik kalendar, soat yoziladi. Yopishda Gaplashdim / Ko'tarmadi; etap faqat tepada o'zgaradi. Vazifani o'ziga, lid operatoriga yoki operator o'z ROP'iga qo'yadi.
@@ -509,9 +509,31 @@ Muzaffar javoblari (2026-12-18):
 
 | # | Band | Qoida | Holat |
 |---|---|---|---|
-| B1.1 | Kuryerlar va yetkazish holati | Admin Sozlamalarda kuryer qo'shadi (ism, telefon `+998…`, faol). Zakazdan keyin holatlar: *Kuryerga berilmagan* → **Kuryerga berildi** (kuryer + yetkazish sanasi, bugundan oldin emas) → **Yetkazildi (pul olindi)** yoki **Qaytdi** (sabab: rad etdi, uyda yo'q, telefon o'chiq, manzil noto'g'ri, fikridan qaytdi, boshqa + izoh). *Kuryerga berilmagan* yoki *Qaytdi* → **Bekor**. *Qaytdi* → qayta **Kuryerga berildi** mumkin. *Yetkazildi* va *Bekor* — yakuniy. Har o'tish `set_order_delivery` funksiyasida (bitta tranzaksiya, eski oynadan yozib bo'lmaydi), kartaning tarixida. Qaytgan buyurtma lid egasiga darhol "Qayta aloqa: buyurtma qaytdi (sabab)" vazifasini beradi. Kartada "Buyurtma" ostida "Yetkazish" bloki | ✅ 2026-12-18 |
-| B1.2 | Kuryerning kunlik ro'yxati | Menyu → **Kuryerlar** (faqat ROP va admin; ROP o'z xonasini, admin hammasini ko'radi). Sana (standart bugun, Toshkent) + kuryer (yoki barchasi) bo'yicha ro'yxat: mijoz, to'liq telefon, viloyat + manzil, mahsulot × dona, summa, holat (qaytganda sababi), operator. Kuryerga berilgan, yetkazilgan va qaytgan buyurtmalar; bekor qilingani ro'yxatda yo'q. Har kuryer alohida guruh, o'z jami bilan; yuqorida butun filtr bo'yicha jami: buyurtmalar soni, olinadigan pul, yetkazildi (soni, summasi), yo'lda/qaytdi. Raqamlar `v_courier_day` view'idan (chaqiruvchining RLS'i). **Chop etish**: menyu, filtr va tugmalarsiz, "Imzo / izoh" ustuni bilan | ✅ 2026-12-19 |
+| B1.1 | Kuryerlar va yetkazish holati (kim bosishi va nomlari B1.4 bilan o'zgardi) | Admin Sozlamalarda kuryer qo'shadi (ism, telefon `+998…`, faol). Zakazdan keyin holatlar: *Kuryerga berilmagan* → **Kuryerga berildi** (kuryer + yetkazish sanasi, bugundan oldin emas) → **Yetkazildi (pul olindi)** yoki **Qaytdi** (sabab: rad etdi, uyda yo'q, telefon o'chiq, manzil noto'g'ri, fikridan qaytdi, boshqa + izoh). *Kuryerga berilmagan* yoki *Qaytdi* → **Bekor**. *Qaytdi* → qayta **Kuryerga berildi** mumkin. *Yetkazildi* va *Bekor* — yakuniy. Har o'tish `set_order_delivery` funksiyasida (bitta tranzaksiya, eski oynadan yozib bo'lmaydi), kartaning tarixida. Qaytgan buyurtma lid egasiga darhol "Qayta aloqa: buyurtma qaytdi (sabab)" vazifasini beradi. Kartada "Buyurtma" ostida "Yetkazish" bloki | ✅ 2026-12-18 |
+| B1.2 | Kuryerning kunlik ro'yxati | Menyu → **Kuryerlar** (ROP o'z xonasini, admin va logistika hammasini ko'radi; logistikada lid kartasiga havola va operator ismi yo'q). Sana (standart bugun, Toshkent) + kuryer (yoki barchasi) bo'yicha ro'yxat: mijoz, to'liq telefon, viloyat + manzil, mahsulot × dona, summa, holat (qaytganda sababi), operator. Kuryerga berilgan, yetkazilgan va qaytgan buyurtmalar; bekor qilingani ro'yxatda yo'q. Har kuryer alohida guruh, o'z jami bilan; yuqorida butun filtr bo'yicha jami: buyurtmalar soni, olinadigan pul, yetkazildi (soni, summasi), yo'lda/qaytdi. Raqamlar `v_courier_day` view'idan (chaqiruvchining RLS'i). **Chop etish**: menyu, filtr va tugmalarsiz, "Imzo / izoh" ustuni bilan | ✅ 2026-12-19 |
 | B1.3 | Vykup hisobotlari | Analitika → **Yetkazish va vykup** (davr va manba/mahsulot filtri sahifaniki). Hisobga davrda tasdiqlangan buyurtmalar kiradi (Toshkent sanasi; buyurtmaning o'zi bekor qilingani kirmaydi). *Kuryerga berildi* = kamida bir marta kuryerga berilgan; *Yetkazildi* = hozir "Yetkazildi"; *Qaytdi* = berilgan, hozir "Qaytdi" yoki qaytgandan keyin "Bekor"; *Yo'lda* = hozir kuryerda; berildi = yetkazildi + qaytdi + yo'lda. **Vykup % = yetkazildi ÷ kuryerga berildi.** Yuqorida: vykup %, tasdiqlangan summa, yetkazilgan summa (tasdiqlangandan %), yo'lda / yuborilmagan / qaytdi. Kesim tugmalari: Operator (buyurtmani tasdiqlagan), Mahsulot, Manba, Viloyat, Kuryer; har jadvalda tasdiqlangan va yetkazilgan summa yonma-yon va "Jami" qatori (butun filtr). Operator kesimida oylik ikkala asosda: "Oylik (tasdiqlangan)" va "Oylik (yetkazilgan)" (4.5 formulasi, tanlangan davr uchun); to'lov hozircha tasdiqlangandan. Raqamlar `v_order_outcomes` view'i va `buyout_report()` funksiyasidan (chaqiruvchining RLS'i: operator — o'zini, ROP — xonasini, admin — hammasini). Dashboard'dagi demo soxta natijalar olib tashlandi: endi haqiqiy yetkazish holati; demo ma'lumotda eski buyurtmalarga haqiqiy holatlar yozilgan | ✅ 2026-12-20 |
+
+#### B1.4 Zakaz yo'li: ROP tasdig'i, logistika, Uspeshka — ✅ 2026-12-26
+
+Muzaffar tasdiqladi (2026-12-25): zakaz ROP tasdiqlagandan keyin oylik, reja va reytingga kiradi, sanasi zakaz urilgan kun; bitta logistika roli hamma xona uchun, u yo'q paytda admin; logistika faqat zakaz, ism, telefon va manzilni ko'radi; bir qismini olgan mijoz ham Uspeshka.
+
+**Yo'l.** *ROP tasdig'i kutilmoqda* → *Logistikada* → *Kuryerda* → **Uspeshka** yoki **Atkaz**. Yon holatlar: *ROP qaytardi*, *Bekor*.
+
+| Kim | Nima qiladi |
+|---|---|
+| Operator | Zakaz uradi. Kutayotgan, qaytarilgan yoki Atkaz bo'lgan zakazni tuzatib qayta yuboradi. Boshqa payt zakazni o'zgartira olmaydi |
+| ROP (o'z xonasi) | Tasdiqlaydi yoki qaytaradi (manzil, summa, mahsulot, telefon + izoh). Kuryerga berilmagan zakazni tuzatishga qaytaradi yoki bekor qiladi |
+| Logistika (hamma xona) | Kuryer va kunni tanlab beradi, natijani belgilaydi: Uspeshka (pul olindimi) yoki Atkaz (sababi bilan) |
+| Admin | Hammasini qila oladi. Xato qo'yilgan Uspeshkani faqat u, sababini yozib qaytaradi |
+
+- ROP yoki admin o'zi urgan zakaz darhol tasdiqlangan hisoblanadi. B1.4 dan oldingi zakazlar ham tasdiqlangan.
+- ROP qaytarsa, operatorga darhol "ROP zakazni qaytardi: …" vazifasi tushadi; tuzatib yuborilganda yopiladi.
+- Atkazdan keyin operatorga "Qayta aloqa" vazifasi tushadi. Zakaz o'zgarmasa, ROPsiz qayta kuryerga beriladi; manzil, summa yoki mahsulot o'zgarsa, yana ROPga boradi.
+- Uspeshkada olingan dona va pul yoziladi. Yetkazilgan pul, LTV va vykup hisobotlari olingan puldan, kurs kunlari olingan donadan; oylik va reja tasdiqlangan summadan.
+- Zakaz kuryerda yoki Uspeshka bo'lsa, lid bosqichi o'zgarmaydi. Kuryerdagi Atkaz va telefondagi Atkaz hisobotlarda alohida.
+- **Ekranlar:** mijoz kartasida bosqichlar ostidagi "Zakaz yo'li" qatori (tugma faqat navbati kelganga); **Tasdiqlash** — ROP ro'yxati, eskisi tepada, soni menyuda; **Zakazlar** — logistika sahifasi (kuryerga berish kerak, kuryerda, oxirgi 30 kun natijasi), telefonda ham; doskada **Uspeshka** ustuni, unga sudrab bo'lmaydi.
+- Logistikaga lidlar, vazifalar, analitika, eksport, suhbat va anketa yopiq: bazada `require_user()` uni o'tkazmaydi, ma'lumot faqat `logistics_orders` va `logistics_courier_day`dan keladi. Raqam nusxalansa, tarixga yoziladi.
+- Qoidalar: `review_order`, `update_order`, `set_order_delivery`; hisob `v_orders`, `plan_status`, `home_summary`, `rating` ichida.
 
 Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazish holatini qo'shgan, lekin unda kuryer, sana va sabablar ro'yxati yo'q, migratsiya nomi `main`dagi `20261209000000_note_templates.sql` bilan bir vaqtga to'g'ri keladi va `main` bilan to'qnashuvi bor. B1.1 uning o'rnini bosadi.
 
@@ -592,7 +614,7 @@ Tasdiq: Muzaffar, 2026-12-25 ("hamma zakazlar jami").
 | Samaradorlikka qarab | Operator bir martada N ta (standart 4) lid oladi. Shu lidlar berilgandan keyingi zakazlari jami S so'mga (standart 2 500 000) yetsa, yana N ta oladi |
 
 - **Tanlanmagan xona** avvalgidek (D2): bitta operator bo'lsa — lid unga, ko'p bo'lsa — qo'lda. O'zi hech narsa o'zgarmaydi.
-- **Zakaz summasi:** operator o'zi rasmiylashtirgan, bekor qilinmagan zakazlar, yangi lid va Baza birga ("Mening rejam" bilan bir xil hisob). Ortig'i keyingi safarga o'tmaydi.
+- **Zakaz summasi:** operator o'zi rasmiylashtirgan, ROP tasdiqlagan (B1.4), bekor qilinmagan zakazlar, yangi lid va Baza birga ("Mening rejam" bilan bir xil hisob). Ortig'i keyingi safarga o'tmaydi.
 - **Olingan lid:** operatorga birinchi marta berilgan yangi lid — avtomatik ham, ROP qo'li bilan ham. Operator o'zi kiritgan lid, Baza kartasi va boshqa operatordan o'tkazilgan eski lid sanalmaydi. ROP lidni qaytarib olsa, sanoqdan chiqadi.
 - **Hech kim yetmagan bo'lsa** lid kutadi: ROP qo'lda beradi yoki kimdir summaga yetgan zahoti (yoki ROP raqamni o'zgartirganda) eng eskisi birinchi bo'lib o'zi o'tadi.
 - Usul **yangi** lidlarga tegishli: usul tanlanguncha biriktirilmay turgan lidlarni ROP o'zi beradi. Usul almashtirilsa, hisob noldan boshlanadi; faqat raqam o'zgarsa — davom etadi.
