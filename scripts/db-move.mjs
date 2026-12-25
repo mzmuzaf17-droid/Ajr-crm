@@ -218,7 +218,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     if (reopen) {
       // After a finished move the clients would be split between two databases.
-      if (to && !process.argv.includes('--force') && (await isMoved(to).catch(() => false)))
+      const finished = to && !process.argv.includes('--force') && (await isMoved(to).catch(() => null));
+      if (finished === null)
+        stop(
+          'db-move: the new database does not answer. If the move was never finished, add --force to open the old one.',
+        );
+      if (finished)
         stop(
           'db-move: the move is finished, new clients are in the new database. To go back to the old one all the same, stop the app here and add --force.',
         );

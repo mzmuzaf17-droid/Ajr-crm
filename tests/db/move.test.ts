@@ -132,6 +132,10 @@ describe.skipIf(!adminUrl)('region move', () => {
     await run(lost, (sql) => sql`select 1`);
     await expect(moveDatabase(real.toString(), lost)).rejects.toThrow(/STILL READ-ONLY.*--reopen/s);
     await expect(write(from)).rejects.toThrow(/read-only/);
+    // Not known whether the move was finished: not opened by a guess.
+    const guess = byHand({ OLD_DATABASE_URL: from, DATABASE_URL: 'postgres://u:secret@127.0.0.1:1/x' }, '--reopen');
+    expect([guess.status, guess.text.includes('secret')]).toEqual([1, false]);
+    await expect(write(from)).rejects.toThrow(/read-only/);
     // The same command again, with the network back, or --reopen.
     expect(byHand({ OLD_DATABASE_URL: from, DATABASE_URL: lost }, '--reopen')).toMatchObject({ status: 0 });
     await write(from);

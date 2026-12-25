@@ -64,7 +64,11 @@ Tekshiruvni chetlab o‘tish uchun migratsiyani qo‘llangan deb qo‘lda belgil
 
 - `backup` xizmati har kuni soat 03:00 da `./backups/ajr-YYYY-MM-DD.dump` yozadi, 14 kun saqlaydi.
 - Haftada kamida bir marta nusxani boshqa joyga ko'chiring (masalan, boshqa server yoki shifrlangan disk).
-- Tiklash (yangi, bo'sh serverda avval `docker compose run --rm app node scripts/db-migrate.mjs`: u baza rollarini yaratadi, nusxada ular yo'q):
+- Tiklash (yangi, bo'sh serverda avval `docker compose run --rm app node scripts/db-migrate.mjs`: u baza rollarini yaratadi, nusxada ular yo'q).
+
+  **Avval diskni tekshiring**: `df -h` va `docker compose exec db psql -U ajr_owner -d postgres -l+`. Bo'sh joy baza hajmidan
+  kamida 3 barobar ko'p bo'lsin. Ikkala baza bitta diskda turadi: disk to'lsa, jonli baza ham, sayt ham to'xtaydi.
+  Shunday bo'lib qolsa, boshqa fayllardan (eski nusxalar, `docker image prune`) joy oching; bazaning o'z papkasiga (`pg_wal`) tegmang.
 
   ```bash
   n=$(date +%Y%m%d_%H%M%S) &&
@@ -76,15 +80,16 @@ Tekshiruvni chetlab o‘tish uchun migratsiyani qo‘llangan deb qo‘lda belgil
   docker compose up -d
   ```
 
-  Nusxa avval alohida bazaga tiklanadi, sayt esa ishlab turadi. **Nusxa buzuq chiqsa yoki joy yetmasa**, buyruq shu yerda
-  to'xtaydi, jonli bazaga hech narsa bo'lmaydi: boshqa nusxa bilan qayta ishlating.
+  Nusxa avval alohida bazaga tiklanadi, sayt esa ishlab turadi. **Nusxa buzuq chiqsa**, buyruq shu yerda to'xtaydi, jonli
+  bazaga hech narsa bo'lmaydi: boshqa nusxa bilan qayta ishlating. Nom almashtirishda `is being accessed by other users`
+  chiqsa (masalan, shu payt zaxira olinayotgan bo'lsa), hech narsa o'zgarmagan: `docker compose up -d` saytni qayta yoqadi, keyinroq urining.
 
   Hozirgi baza o'chmaydi, `ajr_eski_<sana_vaqt>` nomi bilan turadi: nusxadan keyin kelgan lidlar o'shanda. **Unga qaytish**
   (almashgandan keyin biror narsa noto'g'ri chiqsa; nomini `docker compose exec db psql -U ajr_owner -d postgres -l` ko'rsatadi):
 
   ```bash
   docker compose stop app &&
-  docker compose exec -T db psql -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -1 -c 'alter database ajr rename to ajr_xato' -c 'alter database ajr_eski_<sana_vaqt> rename to ajr' &&
+  docker compose exec -T db psql -U ajr_owner -d postgres -v ON_ERROR_STOP=1 -1 -c "alter database ajr rename to ajr_xato_$(date +%Y%m%d_%H%M%S)" -c 'alter database ajr_eski_<sana_vaqt> rename to ajr' &&
   docker compose up -d
   ```
 

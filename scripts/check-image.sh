@@ -114,6 +114,7 @@ docker compose run --rm -T -e OLD_DATABASE_URL app node scripts/db-move.mjs | ta
 [ "$(sql 'show default_transaction_read_only' old)" = 'on' ] || fail 'the old database still accepts writes'
 up
 healthy 'after the move'
-docker compose run --rm -T -e OLD_DATABASE_URL app node scripts/db-move.mjs --reopen
+if docker compose run --rm -T -e OLD_DATABASE_URL app node scripts/db-move.mjs --reopen; then fail 'a finished move was undone without --force'; fi
+docker compose run --rm -T -e OLD_DATABASE_URL app node scripts/db-move.mjs --reopen --force
 [ "$(sql 'show default_transaction_read_only' old)" = 'off' ] || fail 'the old database was not opened again'
 echo 'OK'
