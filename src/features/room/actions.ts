@@ -87,6 +87,8 @@ export interface Distribution {
     sold: number;
     ready: boolean;
     turn: number;
+    /** The last day off (that day included); null — at work */
+    off_until: string | null;
   }[];
 }
 
@@ -111,6 +113,18 @@ export async function setDistribution(roomId: string, mode: DistributionMode, le
         d.data.sum,
       ]),
     );
+    return row!.n;
+  }, PAGES);
+}
+
+/** Off through `until` (YYYY-MM-DD), or back at work (null). Returns how many waiting leads were given at once. */
+export async function setOperatorOff(userId: string, until: string | null) {
+  const me = await requireMe(['rop', 'admin']);
+  const u = z.uuid().parse(userId);
+  const d = z.iso.date().nullable().safeParse(until);
+  if (!d.success) return { ok: false as const, error: 'Sanani tanlang' };
+  return run(async () => {
+    const [row] = await db(me, (tx) => tx.q<{ n: number }>('select public.set_operator_off($1, $2) as n', [u, d.data]));
     return row!.n;
   }, PAGES);
 }

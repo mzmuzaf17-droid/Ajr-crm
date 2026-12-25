@@ -97,7 +97,7 @@ async function sells(tx: Tx, uid: string, total: number, pipeline: 'lidlar' | 'b
     return lead.id as string;
   });
 }
-type Row = { name: string; today: number; given: number; sold: number; ready: boolean };
+type Row = { name: string; today: number; given: number; sold: number; ready: boolean; off_until: string | null };
 const panel = (tx: Tx, uid = ROP) =>
   as(tx, uid, () =>
     one<{ mode: string; chosen: boolean; leads: number; sum: number; waiting: number; operators: Row[] }>(
@@ -849,6 +849,123 @@ describe('a number closed as Spam applies again (18.5): a new lead with a note, 
       );
       expect(await notes(tx, r.id as string)).toEqual([]);
     });
+  });
+});
+
+/** Off through this day (0 — today), or back at work (null); returns how many waiting leads were given at once. */
+const off = (tx: Tx, who: string, days: number | null, uid = ROP) =>
+  as(tx, uid, () =>
+    one<number>(tx, `select public.set_operator_off($1, (now() at time zone 'Asia/Tashkent')::date + $2::int) as r`, [
+      who,
+      days,
+    ]),
+  );
+
+describe('a day off (B4.4: only to operators who are at work)', () => {
+  it('automatic: gets no new lead until back; keeps the clients they have', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'auto');
+      const first = await arrives(tx);
+      expect(await owner(tx, first)).toBe(A);
+      await off(tx, A, 0);
+      expect(await owner(tx, first)).toBe(A);
+      expect(await owners(tx, 4)).toEqual(['B', 'C', 'B', 'C']);
+      const row = (await panel(tx)).operators.find((o) => o.name === 'Aziza')!;
+      const [today] = await tx.q<{ d: string }>(`select (now() at time zone 'Asia/Tashkent')::date::text as d`);
+      expect(row.off_until).toBe(today!.d);
+      await off(tx, A, null);
+      expect((await panel(tx)).operators.find((o) => o.name === 'Aziza')!.off_until).toBeNull();
+      expect(await owners(tx, 1)).toEqual(['A']);
+    });
+  });
+
+  it('ends by itself: the last day off was yesterday', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'auto');
+      await tx.q(`update public.users set off_until = (now() at time zone 'Asia/Tashkent')::date - 1 where id = $1`, [
+        A,
+      ]);
+      expect(await owners(tx, 1)).toEqual(['A']);
+      expect((await panel(tx)).operators.find((o) => o.name === 'Aziza')!.off_until).toBeNull();
+    });
+  });
+
+  it('by result: the lead waits for somebody at work, and is given at once to the one who comes back', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'quota', 1, 500_000);
+      await off(tx, C, 3);
+      expect(await owners(tx, 2)).toEqual(['A', 'B']);
+      const waits = await arrives(tx);
+      expect(await owner(tx, waits)).toBeNull();
+      expect(await off(tx, C, null)).toBe(1);
+      expect(await owner(tx, waits)).toBe(C);
+    });
+  });
+
+  it('everybody is off: the usual turn, a client is not left without anybody', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'auto');
+      for (const who of [A, B, C]) await off(tx, who, 0);
+      expect(await owners(tx, 3)).toEqual(['A', 'B', 'C']);
+    });
+  });
+
+  it('a former Spam client does not wait for a new operator who is off', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'manual');
+      const number = nextPhone();
+      const applies = async () => {
+        await later(tx);
+        const r = await one<J>(tx, 'select public.ingest_lead($1, $2) as r', [
+          'demo-website',
+          { full_name: 'Mijoz', phone: number },
+        ]);
+        return r.id as string;
+      };
+      const first = await applies();
+      await as(tx, ROP, () => tx.q('select public.assign_leads($1::uuid[], $2)', [[first], A]));
+      await as(tx, A, () => tx.q(`select public.change_stage($1, 'invalid', '{"reason": "wrong_number"}')`, [first]));
+      await later(tx);
+      await choose(tx, 'auto');
+      await off(tx, B, 5);
+      await off(tx, C, 5);
+      expect(await owner(tx, await applies())).toBe(A);
+    });
+  });
+
+  it('by hand and before the choice nothing changes', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      expect(await off(tx, A, 0)).toBe(0);
+      expect(await owners(tx, 1)).toEqual(['-']);
+      await tx.q('update public.users set is_active = false where id = any($1)', [[B, C]]);
+      expect(await owners(tx, 1)).toEqual(['A']);
+    });
+  });
+
+  it('the ROP of the room or the admin; from today, up to 60 days; an active operator only', async () => {
+    await asOwner(db, async (tx) => {
+      expect(await off(tx, A, 60, ADMIN)).toBe(0);
+    });
+    for (const [who, days, uid, code] of [
+      [A, 0, A, /FORBIDDEN/],
+      [A, 0, DEMO_USERS.rop, /FORBIDDEN/],
+      [A, 0, LEFT, /FORBIDDEN|UNAUTHORIZED|AUTH/],
+      [A, -1, ROP, /BAD_DATE/],
+      [A, 61, ROP, /BAD_DATE/],
+      [LEFT, 0, ROP, /FORBIDDEN/],
+      [LEFT, 0, ADMIN, /NOT_FOUND/],
+      [ROP, 0, ADMIN, /NOT_FOUND/],
+      ['00000000-0000-4000-8000-0000000000ff', 0, ADMIN, /NOT_FOUND/],
+    ] as const)
+      await asOwner(db, async (tx) => {
+        await expect(off(tx, who, days, uid)).rejects.toThrow(code);
+      });
   });
 });
 
