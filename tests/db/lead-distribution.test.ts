@@ -41,7 +41,7 @@ const later = (tx: Tx, by = '1 second') =>
        p as (update app_private.lead_portions set started_at = started_at - d from t),
        l as (update public.leads set created_at = created_at - d, assigned_at = assigned_at - d, received_at = received_at - d from t where room_id = $2 returning id),
        e as (update public.lead_events set created_at = created_at - d from t where lead_id in (select id from l))
-     update public.orders set confirmed_at = confirmed_at - d from t where lead_id in (select id from l)`,
+     update public.orders set confirmed_at = confirmed_at - d, counted_at = counted_at - d from t where lead_id in (select id from l)`,
     [by, ROOM],
   );
 
@@ -79,8 +79,21 @@ async function owners(tx: Tx, n: number) {
   for (let i = 0; i < n; i++) out.push(names[(await owner(tx, await arrives(tx))) ?? ''] ?? '-');
   return out;
 }
-/** The operator writes an order on a client of their own. */
+const review = (tx: Tx, lead: string, ok = true, uid = ROP) =>
+  as(tx, uid, () =>
+    tx.q(
+      `select public.review_order(id, $2, jsonb_build_object('expected_version', delivery_version, 'reason', 'phone'))
+         from public.orders where lead_id = $1 and status = 'confirmed'`,
+      [lead, ok],
+    ),
+  );
+/** The operator writes an order on a client of their own, and the ROP confirms it (B1.4). */
 async function sells(tx: Tx, uid: string, total: number, pipeline: 'lidlar' | 'baza' = 'lidlar') {
+  const lead = await places(tx, uid, total, pipeline);
+  await review(tx, lead);
+  return lead;
+}
+async function places(tx: Tx, uid: string, total: number, pipeline: 'lidlar' | 'baza' = 'lidlar') {
   await later(tx);
   const [product] = await tx.q<{ id: string }>('select id from public.products order by sort limit 1');
   return as(tx, uid, async () => {
@@ -252,6 +265,31 @@ describe('by result', () => {
       expect(await owners(tx, 1)).toEqual(['A']);
       await sells(tx, A, 500_000);
       expect(await owners(tx, 6)).toEqual(['A', 'A', 'A', 'A', 'A', '-']);
+    });
+  });
+
+  it('an order counts when the ROP confirms it, and only once if it was corrected later', async () => {
+    await asOwner(db, async (tx) => {
+      await bind(tx);
+      await choose(tx, 'quota', 1, 500_000);
+      expect(await owners(tx, 3)).toEqual(['A', 'B', 'C']);
+      const lead = await places(tx, A, 500_000);
+      expect(await owner(tx, await arrives(tx))).toBeNull();
+      // The waiting lead goes to A at the moment of the confirmation.
+      await review(tx, lead);
+      expect((await panel(tx)).operators.find((o) => o.name === 'Aziza')).toMatchObject({ given: 1, sold: 0 });
+      await later(tx);
+      await review(tx, lead, false);
+      await as(tx, A, () =>
+        tx.q(
+          `select public.update_order(o.id, jsonb_build_object('expected_version', o.delivery_version, 'total', o.total,
+             'items', jsonb_build_array(jsonb_build_object('product_id', i.product_id, 'qty', i.qty))))
+             from public.orders o join public.order_items i on i.order_id = o.id where o.lead_id = $1`,
+          [lead],
+        ),
+      );
+      await review(tx, lead);
+      expect((await panel(tx)).operators.find((o) => o.name === 'Aziza')).toMatchObject({ given: 1, sold: 0 });
     });
   });
 

@@ -214,8 +214,13 @@ describe('stage machine', () => {
     await asUser(db, U.operator, async (tx) => {
       const { id } = await newLead(tx);
       await stage(tx, id, 'confirmed', await withProduct(tx));
-      const [o] = await tx.q<J>('select total, qty, full_name from public.v_orders where lead_id = $1', [id]);
-      expect(o).toEqual({ total: 950000, qty: 4, full_name: 'Test Mijoz' });
+      // B1.4: it waits for the ROP, and only then stands among the confirmed orders.
+      expect(await tx.q('select 1 from public.v_orders where lead_id = $1', [id])).toEqual([]);
+      const [o] = await tx.q<J>(
+        `select total, items -> 0 -> 'qty' as qty, full_name, step from public.v_order_desk where lead_id = $1`,
+        [id],
+      );
+      expect(o).toEqual({ total: 950000, qty: 4, full_name: 'Test Mijoz', step: 'waiting' });
       expect(await openTasks(tx, id)).toHaveLength(0);
       await expect(stage(tx, id, 'consulting', { due_at: inHour() })).rejects.toThrow(/FORBIDDEN/);
     });

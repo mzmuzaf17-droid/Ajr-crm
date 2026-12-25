@@ -46,8 +46,8 @@ beforeAll(async () => {
       );
       lastLead[who] = l!.id;
       await tx.q(
-        `insert into public.orders (lead_id, created_by, status, delivery_state, handed_at, delivered_at, confirmed_at, total)
-         values ($1, $2, $3, $4, $5, case when $4 = 'delivered' then $5::timestamptz end, $5::timestamptz - interval '1 day', $6)`,
+        `insert into public.orders (lead_id, created_by, status, delivery_state, handed_at, delivered_at, confirmed_at, total, approval)
+         values ($1, $2, $3, $4, $5, case when $4 = 'delivered' then $5::timestamptz end, $5::timestamptz - interval '1 day', $6, 'ok')`,
         [l!.id, op, status, state, at, total],
       );
     }
