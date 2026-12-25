@@ -29,26 +29,50 @@ interface Line {
   price: number | null;
 }
 
+/** An order that is written already, to be corrected and sent again (B1.4). */
+export interface OrderFix {
+  items: { product_id: string; name: string; qty: number; price: number | null }[];
+  address: string;
+  delivery_date: string | null;
+  note: string;
+  /** what has to be corrected, in the words of the ROP */
+  why: string | null;
+}
+
 /** "Buyurtma urish": products on the left, the cart with its sum on the right. */
 export function OrderWindow({
   start,
-  products,
+  fix = null,
+  products: active,
   onSave,
   onClose,
 }: {
   start: OrderStart;
+  fix?: OrderFix | null;
   products: ProductOption[];
   onSave: (order: OrderInput) => Promise<ActionResult>;
   onClose: () => void;
 }) {
+  // A product that is not sold any more stays in the order it was written in.
+  const products = [
+    ...active,
+    ...(fix?.items ?? [])
+      .filter((i) => !active.some((p) => p.id === i.product_id))
+      .map((i) => ({ id: i.product_id, name: i.name, price: Math.round((i.price ?? 0) / i.qty) })),
+  ];
   const [cart, setCart] = useState<Record<string, Line>>(() => {
+    if (fix) return Object.fromEntries(fix.items.map((i) => [i.product_id, { qty: i.qty, price: i.price }]));
     const first = products.find((p) => p.id === start.product_id);
     return first ? { [first.id]: { qty: 1, price: null } } : {};
   });
-  const [address, setAddress] = useState(start.address);
-  const [day, setDay] = useState(() => inDays(1));
-  const [other, setOther] = useState(false);
-  const [note, setNote] = useState('');
+  const [address, setAddress] = useState(fix ? fix.address : start.address);
+  const days = [1, 2, 3].map(inDays);
+  // The day agreed before, unless it is over.
+  const [day, setDay] = useState(() =>
+    fix?.delivery_date && fix.delivery_date >= inDays(0) ? fix.delivery_date : inDays(1),
+  );
+  const [other, setOther] = useState(!days.includes(day));
+  const [note, setNote] = useState(fix?.note ?? '');
   const [error, setError] = useState<{ text: string; field?: 'address' } | null>(null);
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
@@ -56,7 +80,7 @@ export function OrderWindow({
     if (!busy.current) onClose();
   };
   const box = useDialog(close);
-  const days = [1, 2, 3].map(inDays);
+  const title = fix ? 'Zakazni tuzatish' : 'Buyurtma urish';
 
   const set = (id: string, line: Line | null) => {
     setError(null);
@@ -115,7 +139,7 @@ export function OrderWindow({
   );
 
   return (
-    <Veil label="Buyurtma urish">
+    <Veil label={title}>
       <div
         ref={box}
         tabIndex={-1}
@@ -123,8 +147,10 @@ export function OrderWindow({
       >
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4 px-6 pt-[22px] pb-[26px] max-[700px]:flex-[1_1_100%] max-[700px]:px-4">
           <div className="max-[700px]:pr-12">
-            <h2 className="text-[21px] font-semibold tracking-[-0.01em]">Buyurtma urish</h2>
-            <div className="text-[14px] text-subtle">{start.name} uchun mahsulot tanlang</div>
+            <h2 className="text-[21px] font-semibold tracking-[-0.01em]">{title}</h2>
+            <div className="text-[14px] text-subtle">
+              {fix ? (fix.why ?? `${start.name}: kerakli joyini o‘zgartiring`) : `${start.name} uchun mahsulot tanlang`}
+            </div>
           </div>
           {(start.ask.length > 0 || warn.length > 0) && (
             <div
@@ -356,7 +382,7 @@ export function OrderWindow({
               onClick={() => void save()}
               className={cx(GO, 'min-h-[52px] w-full rounded-[14px] px-[26px] text-[16px]')}
             >
-              {saving ? 'Saqlanmoqda…' : 'Buyurtmani saqlash'}
+              {saving ? 'Saqlanmoqda…' : fix ? 'Tuzatdim, qayta yuborish' : 'Buyurtmani saqlash'}
             </button>
           </div>
         </div>

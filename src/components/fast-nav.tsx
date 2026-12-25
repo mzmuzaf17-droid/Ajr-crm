@@ -26,7 +26,7 @@ const hrefOf = (el: HTMLElement) =>
  * U35: pages open at once. The page under the mouse (or finger) is fetched before the click, for every link of the
  * CRM; when it still takes a moment, a thin line at the top says that the click was heard.
  */
-export function FastNav() {
+export function FastNav({ daily = DAILY }: { daily?: string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams().toString();
@@ -39,10 +39,10 @@ export function FastNav() {
 
   useEffect(() => {
     const t = window.setTimeout(() => {
-      for (const href of DAILY) if (href !== window.location.pathname) router.prefetch(href, FULL);
+      for (const href of daily) if (href !== window.location.pathname) router.prefetch(href, FULL);
     }, DAILY_AFTER_MS);
     return () => window.clearTimeout(t);
-  }, [router]);
+  }, [router, daily]);
 
   useEffect(() => {
     let rest = 0;

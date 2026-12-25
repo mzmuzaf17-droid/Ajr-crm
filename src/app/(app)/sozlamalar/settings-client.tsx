@@ -297,12 +297,13 @@ function UserDialog({
           <Select id="u-role" name="role" defaultValue={user?.role ?? 'operator'} disabled={self}>
             <option value="operator">Operator</option>
             <option value="rop">ROP (xona boshlig‘i)</option>
+            <option value="logistics">Logistika (hamma xona zakazlari)</option>
             <option value="admin">Admin</option>
           </Select>
         </Field>
         <Field label="Xona" htmlFor="u-room" hint="Operator va ROP uchun majburiy">
           <Select id="u-room" name="room_id" defaultValue={user?.room_id ?? rooms[0]?.id ?? ''}>
-            <option value="">— (admin)</option>
+            <option value="">— (admin, logistika)</option>
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}

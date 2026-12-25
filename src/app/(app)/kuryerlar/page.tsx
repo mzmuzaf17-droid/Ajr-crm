@@ -12,7 +12,8 @@ export const metadata = { title: 'Kuryerlar' };
 /** B1.2 (docs/loyiha.md 17): the courier's daily list — screen and print. Numbers come from v_courier_day. */
 interface Row {
   order_id: string;
-  lead_id: string;
+  /** null for the logistics: it does not open client cards (B1.4) */
+  lead_id: string | null;
   courier_id: string;
   courier_name: string;
   courier_phone: string;
@@ -25,6 +26,8 @@ interface Row {
   note: string | null;
   items: string;
   total: number;
+  /** money taken; less than `total` when only a part was taken */
+  received: number | null;
   owner_name: string | null;
 }
 interface Totals {
@@ -59,34 +62,40 @@ export default async function CouriersDayPage({
 }: {
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
-  const me = await requireMe(['rop', 'admin']);
+  const me = await requireMe(['rop', 'admin', 'logistics']);
   const sp = await searchParams;
   const day = sp.kun && DAY.test(sp.kun) ? sp.kun : localDateISO();
   const courierId = sp.kuryer && UUID.test(sp.kuryer) ? sp.kuryer : null;
 
   const data = await db(me, async (tx) => {
     const filter = `delivery_date = $1::date and ($2::uuid is null or courier_id = $2::uuid)`;
+    // The logistics has the same list for every room, without the lead and the operator.
+    const desk = me.role === 'logistics';
+    const from = desk
+      ? 'public.logistics_courier_day($1::date) where ($2::uuid is null or courier_id = $2::uuid)'
+      : `public.v_courier_day where ${filter}`;
     const [couriers, rows, [totals]] = await Promise.all([
       tx.q<{ id: string; full_name: string; is_active: boolean }>(
         `select id, full_name, is_active from public.couriers
-         where is_active or id in (select courier_id from public.v_courier_day where delivery_date = $1::date)
+         where is_active or id in (select courier_id from ${desk ? 'public.logistics_courier_day($1::date)' : 'public.v_courier_day where delivery_date = $1::date'})
          order by full_name`,
         [day],
       ),
       tx.q<Row>(
-        `select order_id, lead_id, courier_id, courier_name, courier_phone, delivery_state, return_reason,
-           full_name, phone, region, address, note, items, total::float8 as total, owner_name
-         from public.v_courier_day where ${filter}
+        `select order_id, ${desk ? 'null::uuid as lead_id' : 'lead_id'}, courier_id, courier_name, courier_phone, delivery_state, return_reason,
+           full_name, phone, region, address, note, items, total::float8 as total, received::float8 as received,
+           ${desk ? 'null::text as owner_name' : 'owner_name'}
+         from ${from}
          order by courier_name, region nulls last, address nulls last, full_name`,
         [day, courierId],
       ),
       tx.q<Totals>(
         `select count(*)::int as n, coalesce(sum(total), 0)::float8 as total,
            count(*) filter (where delivery_state = 'delivered')::int as delivered_n,
-           coalesce(sum(total) filter (where delivery_state = 'delivered'), 0)::float8 as delivered,
+           coalesce(sum(received) filter (where delivery_state = 'delivered'), 0)::float8 as delivered,
            count(*) filter (where delivery_state = 'returned')::int as returned_n,
            count(*) filter (where delivery_state = 'with_courier')::int as waiting_n
-         from public.v_courier_day where ${filter}`,
+         from ${from}`,
         [day, courierId],
       ),
     ]);
@@ -130,14 +139,14 @@ export default async function CouriersDayPage({
       >
         <Total label="Buyurtmalar" value={`${number(totals.n)} ta`} />
         <Total label="Olinadigan pul (jami)" value={money(totals.total)} />
-        <Total label="Yetkazildi" value={`${number(totals.delivered_n)} ta · ${money(totals.delivered)}`} />
-        <Total label="Yo‘lda / qaytdi" value={`${number(totals.waiting_n)} ta / ${number(totals.returned_n)} ta`} />
+        <Total label="Uspeshka" value={`${number(totals.delivered_n)} ta · ${money(totals.delivered)}`} />
+        <Total label="Kuryerda / Atkaz" value={`${number(totals.waiting_n)} ta / ${number(totals.returned_n)} ta`} />
       </div>
 
       {rows.length === 0 ? (
         <Card>
           <EmptyState title="Bu kunga kuryerga berilgan buyurtma yo‘q">
-            Buyurtmani lid kartasida «Yetkazish» blokidan kuryerga bering.
+            Logistika “Zakazlar” sahifasida zakazni kuryerga bersa, shu yerda chiqadi.
           </EmptyState>
         </Card>
       ) : (
@@ -179,9 +188,13 @@ export default async function CouriersDayPage({
                       <tr key={r.order_id} className="border-t border-line align-top print:break-inside-avoid">
                         <td className="px-3 py-2 text-subtle">{i + 1}</td>
                         <td className="px-3 py-2 font-medium">
-                          <Link href={`/lid/${r.lead_id}`} className="hover:underline print:no-underline">
-                            {r.full_name}
-                          </Link>
+                          {r.lead_id ? (
+                            <Link href={`/lid/${r.lead_id}`} className="hover:underline print:no-underline">
+                              {r.full_name}
+                            </Link>
+                          ) : (
+                            r.full_name
+                          )}
                           {r.owner_name && (
                             <div className="text-xs font-normal text-subtle print:hidden">{r.owner_name}</div>
                           )}
@@ -194,6 +207,9 @@ export default async function CouriersDayPage({
                         <td className="px-3 py-2">{r.items || '—'}</td>
                         <td className="px-3 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
                           {money(r.total)}
+                          {r.received !== null && r.received !== r.total && (
+                            <div className="text-xs font-normal text-subtle">olindi: {money(r.received)}</div>
+                          )}
                         </td>
                         <td className="px-3 py-2">
                           <Badge className={cx('whitespace-nowrap', STATE_TONE[r.delivery_state])}>

@@ -2,7 +2,7 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ProductOption } from '@/components/app-shell';
 import { CARD_SPLIT_COOKIE, CARD_SPLIT_MAX, CARD_SPLIT_MIN, clampSplit } from '@/lib/ui-prefs';
-import { OrderWindow } from '../order-window';
+import { OrderWindow, type OrderFix } from '../order-window';
 import type { OrderStart } from '../queries';
 import { useCard } from './card-context';
 
@@ -85,8 +85,17 @@ export function CardBody({ initial, left, right }: { initial: number; left: Reac
   );
 }
 
-export function CardOrder({ start, products }: { start: OrderStart; products: ProductOption[] }) {
+export function CardOrder({
+  start,
+  fix,
+  products,
+}: {
+  start: OrderStart;
+  /** the order of this lead, when it can be corrected and sent again */
+  fix: OrderFix | null;
+  products: ProductOption[];
+}) {
   const { order, closeOrder, saveOrder } = useCard();
   if (!order) return null;
-  return <OrderWindow start={start} products={products} onSave={saveOrder} onClose={closeOrder} />;
+  return <OrderWindow start={start} fix={fix} products={products} onSave={saveOrder} onClose={closeOrder} />;
 }

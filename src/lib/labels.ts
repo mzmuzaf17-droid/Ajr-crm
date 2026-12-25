@@ -3,7 +3,9 @@ export type Stage = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' |
 export type LostReason = 'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
 export type SourceKind = 'manual' | 'website' | 'facebook' | 'instagram' | 'telegram' | 'other';
-export type Role = 'operator' | 'rop' | 'admin';
+export type Role = 'operator' | 'rop' | 'admin' | 'logistics';
+/** Everybody who works in the CRM; pages open to all but the logistics unless they say otherwise (requireMe). */
+export const STAFF_ROLES: Role[] = ['operator', 'rop', 'admin', 'logistics'];
 
 export const STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'];
 export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
@@ -27,7 +29,7 @@ export const STAGE_HINT: Record<Stage, string> = {
   consulting: 'Oila yoki shifokor bilan',
   callback: 'Mijoz vaqt aytdi',
   almost: 'Oladi, sanasi keyinroq',
-  confirmed: 'Buyurtma tasdiqlanadi',
+  confirmed: 'Zakaz ROP tasdig‘iga boradi',
   refused: 'Sababi bilan yopiladi',
   invalid: 'Noto‘g‘ri raqam yoki dubl',
 };
@@ -35,19 +37,25 @@ export const STAGE_HINT: Record<Stage, string> = {
 /** Badge mark: funnel position, or ✓ ✕ ⊘ for closing stages. */
 export const STAGE_MARK: Record<Stage, string> = { new: '1', no_answer: '2', consulting: '3', callback: '4', almost: '5', confirmed: '✓', refused: '✕', invalid: '⊘' };
 
-const STAGE_VAR: Record<Stage, string> = {
+/** A lane of the board: the stages, and the orders the logistics marked as Uspeshka (their stage stays "Zakaz"). */
+export type Lane = Stage | 'won';
+export const LANES: Lane[] = [...STAGES.slice(0, 6), 'won', ...STAGES.slice(6)];
+export const LANE_LABEL: Record<Lane, string> = { ...STAGE_LABEL, won: 'Uspeshka' };
+
+const STAGE_VAR: Record<Lane, string> = {
   new: 'new',
   no_answer: 'na',
   consulting: 'cons',
   callback: 'cb',
   almost: 'alm',
   confirmed: 'ord',
+  won: 'won',
   refused: 'lost',
   invalid: 'inv',
 };
 
 /** `solid` carries white text; only inside `.nv` (globals.css). */
-export function stageStyle(s: Stage): { dot: string; bg: string; fg: string; solid: string } {
+export function stageStyle(s: Lane): { dot: string; bg: string; fg: string; solid: string } {
   const k = STAGE_VAR[s];
   return {
     dot: `var(--st-${k}-dot)`,
@@ -103,7 +111,7 @@ export const REGIONS = [
   'Xorazm',
 ];
 
-export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin' };
+export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin', logistics: 'Logistika' };
 
 export const EVENT_LABEL: Record<string, string> = {
   created: 'Lid keldi',

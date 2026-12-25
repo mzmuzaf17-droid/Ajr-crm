@@ -32,13 +32,14 @@ export const test = base.extend({
   },
 });
 
-export async function login(page: Page, user: 'operator' | 'operator2' | 'rop' | 'admin' = 'operator') {
+export async function login(page: Page, user: 'operator' | 'operator2' | 'rop' | 'admin' | 'logistika' = 'operator') {
   await page.context().clearCookies();
   await page.goto('/kirish');
   await page.getByLabel('Login').fill(user);
   await page.getByLabel('Parol').fill(PASSWORD);
   await page.getByRole('button', { name: 'Kirish' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  // The logistics has no home screen: it starts at its orders (B1.4).
+  await expect(page).toHaveURL(user === 'logistika' ? /\/zakazlar$/ : /\/$/);
   await settle(page);
 }
 
@@ -110,4 +111,34 @@ export async function placeOrder(
   await w.getByLabel('Manzil').fill(o.address ?? 'Toshkent, Chilonzor');
   await w.getByRole('button', { name: 'Buyurtmani saqlash' }).click();
   await expect(w).toHaveCount(0);
+}
+
+// ---- "Zakaz yo‘li" (B1.4) ----
+
+/** The row of the order's way under the stages of the card. */
+export const orderPath = (page: Page) => page.getByRole('region', { name: 'Zakaz yo‘li' });
+/** One order in "Tasdiqlash" or "Zakazlar". */
+export const orderRow = (page: Page, name: string) => page.locator('li[data-order]').filter({ hasText: name });
+
+/** "Kuryerga berish": the courier and the day, then "Berish". `at` is the card's row or a row of the list. */
+export async function giveToCourier(at: Locator, courier: string, day: 'Bugun' | 'Ertaga' = 'Bugun') {
+  await at.getByRole('button', { name: /uryerga berish$/ }).click();
+  const ask = at.locator('[data-order-question]');
+  const list = ask.getByRole('combobox', { name: 'Kuryer' });
+  const chip = ask.getByRole('group', { name: 'Kuryer' }).getByRole('button', { name: courier });
+  await expect(list.or(chip)).toBeVisible();
+  if (await list.isVisible()) await list.selectOption({ label: courier });
+  else await chip.click();
+  await ask.getByRole('button', { name: day, exact: true }).click();
+  await ask.getByRole('button', { name: 'Berish', exact: true }).click();
+}
+
+/** The admin takes the open card's order to the courier: confirms it for the ROP and gives it for the logistics. */
+export async function adminSends(page: Page, courier: string, day?: 'Bugun' | 'Ertaga') {
+  const card = page.url();
+  await login(page, 'admin');
+  await page.goto(card);
+  await orderPath(page).getByRole('button', { name: 'Tasdiqlash' }).click();
+  await giveToCourier(orderPath(page), courier, day);
+  await expect(orderPath(page)).toContainText('Kuryerga berildi');
 }

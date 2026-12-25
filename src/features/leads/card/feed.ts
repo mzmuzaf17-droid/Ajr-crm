@@ -1,5 +1,12 @@
 /** Lead history (v_lead_events) → the days of "Umumiy chat" on the card (U31). */
-import { DELIVERY_LABEL, RETURN_REASON_LABEL, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
+import {
+  DELIVERY_LABEL,
+  FIX_REASON_LABEL,
+  RETURN_REASON_LABEL,
+  type DeliveryState,
+  type FixReason,
+  type ReturnReason,
+} from '@/features/delivery/rules';
 import { date, duration, initials, local, money, time, when } from '@/lib/format';
 import {
   REASON_LABEL,
@@ -57,6 +64,16 @@ export function dayLabel(d: Date | string, now: Date): string {
   return a.y === b.y ? date(d) : `${date(d)} ${a.y}`;
 }
 
+/** Steps of "Zakaz yo‘li" in the history (B1.4); the rest have the name of the delivery state. */
+const ORDER_STEP: Record<string, string> = {
+  approved: 'Zakaz tasdiqlandi',
+  rejected: 'Zakaz tuzatishga qaytarildi',
+  sent: 'Zakaz tuzatildi, ROP tasdig‘iga yuborildi',
+  resent: 'Zakaz qayta yuborildi, logistikada',
+  canceled: 'Zakaz bekor qilindi',
+  undo: 'Uspeshka qaytarildi, zakaz yana kuryerda',
+};
+
 export interface FeedInput {
   events: EventRow[];
   me: string;
@@ -88,8 +105,17 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
       name: s?.name ?? (e.actor_name ? firstName(e.actor_name) : 'Tizim'),
       full: e.actor_name ?? 'Tizim',
       initial: initials(e.actor_name ?? 'Tizim')[0]!,
-      kind: role === 'rop' ? 'rop' : role === 'admin' ? 'admin' : role ? 'op' : 'system',
-      role: s?.sub ?? (role === 'rop' ? 'ROP' : role === 'admin' ? 'Admin' : role ? 'Operator' : ''),
+      kind:
+        role === 'rop'
+          ? 'rop'
+          : role === 'admin'
+            ? 'admin'
+            : role === 'logistics'
+              ? 'logistics'
+              : role
+                ? 'op'
+                : 'system',
+      role: s?.sub ?? (role ? ROLE_LABEL[role] : ''),
       tag: s?.tag ?? null,
     };
   };
@@ -211,10 +237,16 @@ export function buildFeed({ events, me, staff, source, orders, summaries, now }:
       case 'delivery':
         return line(
           join(
-            `Yetkazish: ${DELIVERY_LABEL[d.delivery as DeliveryState] ?? String(d.delivery)}`,
+            ORDER_STEP[String(d.delivery)] ?? DELIVERY_LABEL[d.delivery as DeliveryState] ?? String(d.delivery),
             typeof d.courier === 'string' && `kuryer ${d.courier}`,
             typeof d.delivery_date === 'string' && date(d.delivery_date),
-            d.reason ? RETURN_REASON_LABEL[d.reason as ReturnReason] : null,
+            d.reason
+              ? d.delivery === 'rejected'
+                ? FIX_REASON_LABEL[d.reason as FixReason]?.toLowerCase()
+                : RETURN_REASON_LABEL[d.reason as ReturnReason]
+              : null,
+            typeof d.taken_qty === 'number' && `${d.qty} donadan ${d.taken_qty} tasi`,
+            typeof d.taken_total === 'number' && `${money(d.taken_total)} olindi`,
             typeof d.course_end === 'string' && `kurs ${date(d.course_end)} gacha`,
             quote(e.note),
             who(e),

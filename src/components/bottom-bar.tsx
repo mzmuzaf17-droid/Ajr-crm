@@ -16,8 +16,10 @@ export function BottomBar({ me, demo, news }: { me: Person; demo: boolean; news:
   const [password, setPassword] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
   const { work, team, grow, admin } = navItems(me.role, news);
-  const main = [...work, grow[0]!];
-  const rest = [...grow.slice(1), ...team, ...admin];
+  // The ROP and the admin answer orders all day (B1.4): their list takes the place an operator has for "Analitika".
+  const fourth = team[0] ?? grow[0];
+  const main = fourth ? [...work, fourth] : work;
+  const rest = [...grow, ...team, ...admin].filter((n) => n !== fourth);
   const inMore = pathname === '/profil' || rest.some((n) => isActive(n.href, pathname));
 
   const look = (active: boolean) =>

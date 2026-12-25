@@ -1,5 +1,5 @@
 // B4.2, B4.3 (docs/loyiha.md 17): the first call in 15 working minutes; advice to take the money first.
-import { cardTab, clientPane, expect, login, newLeadCard, orderWindow, placeOrder, step, test } from './helpers';
+import { clientPane, expect, login, newLeadCard, orderPath, orderWindow, placeOrder, step, test } from './helpers';
 
 test('B4.2: Analitika shows who called new leads in time; the rows add up to the total', async ({ page }) => {
   const errors: string[] = [];
@@ -29,17 +29,11 @@ test('B4.3: after the third returned order the card and the order window advise 
     await step(page, 'Zakaz').click();
     await expect(orderWindow(page).getByRole('note', { name: 'Oldindan to‘lov' })).toHaveCount(0);
     await placeOrder(page, { total: '400000' });
-    await cardTab(page, 'Zakazlar').click();
-    const delivery = page.getByLabel('Yetkazish', { exact: true });
-    await delivery.getByRole('button', { name: 'Kuryerga berish' }).click();
-    await delivery.getByLabel('Kuryer').selectOption({ label: 'Demo kuryer Anvar' });
-    await delivery.getByRole('button', { name: 'Saqlash' }).click();
-    await expect(page.getByTestId('delivery-state')).toHaveText('Kuryerga berildi');
-    await delivery.getByRole('button', { name: 'Qaytdi' }).click();
-    await delivery.getByLabel('Qaytish sababi').selectOption({ label: 'Rad etdi' });
-    await delivery.getByRole('button', { name: 'Saqlash' }).click();
-    await expect(page.getByTestId('delivery-state')).toHaveText('Qaytdi');
-    await page.goto('/vazifalar');
+    await adminSends(page, 'Demo kuryer Anvar');
+    await orderPath(page).getByRole('button', { name: 'Atkaz' }).click();
+    await orderPath(page).getByRole('button', { name: 'Rad etdi' }).click();
+    await expect(orderPath(page).locator('[data-look="bad"]')).toContainText('Rad etdi');
+    await login(page);
   }
   await newLeadCard(page, 'E2E Qaytaruvchi', '97 555 43 03', 'AJR Sedana Men');
   await expect(advice).toContainText('3 ta buyurtmasi qaytgan. Oldindan to‘lov oling.');

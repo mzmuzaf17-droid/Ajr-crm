@@ -65,4 +65,23 @@ describe('kanban card status (bottom row)', () => {
       label: '28-noy, 10:10',
     });
   });
+
+  it('order: where it is on its way, red when it came back (B1.4)', () => {
+    const order = { ...open, stage: 'confirmed' as const, order_total: 760000, order_approval: 'ok' as const };
+    expect(cardStatus({ ...order, order_approval: 'waiting' }, now)).toMatchObject({
+      label: 'ROP tasdig‘i kutilmoqda',
+      late: false,
+      line: money(760000),
+    });
+    expect(cardStatus({ ...order, order_approval: 'rejected' }, now)).toMatchObject({
+      label: 'ROP qaytardi',
+      late: true,
+    });
+    expect(cardStatus(order, now)).toMatchObject({ label: 'Logistikada', late: false });
+    expect(cardStatus({ ...order, order_delivery: 'returned', order_return_reason: 'not_home' }, now)).toMatchObject({
+      label: 'Atkaz: uyda yo‘q',
+      late: true,
+    });
+    expect(cardStatus({ ...order, order_delivery: 'delivered' }, now)).toMatchObject({ label: '28-noy, 10:10' });
+  });
 });

@@ -26,11 +26,16 @@ export const getMe = cache(async (): Promise<Me | null> => {
   return row?.me ?? null;
 });
 
-export async function requireMe(roles?: Role[]): Promise<Me> {
+/** Where a person starts; the logistics has a page of its own. */
+export const homeOf = (role: Role) => (role === 'logistics' ? '/zakazlar' : '/');
+const DESK: Role[] = ['operator', 'rop', 'admin'];
+
+/** The signed-in person. Without `roles` a page or an action is open to everybody but the logistics. */
+export async function requireMe(roles: Role[] = DESK): Promise<Me> {
   const me = await getMe();
   if (!me) redirect('/kirish');
   if (me.must_change_password) redirect('/parol');
-  if (roles && !roles.includes(me.role)) redirect('/');
+  if (!roles.includes(me.role)) redirect(homeOf(me.role));
   return me;
 }
 
