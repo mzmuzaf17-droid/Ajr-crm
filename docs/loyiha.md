@@ -591,13 +591,38 @@ Muzaffar tasdiqlagan tartib: 18.1 tezlik → 18.2 server → 18.3 arizalar jurna
 - **Baza:** `20261225040000_fast_access_checks.sql` (faqat policy; jadval va ma'lumotga tegmaydi).
 - **Tekshirish:** `tests/load/many-leads.test.ts` (`npm run test:load`, CI'da ham): ko'p lidda har ekran so'rovi ruxsatni sanoqli marta tekshiradi. `tests/db/access.test.ts`: har rol ko'radigan qatorlar va policy yozilish qoidasi.
 
-### 18.2 Server — ☐
+### 18.2 Server — (1) ✅ 2026-12-25 · (2) ☐
 
-`docs/deploy.md`dagi `db-migrate` va `create-user` buyruqlari Docker nusxasida ishlamaydi: `postgres` va `bcryptjs` nusxaga kirmagan (2026-12-25 da tekshirildi). Haqiqiy mijoz ma'lumoti O'zbekistondagi serverda turishi kerak, jonli baza esa hozir Frankfurtda — ish boshlanishidan oldin hal qilinadi.
+**(1) O'rnatish ishlaydi — ✅.** `docs/deploy.md`dagi har buyruq haqiqiy Docker'da bajarib ko'rildi va tuzatildi:
 
-### 18.3 Arizalar jurnali — ☐
+- `db-migrate` va `create-user` nusxada yiqilardi: `postgres` va `bcryptjs` kirmagan edi.
+- Hujjatdagi parol buyrug'i ba'zan `/` belgili parol berardi va ilova bazaga ulanmasdi (200 ta sinovdan 77 tasi). Endi parol faqat harf va raqamdan.
+- Yangilashda migratsiya yangi koddan **oldin** qo'llanadi, undan oldin zaxira olinadi. Zaxiradan bo'sh serverga tiklash tekshirildi.
+- Parollar va zaxira nusxalar Docker yig'ishiga ham, repoga ham tushmaydi.
+- `scripts/check-image.sh` shularni boshidan oxirigacha bajaradi, CI har PR'da ishlatadi.
 
-Telefoni xato ariza hozir rad etiladi va hech qayerga yozilmaydi. Har ariza avval yoziladi; xatosi admin va ROP'ga ko'rinadi, ular tuzatib lidga aylantiradi. Telefon maydonining nomi notanish bo'lsa (masalan, `telefon_raqamingiz`), ariza "ulanish sinovi" deb olinadi va u ham izsiz yo'qoladi (2026-12-25 da topildi).
+**(2) Jonli bazani ko'chirish — ☐.** Haqiqiy mijoz ma'lumoti O'zbekistondagi serverda turishi kerak, jonli baza esa hozir Frankfurtda. Skript va qadamlar tayyor (`docs/deploy.md` 9), Muzaffardan server, domen va ko'chirish vaqti kerak.
+
+### 18.3 Arizalar jurnali — ✅ 2026-12-25
+
+**Muammo:** telefoni xato ariza rad etilardi va hech qayerga yozilmasdi: mijoz yo'qolardi.
+
+**Qoida** (ekran: "Arizalar", admin va ROP)
+
+- Lid ochilmagan ariza saqlanadi: telefon topilmadi, bo'sh keldi, noto'g'ri yozilgan yoki CRM ichki xatosi. Yuboruvchi baribir xato oladi (Zapier'da ko'rinadi). Telefoni xato ariza Telegram'dan kelsa, saqlangach xato qaytarilmaydi: aks holda Telegram uni qayta-qayta yuboradi.
+- Admin hammasini, ROP o'z xonasi manbalaridan kelganini ko'radi. Menyuda "Arizalar" yonida ochiq xatolar soni turadi. Operator ko'rmaydi.
+- **Lid ochish:** telefon (va ism) to'g'rilanadi, ariza webhook'dan kelgandek ishlanadi: takror tekshiruvi, "Oldin Spam bo'lgan" izohi, xonaning taqsimlash usuli. **Keraksiz:** ro'yxatdan olinadi.
+- Shu arizaning o'zi keyin to'g'ri kelsa (forma tuzatilib, qayta yuborilsa), xatosi o'zi yopiladi. Faqat shubha bo'lmaganda: xato arizada bitta telefon bor, u hozir kelgan telefon va shu manbada bunday ochiq ariza bitta; yoki unda telefon umuman yo'q, ariza raqami bir xil va u ham bitta. Aks holda ochiq qoladi: ro'yxatdagi ortiqcha qator yo'qolgan mijozdan yaxshi.
+- Telegram botga raqam matn qilib (yoki rasm tagiga) yozilsa, u ham ariza: "Arizalar"da kutadi. Raqamsiz xabar ("/start", savol, rasm, tugma) ariza emas.
+- Bir xil xato ariza qayta kelsa, yangi qator ochilmaydi, soni oshadi. Bitta manbada ko'pi bilan 1000 ta ochiq xato saqlanadi (forma tokeni ochiq turadi, uni suiiste'mol qilish mumkin); to'lsa, yangisi saqlanmaydi, yuboruvchi xato oladi (Telegram'ga xato qaytarilmaydi, aks holda uning navbati to'xtaydi) va "Arizalar"da ogohlantirish chiqadi. Shunday hujum bo'lsa: Sozlamalarda manbaning tokeni yangilanadi. Hammasini birdan yopish tugmasi hozircha yo'q.
+- **Maxfiylik:** notanish maydonlardan faqat telefon raqami saqlanadi (O'zbekiston raqami yoki `+` bilan boshlangani), telefon maydoni topilmaganda esa maydonlar nomi ham. Boshqa javoblar (kasallik haqida bo'lishi mumkin) saqlanmaydi. Xato yopilganda ism, telefon, izoh va ariza raqami o'chiriladi, faqat sana, manba, natija va kim yopgani qoladi.
+- Pastda oxirgi 50 ta qabul qilingan ariza: vaqti, manba, telefon va necha marta takror yuborilgani (18.5). ROP o'z xonasi manbasiga kelgan telefonni ko'radi, mijoz kartasi boshqa xonada bo'lsa ham; kimniki ekani aytilmaydi.
+
+**Yo'l tanlovi:** (a) faqat xatoni yozish — tanlandi: qabul qilingan ariza lidning o'zida va 18.5 jadvalida bor; (b) har arizani ishlashdan oldin yozish — rad: har lidga ortiqcha yozuv, baza ishlamasa u ham yozilmaydi, yuboruvchi esa xato olib qayta yuboradi.
+
+**Telefon topilmasa xato qaytariladi — ✅ 2026-12-25** (Muzaffar tasdiqladi). Telefon maydonining nomi notanish (masalan, `telefon_raqamingiz`) yoki bo'sh bo'lsa, CRM `422` va kelgan maydonlar nomini qaytaradi (javoblarini emas): Zapier buni xato deb ko'rsatadi. Ilgari bunday ariza "ulanish sinovi" deb olinib, izsiz yo'qolardi. JSON noto'g'ri sarlavha (`Content-Type`) bilan kelsa ham o'qiladi: ilgari u ham "sinov" bo'lib yo'qolardi. Ma'lumotsiz so'rov hali ham sinov hisoblanadi. Telegram botining oddiy xabarlari (`/start`) ham xato olmaydi: aks holda Telegram ularni qayta-qayta yuboradi.
+
+**Keyingi bosqich (hozir qilinmaydi):** har arizaning zaxira nusxasini Telegram'ga yuborish (Muzaffar, 2026-12-25).
 
 ### 18.4 Lid taqsimlash (B4.4) — ✅ 2026-12-25
 

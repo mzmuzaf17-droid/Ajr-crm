@@ -3,6 +3,7 @@ import {
   ClipboardCheck,
   DoorOpen,
   House,
+  Inbox,
   ListChecks,
   Megaphone,
   PackageCheck,
@@ -23,7 +24,7 @@ export interface NavItem {
 }
 
 /** The menu of the CRM, the same on the side panel and in the button row of a phone. */
-export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' | 'toApprove'>) {
+export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' | 'toApprove' | 'applications'>) {
   const orders: NavItem = { href: '/zakazlar', label: 'Zakazlar', icon: PackageCheck };
   const couriers: NavItem = { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck };
   // B1.4: the logistics has its orders and the couriers' day, nothing else.
@@ -54,6 +55,12 @@ export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' |
             badge: { n: counts.toApprove, late: false, title: 'zakaz tasdiq kutmoqda' },
           },
           { href: '/xona', label: 'Xona', icon: DoorOpen },
+          {
+            href: '/arizalar',
+            label: 'Arizalar',
+            icon: Inbox,
+            badge: { n: counts.applications, late: true, title: 'arizadan lid ochilmagan' },
+          },
           ...(role === 'admin' ? [orders] : []),
           couriers,
         ];
