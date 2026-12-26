@@ -443,7 +443,7 @@ Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; ki
 
 Muzaffar: nom AJR CRM bo'lib qoladi, logotip AJR'ning o'ziniki, uslub o'zgaradi.
 
-- **Logotip** (`src/components/logo.tsx`, `src/app/icon.png`): AJR'ning asl oltin logotipi. Kirish sahifasida to'liq, yon panelda faqat harflari, brauzer varag'ida J harfi.
+- **Logotip** (`src/components/logo.tsx`, `src/app/icon.png`, `apple-icon.png`): AJR'ning asl oltin logotipi, hamma joyda bitta. Kirish sahifasida gul o'rnida, yon panelda nom yonida, brauzer va telefonda qora kvadratda.
 - **Ranglar:** "Muz" (ko'k) o'rniga "Sedana": iliq oq maydon, qora, oltin faqat asosiy tugma va tanlangan joyda. "Tun" ham qora va oltin. "Asal" qoldi. Yon panel hamma ko'rinishda qora.
 - **O'zgarmadi:** etap ranglari, tugmalar joyi, ish tartibi, baza.
 - Tekshirish: `src/app/theme-contrast.test.ts`, `tests/e2e/themes.spec.ts`, `tests/e2e/login.spec.ts`.

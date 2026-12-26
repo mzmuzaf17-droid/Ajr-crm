@@ -14,8 +14,7 @@ const lane = (page: Page, stage: string) => board(page).locator(`[data-stage="${
 test('U33 panel: the CRM name on top, folds to icons and stays so; a passing mouse opens nothing', async ({ page }) => {
   await login(page);
   const side = panel(page);
-  await expect(side.getByRole('img', { name: 'AJR' })).toBeVisible();
-  await expect(side.getByText('CRM', { exact: true })).toBeVisible();
+  await expect(side.getByText('AJR CRM')).toBeVisible();
   expect(await widthOf(side)).toBe(228);
   // My name is at the bottom, not on top.
   const row = (await operatorRow(page).boundingBox())!;
@@ -25,7 +24,7 @@ test('U33 panel: the CRM name on top, folds to icons and stays so; a passing mou
 
   await side.getByRole('button', { name: 'Panelni yig‘ish' }).click();
   await expect.poll(() => widthOf(side)).toBe(64);
-  await expect(side.getByText('CRM', { exact: true })).toHaveCount(0);
+  await expect(side.getByText('AJR CRM')).toHaveCount(0);
   const left = async () => (await page.locator('main').boundingBox())!.x;
   await expect.poll(left).toBe(88); // 64 px and 12 px of air on both sides
   await side.hover();

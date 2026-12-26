@@ -317,7 +317,7 @@ describe('themes', () => {
   });
 });
 
-/** The sign-in page (U38): the words over the flower stage, on both ends of its gradient. */
+/** The sign-in page (U38): the words over the black stage, on both ends of its gradient. */
 describe('sign-in stage contrast', () => {
   const base = block('.ks');
   it.each(

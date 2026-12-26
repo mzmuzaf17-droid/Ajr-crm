@@ -6,7 +6,7 @@ import { isDemo } from '@/lib/db';
 import { DEMO_PASSWORD } from '@/lib/db/seed-demo';
 import { greeting } from '@/lib/greeting';
 import { LoginForm } from './login-form';
-import { SedanaFlower, Seeds } from './sedana-flower';
+import { Seeds } from './seeds';
 
 export const metadata = { title: 'Kirish' };
 
@@ -17,14 +17,9 @@ export default async function LoginPage() {
     <main className="ks">
       <div className="ks-stage">
         <Seeds />
-        <SedanaFlower />
-        <div className="ks-brand">
-          <LogoFull />
-          <span>CRM</span>
-        </div>
+        <LogoFull className="ks-logo" />
         <p className="ks-motto">
-          O‘zingizga e’tibor.
-          <br />
+          O‘zingizga e’tibor. <br />
           Oilangizga g‘amxo‘rlik.
         </p>
       </div>

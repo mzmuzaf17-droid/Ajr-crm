@@ -1,6 +1,6 @@
 import { expect, PASSWORD, test } from './helpers';
 
-/** U38: the sign-in page with the black seed flower. */
+/** U38: the sign-in page with the AJR logo. */
 
 for (const size of [
   { width: 375, height: 667 },
@@ -29,6 +29,14 @@ test('U38 after a wrong password the login stays and the cursor is in the passwo
 test('U38 nothing moves for a person who asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/kirish');
-  await expect(page.locator('.ks-flower')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'AJR' })).toBeVisible();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('U39 the browser and the phone get the icon before anyone signs in', async ({ request }) => {
+  for (const path of ['/icon.png', '/apple-icon.png']) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['content-type'], path).toContain('image/png');
+  }
 });
