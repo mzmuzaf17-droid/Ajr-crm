@@ -1,4 +1,5 @@
 // B1.4 "Zakaz yo'li" (docs/loyiha.md 17): operator → ROP → logistics → Uspeshka / Atkaz.
+import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Driver, Tx } from '@/lib/db/driver';
 import { DEMO_USERS as U } from '@/lib/db/seed-demo';
@@ -314,6 +315,132 @@ describe('the logistics', () => {
       await send(tx, id, 1);
       await move(tx, id, 'returned', { expected_version: 2, reason: 'phone_off' });
       expect(await send(tx, id, 3)).toEqual({ state: 'with_courier', version: 4 });
+    });
+  });
+});
+
+/** The buyout report of the admin over everything, the "Jami" row and the couriers. */
+const buyout = async (tx: Tx) => {
+  await as(tx, U.admin);
+  const [r] = await tx.q<{ r: { totals: Record<string, number>; by_courier: Record<string, number>[] } }>(
+    `select public.buyout_report('2020-01-01', '2100-01-01') as r`,
+  );
+  const sum = (key: string) => r!.r.by_courier.reduce((n, k) => n + k[key]!, 0);
+  return { ...r!.r.totals, courier_handed: sum('handed'), courier_returned: sum('returned') };
+};
+const diff = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+  Object.fromEntries(Object.keys(a).filter((k) => a[k] !== b[k]).map((k) => [k, Number(b[k]) - Number(a[k])]));
+
+describe('a parcel that came back stays in the reports when the operator sends the order again', () => {
+  /** An order the courier brought back; then corrected (`address`) or sent again as it was. */
+  async function cameBack(tx: Tx, address?: string) {
+    const o = await place(tx);
+    await as(tx, U.rop);
+    await review(tx, o.id, true, { expected_version: 0 });
+    const before = await buyout(tx);
+    await as(tx, U.logistics);
+    await send(tx, o.id, 1);
+    await move(tx, o.id, 'returned', { expected_version: 2, reason: 'refused' });
+    const atkaz = await buyout(tx);
+    expect(diff(before, atkaz)).toEqual({ handed: 1, returned: 1, not_sent: -1, courier_handed: 1, courier_returned: 1 });
+    await as(tx, U.operator);
+    await update(tx, o.id, order({ expected_version: 3, ...(address ? { address } : {}) }));
+    return { ...o, before, atkaz };
+  }
+
+  it('sent again: still "Qaytdi" until a courier takes it, then on the way, then Uspeshka', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id, atkaz } = await cameBack(tx);
+      expect(diff(atkaz, await buyout(tx))).toEqual({});
+      await as(tx, U.logistics);
+      await send(tx, id, 4);
+      expect(diff(atkaz, await buyout(tx))).toEqual({ returned: -1, in_transit: 1, courier_returned: -1 });
+      await as(tx, U.logistics);
+      await move(tx, id, 'delivered', { expected_version: 5 });
+      expect(diff(atkaz, await buyout(tx))).toMatchObject({ returned: -1, delivered: 1 });
+    });
+  });
+
+  it('sent again and then cancelled by the ROP: it was a return', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id, atkaz } = await cameBack(tx);
+      await as(tx, U.rop);
+      await move(tx, id, 'canceled', { expected_version: 4 });
+      expect(diff(atkaz, await buyout(tx))).toEqual({});
+    });
+  });
+
+  it('corrected: the trip still counts while the ROP looks at it and after a cancel, its sum does not', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id, atkaz } = await cameBack(tx, 'Toshkent, Sergeli');
+      expect(diff(atkaz, await buyout(tx))).toEqual({ confirmed_sum: -800_000 });
+      await as(tx, U.rop);
+      await move(tx, id, 'canceled', { expected_version: 4 });
+      expect(diff(atkaz, await buyout(tx))).toEqual({ confirmed_sum: -800_000 });
+    });
+  });
+
+  it('counts for the advice to take the money first (B4.3)', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { lead } = await cameBack(tx);
+      await raw(
+        tx,
+        `with l as (insert into public.leads (customer_id, source_id, room_id, owner_id, stage)
+           select customer_id, source_id, room_id, owner_id, 'confirmed' from public.leads, generate_series(1, 2) where id = $1 returning id)
+         insert into public.orders (lead_id, total, delivery_state, handed_at, approval)
+           select id, 400000, 'returned', now(), 'ok' from l`,
+        [lead],
+      );
+      const [r] = await tx.q<{ n: number | null }>('select public.prepay_advice($1) as n', [lead]);
+      expect(r!.n).toBe(3);
+    });
+  });
+});
+
+it('orders sent again before this release get their Atkaz back from the history', async () => {
+  const sql = await readFile('supabase/migrations/20261230000000_b1_came_back.sql', 'utf8');
+  const fill = /update public\.orders o set came_back_at[\s\S]*?;/.exec(sql)![0];
+  await asUser(db, U.operator, async (tx) => {
+    const { id } = await place(tx);
+    await as(tx, U.rop);
+    await review(tx, id, true, { expected_version: 0 });
+    await as(tx, U.logistics);
+    await send(tx, id, 1);
+    await move(tx, id, 'returned', { expected_version: 2, reason: 'refused' });
+    await as(tx, U.operator);
+    await update(tx, id, order({ expected_version: 3 }));
+    const kept = `select id, came_back_at, came_back_courier_id from public.orders where came_back_at is not null`;
+    const want = await raw(tx, kept);
+    expect(want).toMatchObject([{ id, came_back_courier_id: expect.any(String) }]);
+    await tx.exec('reset role');
+    await tx.q('update public.orders set came_back_at = null, came_back_courier_id = null');
+    await tx.q(fill);
+    expect(await raw(tx, kept)).toEqual(want);
+  });
+});
+
+describe('a cancelled order', () => {
+  it('leaves no "ROP zakazni qaytardi" task: there is nothing to correct any more', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id, lead } = await place(tx);
+      await as(tx, U.rop);
+      await review(tx, id, false, { expected_version: 0, reason: 'address' });
+      expect(await tasks(tx, lead)).toHaveLength(1);
+      await move(tx, id, 'canceled', { expected_version: 1 });
+      expect(await tasks(tx, lead)).toEqual([]);
+    });
+  });
+  it('the call after an Atkaz stays: the customer is still to be called', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const { id, lead } = await place(tx);
+      await as(tx, U.rop);
+      await review(tx, id, true, { expected_version: 0 });
+      await as(tx, U.logistics);
+      await send(tx, id, 1);
+      await move(tx, id, 'returned', { expected_version: 2, reason: 'not_home' });
+      await as(tx, U.rop);
+      await move(tx, id, 'canceled', { expected_version: 3 });
+      expect(await tasks(tx, lead)).toHaveLength(1);
     });
   });
 });

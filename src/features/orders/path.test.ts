@@ -79,5 +79,11 @@ describe('the way of an order on the "Buyurtmalar" page (B1.5)', () => {
       'bad:Bekor qilindi',
     ]);
     expect(labels({ ...base, delivery_state: 'canceled' }).at(-1)).toBe('bad:Bekor qilindi');
+    // Cancelled before the ROP confirmed it: it waits for nobody any more.
+    for (const approval of ['waiting', 'rejected'] as const)
+      expect(labels({ ...base, approval, approved_at: null, delivery_state: 'canceled' })).toEqual([
+        'done:Zakaz urildi',
+        'bad:Bekor qilindi',
+      ]);
   });
 });

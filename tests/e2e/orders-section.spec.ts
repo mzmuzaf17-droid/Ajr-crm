@@ -1,6 +1,6 @@
 // B1.5 "Buyurtmalar" (docs/loyiha.md 17): every order and how it went, this month first; the card on the home screen.
 import type { Page } from '@playwright/test';
-import { expect, login, test } from './helpers';
+import { cardTab, expect, login, newLeadCard, placeOrder, step, test } from './helpers';
 
 const num = async (l: ReturnType<Page['locator']>) => Number((await l.innerText()).replace(/\D/g, ''));
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Holat bo‘yicha' }).getByRole('link');
@@ -81,4 +81,37 @@ test('B1.5 ROP: the room’s orders with an operator filter; on a phone nothing 
   await page.reload();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(0);
+});
+
+test('B1.5: an order cancelled before the ROP confirmed it says "Bekor qilindi", not that it waits', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const name = 'E2E Bekor Mijoz';
+  await login(page);
+  await newLeadCard(page, name, '97 555 77 31', 'AJR Sedana Kids');
+  const card = page.url();
+  await step(page, 'Zakaz').click();
+  await placeOrder(page, { qty: 2, total: '390000', address: 'Toshkent' });
+
+  await login(page, 'rop');
+  await page.goto(card);
+  await cardTab(page, 'Zakazlar').click();
+  await page.getByRole('button', { name: 'Zakazni bekor qilish' }).click();
+  await page.getByRole('button', { name: 'Ha, bekor qilish' }).click();
+  await expect(page.getByText('Zakaz bekor qilindi').first()).toBeVisible();
+
+  await page.goto('/buyurtmalar?bolim=atkaz');
+  const row = page.locator('details[data-order]').filter({ hasText: name });
+  await row.locator('summary').click();
+  const way = row.getByRole('list', { name: 'Zakaz yo‘li' });
+  await expect(way).toContainText('Bekor qilindi');
+  await expect(way).not.toContainText('kutilmoqda');
+  for (const width of [1366, 1920]) {
+    await page.setViewportSize({ width, height: width === 1366 ? 768 : 1080 });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
 });
