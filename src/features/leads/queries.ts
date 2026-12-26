@@ -257,6 +257,8 @@ export interface CardOrder {
   /** B2.3: the price table it was written by, and what the table said then */
   price_format: PriceFormat | null;
   table_total: number | null;
+  /** a client of the Baza who has not bought here before */
+  first_order: boolean | null;
   courier_id: string | null;
   courier_name: string | null;
   courier_phone: string | null;
@@ -356,7 +358,8 @@ export async function leadCard(tx: Tx, id: string) {
          (select o.id, o.total, o.address, o.delivery_date::text, o.note, o.delivery_state, o.delivery_version,
                  o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason,
                  o.course_end::text, o.approval, o.approval_reason, o.approval_note, o.approved_at,
-                 public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at, o.price_format, o.table_total
+                 public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at, o.price_format, o.table_total,
+                 public.first_baza_order(o.id) as first_order
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
          (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,

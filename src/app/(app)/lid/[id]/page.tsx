@@ -16,7 +16,7 @@ import { OrderMore, OrderPath } from '@/features/leads/card/order-path';
 import type { MyTemplate } from '@/features/leads/card/quick-notes';
 import { colleagues, firstName, type StaffRow } from '@/features/leads/card/talk';
 import { WorkPanel } from '@/features/leads/card/work-panel';
-import { priceNote } from '@/features/leads/prices';
+import { askNote } from '@/features/leads/prices';
 import {
   leadCard,
   leadCautions,
@@ -330,8 +330,8 @@ export default async function LeadCardPage({
             steps={steps}
             note={step === 'rejected' ? path.fix_note : null}
             price={
-              own && step === 'waiting' && me.role !== 'operator' && order?.price_format
-                ? `${money(order.total)} · ${priceNote(order.price_format, order.total, order.table_total, lead.pipeline)}`
+              own && step === 'waiting' && me.role !== 'operator' && order && askNote(order, lead.pipeline)
+                ? `${money(order.total)} · ${askNote(order, lead.pipeline)}`
                 : null
             }
             couriers={couriers}

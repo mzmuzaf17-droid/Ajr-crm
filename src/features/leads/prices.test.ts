@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { priceNote, share, tableTotal, type PriceTable } from './prices';
+import { askNote, priceNote, share, tableTotal, type PriceTable } from './prices';
 
 /** docs/loyiha.md 4.6 */
 const TABLE: PriceTable = {
@@ -72,5 +72,19 @@ describe('priceNote', () => {
 
   it('says nothing about an order from before the three tables', () => {
     expect(priceNote(null, 700_000, null)).toBeNull();
+  });
+});
+
+describe('askNote', () => {
+  const order = { price_format: 'baza', total: 550_000, table_total: 550_000, first_order: false } as const;
+  it('adds that the client has not bought here before', () => {
+    expect(askNote(order, 'baza')).toBe('Baza narxi');
+    expect(askNote({ ...order, first_order: true }, 'baza')).toBe('Baza narxi · CRM’da birinchi buyurtma');
+  });
+
+  it('says it also for an order from before the three tables; otherwise there is nothing to say', () => {
+    const old = { ...order, price_format: null, table_total: null };
+    expect(askNote({ ...old, first_order: true }, 'baza')).toBe('CRM’da birinchi buyurtma');
+    expect(askNote({ ...old, first_order: null }, 'baza')).toBeNull();
   });
 });
