@@ -282,6 +282,19 @@ describe('home_summary (U34)', () => {
         expect(m[3]!.near, who).toBe(2);
         expect(m[9]!.leads, who).toBe(2);
       }
+      // A lead that went to another room is counted there, not by this ROP.
+      await tx.q('reset role');
+      const [room] = await tx.q<{ id: string }>(`insert into public.rooms (name) values ('Test xona') returning id`);
+      await tx.q('update public.leads set room_id = $1 where id = $2', [room!.id, other!.id]);
+      await tx.q('set local role authenticated');
+      for (const [who, n] of [
+        [U.rop, 1],
+        [U.admin, 2],
+      ] as const) {
+        await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: who })]);
+        const m = (await home(tx, NOW)).month.days;
+        expect([m[3]!.near, m[9]!.leads], who).toEqual([n, n]);
+      }
     });
   });
 

@@ -41,8 +41,20 @@ export interface HomeSummary {
   expected_today: number;
   /** Operators only. */
   pay: Pay | null;
-  day: { total: number; before: number; points: { minute: number; sum: number }[]; hours: { hour: number; sum: number; count: number }[]; prev: { hour: number; sum: number }[] };
-  month: { total: number; before: number; points: { day: number; sum: number }[]; days: HomeDay[]; prev: { day: number; sum: number }[] };
+  day: {
+    total: number;
+    before: number;
+    points: { minute: number; sum: number }[];
+    hours: { hour: number; sum: number; count: number }[];
+    prev: { hour: number; sum: number }[];
+  };
+  month: {
+    total: number;
+    before: number;
+    points: { day: number; sum: number }[];
+    days: HomeDay[];
+    prev: { day: number; sum: number }[];
+  };
   year: { total: number; points: MonthSum[]; first: MonthSum | null; last: MonthSum | null };
 }
 

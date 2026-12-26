@@ -1,4 +1,4 @@
-// B1.5 "Buyurtmalar" (docs/loyiha.md 17): every order and how it went, this month first; the strip on the home screen.
+// B1.5 "Buyurtmalar" (docs/loyiha.md 17): every order and how it went, this month first; the card on the home screen.
 import type { Page } from '@playwright/test';
 import { expect, login, test } from './helpers';
 
@@ -37,19 +37,40 @@ test('B1.5 operator: the month of orders, the tabs add up, an order opens its wa
   await expect(page).toHaveURL(/bolim=uspeshka/);
 });
 
-test('B1.5 home: the "Buyurtmalar" strip agrees with the page and opens its tabs', async ({ page }) => {
+test('B1.5 home: "Zakazlar qayerda" agrees with the page and opens its tabs; own days are chosen on it', async ({
+  page,
+}) => {
   await login(page);
-  const strip = page.locator('[data-orders-block]');
-  await expect(strip.getByRole('heading', { name: /Buyurtmalar/ })).toContainText('shu oy');
-  const all = await num(strip.locator('[data-stat="Hamma zakazlar"] [data-value]'));
-  const won = await num(strip.locator('[data-stat="Uspeshka"] [data-value]'));
-  const lost = await num(strip.locator('[data-stat="Atkaz"] [data-value]'));
-  const way = await num(strip.locator('[data-stat="Jarayonda (yo‘lda)"] [data-value]'));
+  const block = page.getByRole('region', { name: 'Zakazlar qayerda' });
+  const all = await num(block.locator('[data-stat="Hamma zakazlar"] [data-value]'));
+  const won = await num(block.locator('[data-stat="Uspeshka"] [data-value]'));
+  const lost = await num(block.locator('[data-stat="Atkaz"] [data-value]'));
+  const way = await num(block.locator('[data-stat="Yo‘lda"] [data-value]'));
   expect(all).toBeGreaterThan(0);
   expect(won + lost + way).toBe(all);
-  await strip.locator('[data-stat="Atkaz"]').click();
+  await block.locator('[data-stat="Atkaz"]').click();
   await expect(page).toHaveURL(/\/buyurtmalar\?bolim=atkaz/);
   expect(await num(tabs(page).filter({ hasText: 'Atkaz' }))).toBe(lost);
+
+  // Own days: the button says them, "Shu oy" brings the month back.
+  await page.goto('/');
+  await block.getByRole('button', { name: /^Kunlarni tanlash: Shu oy$/ }).click();
+  const days = page.getByRole('region', { name: 'Kunlarni tanlash' });
+  await expect(days).toContainText(/Jami\s*[\d\s]+so‘m/);
+  await expect(days.getByRole('button', { name: /^Sanadan/ })).toBeVisible();
+  await days.getByRole('button', { name: /^Sanagacha/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(days).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(days).toHaveCount(0);
+  await page.goto('/?dan=2026-01-01&gacha=2026-01-02');
+  await expect(block.getByRole('button', { name: 'Kunlarni tanlash: 1–2-yan' })).toBeVisible();
+  expect(await num(block.locator('[data-stat="Hamma zakazlar"] [data-value]'))).toBeLessThanOrEqual(all);
+  await block.getByRole('button', { name: /^Kunlarni tanlash/ }).click();
+  await days.getByRole('link', { name: 'Shu oy' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(block.getByRole('button', { name: 'Kunlarni tanlash: Shu oy' })).toBeVisible();
+  expect(await num(block.locator('[data-stat="Hamma zakazlar"] [data-value]'))).toBe(all);
 });
 
 test('B1.5 ROP: the room’s orders with an operator filter; on a phone nothing goes sideways', async ({ page }) => {

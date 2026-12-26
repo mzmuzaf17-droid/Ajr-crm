@@ -579,6 +579,42 @@
   --st-ord-solid: #0d8179;
   --st-lost-solid: #dc2626;
   --st-inv-solid: #667487;
+  /* The home screen (U39): the cards, the wave of "Savdo", where the orders are. */
+  --n-glass: rgb(255 255 255 / 0.65);
+  --n-island: 0 12px 30px rgb(40 52 140 / 0.24);
+  --wave-fill: 0.34;
+  --chart-prev: #a7afcf;
+  --chart-grid: #eef0fa;
+  --chart-base: #d5dbf1;
+  --tip-sub: #cfd6ff;
+  --ord-won: #4657d8;
+  --ord-way: #8d9df6;
+  --ord-lost: #e5604f;
+  --kpi-base: #ffffff;
+  --kpi-edge: inset 0 0 0 1px rgb(255 255 255 / 0.9);
+  --kpi-pill: rgb(255 255 255 / 0.82);
+  --kpi-main-a: #445ee4;
+  --kpi-main-b: #4159e2;
+  --kpi-main-c: #2a3cb6;
+  --kpi-main: radial-gradient(ellipse 80% 130% at 0% 0%, var(--kpi-main-a), transparent), linear-gradient(110deg, var(--kpi-main-b), var(--kpi-main-c));
+  --kpi-main-sub: #e9edff;
+  --kpi-main-shadow: 0 14px 32px rgb(50 64 170 / 0.24);
+  --kpi-lead: #fbdcb9;
+  --kpi-lead-chip: #fddfbd;
+  --kpi-lead-ic: #a84a06;
+  --kpi-lead-ln: #d97706;
+  --kpi-near: #ded2fb;
+  --kpi-near-chip: #e2d6fd;
+  --kpi-near-ic: #6431cf;
+  --kpi-near-ln: #7c3aed;
+  --kpi-order: #c3e1fa;
+  --kpi-order-chip: #cce5fc;
+  --kpi-order-ic: #075f94;
+  --kpi-order-ln: #0284c7;
+  --kpi-ok: #b9e6d3;
+  --kpi-ok-chip: #c1ead8;
+  --kpi-ok-ic: #0b6b49;
+  --kpi-ok-ln: #0d9467;
   color: var(--foreground);
 }
 .asal .nv,
@@ -602,6 +638,31 @@
   --n-card: #fffefa;
   --n-card-shadow: 0 2px 8px rgb(80 66 20 / 0.05);
   --n-avatar: #e9e4d6;
+  --n-glass: rgb(255 254 250 / 0.7);
+  --n-island: 0 12px 30px rgb(60 50 20 / 0.2);
+  --wave-fill: 0.2;
+  --chart-prev: #c3b68f;
+  --chart-grid: #f1ecdf;
+  --chart-base: #ddd5bf;
+  --tip-sub: #ddd8cb;
+  --ord-won: #2a2a2d;
+  --ord-way: #e0ab22;
+  --ord-lost: #d2503c;
+  --kpi-base: #fffefa;
+  --kpi-main-a: #5a4a1c;
+  --kpi-main-b: #29292c;
+  --kpi-main-c: #35332f;
+  --kpi-main: radial-gradient(ellipse 60% 150% at 100% 0%, var(--kpi-main-a), transparent), linear-gradient(115deg, var(--kpi-main-b), var(--kpi-main-c));
+  --kpi-main-shadow: 0 14px 30px rgb(60 50 20 / 0.2);
+  --kpi-lead: #fbd9ae;
+  --kpi-lead-chip: #fcdfba;
+  --kpi-lead-ic: #9c4505;
+  --kpi-near: #e0d5f6;
+  --kpi-near-chip: #e6dcfa;
+  --kpi-order: #cbe2f1;
+  --kpi-order-chip: #d3e8f6;
+  --kpi-ok: #c3e5cf;
+  --kpi-ok-chip: #cbead6;
 }
 .dark .nv,
 .dark.nv {
@@ -647,6 +708,39 @@
   --st-ord-solid: #30807e;
   --st-lost-solid: #b45a5c;
   --st-inv-solid: #677285;
+  --n-glass: rgb(140 166 255 / 0.12);
+  --n-island: inset 0 0 0 1px rgb(164 186 255 / 0.18), 0 12px 30px rgb(4 8 24 / 0.5);
+  --wave-fill: 0.36;
+  --chart-prev: #66729c;
+  --chart-grid: rgb(150 174 255 / 0.09);
+  --chart-base: rgb(150 174 255 / 0.24);
+  --tip-sub: #414d78;
+  --ord-won: #6f8df8;
+  --ord-way: #4a62c8;
+  --ord-lost: #e8695f;
+  --kpi-base: #141c38;
+  --kpi-edge: inset 0 0 0 1px rgb(164 186 255 / 0.13);
+  --kpi-pill: rgb(200 214 255 / 0.13);
+  --kpi-main-a: #3d5ee6;
+  --kpi-main-b: #3450cf;
+  --kpi-main-c: #2138a0;
+  --kpi-main-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.16);
+  --kpi-lead: #4a321d;
+  --kpi-lead-chip: #40373d;
+  --kpi-lead-ic: #f6b468;
+  --kpi-lead-ln: #f0a350;
+  --kpi-near: #35296a;
+  --kpi-near-chip: #343463;
+  --kpi-near-ic: #bda8ff;
+  --kpi-near-ln: #a78bfa;
+  --kpi-order: #153c66;
+  --kpi-order-chip: #203a5d;
+  --kpi-order-ic: #7cc8f8;
+  --kpi-order-ln: #4fb3f0;
+  --kpi-ok: #134338;
+  --kpi-ok-chip: #1d3e4b;
+  --kpi-ok-ic: #68dbb0;
+  --kpi-ok-ln: #43c596;
 }
 @theme inline {
   --color-n-item: var(--n-item);
@@ -661,6 +755,7 @@
   --color-n-pop: var(--n-pop);
   --color-n-card: var(--n-card);
   --color-n-avatar: var(--n-avatar);
+  --color-n-glass: var(--n-glass);
   --background-image-n-side: var(--n-side);
   --background-image-n-go: linear-gradient(120deg, var(--action), var(--action-end));
   --shadow-n-side: var(--n-side-shadow);
@@ -668,6 +763,7 @@
   --shadow-n-strip: var(--n-strip-shadow);
   --shadow-n-card: var(--n-card-shadow);
   --shadow-n-pop: 0 0 0 1px var(--border), 0 16px 44px rgb(10 16 38 / 0.2);
+  --shadow-n-island: var(--n-island);
   --shadow-n-ghost: 0 14px 34px rgb(10 16 38 / 0.24);
   --shadow-n-bar: 0 8px 30px rgb(10 16 38 / 0.2);
 }
@@ -882,6 +978,20 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
   .ajr-line-grow { animation: ajr-line-grow 700ms cubic-bezier(.21, .65, .3, 1) both; }
   .ajr-bar-grow { transform-origin: bottom; animation: ajr-bar-grow 500ms cubic-bezier(.21, .65, .3, 1) both; }
   .ajr-goal-grow { transform-origin: left; animation: ajr-goal-grow 700ms cubic-bezier(.21, .65, .3, 1) both; }
+}
+/* A wide chart shows its last note at rest, until the pointer comes to the plot. */
+@container (min-width: 800px) {
+  .ajr-plot:not(:hover) .ajr-rest { visibility: visible; }
+}
+/* The note of the chart: beside its point, turned inwards near the right edge; on a phone it slides to stay inside. */
+.ajr-tip { left: clamp(-2.25rem, calc(var(--x) - 5.5rem), calc(100% - 12rem)); }
+.ajr-tip[data-end] { right: max(-0.75rem, calc(100% - var(--x) - 5.5rem)); left: auto; }
+@container (min-width: 500px) {
+  .ajr-tip { left: calc(var(--x) + 14px); }
+  .ajr-tip:is([data-end='near'], [data-end='edge']) { right: calc(100% - var(--x) + 14px); left: auto; }
+}
+@container (min-width: 1000px) {
+  .ajr-tip[data-end='near'] { right: auto; left: calc(var(--x) + 14px); }
 }
 @keyframes ajr-line-grow { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px -8px -8px -8px); } }
 @keyframes ajr-bar-grow { from { transform: scaleY(0); } to { transform: none; } }

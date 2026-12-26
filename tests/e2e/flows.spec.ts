@@ -30,7 +30,7 @@ test('login: wrong password is refused, then the dashboard opens', async ({ page
   await page.getByLabel('Parol').fill(PASSWORD);
   await page.getByRole('button', { name: 'Kirish' }).click();
   await expect(page.getByRole('heading', { name: /Salom/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Shu oy oyligim' })).toBeVisible();
+  await expect(page.locator('[data-stat="Shu oy oyligim"]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Telefon qilish kerak' })).toBeVisible();
   for (const item of ['Bosh ekran', 'Lidlar', 'Buyurtmalar', 'Vazifalar', 'Analitika', 'AI agent']) {
     await expect(
@@ -368,7 +368,7 @@ test('settings: admin only', async ({ page }) => {
 
 test('ROP: room plan, workdays and assigning an unassigned lead', async ({ page }) => {
   await login(page, 'rop');
-  await expect(page.getByRole('heading', { name: /Xona rejasi/ })).toBeVisible();
+  await expect(page.locator('[data-stat="Xona rejasi"]')).toBeVisible();
   await page.getByRole('navigation', { name: 'Asosiy menyu' }).getByRole('link', { name: 'Xona' }).click();
   const plan = page.getByLabel('Kamola Nazarova: shu oy rejasi');
   await plan.fill('27 000 000');

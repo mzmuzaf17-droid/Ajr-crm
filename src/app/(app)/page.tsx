@@ -1,12 +1,15 @@
+import { BadgeCheck, ChartColumn, Handshake, ShoppingBag, UserPlus, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { cx } from '@/components/ui';
 import { WorkspaceToolbar } from '@/components/workspace-toolbar';
+import { Cards, type Card, type LinkCard } from '@/features/dashboard/cards';
+import { compact, percent } from '@/features/dashboard/chart';
 import { loadHome } from '@/features/dashboard/home';
 import {
   CallList,
   ExpectedList,
-  PayCard,
-  PlanCard,
+  PayDetail,
+  PlanDetail,
   type CallRow,
   type ExpectedRow,
   type TeamPlan,
@@ -20,17 +23,10 @@ import { OrdersBlock } from '@/features/orders/home-block';
 import { orderSummary } from '@/features/orders/queries';
 import { DEFAULT_DIAL, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
-import { date, local, money, number } from '@/lib/format';
+import { money, number } from '@/lib/format';
 import { periodRange } from '@/lib/period';
 
 export const metadata = { title: 'Bosh ekran' };
-
-const WEEKDAYS = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
-
-function weekday(now: Date) {
-  const l = local(now);
-  return WEEKDAYS[new Date(Date.UTC(l.y, l.m, l.d)).getUTCDay()];
-}
 
 type Tab = 'umumiy' | 'reyting';
 
@@ -40,7 +36,7 @@ function Tabs({ active, phone }: { active: Tab; phone?: boolean }) {
       href={href}
       aria-current={active === key ? 'page' : undefined}
       className={cx(
-        'flex h-9 items-center justify-center rounded-[18px] px-[15px] font-semibold whitespace-nowrap',
+        'flex h-9 items-center justify-center rounded-[18px] px-4 font-semibold whitespace-nowrap',
         phone && 'flex-1',
         active === key ? 'bg-primary text-primary-fg' : 'hover:text-primary-strong',
       )}
@@ -52,8 +48,8 @@ function Tabs({ active, phone }: { active: Tab; phone?: boolean }) {
     <nav
       aria-label="Bosh ekran bo‘limlari"
       className={cx(
-        'flex h-11 flex-none items-center gap-0.5 rounded-[22px] p-1',
-        phone ? 'bg-n-strip shadow-n-strip md:hidden' : 'bg-muted max-md:hidden',
+        'flex h-11 flex-none items-center gap-0.5 rounded-[22px] bg-n-glass p-1',
+        phone ? 'md:hidden' : 'max-md:hidden',
       )}
     >
       {tab('umumiy', 'Umumiy', '/')}
@@ -62,26 +58,20 @@ function Tabs({ active, phone }: { active: Tab; phone?: boolean }) {
   );
 }
 
-/** The greeting and the tabs stand in the top row; on a phone the tabs are the first row of the page. */
-function Frame({ me, tab, now, children }: { me: Me; tab: Tab; now: Date; children: React.ReactNode }) {
+/** The tabs stand beside the greeting (HomeBar); on a phone they are the first row of the page. */
+function Frame({ me, tab, children }: { me: Me; tab: Tab; children: React.ReactNode }) {
   return (
     <div className="nv @container min-w-0 text-sm leading-[1.45]">
+      {/* The greeting on the screen is the search button; a page still needs its name. */}
+      <h1 className="sr-only">Salom, {me.full_name.split(' ')[0]}</h1>
       <WorkspaceToolbar>
-        <div className="min-w-0 flex-none px-2 md:pr-2.5">
-          <h1 className="text-[17px] leading-[22px] font-semibold whitespace-nowrap">
-            Salom, {me.full_name.split(' ')[0]}
-          </h1>
-          <div className="text-[13px] leading-[18px] whitespace-nowrap text-subtle">
-            {date(now)}, {weekday(now)}
-          </div>
-        </div>
         <Tabs active={tab} />
       </WorkspaceToolbar>
       <div
         className={cx(
           'flex flex-col gap-2 @min-[900px]:gap-3',
           // On a computer the whole page fits the window and the lists scroll inside; a low window scrolls as usual.
-          '@min-[900px]:h-[max(calc(100dvh-6.25rem),46.25rem)]',
+          '@min-[900px]:h-[max(calc(100dvh-5.25rem-var(--page-end)),45.0625rem)]',
         )}
       >
         <Tabs active={tab} phone />
@@ -95,7 +85,7 @@ function rooms(n: number) {
   return `${number(n)} xonadan`;
 }
 
-async function RatingView({ me, period, byRoom, now }: { me: Me; period: RatingPeriod; byRoom: boolean; now: Date }) {
+async function RatingView({ me, period, byRoom }: { me: Me; period: RatingPeriod; byRoom: boolean }) {
   const { people, all } = await db(me, async (tx) => {
     const [people, all] = await Promise.all([loadRating(tx, period), loadRooms(tx, period)]);
     return { people, all };
@@ -159,7 +149,7 @@ async function RatingView({ me, period, byRoom, now }: { me: Me; period: RatingP
       }));
 
   return (
-    <Frame me={me} tab="reyting" now={now}>
+    <Frame me={me} tab="reyting">
       <Stats label={period === 'day' ? 'Reyting, bugun' : 'Reyting, shu oy'} items={stats} />
       <section
         data-panel
@@ -188,6 +178,15 @@ async function RatingView({ me, period, byRoom, now }: { me: Me; period: RatingP
   );
 }
 
+const LABELS = {
+  operator: ['Olgan lidlaringiz', 'Yozgan zakazlaringiz', 'ROP tasdiqlagani'],
+  rop: ['Xona olgan lidlar', 'Xona yozgan zakazlar', 'Tasdiqlangan zakazlar'],
+  admin: ['Kelgan lidlar', 'Yozilgan zakazlar', 'Tasdiqlangan zakazlar'],
+} as const;
+
+/** The number and "so‘m" apart: the word is smaller on a card. */
+const sum = (n: number) => ({ value: number(n), unit: 'so‘m' });
+
 const CALLS = `t.bucket in ('overdue', 'today') and t.kind in ('call', 'retry', 'callback')`;
 
 export default async function HomePage({
@@ -199,11 +198,9 @@ export default async function HomePage({
   const sp = await searchParams;
   const now = new Date();
   if (sp.tab === 'reyting')
-    return (
-      <RatingView me={me} period={sp.davr === 'bugun' ? 'day' : 'month'} byRoom={sp.kim === 'xonalar'} now={now} />
-    );
+    return <RatingView me={me} period={sp.davr === 'bugun' ? 'day' : 'month'} byRoom={sp.kim === 'xonalar'} />;
   const operator = me.role === 'operator';
-  // B1.5: the "Buyurtmalar" block, this month unless other days are chosen.
+  // B1.5: "Zakazlar qayerda", this month unless other days are chosen.
   const span = periodRange({
     dan: typeof sp.dan === 'string' ? sp.dan : undefined,
     gacha: typeof sp.gacha === 'string' ? sp.gacha : undefined,
@@ -238,41 +235,86 @@ export default async function HomePage({
     ]);
     return { home, calls, tally: tally!, expected, plan, dial: tel?.v ?? DEFAULT_DIAL, orders };
   });
+  const { days } = home.month;
+  const main: Card = {
+    tone: 'main',
+    days: days.map((d) => d.ok_sum),
+    ...(home.pay
+      ? {
+          icon: Wallet,
+          label: 'Shu oy oyligim',
+          ...sum(home.pay.total),
+          note: `${compact(home.pay.bonus_amount)} fiksagacha ${money(home.pay.to_next_bonus)}`,
+        }
+      : {
+          icon: ChartColumn,
+          label: me.role === 'rop' ? 'Xona rejasi' : 'Hamma xonalar rejasi',
+          ...(plan!.plan > 0
+            ? {
+                value: `${Math.round((100 * plan!.sold) / plan!.plan)}%`,
+                note: plan!.sold < plan!.plan ? `rejagacha ${money(plan!.plan - plan!.sold)}` : 'reja bajarildi',
+              }
+            : { value: '—', note: 'reja hali qo‘yilmagan' }),
+        }),
+  };
+  const names = LABELS[me.role === 'operator' || me.role === 'rop' ? me.role : 'admin'];
+  const items: LinkCard[] = [
+    {
+      tone: 'lead',
+      icon: UserPlus,
+      label: names[0],
+      value: number(home.leads),
+      unit: 'ta',
+      growth: percent(home.leads_before, home.leads),
+      note: `bugun ${number(home.leads_today)} ta`,
+      days: days.map((d) => d.leads),
+      href: '/lidlar',
+    },
+    {
+      tone: 'near',
+      icon: Handshake,
+      label: 'Olishga yaqin mijozlar',
+      value: number(home.expected),
+      unit: 'ta',
+      note: home.expected_today ? `${number(home.expected_today)} tasi bugunga` : 'bugunga yo‘q',
+      days: days.map((d) => d.near),
+      href: '/lidlar?view=list&etap=almost',
+    },
+    {
+      tone: 'order',
+      icon: ShoppingBag,
+      label: names[1],
+      value: number(home.placed_count),
+      unit: 'ta',
+      growth: percent(home.placed_before, home.placed_count),
+      note: `bugun ${number(home.placed_today)} ta`,
+      days: days.map((d) => d.count),
+      href: '/buyurtmalar',
+    },
+    {
+      tone: 'ok',
+      icon: BadgeCheck,
+      label: names[2],
+      value: number(home.confirmed_count),
+      unit: 'ta',
+      note: money(home.confirmed_sum),
+      days: days.map((d) => d.ok_count),
+      href: '/buyurtmalar',
+    },
+  ];
+  const row =
+    'flex flex-col gap-2 @min-[900px]:grid @min-[900px]:grid-cols-[minmax(0,1fr)_340px] @min-[900px]:gap-3 @min-[1160px]:grid-cols-[minmax(0,1fr)_372px]';
   return (
-    <Frame me={me} tab="umumiy" now={now}>
-      <Stats
-        label="Shu oy"
-        items={[
-          { label: 'Chiqargan zakaz', value: money(home.placed_sum), sub: `${number(home.placed_count)} ta` },
-          { label: 'Tasdiqlangan zakaz', value: money(home.confirmed_sum), sub: `${number(home.confirmed_count)} ta` },
-          {
-            label: operator ? 'Olgan lidlar' : 'Kelgan lidlar',
-            value: `${number(home.leads)} ta`,
-            sub: `bugun ${number(home.leads_today)} ta yangi`,
-          },
-          {
-            label: 'Kutilayotgan zakaz',
-            value: `${number(home.expected)} ta`,
-            sub: `bugun ${number(home.expected_today)} tasi`,
-          },
-        ]}
-      />
-      <div className="flex flex-col gap-2 @min-[900px]:grid @min-[900px]:h-[336px] @min-[900px]:flex-none @min-[900px]:grid-cols-[minmax(0,1fr)_340px] @min-[900px]:gap-3 @min-[1160px]:grid-cols-[minmax(0,1fr)_372px]">
+    <Frame me={me} tab="umumiy">
+      <Cards main={main} detail={home.pay ? <PayDetail pay={home.pay} /> : <PlanDetail plan={plan!} />} items={items} />
+      <div className={cx(row, '@min-[900px]:h-[330px] @min-[900px]:flex-none')}>
         <SalesChart data={{ today: home.today, day: home.day, month: home.month, year: home.year }} />
-        <div className="grid @max-[899px]:order-first">
-          {home.pay ? (
-            <PayCard pay={home.pay} />
-          ) : (
-            <PlanCard plan={plan!} title={me.role === 'rop' ? 'Xona rejasi' : 'Hamma xonalar rejasi'} />
-          )}
-        </div>
+        <OrdersBlock sum={orders} from={span.from} to={span.to} custom={span.key === 'tanlov'} />
       </div>
-      <div className="flex min-h-0 flex-col gap-2 @min-[900px]:grid @min-[900px]:flex-1 @min-[900px]:grid-cols-[minmax(0,1fr)_340px] @min-[900px]:gap-3 @min-[1160px]:grid-cols-[minmax(0,1fr)_372px]">
+      <div className={cx(row, 'min-h-0 @min-[900px]:flex-1')}>
         <CallList rows={calls} count={tally.n} late={tally.late} now={now} dial={dial} />
         <ExpectedList rows={expected} count={home.expected} now={now} dial={dial} />
       </div>
-      {/* B1.5: one strip at the bottom, so the first calls stay on a small laptop screen without a scroll (U34). */}
-      <OrdersBlock sum={orders} from={span.from} to={span.to} custom={span.key === 'tanlov'} />
     </Frame>
   );
 }

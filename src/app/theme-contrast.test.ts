@@ -274,6 +274,21 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
   ] as [string, keyof typeof at][])('%s on the %s ≥ 4.5:1', (k, on) => {
     expect(contrast(hex(nav[k]!), at[on])).toBeGreaterThanOrEqual(AA);
   });
+  // The five cards of the home screen (U39): words on the strongest colour of each card, the sign on its chip.
+  it.each(['lead', 'near', 'order', 'ok'])('home card "%s" ≥ 4.5:1', (k) => {
+    for (const end of [nav['--kpi-base']!, nav[`--kpi-${k}`]!])
+      for (const word of ['--foreground', '--muted-foreground', '--success-fg'])
+        expect(contrast(hex(nav[word]!), hex(end)), `${word} on ${end}`).toBeGreaterThanOrEqual(AA);
+    expect(contrast(hex(nav[`--kpi-${k}-ic`]!), hex(nav[`--kpi-${k}-chip`]!))).toBeGreaterThanOrEqual(AA);
+  });
+  it.each(['a', 'b', 'c'])('the first home card, colour %s ≥ 4.5:1', (k) => {
+    for (const word of ['#ffffff', nav['--kpi-main-sub']!])
+      expect(contrast(hex(word), hex(nav[`--kpi-main-${k}`]!)), word).toBeGreaterThanOrEqual(AA);
+  });
+  it('the note of the home chart ≥ 4.5:1', () => {
+    expect(contrast(hex(nav['--tip-sub']!), hex(nav['--foreground']!))).toBeGreaterThanOrEqual(AA);
+    expect(contrast(lay('--n-strip', page), hex(nav['--foreground']!))).toBeGreaterThanOrEqual(AA);
+  });
   it.each(['new', 'na', 'cons', 'cb', 'alm', 'ord', 'lost', 'inv'])('white on the solid stage colour %s', (k) => {
     expect(contrast([255, 255, 255], hex(nav[`--st-${k}-solid`]!))).toBeGreaterThanOrEqual(AA);
   });

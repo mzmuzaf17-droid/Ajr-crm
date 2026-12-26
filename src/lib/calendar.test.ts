@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addMonths, dayLabel, monthGrid, parseTime, stepTime, timeSlots } from './calendar';
+import { addDays, addMonths, dayLabel, monthGrid, parseTime, rangeLabel, stepTime, timeSlots } from './calendar';
 
 describe('Uzbek calendar helpers (U21)', () => {
   it('adds days across months and years', () => {
@@ -48,5 +48,14 @@ describe('Uzbek calendar helpers (U21)', () => {
 
   it('lists 15-minute slots', () => {
     expect(timeSlots('09:00', '10:00')).toEqual(['09:00', '09:15', '09:30', '09:45']);
+  });
+});
+
+describe('rangeLabel', () => {
+  it('one day, days of one month, days of two months', () => {
+    expect(rangeLabel('2026-12-18', '2026-12-18')).toBe('18-dek');
+    expect(rangeLabel('2026-12-01', '2026-12-18')).toBe('1–18-dek');
+    expect(rangeLabel('2026-11-28', '2026-12-03')).toBe('28-noy – 3-dek');
+    expect(rangeLabel('2025-12-01', '2026-12-18')).toBe('1-dek – 18-dek');
   });
 });
