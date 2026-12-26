@@ -8,6 +8,7 @@ import {
   Megaphone,
   PackageCheck,
   Settings,
+  ShoppingBag,
   Sparkles,
   Truck,
   Users,
@@ -37,6 +38,8 @@ export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' |
       icon: Users,
       badge: { n: counts.newLeads, late: false, title: 'yangi lid qo‘ng‘iroq kutmoqda' },
     },
+    // B1.5: every order and how it went (the logistics keeps its own "Zakazlar").
+    { href: '/buyurtmalar', label: 'Buyurtmalar', icon: ShoppingBag },
     {
       href: '/vazifalar',
       label: 'Vazifalar',

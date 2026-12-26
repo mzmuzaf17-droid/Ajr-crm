@@ -98,6 +98,8 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         order_approval: r.order_approval,
         order_delivery: r.order_delivery,
         order_return_reason: r.order_return_reason,
+        order_done_at: r.order_done_at ? new Date(r.order_done_at).toISOString() : null,
+        lane: r.lane,
         is_repeat: r.is_repeat,
         last_note: oneLine(r.last_note),
         dial: dialHref(r.phone_e164, dial),

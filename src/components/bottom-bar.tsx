@@ -18,8 +18,11 @@ export function BottomBar({ me, demo, news }: { me: Person; demo: boolean; news:
   const { work, team, grow, admin } = navItems(me.role, news);
   // The ROP and the admin answer orders all day (B1.4): their list takes the place an operator has for "Analitika".
   const fourth = team[0] ?? grow[0];
-  const main = fourth ? [...work, fourth] : work;
-  const rest = [...grow, ...team, ...admin].filter((n) => n !== fourth);
+  // B1.5: a phone keeps four buttons; "Buyurtmalar" is the first line of "Yana".
+  const orders = work.filter((n) => n.href === '/buyurtmalar');
+  const daily = work.filter((n) => n.href !== '/buyurtmalar');
+  const main = fourth ? [...daily, fourth] : daily;
+  const rest = [...orders, ...grow, ...team, ...admin].filter((n) => n !== fourth);
   const inMore = pathname === '/profil' || rest.some((n) => isActive(n.href, pathname));
 
   // What is late in "Yana" shows on its button, or nobody on a phone would know.

@@ -56,6 +56,10 @@ export interface LeadRow {
   order_approval: Approval | null;
   order_delivery: DeliveryState | null;
   order_return_reason: ReturnReason | null;
+  /** B1.5: when the logistics marked Uspeshka or Atkaz */
+  order_done_at: Date | null;
+  /** B1.5: the lane of the board, from v_leads (an Uspeshka or Atkaz moves there one day after the mark) */
+  lane: Lane;
   lost_reason: LostReason | null;
   lost_note: string | null;
 }
@@ -128,9 +132,8 @@ export function where(f: LeadFilter, params: unknown[]): string {
     else if (digits.length === 4 && digits === f.q.replace(/\s/g, '')) w.push(`phone_last4 = ${p(digits)}`);
     else w.push(`full_name ilike ${p(`%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)}`);
   }
-  if (f.stage === 'won' || f.stage === 'confirmed')
-    w.push(`stage = 'confirmed'`, `order_delivery is ${f.stage === 'won' ? 'not ' : ''}distinct from 'delivered'`);
-  else if (f.stage) w.push(`stage = ${p(f.stage)}`);
+  // A lane, as on the board (B1.5): "Zakaz" keeps a marked order one day, then it is in "Uspeshka" or "Atkaz".
+  if (f.stage) w.push(`lane = ${p(f.stage)}`);
   if (f.source) w.push(`source_id = ${p(f.source)}`);
   if (f.product) w.push(`product_id = ${p(f.product)}`);
   if (f.owner === 'none') w.push('owner_id is null');
@@ -143,10 +146,10 @@ export function where(f: LeadFilter, params: unknown[]): string {
 
 export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, district, address, product_id, product_name, source_name, source_kind,
   note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note,
-  order_approval, order_delivery, order_return_reason`;
+  order_approval, order_delivery, order_return_reason, order_done_at, lane`;
 
-/** The lane of the board, in SQL (the same as laneOf). */
-const LANE = `case when stage = 'confirmed' and order_delivery = 'delivered' then 'won' else stage::text end`;
+/** The lane of the board: worked out in v_leads (B1.5). */
+const LANE = 'lane';
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
   const params: unknown[] = [];
@@ -171,9 +174,9 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
       `select ${LANE} as lane, count(*)::int as n from public.v_leads ${scope} group by 1`,
       params,
     ),
-    tx.q<LeadRow & { lane: Lane; last_note: string | null }>(
+    tx.q<LeadRow & { last_note: string | null }>(
       `select x.*, coalesce(n.note, x.note) as last_note from (
-       select ${LEAD_COLS}, ${LANE} as lane, row_number() over (partition by ${LANE} order by
+       select ${LEAD_COLS}, row_number() over (partition by ${LANE} order by
          case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
        from public.v_leads ${scope}
      ) x

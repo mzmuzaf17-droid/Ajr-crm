@@ -3,9 +3,9 @@ import { LANE_LABEL, type Lane, type Stage } from '@/lib/labels';
 
 export type Action = Exclude<Stage, 'new'>;
 
-/** The lane a lead stands in: an order marked Uspeshka has its own (B1.4). */
-export const laneOf = (l: { stage: Stage; order_delivery: DeliveryState | null }): Lane =>
-  l.stage === 'confirmed' && l.order_delivery === 'delivered' ? 'won' : l.stage;
+/** The lane a lead stands in (B1.4, B1.5): v_leads works it out; an order marked Uspeshka or Atkaz stays in
+ *  "Zakaz" one day, then stands in "Uspeshka" or "Atkaz". */
+export const laneOf = (l: { lane: Lane }): Lane => l.lane;
 
 /**
  * Which stages a lead can move to from its current one (the database checks the same).

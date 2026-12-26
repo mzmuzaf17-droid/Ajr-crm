@@ -16,9 +16,12 @@ import { Stats, type Stat } from '@/features/dashboard/stats';
 import { panel, smallItem, smallTrack } from '@/features/dashboard/styles';
 import { loadRating, loadRooms, type RatingPeriod } from '@/features/rating/queries';
 import { RankTable, type RankRow } from '@/features/rating/rating-table';
+import { OrdersBlock } from '@/features/orders/home-block';
+import { orderSummary } from '@/features/orders/queries';
 import { DEFAULT_DIAL, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe, type Me } from '@/lib/auth';
 import { date, local, money, number } from '@/lib/format';
+import { periodRange } from '@/lib/period';
 
 export const metadata = { title: 'Bosh ekran' };
 
@@ -161,7 +164,10 @@ async function RatingView({ me, period, byRoom, now }: { me: Me; period: RatingP
       <section
         data-panel
         aria-labelledby="rating-title"
-        className={cx(panel, 'no-scrollbar min-h-0 flex-1 px-2 pt-3 pb-2.5 @min-[900px]:overflow-y-auto @min-[900px]:px-2.5')}
+        className={cx(
+          panel,
+          'no-scrollbar min-h-0 flex-1 px-2 pt-3 pb-2.5 @min-[900px]:overflow-y-auto @min-[900px]:px-2.5',
+        )}
       >
         <div className="flex flex-wrap items-center gap-2.5 px-1 pb-1 @min-[640px]:pl-3.5">
           <h2 id="rating-title" className="mr-auto text-[15px] leading-5 font-semibold max-md:w-full max-md:pl-2">
@@ -197,8 +203,13 @@ export default async function HomePage({
       <RatingView me={me} period={sp.davr === 'bugun' ? 'day' : 'month'} byRoom={sp.kim === 'xonalar'} now={now} />
     );
   const operator = me.role === 'operator';
-  const { home, calls, tally, expected, plan, dial } = await db(me, async (tx) => {
-    const [home, calls, [tally], expected, [plan], [tel]] = await Promise.all([
+  // B1.5: the "Buyurtmalar" block, this month unless other days are chosen.
+  const span = periodRange({
+    dan: typeof sp.dan === 'string' ? sp.dan : undefined,
+    gacha: typeof sp.gacha === 'string' ? sp.gacha : undefined,
+  });
+  const { home, calls, tally, expected, plan, dial, orders } = await db(me, async (tx) => {
+    const [home, calls, [tally], expected, [plan], [tel], orders] = await Promise.all([
       loadHome(tx),
       tx.q<CallRow>(
         `select t.id, t.lead_id, l.full_name, l.phone_e164 as phone, l.stage, t.due_at
@@ -223,8 +234,9 @@ export default async function HomePage({
                     coalesce(sum((s->>'today_needed')::bigint),0)::bigint as today_needed from ps`,
           ),
       tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
+      orderSummary(tx, { from: span.from, to: span.to }),
     ]);
-    return { home, calls, tally: tally!, expected, plan, dial: tel?.v ?? DEFAULT_DIAL };
+    return { home, calls, tally: tally!, expected, plan, dial: tel?.v ?? DEFAULT_DIAL, orders };
   });
   return (
     <Frame me={me} tab="umumiy" now={now}>
@@ -259,6 +271,8 @@ export default async function HomePage({
         <CallList rows={calls} count={tally.n} late={tally.late} now={now} dial={dial} />
         <ExpectedList rows={expected} count={home.expected} now={now} dial={dial} />
       </div>
+      {/* B1.5: one strip at the bottom, so the first calls stay on a small laptop screen without a scroll (U34). */}
+      <OrdersBlock sum={orders} from={span.from} to={span.to} custom={span.key === 'tanlov'} />
     </Frame>
   );
 }
