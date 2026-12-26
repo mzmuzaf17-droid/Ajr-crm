@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { LogoWord } from '@/components/logo';
+import { LogoFull } from '@/components/logo';
 import { panelClass } from '@/components/ui';
 import { getMe } from '@/lib/auth';
 import { isDemo } from '@/lib/db';
@@ -19,7 +19,7 @@ export default async function LoginPage() {
         <Seeds />
         <SedanaFlower />
         <div className="ks-brand">
-          <LogoWord />
+          <LogoFull />
           <span>CRM</span>
         </div>
         <p className="ks-motto">

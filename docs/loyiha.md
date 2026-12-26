@@ -439,11 +439,11 @@ Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; ki
 - **O'zgarmadi:** login + parol, urinishlar cheklovi, sessiya. Baza o'zgarmadi, shuning uchun bitta commitni qaytarish kifoya.
 - Tekshirish: `tests/e2e/login.spec.ts`, `src/lib/greeting.test.ts`, `src/app/theme-contrast.test.ts`.
 
-### UX tuzatish 15 (2026-12-26) — U39: yangi logotip va AJR ranglari
+### UX tuzatish 15 (2026-12-26) — U39: AJR logotipi va AJR ranglari
 
-Muzaffar: nom AJR CRM bo'lib qoladi, logotip va uslub o'zgaradi.
+Muzaffar: nom AJR CRM bo'lib qoladi, logotip AJR'ning o'ziniki, uslub o'zgaradi.
 
-- **Logotip** (`src/components/logo.tsx`, `src/app/icon.svg`): A, J, R harflarining o'zi, J nuqtasi o'rnida sedana doni. Kichik joyda faqat oltin fondagi J.
+- **Logotip** (`src/components/logo.tsx`, `src/app/icon.png`): AJR'ning asl oltin logotipi. Kirish sahifasida to'liq, yon panelda faqat harflari, brauzer varag'ida J harfi.
 - **Ranglar:** "Muz" (ko'k) o'rniga "Sedana": iliq oq maydon, qora, oltin faqat asosiy tugma va tanlangan joyda. "Tun" ham qora va oltin. "Asal" qoldi. Yon panel hamma ko'rinishda qora.
 - **O'zgarmadi:** etap ranglari, tugmalar joyi, ish tartibi, baza.
 - Tekshirish: `src/app/theme-contrast.test.ts`, `tests/e2e/themes.spec.ts`, `tests/e2e/login.spec.ts`.

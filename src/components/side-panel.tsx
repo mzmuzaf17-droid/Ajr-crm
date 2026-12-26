@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { News } from '@/features/notifications/queries';
 import { money } from '@/lib/format';
 import { STAGE_LABEL, stageStyle } from '@/lib/labels';
-import { LogoMark } from './logo';
+import { LogoLetters } from './logo';
 import { badgeText, isActive, navItems, type NavItem } from './nav-items';
 import { OperatorMenu, type Person } from './operator-menu';
 import { cx } from './ui';
@@ -85,10 +85,10 @@ export function SidePanel({
       <div
         className={cx('flex flex-none items-center', folded ? 'h-[84px] flex-col gap-1.5 pt-1' : 'h-11 gap-2.5 pl-1.5')}
       >
-        <LogoMark className="size-9 shrink-0" />
+        <LogoLetters className="h-auto w-[46px] shrink-0" />
         {!folded && (
           <span className="flex min-w-0 flex-1 items-center gap-2 text-[16px] font-semibold whitespace-nowrap">
-            AJR CRM
+            <span>CRM</span>
             {demo && (
               <span
                 title="Demo rejim: barcha ma’lumotlar soxta"
