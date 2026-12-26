@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PRICE_FORMATS } from './prices';
 
 const words = (max: number) =>
   z
@@ -16,6 +17,8 @@ export const orderSchema = z.object({
     .optional()
     .or(z.literal('').transform(() => undefined)),
   note: words(1000),
+  /** B2.3: the price table; without it the database takes the one of the lead's section */
+  price_format: z.enum(PRICE_FORMATS).optional(),
   items: z
     .array(
       z.object({

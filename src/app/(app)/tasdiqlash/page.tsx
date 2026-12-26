@@ -2,6 +2,7 @@ import { AutoRefresh } from '@/components/auto-refresh';
 import { Card, EmptyState, PageHeader } from '@/components/ui';
 import { OrderList } from '@/features/delivery/order-list';
 import type { PathOrder } from '@/features/delivery/rules';
+import { priceNote, type PriceFormat } from '@/features/leads/prices';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, when } from '@/lib/format';
@@ -21,6 +22,9 @@ interface Row {
   address: string | null;
   note: string | null;
   total: number;
+  price_format: PriceFormat | null;
+  table_total: number | null;
+  pipeline: 'lidlar' | 'baza';
   items: PathOrder['items'];
 }
 
@@ -31,7 +35,7 @@ export default async function ApprovePage() {
     const [rows, [sums], [tel]] = await Promise.all([
       tx.q<Row>(
         `select order_id, lead_id, room_name, operator_name, placed_at, delivery_date::text, delivery_version, full_name,
-           phone, address, note, total::float8 as total, items
+           phone, address, note, total::float8 as total, price_format, table_total::float8 as table_total, pipeline, items
          from public.v_order_desk where step = 'waiting' order by placed_at, order_id limit 100`,
       ),
       tx.q<{ n: number; total: number }>(
@@ -79,6 +83,7 @@ export default async function ApprovePage() {
             dial: dialHref(r.phone, dial),
             address: r.address ?? '',
             note: r.note,
+            price: priceNote(r.price_format, r.total, r.table_total, r.pipeline),
             meta: [
               r.delivery_date && `Yetkazish: ${date(`${r.delivery_date}T12:00:00+05:00`)}`,
               `${r.operator_name ?? 'Operator'}, ${when(r.placed_at, now)}`,

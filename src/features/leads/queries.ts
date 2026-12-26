@@ -4,6 +4,7 @@ import type { Lane, LostReason, Role, SourceKind, Stage, TaskKind } from '@/lib/
 import { LANES } from '@/lib/labels';
 import type { Approval, DeliveryState, FixReason, ReturnReason } from '@/features/delivery/rules';
 import type { Caution } from './card/caution-rows';
+import { usualFormat, type PriceFormat, type PriceTable } from './prices';
 
 export type Pipeline = 'lidlar' | 'baza';
 
@@ -250,6 +251,9 @@ export interface CardOrder {
   delivered_at: Date | null;
   delivery_state: DeliveryState | null;
   delivery_version: number;
+  /** B2.3: the price table it was written by, and what the table said then */
+  price_format: PriceFormat | null;
+  table_total: number | null;
   courier_id: string | null;
   courier_name: string | null;
   courier_phone: string | null;
@@ -349,7 +353,7 @@ export async function leadCard(tx: Tx, id: string) {
          (select o.id, o.total, o.address, o.delivery_date::text, o.note, o.delivery_state, o.delivery_version,
                  o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason,
                  o.course_end::text, o.approval, o.approval_reason, o.approval_note, o.approved_at,
-                 public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at
+                 public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at, o.price_format, o.table_total
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
          (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,
@@ -398,14 +402,18 @@ export interface OrderStart {
   cautions: Caution[];
   /** orders the client sent back, from the third one on (B4.3): take the money first */
   returns: number | null;
+  /** B2.3: the three price tables and the one this client starts with */
+  prices: PriceTable;
+  format: PriceFormat;
 }
 
 export function orderStartOf(
-  lead: Pick<CardLead, 'full_name' | 'product_id' | 'region' | 'district' | 'address'>,
+  lead: Pick<CardLead, 'full_name' | 'product_id' | 'region' | 'district' | 'address' | 'pipeline'>,
   profile: Pick<Profile, 'allergy' | 'chronic' | 'pregnancy' | 'gender'> | null,
   last: string | null,
   cautions: Caution[],
   returns: number | null,
+  prices: PriceTable,
 ): OrderStart {
   const home = [lead.region, lead.district].filter(Boolean).join(', ');
   const empty = (v?: string | null) => !v?.trim();
@@ -421,12 +429,18 @@ export function orderStartOf(
     ].filter((x): x is string => !!x),
     cautions,
     returns,
+    prices,
+    format: usualFormat(lead.pipeline),
   };
 }
 
 /** B4.3: how many orders the client sent back; null while there is no reason to ask for money first. */
 export const prepayAdvice = async (tx: Tx, id: string) =>
   (await tx.q<{ n: number | null }>('select public.prepay_advice($1) as n', [id]))[0]!.n;
+
+/** B2.3: Sozlamalar → Narxlar. */
+export const priceTable = async (tx: Tx) =>
+  (await tx.q<{ v: PriceTable }>(`select value as v from public.settings where key = 'prices'`))[0]!.v;
 
 export const leadCautions = (tx: Tx, id: string) =>
   // B3.1: questionnaire answers against the product caution rules.
@@ -439,10 +453,11 @@ export async function orderStart(tx: Tx, id: string): Promise<OrderStart | null>
     region: string | null;
     district: string | null;
     address: string | null;
+    pipeline: Pipeline;
     profile: Profile | null;
     last: string | null;
   }>(
-    `select l.full_name, l.product_id, l.region, l.district, l.address,
+    `select l.full_name, l.product_id, l.region, l.district, l.address, l.pipeline,
        (select to_jsonb(p) from (select allergy, chronic, pregnancy, gender
           from public.customer_profile where customer_id = l.customer_id) p) as profile,
        (select o.address from public.v_leads k join public.orders o on o.id = k.order_id
@@ -450,7 +465,16 @@ export async function orderStart(tx: Tx, id: string): Promise<OrderStart | null>
      from public.v_leads l where l.id = $1`,
     [id],
   );
-  return row ? orderStartOf(row, row.profile, row.last, await leadCautions(tx, id), await prepayAdvice(tx, id)) : null;
+  return row
+    ? orderStartOf(
+        row,
+        row.profile,
+        row.last,
+        await leadCautions(tx, id),
+        await prepayAdvice(tx, id),
+        await priceTable(tx),
+      )
+    : null;
 }
 
 /** Prev / next lead inside the same filter; only return the matching row. */

@@ -2,6 +2,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
+import { PRICE_FORMATS, PRICE_QTY } from '@/features/leads/prices';
 import { run } from '@/lib/action';
 import { db, requireMe } from '@/lib/auth';
 
@@ -220,11 +221,20 @@ export async function saveTelephony(input: z.input<typeof telephonySchema>, newT
   }, [...PAGES, '/lidlar']);
 }
 
+const FILL = 'Narxlar jadvalida hamma katakni to‘ldiring';
+const sum = z.number(FILL).int(FILL).positive(FILL);
+/** B2.3: the three price tables; the database checks the sums against each other. */
+const pricesSchema = z.record(
+  z.enum(PRICE_FORMATS),
+  z.object({ totals: z.array(sum).length(PRICE_QTY.length), above: sum }),
+);
+
 const batchSchema = z.object({
   rooms: z.array(roomSchema.required({ id: true })).max(50),
   products: z.array(productSchema.required({ id: true })).max(200),
   settings: z.partialRecord(z.enum(SETTINGS), z.number().positive()),
   telephony: telephonySchema.optional(),
+  prices: pricesSchema.optional(),
 });
 
 /** One "Saqlash" for the settings page: every edited row in one transaction (all or nothing). */
@@ -246,6 +256,7 @@ export async function saveSettingsBatch(input: z.input<typeof batchSchema>) {
         for (const p of b.products) await tx.q('select public.admin_save_product($1)', [p]);
         for (const [k, v] of Object.entries(b.settings))
           await tx.q('select public.admin_set_setting($1, $2::jsonb)', [k, JSON.stringify(v)]);
+        if (b.prices) await tx.q('select public.admin_set_prices($1)', [b.prices]);
         if (b.telephony) await tx.q('select public.admin_set_telephony($1, null)', [b.telephony]);
       }),
     [...PAGES, '/', '/xona', '/lidlar', '/profil'],

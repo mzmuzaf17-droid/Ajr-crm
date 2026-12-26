@@ -1,11 +1,13 @@
 import { Trophy } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar, Card, CardTitle, Notice, Stat } from '@/components/ui';
+import { PRICE_FORMATS, PRICE_LABEL, PRICE_QTY } from '@/features/leads/prices';
+import { priceTable } from '@/features/leads/queries';
 import { loadRating } from '@/features/rating/queries';
 import { PlaceBadge } from '@/features/rating/rating-table';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, pct } from '@/lib/format';
-import { PRICE_HINT, ROLE_LABEL, STAFF_ROLES } from '@/lib/labels';
+import { ROLE_LABEL, STAFF_ROLES } from '@/lib/labels';
 import { ProfileSettings } from './profile-settings';
 
 export const metadata = { title: 'Profil' };
@@ -37,8 +39,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const me = await requireMe(STAFF_ROLES);
   const { parol } = await searchParams;
   const isOperator = me.role === 'operator';
-  const { info, results, places, products } = await db(me, async (tx) => {
-    const [[info], products] = await Promise.all([
+  const { info, results, places, products, prices } = await db(me, async (tx) => {
+    const [[info], products, prices] = await Promise.all([
       tx.q<Info>(
         `select u.login, u.sip_ext, u.created_at, r.name as room_name,
            (select string_agg(x.full_name, ', ' order by x.full_name) from public.users x
@@ -49,8 +51,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       tx.q<{ id: string; name: string; price: number }>(
         'select id, name, price from public.products where is_active order by sort, name',
       ),
+      // The logistics does not sell: the table is closed to it.
+      me.role === 'logistics' ? null : priceTable(tx),
     ]);
-    if (!isOperator) return { info: info!, results: null, places: null, products };
+    if (!isOperator) return { info: info!, results: null, places: null, products, prices };
     const [[r], day, month] = await Promise.all([
       tx.q<Results>(
         `select (p->>'plan')::bigint as plan, (p->>'sold')::bigint as sold, (p->>'orders')::int as orders,
@@ -65,7 +69,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       const m = rows.find((x) => x.is_me);
       return m ? { place: m.place, of: rows.length, orders: m.orders } : null;
     };
-    return { info: info!, results: r!, places: { day: at(day), month: at(month) }, products };
+    return { info: info!, results: r!, places: { day: at(day), month: at(month) }, products, prices };
   });
   const progress = results && results.plan > 0 ? Math.min(100, Math.round((100 * results.sold) / results.plan)) : null;
 
@@ -190,7 +194,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2">
           <CardTitle>Mahsulotlar va narxlar</CardTitle>
-          <div className="grid gap-4 px-5 pb-5 md:grid-cols-2">
+          <div className="grid gap-4 px-5 pb-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
               {products.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
@@ -199,31 +203,40 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 </li>
               ))}
             </ul>
-            <div className="h-fit overflow-hidden rounded-xl border border-line">
-              <table className="w-full text-sm">
-                <caption className="sr-only">Soniga qarab narx</caption>
-                <thead className="bg-muted text-left text-xs text-subtle">
-                  <tr>
-                    <th className="px-3 py-2 font-semibold">Soni</th>
-                    <th className="px-3 py-2 text-right font-semibold">Narx</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PRICE_HINT.map(([q, t]) => (
-                    <tr key={q} className="border-t border-line">
-                      <td className="px-3 py-2">{q}</td>
-                      <td className="px-3 py-2 text-right font-semibold whitespace-nowrap">
-                        {money(t)}
-                        {q.startsWith('6') && <span className="font-normal text-subtle"> donasi</span>}
-                      </td>
+            {prices && (
+              <div className="h-fit overflow-hidden rounded-xl border border-line">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">Soniga qarab narx</caption>
+                  <thead className="bg-muted text-left text-xs text-subtle">
+                    <tr>
+                      <th className="px-2.5 py-2 font-semibold">Soni</th>
+                      {PRICE_FORMATS.map((f) => (
+                        <th key={f} className="px-2.5 py-2 text-right font-semibold">
+                          {PRICE_LABEL[f]}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="border-t border-line px-3 py-2 text-xs text-subtle">
-                Ma’lumot uchun: summa zakazda qo‘lda yoziladi.
-              </p>
-            </div>
+                  </thead>
+                  <tbody>
+                    {[...PRICE_QTY, null].map((q, i) => (
+                      <tr key={q} className="border-t border-line">
+                        <td className="px-2.5 py-2 whitespace-nowrap">
+                          {q ? `${q} dona` : `${PRICE_QTY.at(-1)! + 1}+, har biri`}
+                        </td>
+                        {PRICE_FORMATS.map((f) => (
+                          <td key={f} className="px-2.5 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
+                            {number(q ? prices[f].totals[i] : prices[f].above)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="border-t border-line px-3 py-2 text-xs text-subtle">
+                  Jami narx, so‘m. Har xil mahsulotlar donasi birga sanaladi.
+                </p>
+              </div>
+            )}
           </div>
         </Card>
         <ProfileSettings />

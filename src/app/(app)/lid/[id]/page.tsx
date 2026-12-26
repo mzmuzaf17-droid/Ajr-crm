@@ -16,6 +16,7 @@ import { OrderMore, OrderPath } from '@/features/leads/card/order-path';
 import type { MyTemplate } from '@/features/leads/card/quick-notes';
 import { colleagues, firstName, type StaffRow } from '@/features/leads/card/talk';
 import { WorkPanel } from '@/features/leads/card/work-panel';
+import { priceNote } from '@/features/leads/prices';
 import {
   leadCard,
   leadCautions,
@@ -26,6 +27,7 @@ import {
   orderStartOf,
   parseFilter,
   prepayAdvice,
+  priceTable,
   salesScripts,
   type CustomerOrder,
   type EventRow,
@@ -92,32 +94,46 @@ export default async function LeadCardPage({
   const data = await db(me, async (tx) => {
     const { own, invited } = await openLead(tx, id);
     if (!own && !invited) return null;
-    const [card, nav, products, staff, [tel], templates, couriers, cautions, scripts, chat, objections, returns] =
-      await Promise.all([
-        leadCard(tx, id),
-        !own || fromDirectory
-          ? { ...NO_LIST, calls: null }
-          : fromTasks
-            ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
-            : neighbours(tx, f, id, true).then((n) => ({ ...n, calls: null })),
-        tx.q<{ id: string; name: string; price: number }>(
-          'select id, name, price from public.products where is_active order by sort, name',
-        ),
-        tx.q<StaffRow>('select * from public.staff_list()'),
-        tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
-        // My own ready notes (RLS: only mine).
-        tx.q<MyTemplate>('select id, text from public.note_templates order by created_at, id'),
-        // B1: active couriers for "Kuryerga berish".
-        tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
-        own ? leadCautions(tx, id) : [],
-        salesScripts(tx),
-        myChat(tx),
-        // B3.3: ready answers; the card shows those of the lead's product and the general ones.
-        tx.q<Objection>(
-          'select id, product_id, question, answer from public.product_objections order by sort, created_at',
-        ),
-        own ? prepayAdvice(tx, id) : null,
-      ]);
+    const [
+      card,
+      nav,
+      products,
+      staff,
+      [tel],
+      templates,
+      couriers,
+      cautions,
+      scripts,
+      chat,
+      objections,
+      returns,
+      prices,
+    ] = await Promise.all([
+      leadCard(tx, id),
+      !own || fromDirectory
+        ? { ...NO_LIST, calls: null }
+        : fromTasks
+          ? callQueue(tx, id, dueCursor(sp.due)).then((calls) => ({ ...NO_LIST, calls }))
+          : neighbours(tx, f, id, true).then((n) => ({ ...n, calls: null })),
+      tx.q<{ id: string; name: string; price: number }>(
+        'select id, name, price from public.products where is_active order by sort, name',
+      ),
+      tx.q<StaffRow>('select * from public.staff_list()'),
+      tx.q<{ v: DialSettings | null }>(`select value as v from public.settings where key = 'telephony'`),
+      // My own ready notes (RLS: only mine).
+      tx.q<MyTemplate>('select id, text from public.note_templates order by created_at, id'),
+      // B1: active couriers for "Kuryerga berish".
+      tx.q<CourierOption>('select id, full_name from public.couriers where is_active order by full_name'),
+      own ? leadCautions(tx, id) : [],
+      salesScripts(tx),
+      myChat(tx),
+      // B3.3: ready answers; the card shows those of the lead's product and the general ones.
+      tx.q<Objection>(
+        'select id, product_id, question, answer from public.product_objections order by sort, created_at',
+      ),
+      own ? prepayAdvice(tx, id) : null,
+      priceTable(tx),
+    ]);
     return card
       ? {
           own,
@@ -133,11 +149,13 @@ export default async function LeadCardPage({
           chat,
           objections,
           returns,
+          prices,
         }
       : null;
   });
   if (!data) notFound();
-  const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat, objections, returns } = data;
+  const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat, objections, returns, prices } =
+    data;
   const { lead, events, profile, items, order, orders, value, tasks, contacts, summaries } = card;
   const now = new Date();
   const staff = colleagues(data.staff);
@@ -307,7 +325,17 @@ export default async function LeadCardPage({
           top={top}
         />
         {path && (
-          <OrderPath order={path} steps={steps} note={step === 'rejected' ? path.fix_note : null} couriers={couriers} />
+          <OrderPath
+            order={path}
+            steps={steps}
+            note={step === 'rejected' ? path.fix_note : null}
+            price={
+              own && step === 'waiting' && me.role !== 'operator' && order?.price_format
+                ? `${money(order.total)} · ${priceNote(order.price_format, order.total, order.table_total, lead.pipeline)}`
+                : null
+            }
+            couriers={couriers}
+          />
         )}
         <CardBody
           initial={parseSplit(jar.get(CARD_SPLIT_COOKIE)?.value)}
@@ -424,7 +452,7 @@ export default async function LeadCardPage({
         />
       </div>
       <CardOrder
-        start={orderStartOf(lead, profile, newest?.address ?? null, cautions, returns)}
+        start={orderStartOf(lead, profile, newest?.address ?? null, cautions, returns, prices)}
         fix={
           fixable && order
             ? {
@@ -432,6 +460,7 @@ export default async function LeadCardPage({
                 address: order.address ?? '',
                 delivery_date: order.delivery_date,
                 note: order.note ?? '',
+                format: order.price_format,
                 why:
                   step === 'rejected' && order.approval_reason
                     ? `ROP: ${FIX_REASON_LABEL[order.approval_reason].toLowerCase()}ni tuzating${order.approval_note ? `. “${order.approval_note}”` : ''}`

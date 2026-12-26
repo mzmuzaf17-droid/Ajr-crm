@@ -18,12 +18,15 @@ export function OrderPath({
   order,
   steps,
   note,
+  price,
   couriers,
 }: {
   order: PathOrder;
   steps: PathStep[];
   /** what the ROP wrote when giving it back */
   note: string | null;
+  /** for the ROP before the answer (B2.3): the sum and how far it is from the price table */
+  price: string | null;
   couriers: CourierOption[];
 }) {
   const { lead, openOrder, say } = useCard();
@@ -79,6 +82,7 @@ export function OrderPath({
           className="flex-none max-[700px]:w-full max-[700px]:[&>button]:flex-1"
         />
       )}
+      {price && <p className="flex-[1_1_100%] text-[13.5px]">{price}</p>}
       {note && <p className="flex-[1_1_100%] text-[13.5px]">ROP izohi: “{note}”</p>}
     </section>
   );

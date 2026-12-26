@@ -19,6 +19,7 @@ import {
   setSourceRoom,
   updateSource,
 } from '@/features/admin/actions';
+import { PRICE_FORMATS, PRICE_LABEL, PRICE_QTY, type PriceFormat, type PriceTable } from '@/features/leads/prices';
 import type { SalesScript } from '@/features/leads/queries';
 import type { DialSettings } from '@/features/telephony/parse';
 import { groupDigits, money } from '@/lib/format';
@@ -64,6 +65,7 @@ export interface SettingsData {
     room_id: string | null;
   }[];
   scripts: SalesScript[];
+  prices: PriceTable;
   settings: Record<string, number>;
   telephony: { dial: DialSettings; has_token: boolean; last_call_at: string | null; calls_today: number };
 }
@@ -77,6 +79,8 @@ interface Draft {
   rooms: Record<string, { name: string; is_active: boolean }>;
   products: Record<string, { name: string; price: string; course_days: string; is_active: boolean }>;
   pay: Record<PayKey, string>;
+  /** the sums of 2 … 6 pieces, then one piece from the 7th on */
+  prices: Record<PriceFormat, string[]>;
   dial: DialSettings;
 }
 
@@ -100,6 +104,9 @@ function initialDraft(d: SettingsData): Draft {
         MONEY_KEYS.includes(k) ? groupDigits(String(d.settings[k] ?? '')) : String(d.settings[k] ?? ''),
       ]),
     ) as Record<PayKey, string>,
+    prices: Object.fromEntries(
+      PRICE_FORMATS.map((f) => [f, [...d.prices[f].totals, d.prices[f].above].map((v) => groupDigits(String(v)))]),
+    ) as Draft['prices'],
     dial: d.telephony.dial,
   };
 }
@@ -137,8 +144,17 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
       PAY_KEYS.filter((k) => draft.pay[k] !== base.pay[k]).map((k) => [k, num(draft.pay[k])]),
     );
     const dial = JSON.stringify(draft.dial) !== JSON.stringify(base.dial) ? draft.dial : undefined;
-    const count = rooms.length + products.length + Object.keys(settings).length + (dial ? 1 : 0);
-    return { rooms, products, settings, telephony: dial, count };
+    const prices =
+      JSON.stringify(draft.prices) !== JSON.stringify(base.prices)
+        ? (Object.fromEntries(
+            PRICE_FORMATS.map((f) => {
+              const v = draft.prices[f].map(num);
+              return [f, { totals: v.slice(0, -1), above: v.at(-1)! }];
+            }),
+          ) as PriceTable)
+        : undefined;
+    const count = rooms.length + products.length + Object.keys(settings).length + (dial ? 1 : 0) + (prices ? 1 : 0);
+    return { rooms, products, settings, telephony: dial, prices, count };
   }, [draft, base, data]);
 
   useEffect(() => {
@@ -154,6 +170,7 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
         <Rooms data={data} />
         <Users data={data} />
         <Products data={data} />
+        <Prices />
         <ProductCautions data={data} />
         <ObjectionLibrary rows={data.objections} products={data.products} />
         <ClaimRules rows={data.claims} />
@@ -195,8 +212,8 @@ function Editor({ data, base }: { data: SettingsData; base: Draft }) {
             size="sm"
             disabled={pending || !changes.count}
             onClick={() => {
-              const { rooms, products, settings, telephony } = changes;
-              save(() => saveSettingsBatch({ rooms, products, settings, telephony }));
+              const { rooms, products, settings, telephony, prices } = changes;
+              save(() => saveSettingsBatch({ rooms, products, settings, telephony, prices }));
             }}
           >
             {pending ? 'Saqlanmoqda…' : 'Saqlash'}
@@ -450,8 +467,8 @@ function Products({ data }: { data: SettingsData }) {
         </form>
         <Err error={error} />
         <p className="text-xs text-subtle">
-          Narx — ma’lumot uchun. Buyurtma summasi hozircha qo‘lda yoziladi. «1 dona, kun» — bir dona necha kunga yetadi:
-          yetkazilgach kurs tugash sanasi va «Qayta sotuv» vazifasi shundan hisoblanadi.
+          Narx — bitta dona uchun, 2 donadan boshlab «Narxlar» jadvali ishlaydi. «1 dona, kun» — bir dona necha kunga
+          yetadi: yetkazilgach kurs tugash sanasi va «Qayta sotuv» vazifasi shundan hisoblanadi.
         </p>
       </div>
     </Card>
@@ -459,6 +476,63 @@ function Products({ data }: { data: SettingsData }) {
 }
 
 type CautionRow = SettingsData['cautions'][number];
+
+/** B2.3: what 2, 3, 4 … pieces cost, in three tables; the order window fills the sum in from here. */
+function Prices() {
+  const { draft, set } = useDraft();
+  const rows = [...PRICE_QTY.map((n) => `${n} dona`), `${PRICE_QTY.at(-1)! + 1}+ dona, har biri`];
+  return (
+    <Card>
+      <CardTitle>Narxlar</CardTitle>
+      <div className="flex flex-col gap-2 px-5 pb-5">
+        <table className="-mx-2 w-[calc(100%+1rem)] border-separate border-spacing-x-2 border-spacing-y-1 text-sm [&_th]:font-normal">
+          <thead className="text-xs text-subtle">
+            <tr>
+              <th scope="col" className="text-left">
+                Jami narx, so‘m
+              </th>
+              {PRICE_FORMATS.map((f) => (
+                <th key={f} scope="col" className="text-right">
+                  {PRICE_LABEL[f]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={row}>
+                <th scope="row" className="text-left whitespace-nowrap">
+                  {row}
+                </th>
+                {PRICE_FORMATS.map((f) => (
+                  <td key={f}>
+                    <Input
+                      value={draft.prices[f][i]}
+                      onChange={(e) => {
+                        const v = groupDigits(e.target.value);
+                        set((d) => ({
+                          ...d,
+                          prices: { ...d.prices, [f]: d.prices[f].map((x, n) => (n === i ? v : x)) },
+                        }));
+                      }}
+                      aria-label={`${PRICE_LABEL[f]}: ${row} (so‘m)`}
+                      inputMode="numeric"
+                      className="text-right"
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="text-xs text-subtle">
+          Har xil mahsulotlar donasi birga sanaladi. Lidlarda Lead, Bazada Baza narxi o‘zi tanlanadi. Operator narx
+          turini almashtira oladi va summani qo‘lda ham yoza oladi: farqini ROP «Tasdiqlash»da ko‘radi.
+        </p>
+      </div>
+    </Card>
+  );
+}
 
 /** Which questions a product has a rule for: "homiladorlik, 18–60 yosh". */
 function cautionSummary(c: CautionRow | undefined): string {
