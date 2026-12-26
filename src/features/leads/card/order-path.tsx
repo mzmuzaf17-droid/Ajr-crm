@@ -25,7 +25,7 @@ export function OrderPath({
   steps: PathStep[];
   /** what the ROP wrote when giving it back */
   note: string | null;
-  /** for the ROP before the answer (B2.3): the sum and how far it is from the price table */
+  /** for the ROP before the answer (B2.3): the sum, how far it is from the price table, a first order from the Baza */
   price: string | null;
   couriers: CourierOption[];
 }) {

@@ -55,3 +55,19 @@ export function priceNote(
   if (table === total) return `${name} narxi${other}`;
   return `${name} narxidan ${money(Math.abs(table - total))} ${total < table ? 'arzon' : 'qimmat'}${other}`;
 }
+
+/** What the ROP reads before the answer: the price, and a client of the Baza who has not bought here before.
+ *  "CRM’da": a client from before the CRM has no orders in it. */
+export function askNote(
+  order: {
+    price_format: PriceFormat | null;
+    total: number;
+    table_total: number | null;
+    /** public.first_baza_order */
+    first_order: boolean | null;
+  },
+  pipeline: 'lidlar' | 'baza',
+): string | null {
+  const price = priceNote(order.price_format, order.total, order.table_total, pipeline);
+  return [price, order.first_order && 'CRM’da birinchi buyurtma'].filter(Boolean).join(' · ') || null;
+}
