@@ -9,6 +9,7 @@ import {
   login,
   newLeadCard,
   noteBox,
+  orderRow,
   orderWindow,
   placeOrder,
   stageForm,
@@ -151,7 +152,7 @@ test('U32 order window: products, prices and the sum; the order shows under "Zak
   await page.keyboard.press('b');
   const w = orderWindow(page);
   const total = w.getByTestId('order-total');
-  await expect(total).toHaveText('0 so‘m');
+  await expect(total).toHaveValue('');
   // The window listens to Esc from the moment it has the focus.
   await expect.poll(() => w.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
@@ -163,13 +164,29 @@ test('U32 order window: products, prices and the sum; the order shows under "Zak
   await expect(w.getByRole('alert')).toHaveText('Avval mahsulot tanlang');
   await w.getByRole('button', { name: 'Qo‘shish: AJR Sedana Women' }).click();
   for (let n = 1; n < 4; n++) await w.getByRole('button', { name: 'Ko‘paytirish' }).click();
-  await expect(total).toHaveText('1 600 000 so‘m');
-  // The price table is one press away; the price can still be typed by hand.
-  await w.getByRole('button', { name: 'Narx jadvalida 950 000 so‘m' }).click();
-  await expect(total).toHaveText('950 000 so‘m');
+  // B2.3: a lead gets the Lead table; another table is one press away.
+  const format = w.getByRole('group', { name: 'Narx turi' });
+  await expect(format.getByRole('button', { name: 'Lead' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(total).toHaveValue('1 200 000');
+  await format.getByRole('button', { name: 'Standard' }).click();
+  await expect(total).toHaveValue('1 000 000');
+  await format.getByRole('button', { name: 'Baza' }).click();
+  await expect(total).toHaveValue('950 000');
+  // The pieces of all products count together, and their prices make up the sum.
   await w.getByRole('button', { name: 'Qo‘shish: AJR Sedana Kids' }).click();
+  await expect(total).toHaveValue('1 150 000');
+  await expect(w.getByLabel('Narxi: AJR Sedana Women')).toHaveValue('920 000');
+  await expect(w.getByLabel('Narxi: AJR Sedana Kids')).toHaveValue('230 000');
+  // By hand: the price of one product, or the whole sum; the table stays one press away.
   await w.getByLabel('Narxi: AJR Sedana Kids').fill('300000');
-  await expect(total).toHaveText('1 250 000 so‘m');
+  await expect(total).toHaveValue('1 220 000');
+  await expect(w.getByText('Baza narxidan 70 000 so‘m qimmat')).toBeVisible();
+  await w.getByRole('button', { name: 'Narx jadvalida 1 150 000 so‘m' }).click();
+  await expect(total).toHaveValue('1 150 000');
+  await total.fill('1100000');
+  await expect(w.getByLabel('Narxi: AJR Sedana Women')).toHaveValue('880 000');
+  await expect(w.getByLabel('Narxi: AJR Sedana Kids')).toHaveValue('220 000');
+  await expect(w.getByText('Baza narxidan 50 000 so‘m arzon')).toBeVisible();
   await w.getByRole('button', { name: 'Buyurtmani saqlash' }).click();
   await expect(w.getByRole('alert')).toHaveText('Manzilni yozing');
   await expect(w.getByLabel('Manzil')).toHaveAttribute('aria-invalid', 'true');
@@ -185,10 +202,15 @@ test('U32 order window: products, prices and the sum; the order shows under "Zak
   await expect(cardTab(page, 'Zakazlar')).toContainText('1');
   const mine = page.locator('[data-order="own"]');
   await expect(mine).toHaveCount(1);
-  await expect(mine).toContainText('1 250 000 so‘m');
+  await expect(mine).toContainText('1 100 000 so‘m');
   await expect(mine).toContainText('AJR Sedana Women × 4');
   await expect(mine).toContainText('Toshkent, Chilonzor 9');
   await expect(mine.getByTestId('delivery-state')).toHaveText('ROP tasdig‘i kutilmoqda');
+
+  // The ROP sees which table it was and how far from it.
+  await login(page, 'rop');
+  await page.goto('/tasdiqlash');
+  await expect(orderRow(page, 'E2E Sardor Ikkinchi')).toContainText('Baza narxidan 50 000 so‘m arzon (odatda Lead)');
 });
 
 test('U32 Esc closes the order window from the first moment it is on the screen', async ({ page }) => {

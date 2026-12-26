@@ -11,8 +11,8 @@ import { loadOrderStart } from './actions';
 import { CAUTION_LABEL, groupCautions } from './card/caution-rows';
 import { AlertIcon, CloseIcon, MinusIcon, PlusIcon } from './card/icons';
 import { GO } from './card/kit';
-import { tablePrice } from './price-table';
 import { PrepayAdvice } from './prepay-advice';
+import { PRICE_FORMATS, PRICE_LABEL, priceNote, share, tableTotal, type PriceFormat } from './prices';
 import type { OrderStart } from './queries';
 import type { OrderInput } from './schemas';
 
@@ -25,7 +25,7 @@ const inDays = (n: number) => localDateISO(new Date(Date.now() + n * 86400_000))
 
 interface Line {
   qty: number;
-  /** typed by hand; until then the piece price × pieces */
+  /** typed by hand; until then this line's part of the price table's sum (B2.3) */
   price: number | null;
 }
 
@@ -35,6 +35,8 @@ export interface OrderFix {
   address: string;
   delivery_date: string | null;
   note: string;
+  /** the price table it was written by; null: from before the tables */
+  format: PriceFormat | null;
   /** what has to be corrected, in the words of the ROP */
   why: string | null;
 }
@@ -60,8 +62,18 @@ export function OrderWindow({
       .filter((i) => !active.some((p) => p.id === i.product_id))
       .map((i) => ({ id: i.product_id, name: i.name, price: Math.round((i.price ?? 0) / i.qty) })),
   ];
+  const [format, setFormat] = useState<PriceFormat>(fix?.format ?? start.format);
   const [cart, setCart] = useState<Record<string, Line>>(() => {
-    if (fix) return Object.fromEntries(fix.items.map((i) => [i.product_id, { qty: i.qty, price: i.price }]));
+    if (fix) {
+      const rows = products.flatMap((p) => {
+        const i = fix.items.find((x) => x.product_id === p.id);
+        return i ? [{ id: p.id, qty: i.qty, price: p.price, sum: i.price }] : [];
+      });
+      // Nobody typed a price: it goes on following the table when a product or a piece is added.
+      const parts = share(tableTotal(start.prices, format, rows) ?? 0, rows);
+      const byTable = rows.every((r, i) => r.sum === parts[i]);
+      return Object.fromEntries(rows.map((r) => [r.id, { qty: r.qty, price: byTable ? null : r.sum }]));
+    }
     const first = products.find((p) => p.id === start.product_id);
     return first ? { [first.id]: { qty: 1, price: null } } : {};
   });
@@ -91,11 +103,20 @@ export function OrderWindow({
       return next;
     });
   };
-  const picked = products.flatMap((p) => {
+  const lines = products.flatMap((p) => {
     const line = cart[p.id];
-    return line ? [{ ...p, qty: line.qty, sum: line.price ?? line.qty * p.price }] : [];
+    return line ? [{ ...p, qty: line.qty, typed: line.price }] : [];
   });
+  const table = tableTotal(start.prices, format, lines);
+  const parts = share(table ?? 0, lines);
+  const picked = lines.map((p, i) => ({ ...p, sum: p.typed ?? parts[i]! }));
   const total = picked.reduce((a, p) => a + p.sum, 0);
+  /** The whole sum by hand is divided over the products; null: back to the table. */
+  const setTotal = (sum: number | null) => {
+    setError(null);
+    const by = sum === null ? null : share(sum, lines);
+    setCart(Object.fromEntries(lines.map((p, i) => [p.id, { qty: p.qty, price: by ? by[i]! : null }])));
+  };
   const pieces = picked.reduce((a, p) => a + p.qty, 0);
   const { warn } = groupCautions(
     start.cautions,
@@ -116,6 +137,7 @@ export function OrderWindow({
       address: address.trim(),
       delivery_date: day,
       note: note.trim(),
+      price_format: format,
       items: picked.map((p) => ({ product_id: p.id, qty: p.qty, price: p.sum })),
     });
     busy.current = false;
@@ -293,6 +315,17 @@ export function OrderWindow({
           <div className="flex min-h-10 items-center">
             <h3 className="text-[17px] font-semibold">Savat</h3>
           </div>
+          <div role="group" aria-label="Narx turi" className="flex flex-wrap items-center gap-1.5">
+            <span aria-hidden className="mr-1 text-[13px] text-subtle">
+              Narx turi
+            </span>
+            {PRICE_FORMATS.map((f) =>
+              chip(format === f, PRICE_LABEL[f], () => {
+                setFormat(f);
+                setTotal(null);
+              }),
+            )}
+          </div>
           <button
             type="button"
             aria-label="Yopish"
@@ -303,60 +336,48 @@ export function OrderWindow({
             <CloseIcon size={18} />
           </button>
           <div className="flex flex-col gap-[7px]">
-            {picked.map((p) => {
-              const table = tablePrice(p.qty);
-              return (
-                <div
-                  key={p.id}
-                  role="group"
-                  aria-label={`${p.name} × ${p.qty}`}
-                  className="flex flex-col gap-[7px] rounded-[14px] bg-card px-[13px] pt-[11px] pb-3"
-                >
-                  <div className="flex justify-between gap-2">
-                    <b className="font-semibold">
-                      {p.name} × {p.qty}
-                    </b>
-                    <button
-                      type="button"
-                      aria-label={`Olib tashlash: ${p.name}`}
-                      title="Olib tashlash"
-                      onClick={() => set(p.id, null)}
-                      className="-mt-1.5 -mr-[7px] flex size-8 flex-none items-center justify-center rounded-full text-subtle max-[700px]:size-11"
-                    >
-                      <CloseIcon size={15} />
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] text-subtle">
-                      {p.qty > 1 ? `1 donasi ${money(Math.round(p.sum / p.qty))}` : '1 dona'}
-                    </span>
-                    <span className="relative block w-[150px] max-w-full flex-none">
-                      <input
-                        aria-label={`Narxi: ${p.name}`}
-                        inputMode="numeric"
-                        value={p.sum ? groupDigits(String(p.sum)) : ''}
-                        placeholder="0"
-                        onFocus={(e) => e.target.select()}
-                        onChange={(e) =>
-                          set(p.id, { qty: p.qty, price: Number(e.target.value.replace(/\D/g, '').slice(0, 10)) || 0 })
-                        }
-                        className="h-[42px] w-full rounded-xl border border-k-field bg-card pr-[46px] pl-[13px] text-right text-[16px] font-semibold text-fg"
-                      />
-                      <span className="absolute top-[11px] right-3 text-[13px] text-subtle">so‘m</span>
-                    </span>
-                  </div>
-                  {p.qty > 1 && table !== null && table !== p.sum && (
-                    <button
-                      type="button"
-                      onClick={() => set(p.id, { qty: p.qty, price: table })}
-                      className="min-h-8 self-end text-right text-[13px] font-semibold text-k-accent max-[700px]:min-h-11"
-                    >
-                      Narx jadvalida {money(table)}
-                    </button>
-                  )}
+            {picked.map((p) => (
+              <div
+                key={p.id}
+                role="group"
+                aria-label={`${p.name} × ${p.qty}`}
+                className="flex flex-col gap-[7px] rounded-[14px] bg-card px-[13px] pt-[11px] pb-3"
+              >
+                <div className="flex justify-between gap-2">
+                  <b className="font-semibold">
+                    {p.name} × {p.qty}
+                  </b>
+                  <button
+                    type="button"
+                    aria-label={`Olib tashlash: ${p.name}`}
+                    title="Olib tashlash"
+                    onClick={() => set(p.id, null)}
+                    className="-mt-1.5 -mr-[7px] flex size-8 flex-none items-center justify-center rounded-full text-subtle max-[700px]:size-11"
+                  >
+                    <CloseIcon size={15} />
+                  </button>
                 </div>
-              );
-            })}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] text-subtle">
+                    {p.qty > 1 ? `1 donasi ${money(Math.round(p.sum / p.qty))}` : '1 dona'}
+                  </span>
+                  <span className="relative block w-[150px] max-w-full flex-none">
+                    <input
+                      aria-label={`Narxi: ${p.name}`}
+                      inputMode="numeric"
+                      value={p.sum ? groupDigits(String(p.sum)) : ''}
+                      placeholder="0"
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) =>
+                        set(p.id, { qty: p.qty, price: Number(e.target.value.replace(/\D/g, '').slice(0, 10)) || 0 })
+                      }
+                      className="h-[42px] w-full rounded-xl border border-k-field bg-card pr-[46px] pl-[13px] text-right text-[16px] font-semibold text-fg"
+                    />
+                    <span className="absolute top-[11px] right-3 text-[13px] text-subtle">so‘m</span>
+                  </span>
+                </div>
+              </div>
+            ))}
             {!picked.length && (
               <div className="rounded-[14px] border border-dashed border-k-field p-4 text-subtle">
                 Chapdan mahsulot tanlang
@@ -366,10 +387,34 @@ export function OrderWindow({
           <div className="flex-1" />
           <div className="flex flex-col gap-[11px] border-t border-k-field pt-[13px]">
             <div className="min-w-0">
-              <div className="text-[13px] text-subtle">Jami, {pieces} dona</div>
-              <div data-testid="order-total" className="text-[26px] leading-[1.15] font-semibold whitespace-nowrap">
-                {money(total)}
-              </div>
+              <label className="flex flex-col gap-1 text-[13px] text-subtle">
+                <span>Jami, {pieces} dona</span>
+                <span className="relative block">
+                  <input
+                    data-testid="order-total"
+                    inputMode="numeric"
+                    disabled={!picked.length}
+                    value={total ? groupDigits(String(total)) : ''}
+                    placeholder="0"
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setTotal(Number(e.target.value.replace(/\D/g, '').slice(0, 10)) || 0)}
+                    className="h-[54px] w-full rounded-xl border border-k-field bg-card pr-[60px] pl-[13px] text-[26px] font-semibold text-fg tabular-nums"
+                  />
+                  <span className="absolute top-[17px] right-3.5 text-[15px]">so‘m</span>
+                </span>
+              </label>
+              {table !== null && table !== total && (
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
+                  <span>{priceNote(format, total, table)}</span>
+                  <button
+                    type="button"
+                    onClick={() => setTotal(null)}
+                    className="min-h-8 font-semibold text-k-accent max-[700px]:min-h-11"
+                  >
+                    Narx jadvalida {money(table)}
+                  </button>
+                </div>
+              )}
             </div>
             {error && (
               <span role="alert" className="text-[14px] font-semibold text-k-late-fg">

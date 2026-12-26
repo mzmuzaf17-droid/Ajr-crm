@@ -1,13 +1,23 @@
 /** Screen vocabulary (docs/loyiha.md 5). */
 export type Stage = 'new' | 'no_answer' | 'consulting' | 'callback' | 'almost' | 'confirmed' | 'refused' | 'invalid';
-export type LostReason = 'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
+export type LostReason =
+  'expensive' | 'distrust' | 'not_needed' | 'bought_elsewhere' | 'other' | 'wrong_number' | 'duplicate';
 export type TaskKind = 'call' | 'retry' | 'callback' | 'other';
 export type SourceKind = 'manual' | 'website' | 'facebook' | 'instagram' | 'telegram' | 'other';
 export type Role = 'operator' | 'rop' | 'admin' | 'logistics';
 /** Everybody who works in the CRM; pages open to all but the logistics unless they say otherwise (requireMe). */
 export const STAFF_ROLES: Role[] = ['operator', 'rop', 'admin', 'logistics'];
 
-export const STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost', 'confirmed', 'refused', 'invalid'];
+export const STAGES: Stage[] = [
+  'new',
+  'no_answer',
+  'consulting',
+  'callback',
+  'almost',
+  'confirmed',
+  'refused',
+  'invalid',
+];
 export const OPEN_STAGES: Stage[] = ['new', 'no_answer', 'consulting', 'callback', 'almost'];
 export const CLOSED_STAGES: Stage[] = ['confirmed', 'refused', 'invalid'];
 
@@ -35,7 +45,16 @@ export const STAGE_HINT: Record<Stage, string> = {
 };
 
 /** Badge mark: funnel position, or ✓ ✕ ⊘ for closing stages. */
-export const STAGE_MARK: Record<Stage, string> = { new: '1', no_answer: '2', consulting: '3', callback: '4', almost: '5', confirmed: '✓', refused: '✕', invalid: '⊘' };
+export const STAGE_MARK: Record<Stage, string> = {
+  new: '1',
+  no_answer: '2',
+  consulting: '3',
+  callback: '4',
+  almost: '5',
+  confirmed: '✓',
+  refused: '✕',
+  invalid: '⊘',
+};
 
 /** A lane of the board: the stages, and the orders the logistics marked as Uspeshka (their stage stays "Zakaz"). */
 export type Lane = Stage | 'won';
@@ -111,7 +130,12 @@ export const REGIONS = [
   'Xorazm',
 ];
 
-export const ROLE_LABEL: Record<Role, string> = { operator: 'Operator', rop: 'ROP', admin: 'Admin', logistics: 'Logistika' };
+export const ROLE_LABEL: Record<Role, string> = {
+  operator: 'Operator',
+  rop: 'ROP',
+  admin: 'Admin',
+  logistics: 'Logistika',
+};
 
 export const EVENT_LABEL: Record<string, string> = {
   created: 'Lid keldi',
@@ -126,11 +150,3 @@ export const EVENT_LABEL: Record<string, string> = {
   task_done: 'Vazifa bajarildi',
   order: 'Buyurtma tasdiqlandi',
 };
-
-/** Reference price table for the operator (docs/loyiha.md 4.6). Not enforced: the sum is typed by hand. */
-export const PRICE_HINT: [qty: string, total: number][] = [
-  ['1 dona', 400000],
-  ['4 dona', 950000],
-  ['5 dona', 1150000],
-  ['6+ dona', 225000],
-];

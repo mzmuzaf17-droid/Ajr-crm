@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { PageHeader } from '@/components/ui';
-import { salesScripts } from '@/features/leads/queries';
+import { priceTable, salesScripts } from '@/features/leads/queries';
 import { db, requireMe } from '@/lib/auth';
 import { SettingsClient, type SettingsData } from './settings-client';
 
@@ -55,6 +55,7 @@ export default async function SettingsPage() {
       couriers,
       sources,
       scripts: await salesScripts(tx),
+      prices: await priceTable(tx),
       settings: Object.fromEntries(settings.map((s) => [s.key, Number(s.value)])),
       telephony: { dial: tel!.dial, ...tel!.status },
     };

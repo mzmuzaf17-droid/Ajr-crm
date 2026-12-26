@@ -119,15 +119,20 @@ Hisob SQL funksiyasida (foiz va bonus qadami sozlamada, keyin o'zgartirsa bo'lad
 
 Mahsulotlar (5 ta): **AJR Sedana Men**, **AJR Sedana Women**, **AJR Sedana Kids**, **AJR Sedana Omega** va alohida brend **Ocean Estet for Men**.
 
-**Hozircha narx qo'lda yoziladi** (amoCRM kabi): operator buyurtmaning jami summasini o'zi kiritadi. Quyidagi jadval — faqat operator uchun ma'lumot; avtomatik narx va chegara keyin qo'shiladi.
+**Uch xil narx** (Muzaffar, 2026-12-26). 1 dona — mahsulotning o'z narxi (hozir hammasi 400 000), 2 donadan boshlab jami summa jadvaldan:
 
-| Soni | Jami narx | Bir donasi |
-|---|---|---|
-| 1 | 400 000 | 400 000 |
-| 4 | 950 000 | 237 500 |
-| 5 | 1 150 000 | 230 000 |
-| 6+ | soni × 225 000 | 225 000 (eng past chegara) |
+| Soni | Standard | Lead | Baza |
+|---|---|---|---|
+| 2 | 600 000 | 700 000 | 550 000 |
+| 3 | 900 000 | 1 000 000 | 800 000 |
+| 4 | 1 000 000 | 1 200 000 | 950 000 |
+| 5 | 1 200 000 * | 1 350 000 | 1 150 000 * |
+| 6 | 1 400 000 | 1 500 000 | 1 350 000 |
+| 7+ (har biri) | 230 000 * | 250 000 | 225 000 |
 
+\* Muzaffar aytmagan, taxminan qo'yilgan: Standard 5 dona — 4 va 6 dona orasi; Standard 7+ — Lead va Baza orasi; Baza 5 dona — oldingi jadvaldan. Admin Sozlamalar → **Narxlar**'da istalgan paytda o'zgartiradi.
+
+Qoidalar — 17-bo'lim, B2.3.
 
 ### 4.7 AI agent (keyingi bosqich, hozir faqat joyi)
 
@@ -206,8 +211,9 @@ E1 Ko'p operator + rahbar paneli va lid taqsimlash · E2 Buyurtmalar bo'limi (ho
 - ~~Q6~~ Javob: summaning 10 % + har 40 mln uchun 1 mln bonus (4.5).
 - ~~Q4~~ Javob: qimmat, ishonmadi, kerak emas, boshqa joydan oldi, Boshqa + izoh maydoni.
 - ~~Q5~~ Javob: +1 soat, +3 soat, ertaga 10:00; 5 urinishdan keyin yopish taklifi — tasdiqlandi.
-- ~~Q3~~ Javob: 5 ta mahsulot (4.6). Narx hozircha qo'lda.
-- Keyinga qoldirildi: avtomatik narx va aralash chegirma (Q7), oylik qaysi summadan — tasdiqlangan yoki to'langan (Q8). Hozircha: tasdiqlangan summadan.
+- ~~Q3~~ Javob: 5 ta mahsulot (4.6). Narx — 4.6 jadvalidan (B2.3).
+- ~~Q7~~ Javob (2026-12-26): uch xil narx jadvali (4.6, B2.3).
+- Keyinga qoldirildi: oylik qaysi summadan — tasdiqlangan yoki to'langan (Q8). Hozircha: tasdiqlangan summadan.
 
 ## 11. v2.1 — kelishilgan o'zgarishlar (2026-11-30, hali qurilmagan)
 
@@ -543,7 +549,7 @@ Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazi
 |---|---|---|---|
 | B2.1 | Kurs kunlari va kuzatuv qo'ng'iroqlari | Admin Sozlamalar → Mahsulotlar'da har mahsulotga **"1 dona, kun"** yozadi (1–365, standart 30; bir dona necha kunga yetadi). Buyurtma **Yetkazildi** bo'lganda (`set_order_delivery`, o'sha tranzaksiyada): **kurs tugashi** = yetkazilgan kun (Toshkent) + eng uzun qator (dona × kun; bir nechta mahsulot yonma-yon ichiladi deb olinadi) — buyurtmada saqlanadi, keyin mahsulot kuni o'zgarsa ham surilmaydi. Lid egasiga (egasi yo'q bo'lsa — belgilagan odamga) 2 ta vazifa: **"Natija qo'ng'irog'i: foyda bormi, shikoyat bormi"** — 3 kundan keyin, va **"Qayta sotuv: kurs DD.MM.YYYY da tugaydi"** — kurs tugashidan 5 kun oldin (natija qo'ng'irog'idan oldin emas: eng erta yetkazilgandan 4 kun keyin); ikkalasi soat 10:00 da. Qaytgan/bekor buyurtmaga kurs va bu vazifalar yo'q. Kartada "Yetkazish" blokida "Kurs tugashi: sana", tarixda "kurs … gacha". Reliz oldidan yetkazilgan buyurtmalarga kurs tugashi yoziladi (vazifalar orqaga yaratilmaydi) | ✅ 2026-12-21 |
 | B2.2 | Qayta xarid % va mijoz LTV | *Xarid* = tasdiqlangan va **Yetkazildi** (pul olingan) buyurtma; qaytgan, bekor va hali yetkazilmagani kirmaydi. **LTV** = mijoz hamma vaqtda to'lagan jami pul. Analitika → **Qayta xarid va LTV** (davr — yetkazilgan kun, Toshkent; manba/mahsulot filtri sahifaniki): *Xaridorlar* = davrda kamida bitta xaridi bor mijozlar; *Oldin ham olgan* = shu xaridi birinchisi bo'lmaganlar (oldingisi istalgan sanada, istalgan mahsulot); **Qayta xarid % = oldin ham olgan ÷ xaridorlar**; qayta xarid summasi; o'rtacha LTV (shu xaridorlarning bugungacha hamma xaridi). Kesim: Operator, Mahsulot, Manba, Viloyat; bitta mijoz ikki qatorda bo'lishi mumkin, "Jami"da bir marta sanaladi. Kartada "Buyurtma" blokida "Mijoz olgan: N marta · jami to'lagan …"; Eski xaridorlar ro'yxatida "Olgan" va "Jami to'lagan" ustunlari. Raqamlar `v_customer_value` view'i va `repeat_report()` funksiyasidan (chaqiruvchining RLS'i: operator faqat o'z lidlaridagi xaridlarni ko'radi va sanaydi). `leads.customer_id` indeksi qo'shildi: mijoz kartasi ko'p ma'lumotda ham tez ochiladi | ✅ 2026-12-22 |
-| B2.3 | Narx jadvali avtomatik | 4.6 dagi jadval bo'yicha summa o'zi chiqadi, eng past narx chegarasi bilan (Q7). **Muzaffar javobi kutilmoqda:** 2 va 3 dona narxi; aralash mahsulotlar donasi birga sanaladimi; chegaradan past summa taqiqlanadimi yoki ROP ruxsat beradimi | ☐ |
+| B2.3 | Narx jadvali avtomatik | Uch xil narx (4.6): **Standard, Lead, Baza**. Buyurtma oynasida narx turi o'zi tanlanadi (Lidlar — Lead, Baza bo'limi — Baza), operator almashtirishi mumkin. Soni tanlansa, jami summa jadvaldan chiqadi. Har xil mahsulotlar donasi **birga** sanaladi (2 Men + 2 Women = 4 dona), summa mahsulotlar orasida bo'linadi. **Qo'lda yozish:** operator har mahsulot narxini yoki jami summani o'zi yozadi. Jadvaldan arzon summa taqiqlanmaydi: ROP "Tasdiqlash"da va kartada narx turi va farqni ko'radi ("Lead narxidan 100 000 so'm arzon"); mijoz bo'limiga xos bo'lmagan tur tanlansa, bu ham yoziladi ("Baza narxi (odatda Lead)"). Farqni baza hisoblaydi va zakazda saqlaydi (`price_format`, `table_total`): keyin jadval o'zgarsa ham eski zakaz o'zgarmaydi. Mahsulot, soni yoki narx turi o'zgarib, zakaz yana ROPga borsagina qayta hisoblanadi; Atkazdan keyin o'zgarishsiz qayta yuborilsa, ROP ko'rgan farq saqlanadi. Admin Sozlamalar → **Narxlar**'da jadvalni o'zgartiradi (`admin_set_prices`); soni ko'paysa, jami kamaymaydi, 2 dona esa eng arzon 1 donadan arzon bo'lmaydi. **Muzaffar tasdig'i kutilmoqda:** 4.6 dagi * belgili narxlar va donalar birga sanalishi | ◐ |
 
 ### B3 Sifatli sotuv
 

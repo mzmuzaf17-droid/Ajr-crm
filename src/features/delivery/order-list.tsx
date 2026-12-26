@@ -22,6 +22,8 @@ export interface OrderRow {
   dial: string;
   address: string;
   note: string | null;
+  /** B2.3, for the ROP: "Lead narxidan 100 000 so‘m arzon" */
+  price?: string | null;
   /** when, and who: "bugun 14:20 · Aziza · Toshkent xonasi" */
   meta: string;
 }
@@ -88,6 +90,7 @@ export function OrderList({ rows, couriers, role }: { rows: OrderRow[]; couriers
               <div className="min-w-0 flex-[1_1_220px]">
                 <b className="text-[17px] font-semibold whitespace-nowrap">{money(o.taken_total ?? o.total)}</b>
                 {part && <span className="ml-2 text-[13px] whitespace-nowrap text-subtle">zakaz {money(o.total)}</span>}
+                {r.price && <p className="text-[13.5px] font-semibold">{r.price}</p>}
                 <p>
                   {o.items
                     .map(
