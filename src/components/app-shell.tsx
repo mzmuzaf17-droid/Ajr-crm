@@ -10,6 +10,7 @@ import { MessagesButton } from '@/features/notifications/messages';
 import { SIDEBAR_COOKIE, SIDEBAR_FOLDED } from '@/lib/ui-prefs';
 import { BottomBar } from './bottom-bar';
 import { FastNav } from './fast-nav';
+import { HomeBar } from './home-bar';
 import type { Person } from './operator-menu';
 import { SidePanel } from './side-panel';
 import { cx } from './ui';
@@ -70,16 +71,12 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
       {!cardPage && (
         <>
           <SidePanel me={me} demo={demo} news={news} folded={folded} onFold={fold} />
-          {me.role !== 'logistics' && (
-            <TopBar
-              me={me}
-              products={products}
-              sources={sources}
-              board={boardPage}
-              home={homePage}
-              toolbarRef={setToolbar}
-            />
-          )}
+          {me.role !== 'logistics' &&
+            (homePage ? (
+              <HomeBar me={me} products={products} sources={sources} toolbarRef={setToolbar} />
+            ) : (
+              <TopBar me={me} products={products} sources={sources} board={boardPage} toolbarRef={setToolbar} />
+            ))}
         </>
       )}
       <main
@@ -117,15 +114,12 @@ function TopBar({
   products,
   sources,
   board,
-  home,
   toolbarRef,
 }: {
   me: Person;
   products: ProductOption[];
   sources: SourceOption[];
   board: boolean;
-  /** The home screen puts its greeting and tabs before the search. */
-  home: boolean;
   toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
   const pathname = usePathname();
@@ -143,30 +137,18 @@ function TopBar({
           board ? 'max-md:flex-wrap' : 'mx-auto max-w-[1636px]',
         )}
       >
-        {(board || home) && <div ref={toolbarRef} className="contents" />}
+        {board && <div ref={toolbarRef} className="contents" />}
         {!board && (
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event('ajr:search'))}
             aria-label="Qidirish (Ctrl K)"
             title="Umumiy qidiruv (Ctrl K)"
-            className={cx(
-              'flex h-11 items-center gap-2.5 rounded-[22px] bg-muted text-left text-subtle hover:text-fg',
-              home
-                ? 'max-md:ml-auto max-md:w-11 max-md:flex-none max-md:justify-center md:min-w-0 md:flex-1 md:px-4'
-                : 'min-w-0 flex-1 px-4',
-            )}
+            className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-[22px] bg-muted px-4 text-left text-subtle hover:text-fg"
           >
             <Search className="size-[17px] shrink-0" aria-hidden />
-            <span className={cx('flex-1 truncate', home && 'max-md:hidden')}>Lid, mijoz yoki telefon</span>
-            <kbd
-              className={cx(
-                'hidden rounded-md border border-line px-1.5 font-sans text-xs',
-                home ? 'xl:inline' : 'sm:inline',
-              )}
-            >
-              Ctrl K
-            </kbd>
+            <span className="flex-1 truncate">Lid, mijoz yoki telefon</span>
+            <kbd className="hidden rounded-md border border-line px-1.5 font-sans text-xs sm:inline">Ctrl K</kbd>
           </button>
         )}
         {me.role !== 'operator' && !board && (

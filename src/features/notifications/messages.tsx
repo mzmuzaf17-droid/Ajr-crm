@@ -13,7 +13,14 @@ import { ROLE_LABEL } from '@/lib/labels';
  * "Xabarlar": one button for everything that came to me — messages of colleagues and new leads, unread first.
  * Late tasks are one line at the bottom; they are in the menu too, so they do not count in the badge.
  */
-export function MessagesButton({ className }: { className: string }) {
+export function MessagesButton({
+  className,
+  floating,
+}: {
+  className: string;
+  /** The button stands in a corner of the screen: on a phone its list takes the width of the screen. */
+  floating?: boolean;
+}) {
   const chat = useMessages();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -151,7 +158,12 @@ export function MessagesButton({ className }: { className: string }) {
         <div
           role="dialog"
           aria-label="Xabarlar"
-          className="absolute top-[calc(100%+4px)] z-10 flex max-h-[min(600px,calc(100dvh-9.5rem))] flex-col rounded-[20px] bg-n-pop p-2 text-left leading-5 text-fg shadow-n-pop max-md:inset-x-0 md:top-[54px] md:right-0 md:w-[372px]"
+          className={cx(
+            'z-10 flex max-h-[min(600px,calc(100dvh-9.5rem))] flex-col rounded-[20px] bg-n-pop p-2 text-left leading-5 text-fg shadow-n-pop md:absolute md:top-[54px] md:right-0 md:w-[372px]',
+            floating
+              ? 'max-md:fixed max-md:inset-x-2 max-md:top-[4.25rem]'
+              : 'max-md:absolute max-md:inset-x-0 max-md:top-[calc(100%+4px)]',
+          )}
         >
           <div className="flex h-10 flex-none items-center justify-between pr-1 pl-3">
             <h2 className="text-[15px] font-semibold">Xabarlar</h2>

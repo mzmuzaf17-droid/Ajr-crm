@@ -1,9 +1,9 @@
 'use client';
-import { useState } from 'react';
+import { useState, type CSSProperties, type PointerEvent } from 'react';
 import { cx } from '@/components/ui';
 import { money } from '@/lib/format';
-import { chartOf, compact, ticks, type Growth, type Mark, type Period } from './chart';
-import type { HomeSummary } from './home';
+import { chartOf, compact, type Chart, type Data, type Growth, type Mark, type Period } from './chart';
+import { curve } from './curve';
 import { panel, smallItem, smallTrack } from './styles';
 
 const PERIODS: [Period, string][] = [
@@ -11,14 +11,12 @@ const PERIODS: [Period, string][] = [
   ['month', 'Oylik'],
   ['year', 'Yillik'],
 ];
-const NAME: Record<Period, string> = {
-  day: 'Bugungi savdo, soat sayin',
-  month: 'Shu oy savdosi, kun sayin',
-  year: 'Shu yil savdosi, oylar bo‘yicha',
-};
 
-/** "Savdo" (U34): orders placed today, this month and this year. The day and the month grow to the right. */
-export function SalesChart({ data }: { data: Pick<HomeSummary, 'today' | 'day' | 'month' | 'year'> }) {
+/**
+ * "Savdo" (U40): orders placed today by the hour, this month by the day, this year by the month. Every point stands
+ * by itself (nothing is added up), with the period before as a quiet line behind.
+ */
+export function SalesChart({ data }: { data: Data }) {
   const [period, setPeriod] = useState<Period>('month');
   const c = chartOf(period, data);
   return (
@@ -26,108 +24,145 @@ export function SalesChart({ data }: { data: Pick<HomeSummary, 'today' | 'day' |
       data-panel
       data-sales-chart={period}
       aria-labelledby="sales-title"
-      className={cx(panel, 'flex min-w-0 flex-col pt-3.5 pr-3.5 pb-2.5 pl-4 @min-[640px]:pr-5 @min-[640px]:pl-6')}
+      className={cx(panel, '@container h-[340px] min-w-0 @min-[900px]:h-auto')}
     >
-      <div className="mb-1.5 flex items-center gap-3">
-        <h2 id="sales-title" className="text-[15px] leading-5 font-semibold">
-          Savdo
-        </h2>
-        <div role="group" aria-label="Savdo davri" className={cx(smallTrack, 'ml-auto')}>
-          {PERIODS.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={period === key}
-              onClick={() => setPeriod(key)}
-              className={smallItem(period === key)}
+      <div className="relative flex h-full flex-col px-3.5 pt-3 @min-[500px]:px-6 @min-[500px]:pt-4">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center @min-[500px]:items-start">
+          <h2 id="sales-title" className="text-[15px] leading-5 font-semibold">
+            <span className="@max-[500px]:hidden">{c.title}</span>
+            <span className="@min-[500px]:hidden">Savdo</span>
+          </h2>
+          <div
+            role="group"
+            aria-label="Savdo davri"
+            className={cx(smallTrack, '@min-[500px]:row-span-2 @min-[500px]:-mr-1')}
+          >
+            {PERIODS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={period === key}
+                onClick={() => setPeriod(key)}
+                className={smallItem(period === key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 @max-[500px]:col-span-2">
+            <span
+              data-chart-total
+              className="text-[26px] leading-[34px] font-semibold tracking-[-0.01em] whitespace-nowrap @min-[500px]:text-[28px] @min-[500px]:leading-10 @min-[800px]:text-[30px]"
             >
-              {label}
-            </button>
-          ))}
+              {money(c.total)}
+            </span>
+            {c.growth && <GrowthLine g={c.growth} />}
+          </div>
+          {c.names && (
+            <ul
+              aria-hidden
+              className="mt-1 flex h-5 items-center gap-[18px] text-[13px] whitespace-nowrap text-subtle @max-[500px]:col-span-2 @min-[500px]:absolute @min-[500px]:top-[84px] @min-[500px]:right-6 @min-[800px]:top-[68px]"
+            >
+              {c.names.map((name, i) => (
+                <li key={name} className="flex items-center gap-2">
+                  <span
+                    className="w-[18px] rounded-[2px]"
+                    style={{ height: i ? 2 : 3, background: i ? 'var(--chart-prev)' : 'var(--chart-main)' }}
+                  />
+                  {name}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <Plot key={period} period={period} c={c} />
+        <div className="sr-only">
+          <table>
+            <caption>{c.title}</caption>
+            <tbody>
+              {c.marks.map((m) => (
+                <tr key={m.tip.head}>
+                  <th scope="row">{m.tip.head}</th>
+                  <td>{[money(m.sum), ...m.tip.lines].join(', ')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
-      <div className="flex flex-wrap items-baseline gap-x-3.5">
-        <span data-chart-total className="text-[26px] leading-[34px] font-semibold whitespace-nowrap tabular-nums">
-          {money(c.total)}
-        </span>
-        {c.growth && <GrowthLine g={c.growth} />}
-      </div>
-      <Plot key={period} period={period} marks={c.marks} labels={c.labels} />
-      <table className="sr-only">
-        <caption>{NAME[period]}</caption>
-        <tbody>
-          {c.marks.map((m) => (
-            <tr key={m.tip}>
-              <th scope="row">{m.tip}</th>
-              <td>{money(m.sum)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   );
 }
 
 function GrowthLine({ g }: { g: Growth }) {
   return (
-    <span data-chart-growth className="text-[13px]">
+    <span data-chart-growth className="text-[13px] leading-[18px]">
       {g.up === null ? (
         <span className="text-subtle">{g.value}</span>
       ) : (
-        <span className={cx('font-semibold whitespace-nowrap', g.up && 'text-success-strong')}>
+        <b className={cx('whitespace-nowrap', g.up && 'text-success-strong')}>
           <span aria-hidden>{g.up ? '↑' : '↓'} </span>
           {g.value}
-        </span>
+        </b>
       )}{' '}
       <span className="text-subtle">{g.than}</span>
     </span>
   );
 }
 
-function Plot({
-  period,
-  marks,
-  labels,
-}: {
-  period: Period;
-  marks: Mark[];
-  labels: { x: number; text: string }[];
-}) {
-  const levels = ticks(Math.max(...marks.map((m) => m.sum)));
+function Plot({ period, c }: { period: Period; c: Chart }) {
+  // A finger has no "over": a tap on the plot opens the note of the nearest point, a second tap closes it.
+  const [picked, setPicked] = useState<number | null>(null);
+  const { marks, old, labels, levels } = c;
   const top = levels.at(-1)!;
   const h = (sum: number) => (100 * sum) / top;
   const bars = period === 'year';
-  // A single moment (the 1st, or midnight) still rises from the left edge.
-  const line = marks.length === 1 ? [{ x: 0, sum: 0 }, marks[0]!] : marks;
-  const points = line.map((m) => `${m.x.toFixed(2)},${(100 - h(m.sum)).toFixed(2)}`).join(' ');
+  const line = curve(marks.map((m) => [m.x, 100 - h(m.sum)]));
   const last = marks.at(-1)!;
-  // The place under the pointer: half way to the neighbour on both sides.
-  const edges = marks.map((m, i) => {
-    const prev = marks[i - 1]?.x;
-    const next = marks[i + 1]?.x;
-    if (bars) return [m.x - 100 / 24, m.x + 100 / 24] as const;
-    return [prev === undefined ? 0 : (prev + m.x) / 2, next === undefined ? 100 : (m.x + next) / 2] as const;
-  });
+  const half = (labels[1]!.x - labels[0]!.x) / 2;
+  const names = levels.map(compact);
+  const room = Math.max(46, Math.max(...names.map((n) => n.length)) * 6.6 + 12);
+  const tap = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'touch') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (100 * (e.clientX - r.left)) / r.width;
+    const near = marks.reduce((best, m, i) => (Math.abs(m.x - x) < Math.abs(marks[best]!.x - x) ? i : best), 0);
+    setPicked(picked === near ? null : near);
+  };
   return (
-    <div aria-hidden className="flex min-h-0 flex-1 flex-col">
-      <div className="relative mt-3 ml-[50px] h-[180px] flex-none @min-[900px]:h-auto @min-[900px]:min-h-[120px] @min-[900px]:flex-1">
-        {levels.map((v) => (
-          <div key={v} className="absolute inset-x-0 border-t border-line" style={{ bottom: `${h(v)}%` }}>
-            <span className="absolute -top-[9px] -left-[50px] text-xs leading-[18px] whitespace-nowrap text-subtle tabular-nums">
-              {compact(v)}
-            </span>
-          </div>
-        ))}
+    <div
+      aria-hidden
+      className="relative mt-[18px] mr-2.5 mb-[30px] min-h-0 flex-1 @min-[500px]:mt-9 @min-[500px]:mr-0.5"
+      style={{ marginLeft: room }}
+    >
+      {levels.map((v, i) => (
+        <div
+          key={v}
+          className="absolute inset-x-0 border-t"
+          style={{ bottom: `${h(v)}%`, borderColor: v ? 'var(--chart-grid)' : 'var(--chart-base)' }}
+        >
+          <span
+            className="absolute -top-[9px] text-xs leading-[18px] whitespace-nowrap text-subtle tabular-nums"
+            style={{ left: -room }}
+          >
+            {names[i]}
+          </span>
+        </div>
+      ))}
+      <div className="ajr-plot absolute inset-0" onPointerUp={tap}>
         {bars ? (
           marks.map((m, i) => (
-            <div
-              key={m.tip}
+            <span
+              key={m.tip.head}
               data-bar
-              className="ajr-bar-grow absolute bottom-0 rounded-t-md"
+              className={cx(
+                'ajr-bar-grow absolute bottom-0 -translate-x-1/2',
+                m.sum ? 'rounded-t-[7px]' : 'rounded-t-[2px]',
+              )}
               style={{
-                left: `${m.x - 100 / 24 + 1.2}%`,
-                width: `${100 / 12 - 2.4}%`,
-                height: `${h(m.sum)}%`,
+                left: `${m.x}%`,
+                width: 'min(28px, 5%)',
+                height: m.sum ? `max(4px, ${h(m.sum)}%)` : 4,
                 background: i === marks.length - 1 ? 'var(--chart-main)' : 'var(--chart-soft)',
               }}
             />
@@ -139,63 +174,81 @@ function Plot({
               preserveAspectRatio="none"
               className="ajr-line-grow absolute inset-0 size-full overflow-visible"
             >
-              <polygon points={`0,100 ${points} 100,100`} fill="var(--chart-main)" fillOpacity="var(--chart-fill)" />
-              <polyline
-                points={points}
+              <defs>
+                <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="var(--chart-main)" stopOpacity="var(--wave-fill)" />
+                  <stop offset="1" stopColor="var(--chart-main)" stopOpacity="0.02" />
+                </linearGradient>
+              </defs>
+              <path
+                data-old
+                d={curve(old.map((m) => [m.x, 100 - h(m.sum)]))}
+                fill="none"
+                stroke="var(--chart-prev)"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+              />
+              {line && <path d={`${line} L${last.x},100 L0,100 Z`} fill="url(#wave)" />}
+              <path
+                d={line}
                 fill="none"
                 stroke="var(--chart-main)"
-                strokeWidth="3"
+                strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
-            <Dot x={100} y={h(last.sum)} />
+            <Dot x={last.x} y={h(last.sum)} />
           </>
         )}
-        {marks.map((m, i) => {
-          const [from, to] = edges[i]!;
-          const at = (100 * (m.x - from)) / (to - from);
-          return (
+        {marks.map((m, i) => (
+          // The note is placed against the whole plot, so only the hit area inside this group has a place of its own.
+          <div key={m.tip.head} className="group/hit">
+            <div data-hit className="absolute inset-y-0" style={{ left: `${m.x - half}%`, width: `${2 * half}%` }} />
             <div
-              key={m.tip}
-              data-hit
-              className="group absolute inset-y-0"
-              style={{ left: `${from}%`, width: `${to - from}%` }}
+              className={cx(
+                'pointer-events-none invisible group-hover/hit:visible',
+                picked === i && 'visible!',
+                // A wide screen shows today at rest, until the pointer comes to another day.
+                !bars && i === marks.length - 1 && picked === null && 'ajr-rest',
+              )}
             >
               {!bars && (
-                <span className="invisible group-hover:visible">
-                  <Dot x={at} y={h(m.sum)} />
-                </span>
+                <>
+                  <span
+                    className="absolute inset-y-0 w-px opacity-35"
+                    style={{ left: `${m.x}%`, background: 'var(--chart-main)' }}
+                  />
+                  <Dot x={m.x} y={h(m.sum)} />
+                </>
               )}
-              {/* Near an edge of the plot the note opens inwards, so it is never cut. */}
-              <span
-                data-tip
-                className={cx(
-                  'pointer-events-none invisible absolute z-[3] rounded-[10px] bg-fg px-2.5 py-1.5 text-center text-[12.5px] leading-[17px] whitespace-nowrap text-n-strip group-hover:visible',
-                  m.x > 85 ? '-translate-x-[85%]' : m.x < 12 ? '-translate-x-[15%]' : '-translate-x-1/2',
-                )}
-                style={{ left: `${at}%`, bottom: `calc(${Math.min(h(m.sum), 72)}% + 12px)` }}
-              >
-                {m.tip}
-                <br />
-                <b>{money(m.sum)}</b>
-              </span>
+              <Note m={m} />
             </div>
-          );
-        })}
-      </div>
-      <div className="relative ml-[50px] h-6 text-xs leading-6 text-subtle tabular-nums">
-        {labels.map((l) => (
-          <span
-            key={l.text}
-            className={cx('absolute whitespace-nowrap', l.x > 96 ? '-translate-x-full' : '-translate-x-1/2')}
-            style={{ left: `${l.x}%` }}
-          >
-            {l.text}
-          </span>
+          </div>
         ))}
       </div>
+      {labels.map((l, i) => (
+        <span
+          key={i}
+          className={cx(
+            'absolute top-[calc(100%+7px)] -translate-x-1/2 text-xs leading-5 whitespace-nowrap',
+            l.now
+              ? 'rounded-[10px] bg-primary-soft px-2 font-semibold text-primary-strong'
+              : [
+                  'text-subtle',
+                  !l.on[0] && '@max-[500px]:hidden',
+                  !l.on[1] && '@min-[500px]:@max-[800px]:hidden',
+                  !l.on[2] && '@min-[800px]:hidden',
+                ]
+                  .filter(Boolean)
+                  .join(' '),
+          )}
+          style={{ left: `${l.x}%` }}
+        >
+          {l.text}
+        </span>
+      ))}
     </div>
   );
 }
@@ -203,8 +256,28 @@ function Plot({
 function Dot({ x, y }: { x: number; y: number }) {
   return (
     <span
-      className="absolute -mb-[5px] -ml-[5px] size-2.5 rounded-full shadow-[0_0_0_2px_var(--n-strip)]"
+      className="absolute -mb-1.5 -ml-1.5 size-3 rounded-full border-2 border-n-strip"
       style={{ left: `${x}%`, bottom: `${y}%`, background: 'var(--chart-main)' }}
     />
+  );
+}
+
+/** The day, its sum, how the orders went, the same day of last month. `.ajr-tip` in globals.css keeps it on the card. */
+function Note({ m }: { m: Mark }) {
+  return (
+    <span
+      data-tip
+      data-end={m.x > 84 ? 'edge' : m.x > 66 ? 'near' : undefined}
+      style={{ '--x': `${m.x}%` } as CSSProperties}
+      className="ajr-tip absolute -top-1.5 z-10 rounded-xl bg-fg px-[13px] py-[9px] text-[13px] leading-[19px] whitespace-nowrap text-n-strip shadow-[0_10px_24px_rgb(10_16_40/0.24)]"
+    >
+      <span className="block text-[var(--tip-sub)]">{m.tip.head}</span>
+      <b className="block text-base leading-[23px]">{money(m.sum)}</b>
+      {m.tip.lines.map((t) => (
+        <span key={t} className="block text-[var(--tip-sub)]">
+          {t}
+        </span>
+      ))}
+    </span>
   );
 }

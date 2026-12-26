@@ -10,7 +10,6 @@ import { compact } from './chart';
 import type { Pay } from './home';
 import { panel } from './styles';
 
-const side = 'flex min-w-0 flex-col px-5 pt-4 pb-[18px] @min-[900px]:px-[22px]';
 const head = 'text-[15px] leading-5 font-semibold';
 
 function Line({ name, value }: { name: string; value: string }) {
@@ -26,7 +25,7 @@ function Line({ name, value }: { name: string; value: string }) {
 function Goal({ label, left, done, goal }: { label: string; left: number; done: number; goal: number }) {
   const pct = goal > 0 ? Math.min(100, Math.floor((100 * done) / goal)) : 0;
   return (
-    <div data-goal className="mt-auto border-t border-line pt-3.5">
+    <div data-goal className="border-t border-line pt-3.5">
       <div className="text-subtle">{label}</div>
       <div data-value className="mb-2 text-xl leading-7 font-semibold tabular-nums">
         {money(left)}
@@ -49,17 +48,11 @@ function Goal({ label, left, done, goal }: { label: string; left: number; done: 
   );
 }
 
-/** "Shu oy oyligim" (docs/loyiha.md 4.5): the pay of the month so far and the way to the next bonus. */
-export function PayCard({ pay }: { pay: Pay }) {
+/** Under "Shu oy oyligim" (docs/loyiha.md 4.5): what the pay of the month is made of and the way to the next bonus. */
+export function PayDetail({ pay }: { pay: Pay }) {
   return (
-    <section data-panel aria-labelledby="pay-title" className={cx(panel, side)}>
-      <h2 id="pay-title" className={head}>
-        Shu oy oyligim
-      </h2>
-      <div data-pay-total className="mt-2 mb-2.5 text-[30px] leading-10 font-semibold whitespace-nowrap tabular-nums">
-        {money(pay.total)}
-      </div>
-      <dl>
+    <>
+      <dl className="[&>div:first-child]:border-t-0">
         <Line name={`Zakazlardan ${pay.percent}%`} value={money(pay.commission)} />
         <Line name="Fiksa" value={money(pay.bonus)} />
       </dl>
@@ -69,7 +62,7 @@ export function PayCard({ pay }: { pay: Pay }) {
         done={pay.bonus_step - pay.to_next_bonus}
         goal={pay.bonus_step}
       />
-    </section>
+    </>
   );
 }
 
@@ -81,34 +74,28 @@ export interface TeamPlan {
 }
 
 /** ROP and admin have no pay of their own here: the plan of their operators stands in the same place. */
-export function PlanCard({ plan, title }: { plan: TeamPlan; title: string }) {
+export function PlanDetail({ plan }: { plan: TeamPlan }) {
   return (
-    <section data-panel aria-labelledby="plan-title" className={cx(panel, side)}>
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="plan-title" className={head}>
-          {title}
-        </h2>
-        <More href="/xona">Boshqarish</More>
-      </div>
+    <>
       {plan.plan > 0 ? (
         <>
-          <div className="mt-2 mb-2.5 text-[30px] leading-10 font-semibold whitespace-nowrap tabular-nums">
-            {Math.round((100 * plan.sold) / plan.plan)}%
-          </div>
-          <dl>
+          <dl className="[&>div:first-child]:border-t-0">
             <Line name="Bugun kerak" value={money(plan.today_needed)} />
             <Line name="Bugun sotildi" value={money(plan.sold_today)} />
           </dl>
           <Goal label="Rejagacha qoldi" left={Math.max(0, plan.plan - plan.sold)} done={plan.sold} goal={plan.plan} />
         </>
       ) : (
-        <p className="mt-2 text-subtle">Shu oy uchun reja hali qo‘yilmagan.</p>
+        <p className="py-2.5 text-subtle">Shu oy uchun reja hali qo‘yilmagan.</p>
       )}
-    </section>
+      <div className="mt-1.5 -mb-1.5 flex justify-end">
+        <More href="/xona">Boshqarish</More>
+      </div>
+    </>
   );
 }
 
-function More({ href, children }: { href: string; children: React.ReactNode }) {
+export function More({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
@@ -194,7 +181,12 @@ const nameLink = 'block truncate font-semibold hover:text-primary-strong hover:u
 
 function CallLink({ name, phone, dial }: { name: string; phone: string; dial: DialSettings }) {
   return (
-    <a href={dialHref(phone, dial)} aria-label={`${name}ga qo‘ng‘iroq qilish`} title="Qo‘ng‘iroq qilish" className={callBtn}>
+    <a
+      href={dialHref(phone, dial)}
+      aria-label={`${name}ga qo‘ng‘iroq qilish`}
+      title="Qo‘ng‘iroq qilish"
+      className={callBtn}
+    >
       <Phone className="size-4" aria-hidden />
     </a>
   );
@@ -232,36 +224,36 @@ export function CallList({
       {rows.map((r) => {
         const isLate = dueTone(r.due_at, now) === 'overdue';
         return (
-          <li
-            key={r.id}
-            className="grid min-h-[62px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3.5 border-t border-line pl-2.5 @min-[640px]:min-h-12 @min-[640px]:grid-cols-[minmax(120px,1fr)_142px_130px_118px_auto] @min-[900px]:pr-1.5 @min-[900px]:pl-3.5"
-          >
-            <span className="min-w-0 @max-[639px]:self-end">
-              <Link href={taskLeadHref(r.lead_id, r.due_at)} className={nameLink}>
-                {r.full_name}
-              </Link>
-            </span>
-            <span
-              data-phone
-              className="whitespace-nowrap tabular-nums @max-[639px]:col-start-1 @max-[639px]:row-start-2 @max-[639px]:self-start @max-[639px]:text-[13px] @max-[639px]:text-subtle"
-            >
-              {formatPhone(r.phone)}
-            </span>
-            <span className="flex items-center gap-2 text-[13px] whitespace-nowrap @max-[639px]:hidden">
-              <span aria-hidden className="size-2 rounded-full" style={{ background: stageStyle(r.stage).dot }} />
-              {STAGE_LABEL[r.stage]}
-            </span>
-            <span className="flex items-center gap-1.5 text-[13px] whitespace-nowrap tabular-nums @max-[639px]:col-start-2 @max-[639px]:row-span-2 @max-[639px]:row-start-1">
-              {isLate ? (
-                <CircleAlert className="size-3.5 text-danger" role="img" aria-label="Kechikkan" />
-              ) : (
-                <Clock className="size-3.5 text-subtle" aria-hidden />
-              )}
-              {shortDue(r.due_at, now)}
-            </span>
-            <span className="@max-[639px]:col-start-3 @max-[639px]:row-span-2 @max-[639px]:row-start-1">
-              <CallLink name={r.full_name} phone={r.phone} dial={dial} />
-            </span>
+          <li key={r.id} className="@container border-t border-line pl-2.5 @min-[900px]:pr-1.5 @min-[900px]:pl-3.5">
+            {/* One line where the row itself has the room, else the phone goes under the name. */}
+            <div className="grid min-h-[61px] grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1.5 @min-[320px]:gap-x-3.5 @min-[600px]:min-h-[47px] @min-[600px]:grid-cols-[minmax(120px,1fr)_142px_130px_118px_auto]">
+              <span className="min-w-0 @max-[599px]:self-end">
+                <Link href={taskLeadHref(r.lead_id, r.due_at)} className={nameLink}>
+                  {r.full_name}
+                </Link>
+              </span>
+              <span
+                data-phone
+                className="whitespace-nowrap tabular-nums @max-[599px]:col-start-1 @max-[599px]:row-start-2 @max-[599px]:self-start @max-[599px]:text-[13px] @max-[599px]:text-subtle"
+              >
+                {formatPhone(r.phone)}
+              </span>
+              <span className="flex items-center gap-2 text-[13px] whitespace-nowrap @max-[599px]:hidden">
+                <span aria-hidden className="size-2 rounded-full" style={{ background: stageStyle(r.stage).dot }} />
+                {STAGE_LABEL[r.stage]}
+              </span>
+              <span className="flex items-center gap-1.5 text-[13px] whitespace-nowrap tabular-nums @max-[599px]:col-start-2 @max-[599px]:row-span-2 @max-[599px]:row-start-1">
+                {isLate ? (
+                  <CircleAlert className="size-3.5 text-danger" role="img" aria-label="Kechikkan" />
+                ) : (
+                  <Clock className="size-3.5 text-subtle" aria-hidden />
+                )}
+                {shortDue(r.due_at, now)}
+              </span>
+              <span className="@max-[599px]:col-start-3 @max-[599px]:row-span-2 @max-[599px]:row-start-1">
+                <CallLink name={r.full_name} phone={r.phone} dial={dial} />
+              </span>
+            </div>
           </li>
         );
       })}

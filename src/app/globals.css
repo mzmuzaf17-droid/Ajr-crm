@@ -528,6 +528,42 @@
   --st-ord-solid: #0d8179;
   --st-lost-solid: #dc2626;
   --st-inv-solid: #667487;
+  /* The home screen (U40): the cards, the wave of "Savdo", where the orders are. */
+  --n-glass: rgb(255 255 255 / 0.65);
+  --n-island: 0 12px 30px rgb(60 50 20 / 0.2);
+  --wave-fill: 0.2;
+  --chart-prev: #c3b68f;
+  --chart-grid: #f1ede3;
+  --chart-base: #ddd6c6;
+  --tip-sub: #ddd8cb;
+  --ord-won: #24211d;
+  --ord-way: #e9b949;
+  --ord-lost: #d2503c;
+  --kpi-base: #ffffff;
+  --kpi-edge: inset 0 0 0 1px rgb(255 255 255 / 0.9);
+  --kpi-pill: rgb(255 255 255 / 0.82);
+  --kpi-main-a: #5a4a1c;
+  --kpi-main-b: #24211d;
+  --kpi-main-c: #332e25;
+  --kpi-main: radial-gradient(ellipse 60% 150% at 100% 0%, var(--kpi-main-a), transparent), linear-gradient(115deg, var(--kpi-main-b), var(--kpi-main-c));
+  --kpi-main-sub: #f1eadb;
+  --kpi-main-shadow: 0 14px 30px rgb(60 50 20 / 0.2);
+  --kpi-lead: #fbd9ae;
+  --kpi-lead-chip: #fcdfba;
+  --kpi-lead-ic: #9c4505;
+  --kpi-lead-ln: #d97706;
+  --kpi-near: #e0d5f6;
+  --kpi-near-chip: #e6dcfa;
+  --kpi-near-ic: #6431cf;
+  --kpi-near-ln: #7c3aed;
+  --kpi-order: #cbe2f1;
+  --kpi-order-chip: #d3e8f6;
+  --kpi-order-ic: #075f94;
+  --kpi-order-ln: #0284c7;
+  --kpi-ok: #c3e5cf;
+  --kpi-ok-chip: #cbead6;
+  --kpi-ok-ic: #0b6b49;
+  --kpi-ok-ln: #0d9467;
   color: var(--foreground);
 }
 .asal .nv,
@@ -551,6 +587,14 @@
   --n-card: #fffefa;
   --n-card-shadow: 0 2px 8px rgb(80 66 20 / 0.05);
   --n-avatar: #e9e4d6;
+  --n-glass: rgb(255 254 250 / 0.7);
+  --chart-grid: #f1ecdf;
+  --chart-base: #ddd5bf;
+  --ord-won: #2a2a2d;
+  --ord-way: #e0ab22;
+  --kpi-base: #fffefa;
+  --kpi-main-b: #29292c;
+  --kpi-main-c: #35332f;
 }
 .dark .nv,
 .dark.nv {
@@ -596,6 +640,39 @@
   --st-ord-solid: #30807e;
   --st-lost-solid: #b45a5c;
   --st-inv-solid: #677285;
+  --n-glass: rgb(191 167 113 / 0.12);
+  --n-island: inset 0 0 0 1px rgb(205 186 143 / 0.18), 0 12px 30px rgb(10 9 6 / 0.5);
+  --wave-fill: 0.3;
+  --chart-prev: #80775f;
+  --chart-grid: rgb(197 175 125 / 0.09);
+  --chart-base: rgb(197 175 125 / 0.24);
+  --tip-sub: #57503f;
+  --ord-won: #e9b949;
+  --ord-way: #8a7440;
+  --ord-lost: #e8695f;
+  --kpi-base: #201d16;
+  --kpi-edge: inset 0 0 0 1px rgb(205 186 143 / 0.13);
+  --kpi-pill: rgb(235 220 185 / 0.13);
+  --kpi-main-a: #7a5f1c;
+  --kpi-main-b: #3d3218;
+  --kpi-main-c: #4a3c1a;
+  --kpi-main-shadow: inset 0 0 0 1px rgb(233 185 73 / 0.24);
+  --kpi-lead: #4d331c;
+  --kpi-lead-chip: #4a3826;
+  --kpi-lead-ic: #f6b468;
+  --kpi-lead-ln: #f0a350;
+  --kpi-near: #3b2d58;
+  --kpi-near-chip: #3d3352;
+  --kpi-near-ic: #bda8ff;
+  --kpi-near-ln: #a78bfa;
+  --kpi-order: #1f3c52;
+  --kpi-order-chip: #283d4c;
+  --kpi-order-ic: #7cc8f8;
+  --kpi-order-ln: #4fb3f0;
+  --kpi-ok: #1c4433;
+  --kpi-ok-chip: #264334;
+  --kpi-ok-ic: #68dbb0;
+  --kpi-ok-ln: #43c596;
 }
 /* The side panel is the black of the seed in every look, so it carries its own light words. */
 .nv.nv-side {
@@ -635,6 +712,7 @@
   --color-n-pop: var(--n-pop);
   --color-n-card: var(--n-card);
   --color-n-avatar: var(--n-avatar);
+  --color-n-glass: var(--n-glass);
   --background-image-n-side: var(--n-side);
   --background-image-n-go: linear-gradient(120deg, var(--action), var(--action-end));
   --shadow-n-side: var(--n-side-shadow);
@@ -642,6 +720,7 @@
   --shadow-n-strip: var(--n-strip-shadow);
   --shadow-n-card: var(--n-card-shadow);
   --shadow-n-pop: 0 0 0 1px var(--border), 0 16px 44px rgb(10 16 38 / 0.2);
+  --shadow-n-island: var(--n-island);
   --shadow-n-ghost: 0 14px 34px rgb(10 16 38 / 0.24);
   --shadow-n-bar: 0 8px 30px rgb(10 16 38 / 0.2);
 }
@@ -856,6 +935,20 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
   .ajr-line-grow { animation: ajr-line-grow 700ms cubic-bezier(.21, .65, .3, 1) both; }
   .ajr-bar-grow { transform-origin: bottom; animation: ajr-bar-grow 500ms cubic-bezier(.21, .65, .3, 1) both; }
   .ajr-goal-grow { transform-origin: left; animation: ajr-goal-grow 700ms cubic-bezier(.21, .65, .3, 1) both; }
+}
+/* A wide chart shows its last note at rest, until the pointer comes to the plot. */
+@container (min-width: 800px) {
+  .ajr-plot:not(:hover) .ajr-rest { visibility: visible; }
+}
+/* The note of the chart: beside its point, turned inwards near the right edge; on a phone it slides to stay inside. */
+.ajr-tip { left: clamp(-2.25rem, calc(var(--x) - 5.5rem), calc(100% - 12rem)); }
+.ajr-tip[data-end] { right: max(-0.75rem, calc(100% - var(--x) - 5.5rem)); left: auto; }
+@container (min-width: 500px) {
+  .ajr-tip { left: calc(var(--x) + 14px); }
+  .ajr-tip:is([data-end='near'], [data-end='edge']) { right: calc(100% - var(--x) + 14px); left: auto; }
+}
+@container (min-width: 1000px) {
+  .ajr-tip[data-end='near'] { right: auto; left: calc(var(--x) + 14px); }
 }
 @keyframes ajr-line-grow { from { clip-path: inset(-8px 100% -8px -8px); } to { clip-path: inset(-8px -8px -8px -8px); } }
 @keyframes ajr-bar-grow { from { transform: scaleY(0); } to { transform: none; } }

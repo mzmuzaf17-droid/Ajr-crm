@@ -1,15 +1,14 @@
-import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { DateField } from '@/components/date-time-fields';
-import { FilterForm } from '@/components/filter-form';
+import { More } from '@/features/dashboard/home-panels';
 import { cx } from '@/components/ui';
 import { panel } from '@/features/dashboard/styles';
-import { date, money, number } from '@/lib/format';
+import { money, number } from '@/lib/format';
+import { PeriodPop } from './period-pop';
 import type { OrderSummary } from './queries';
 
 /**
- * B1.5 "Buyurtmalar" on the home screen (docs/loyiha.md 17): all orders of the period (this month unless other days
- * are chosen) and how many are Uspeshka, Atkaz and still on their way. One strip; each number opens its tab.
+ * "Zakazlar qayerda" on the home screen (B1.5, U40): all orders of the period (this month unless other days are
+ * chosen) and how many are Uspeshka, still on their way, and Atkaz. Each row opens its tab of "Buyurtmalar".
  */
 export function OrdersBlock({
   sum,
@@ -22,104 +21,75 @@ export function OrdersBlock({
   to: string;
   custom: boolean;
 }) {
-  const pct = (n: number) => (sum.count ? ` · ${Math.round((n * 100) / sum.count)}%` : '');
   const days = custom ? `dan=${from}&gacha=${to}` : '';
   const page = (bolim?: string) => {
     const q = [bolim && `bolim=${bolim}`, days].filter(Boolean).join('&');
     return `/buyurtmalar${q ? `?${q}` : ''}`;
   };
-  const items = [
-    {
-      key: 'all',
-      href: page(),
-      label: 'Hamma zakazlar',
-      value: `${number(sum.count)} ta`,
-      sub: money(sum.total),
-      tone: '',
-    },
-    {
-      key: 'won',
-      href: page('uspeshka'),
-      label: 'Uspeshka',
-      value: `${number(sum.won)} ta`,
-      sub: `${money(sum.won_sum)}${pct(sum.won)}`,
-      tone: 'text-success-strong',
-    },
-    {
-      key: 'lost',
-      href: page('atkaz'),
-      label: 'Atkaz',
-      value: `${number(sum.lost)} ta`,
-      sub: `${money(sum.lost_sum)}${pct(sum.lost)}`,
-      tone: 'text-danger',
-    },
-    {
-      key: 'way',
-      href: page(),
-      label: 'Jarayonda (yo‘lda)',
-      value: `${number(sum.process)} ta`,
-      sub: money(sum.process_sum),
-      tone: '',
-    },
+  const rows = [
+    { key: 'won', href: page('uspeshka'), label: 'Uspeshka', n: sum.won, total: sum.won_sum },
+    { key: 'way', href: page(), label: 'Yo‘lda', n: sum.process, total: sum.process_sum },
+    { key: 'lost', href: page('atkaz'), label: 'Atkaz', n: sum.lost, total: sum.lost_sum },
   ];
   return (
     <section
       data-panel
       data-orders-block
       aria-labelledby="orders-title"
-      className={cx(panel, 'flex flex-none flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5')}
+      className={cx(panel, 'flex min-w-0 flex-col px-5 pt-2 pb-2 @min-[900px]:px-[22px]')}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2 @max-[899px]:w-full">
+      <div className="flex items-center justify-between gap-2">
         <h2 id="orders-title" className="text-[15px] leading-5 font-semibold">
-          Buyurtmalar
-          <span className="ml-1.5 text-[13px] font-normal text-subtle">
-            {custom ? `${date(from)} — ${date(to)}` : 'shu oy'}
-          </span>
+          Zakazlar qayerda
         </h2>
-        <FilterForm action="/" className="flex items-center gap-1.5">
-          <DateField
-            key={`dan-${from}`}
-            name="dan"
-            defaultValue={from}
-            max={to}
-            aria-label="Sanadan"
-            compact
-            className="w-32"
-          />
-          <DateField
-            key={`gacha-${to}`}
-            name="gacha"
-            defaultValue={to}
-            min={from}
-            aria-label="Sanagacha"
-            compact
-            className="w-32"
-          />
-        </FilterForm>
-        {custom && (
-          <Link href="/" scroll={false} className="text-[13px] font-semibold text-primary">
-            Shu oy
-          </Link>
+        <More href={page()}>Hammasi</More>
+      </div>
+      <div className="-mt-0.5 mb-2.5 flex items-center justify-between gap-2">
+        <span data-stat="Hamma zakazlar" className="text-[30px] leading-10 font-semibold whitespace-nowrap">
+          <span data-value>{number(sum.count)} ta</span>
+        </span>
+        <PeriodPop from={from} to={to} custom={custom} total={money(sum.total)} />
+      </div>
+      <div aria-hidden className="mb-3 flex h-7 flex-none gap-0.5 overflow-hidden rounded-[5px]">
+        {sum.count === 0 && <span className="flex-1 bg-n-avatar" />}
+        {rows.map(
+          (r) =>
+            r.n > 0 && (
+              <span
+                key={r.key}
+                className="min-w-1 rounded-[5px]"
+                style={{ flex: r.n, background: `var(--ord-${r.key})` }}
+              />
+            ),
         )}
       </div>
-      <ul className="grid min-w-0 flex-1 grid-cols-2 gap-1 @min-[640px]:grid-cols-4" aria-label="Zakazlar holati">
-        {items.map((s) => (
-          <li key={s.key} className="min-w-0">
-            <Link href={s.href} data-stat={s.label} className="block rounded-xl px-2.5 py-1 hover:bg-muted">
-              <span className="block truncate text-[12.5px] leading-[17px] text-subtle">{s.label}</span>
-              <span className="block truncate leading-6">
-                <b data-value className={cx('text-[17px] font-semibold tabular-nums', s.tone)}>
-                  {s.value}
+      <ul aria-label="Zakazlar holati" className="flex flex-1 flex-col">
+        {rows.map((r) => (
+          <li key={r.key} className="flex min-h-[57px] flex-1 border-t border-line">
+            <Link
+              href={r.href}
+              data-stat={r.label}
+              className="group -mx-2 my-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 hover:bg-muted"
+            >
+              <span
+                aria-hidden
+                className="size-3 flex-none rounded-[4px]"
+                style={{ background: `var(--ord-${r.key})` }}
+              />
+              <span className="min-w-0 flex-1 leading-[19px]">
+                <b className="block text-[15px]">{r.label}</b>
+                <span className="block truncate text-[13px] text-subtle">{money(r.total)}</span>
+              </span>
+              <span className="text-right leading-5 whitespace-nowrap">
+                <b data-value className="block text-lg leading-5">
+                  {number(r.n)} ta
                 </b>
-                <span className="ml-1.5 text-[12.5px] text-subtle tabular-nums">{s.sub}</span>
+                <span className="text-[13px] text-subtle">{sum.count ? Math.round((100 * r.n) / sum.count) : 0}%</span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
-      <Link href={page()} className="flex flex-none items-center text-[13px] font-semibold text-primary">
-        Hammasi <ChevronRight className="size-4" aria-hidden />
-      </Link>
     </section>
   );
 }

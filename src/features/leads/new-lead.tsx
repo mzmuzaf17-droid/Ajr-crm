@@ -5,19 +5,28 @@ import { useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import type { ProductOption, SourceOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
-import { Button, Field, Input, Select, Textarea } from '@/components/ui';
+import { Button, cx, Field, Input, Select, Textarea } from '@/components/ui';
 import { REGIONS } from '@/lib/labels';
 import { createLead } from './actions';
+
+/** Where the name of the button has room: a wide row, the open top of the home screen, or never. */
+const LOOK = {
+  row: ['@min-[860px]:w-auto @min-[860px]:px-[18px]', '@min-[860px]:inline'],
+  home: ['lg:w-auto lg:pr-5 lg:pl-4', 'lg:inline'],
+  small: ['', ''],
+} as const;
 
 /** "+ Yangi lid" at the end of the top row; only the plus where the row is narrow. */
 export function NewLeadButton({
   products,
   sources,
   baza = false,
+  look = 'row',
 }: {
   products: ProductOption[];
   sources: SourceOption[];
   baza?: boolean;
+  look?: keyof typeof LOOK;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -30,10 +39,13 @@ export function NewLeadButton({
         onClick={() => setOpen(true)}
         aria-label={label}
         title={label}
-        className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-[22px] bg-action bg-n-go font-semibold whitespace-nowrap text-action-fg hover:bg-action-hover hover:bg-none @min-[860px]:w-auto @min-[860px]:px-[18px]"
+        className={cx(
+          'flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-[22px] bg-action bg-n-go font-semibold whitespace-nowrap text-action-fg hover:bg-action-hover hover:bg-none',
+          LOOK[look][0],
+        )}
       >
         <Plus className="size-[17px] shrink-0" aria-hidden />
-        <span className="hidden @min-[860px]:inline">{baza ? 'Bazaga qo‘shish' : 'Yangi lid'}</span>
+        <span className={cx('hidden', LOOK[look][1])}>{baza ? 'Bazaga qo‘shish' : 'Yangi lid'}</span>
       </button>
       {open &&
         createPortal(

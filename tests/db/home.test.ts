@@ -152,6 +152,152 @@ describe('home_summary (U34)', () => {
     });
   });
 
+  it('U40: the days of the month one by one, how their orders went, and the whole of last month beside them', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      const leads = await setup(tx, [
+        { by: U.operator, at: '2040-02-03 10:00', total: mln(10) },
+        { by: U.operator, at: '2040-02-29 23:59', total: mln(40) },
+        { by: U.operator, at: '2040-03-02 10:00', total: mln(5) },
+        { by: U.operator, at: '2040-03-02 23:59', total: mln(1) },
+        { by: U.operator, at: '2040-03-04 10:00', total: mln(7), status: 'canceled' },
+        { by: U.operator, at: '2040-03-04 11:00', total: mln(2) },
+        { by: U.operator, at: '2040-03-05 08:00', total: mln(3) },
+        { by: U.operator2, at: '2040-03-04 12:00', total: mln(100) },
+      ]);
+      await tx.q('reset role');
+      const sent = (lead: string, state: string) =>
+        tx.q(
+          `update public.orders set delivery_state = $2, handed_at = confirmed_at, courier_id = (select id from public.couriers limit 1),
+             delivery_date = confirmed_at::date,
+             delivered_at = case when $2 = 'delivered' then confirmed_at end,
+             returned_at = case when $2 = 'returned' then confirmed_at end,
+             return_reason = case when $2 = 'returned' then 'refused' end
+           where lead_id = $1`,
+          [lead, state],
+        );
+      await sent(leads[2]!, 'delivered');
+      await sent(leads[5]!, 'returned');
+      await tx.q(`update public.orders set approval = 'waiting' where lead_id = $1`, [leads[6]]);
+      await tx.q('set local role authenticated');
+      const h = await home(tx, '2040-03-05 09:00');
+      expect(h.month.days.map((d) => [d.day, d.sum / 1e6, d.count, d.won, d.way, d.lost, d.ok_count, d.ok_sum / 1e6])).toEqual([
+        [1, 0, 0, 0, 0, 0, 0, 0],
+        [2, 6, 2, 1, 1, 0, 2, 6],
+        [3, 0, 0, 0, 0, 0, 0, 0],
+        [4, 9, 2, 0, 0, 2, 1, 2],
+        [5, 3, 1, 0, 1, 0, 0, 0],
+      ]);
+      expect(h.month.days.reduce((s, d) => s + d.sum, 0)).toBe(h.month.total);
+      expect(h.month.days.reduce((s, d) => s + d.ok_sum, 0)).toBe(h.confirmed_sum);
+      expect(h.month.prev).toHaveLength(29);
+      expect(h.month.prev.filter((d) => d.sum)).toEqual([
+        { day: 3, sum: mln(10) },
+        { day: 29, sum: mln(40) },
+      ]);
+      // The same day and time of last month: only the order of 3 February.
+      expect(h).toMatchObject({ placed_count: 5, placed_today: 1, placed_before: 1 });
+    });
+  });
+
+  it('U40: the hours of today beside the whole of yesterday', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await setup(tx, [
+        { by: U.operator, at: '2040-03-09 08:10', total: mln(1) },
+        { by: U.operator, at: '2040-03-09 22:59', total: mln(4) },
+        { by: U.operator, at: '2040-03-10 11:15', total: mln(2) },
+        { by: U.operator, at: '2040-03-10 11:50', total: mln(2) },
+        { by: U.operator, at: '2040-03-10 14:10', total: mln(3) },
+      ]);
+      const { day } = await home(tx, NOW);
+      // From the first order of the two days (or 9:00) to now; yesterday to its last order (or 21:00).
+      expect(day.hours.map((h) => [h.hour, h.sum / 1e6, h.count])).toEqual([
+        [8, 0, 0],
+        [9, 0, 0],
+        [10, 0, 0],
+        [11, 4, 2],
+        [12, 0, 0],
+        [13, 0, 0],
+        [14, 3, 1],
+      ]);
+      expect(day.hours.reduce((s, h) => s + h.sum, 0)).toBe(day.total);
+      expect(day.prev.map((h) => h.hour)).toEqual(Array.from({ length: 15 }, (_, i) => i + 8));
+      expect(day.prev.filter((h) => h.sum)).toEqual([
+        { hour: 8, sum: mln(1) },
+        { hour: 22, sum: mln(4) },
+      ]);
+      // A quiet day still has the hours of work; right after midnight there is one hour so far.
+      const quiet = (await home(tx, '2040-03-20 12:00')).day;
+      expect(quiet.hours.map((h) => h.hour)).toEqual([9, 10, 11, 12]);
+      expect(quiet.prev.map((h) => h.hour)).toEqual(Array.from({ length: 13 }, (_, i) => i + 9));
+      expect((await home(tx, '2040-03-20 00:00')).day.hours).toEqual([{ hour: 0, sum: 0, count: 0 }]);
+    });
+  });
+
+  it('U40: leads by the day they came, the clients who came close to an order, and last month by the same day', async () => {
+    await asUser(db, U.operator, async (tx) => {
+      await tx.q('reset role');
+      const l = await freeLeads(tx, 5);
+      const [other] = await tx.q<{ id: string }>('select id from public.leads where owner_id = $1 limit 1', [U.operator2]);
+      const at = (id: string, t: string, pipeline = 'lidlar') =>
+        tx.q(
+          `update public.leads set pipeline = $3, created_at = $2::timestamp at time zone 'Asia/Tashkent' where id = $1`,
+          [id, t, pipeline],
+        );
+      await at(l[0]!, '2040-02-10 14:30');
+      await at(l[1]!, '2040-02-10 14:31');
+      await at(l[2]!, '2040-03-02 00:00');
+      await at(l[3]!, '2040-03-10 09:00');
+      await at(l[4]!, '2040-03-10 09:00', 'baza');
+      await at(other!.id, '2040-03-10 08:00');
+      const close = (id: string, t: string, from = 'consulting') =>
+        tx.q(
+          `insert into public.lead_events (lead_id, actor_id, kind, from_stage, to_stage, created_at)
+           values ($1, $2, 'stage', $3, 'almost', $4::timestamp at time zone 'Asia/Tashkent')`,
+          [id, U.operator, from, t],
+        );
+      await close(l[0]!, '2040-02-29 23:59');
+      await close(l[0]!, '2040-03-01 00:00');
+      // Twice in one day is one client; a new call time in the same stage is not a move.
+      await close(l[2]!, '2040-03-04 10:00');
+      await close(l[2]!, '2040-03-04 15:00');
+      await close(l[3]!, '2040-03-05 10:00', 'almost');
+      await close(l[4]!, '2040-03-04 10:00');
+      await close(other!.id, '2040-03-04 10:00');
+      await tx.q('set local role authenticated');
+      const h = await home(tx, NOW);
+      const by = (k: 'leads' | 'near') => h.month.days.filter((d) => d[k]).map((d) => [d.day, d[k]]);
+      expect(h).toMatchObject({ leads: 2, leads_today: 1, leads_before: 1 });
+      expect(by('leads')).toEqual([
+        [2, 1],
+        [10, 1],
+      ]);
+      expect(by('near')).toEqual([
+        [1, 1],
+        [4, 1],
+      ]);
+      // The ROP sees the room, the admin everything.
+      for (const who of [U.rop, U.admin]) {
+        await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: who })]);
+        const m = (await home(tx, NOW)).month.days;
+        expect(m[3]!.near, who).toBe(2);
+        expect(m[9]!.leads, who).toBe(2);
+      }
+      // A lead that went to another room is counted there, not by this ROP.
+      await tx.q('reset role');
+      const [room] = await tx.q<{ id: string }>(`insert into public.rooms (name) values ('Test xona') returning id`);
+      await tx.q('update public.leads set room_id = $1 where id = $2', [room!.id, other!.id]);
+      await tx.q('set local role authenticated');
+      for (const [who, n] of [
+        [U.rop, 1],
+        [U.admin, 2],
+      ] as const) {
+        await tx.q(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: who })]);
+        const m = (await home(tx, NOW)).month.days;
+        expect([m[3]!.near, m[9]!.leads], who).toEqual([n, n]);
+      }
+    });
+  });
+
   it('counts the leads received this month and the expected orders, only own ones', async () => {
     await asUser(db, U.operator, async (tx) => {
       const ids = await setup(tx, []);

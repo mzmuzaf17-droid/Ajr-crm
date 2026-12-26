@@ -1,6 +1,19 @@
 /** Calendar helpers on plain YYYY-MM-DD days and "HH:MM" times (Asia/Tashkent local values; U21). Pure. */
 
-export const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+export const MONTHS = [
+  'Yanvar',
+  'Fevral',
+  'Mart',
+  'Aprel',
+  'May',
+  'Iyun',
+  'Iyul',
+  'Avgust',
+  'Sentabr',
+  'Oktabr',
+  'Noyabr',
+  'Dekabr',
+];
 const MONTHS_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek'];
 /** Monday first, as in Uzbekistan. */
 export const WEEKDAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
@@ -45,6 +58,15 @@ export function monthGrid(year: number, month: number): string[][] {
 export function dayLabel(day: string): string {
   const [, m, d] = day.split('-').map(Number) as [number, number, number];
   return `${d}-${MONTHS_SHORT[m - 1]}, ${WEEKDAYS_LONG[weekday(day)]}`;
+}
+
+/** Days in few words: "18-dek", "1–18-dek", "28-noy – 3-dek". */
+export function rangeLabel(from: string, to: string): string {
+  const [, m1, d1] = from.split('-').map(Number) as [number, number, number];
+  const [, m2, d2] = to.split('-').map(Number) as [number, number, number];
+  const end = `${d2}-${MONTHS_SHORT[m2 - 1]}`;
+  if (from === to) return end;
+  return from.slice(0, 7) === to.slice(0, 7) ? `${d1}–${end}` : `${d1}-${MONTHS_SHORT[m1 - 1]} – ${end}`;
 }
 
 /** "18-dekabr 2026, juma" for screen readers. */
