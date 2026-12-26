@@ -106,8 +106,15 @@ test('B1.4: the ROP returns and confirms an order, the logistics marks Atkaz, se
   await row.getByRole('button', { name: 'Uyda yo‘q' }).click();
   await expect(row).toHaveCount(0);
 
-  // It comes back to the operator with a call to make.
+  // It comes back to the operator with a call to make, and a notice that says why (B1.5).
   await login(page);
+  await page
+    .getByRole('button', { name: /^Xabarlar/ })
+    .first()
+    .click();
+  await expect(page.getByRole('dialog', { name: 'Xabarlar' })).toContainText(`Atkaz: ${NAME}`);
+  await expect(page.getByRole('dialog', { name: 'Xabarlar' })).toContainText('sabab: uyda yo‘q');
+  await page.keyboard.press('Escape');
   await page.goto(card);
   await expect(orderPath(page)).toContainText('Uyda yo‘q');
   await allTasks(page, taskLines(page).filter({ hasText: /buyurtma qaytdi \(Uyda yo‘q\)/ }));
@@ -129,8 +136,19 @@ test('B1.4: the ROP returns and confirms an order, the logistics marks Atkaz, se
 
   await login(page);
   await page.goto('/lidlar');
-  await expect(page.locator('[data-stage="won"]')).toContainText(NAME);
-  await expect(page.locator('[data-stage="confirmed"]')).not.toContainText(NAME);
+  // B1.5: the card waits one day in "Zakaz", saying Uspeshka; then it moves to "Uspeshka" by itself.
+  await expect(page.locator('[data-stage="confirmed"]')).toContainText(NAME);
+  await expect(page.locator('[data-stage="confirmed"] [data-lead]').filter({ hasText: NAME })).toContainText(
+    'Uspeshka',
+  );
+  await expect(page.locator('[data-stage="won"]')).not.toContainText(NAME);
+  // The "Buyurtmalar" page shows it under Uspeshka with its whole way.
+  await page.goto('/buyurtmalar?bolim=uspeshka');
+  const order = page.locator('details[data-order]').filter({ hasText: NAME });
+  await expect(order.locator('[data-order-step]')).toHaveText('Uspeshka');
+  await order.locator('summary').click();
+  await expect(order.getByRole('list', { name: 'Zakaz yo‘li' })).toContainText('Kuryerga berildi');
+  await expect(order.getByRole('list', { name: 'Zakaz yo‘li' })).toContainText('bir qismini oldi');
   await page.goto(card);
   await expect(orderPath(page)).toContainText('195 000 so‘m olindi');
   await cardTab(page, 'Zakazlar').click();

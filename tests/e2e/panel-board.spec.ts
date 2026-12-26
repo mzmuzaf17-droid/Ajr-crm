@@ -81,7 +81,7 @@ test('U33 panel: what each role sees, and the month plan is the one of the ratin
       .getByRole('link')
       .evaluateAll((a) => a.map((x) => x.querySelector('span:not([data-count])')!.textContent));
   await login(page);
-  expect(await names()).toEqual(['Bosh ekran', 'Lidlar', 'Vazifalar', 'Analitika', 'AI agent']);
+  expect(await names()).toEqual(['Bosh ekran', 'Lidlar', 'Buyurtmalar', 'Vazifalar', 'Analitika', 'AI agent']);
   const plan = panel(page).locator('[data-plan]');
   await expect(plan).toContainText('Oy rejasi');
   const percent = (await plan.innerText()).match(/(\d+)%/)![1]!;
@@ -92,6 +92,7 @@ test('U33 panel: what each role sees, and the month plan is the one of the ratin
   expect(await names()).toEqual([
     'Bosh ekran',
     'Lidlar',
+    'Buyurtmalar',
     'Vazifalar',
     'Tasdiqlash',
     'Xona',

@@ -1,11 +1,12 @@
 'use client';
-import { Bell, ChevronRight, CircleAlert, MessagesSquare, UserPlus, type LucideIcon } from 'lucide-react';
+import { Bell, ChevronRight, CircleAlert, MessagesSquare, PackageX, UserPlus, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { badgeText } from '@/components/nav-items';
 import { cx } from '@/components/ui';
 import { useMessages, Words } from '@/features/chat/chat-button';
-import { chatWhen } from '@/lib/format';
+import { RETURN_REASON_LABEL } from '@/features/delivery/rules';
+import { chatWhen, money } from '@/lib/format';
 import { ROLE_LABEL } from '@/lib/labels';
 
 /**
@@ -36,7 +37,7 @@ export function MessagesButton({ className }: { className: string }) {
   }, [open]);
   if (!chat) return null;
   const { threads, news } = chat;
-  const count = threads.filter((t) => t.unread).length + news.unseen;
+  const count = threads.filter((t) => t.unread).length + news.unseen + news.atkazUnseen;
   const close = () => setOpen(false);
 
   const rows = [
@@ -66,7 +67,47 @@ export function MessagesButton({ className }: { className: string }) {
         </Row>
       ),
     })),
+    // B1.5: the courier brought the order back; the operator should know why at once.
+    ...news.atkaz.map((a) => ({
+      key: `a${a.id}`,
+      at: a.at,
+      unread: a.unread,
+      node: (
+        <Row
+          icon={PackageX}
+          title={`Atkaz: ${a.full_name}`}
+          at={a.at}
+          unread={a.unread}
+          href={`/lid/${a.id}`}
+          onClick={close}
+        >
+          {[
+            a.items,
+            money(a.total),
+            a.reason && `sabab: ${RETURN_REASON_LABEL[a.reason].toLowerCase()}`,
+            a.courier && `kuryer ${a.courier}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Row>
+      ),
+    })),
   ].sort((a, b) => Number(b.unread) - Number(a.unread) || b.at.localeCompare(a.at));
+  // More Atkaz than shown: one line to all of them on the "Buyurtmalar" page.
+  const moreAtkaz = news.atkazCount - news.atkaz.length;
+  if (moreAtkaz > 0) {
+    const unread = news.atkazUnseen > news.atkaz.filter((a) => a.unread).length;
+    rows.push({
+      key: 'atkaz-rest',
+      at: '',
+      unread,
+      node: (
+        <Row icon={PackageX} title="Atkaz" unread={unread} href="/buyurtmalar?bolim=atkaz" onClick={close}>
+          Yana {moreAtkaz} ta zakaz qaytdi (3 kun ichida)
+        </Row>
+      ),
+    });
+  }
   // The new leads that are not shown one by one stand right after the last of them.
   const rest = news.newLeads - news.leads.length;
   if (rest > 0) {

@@ -47,6 +47,9 @@ export interface KanbanCard {
   order_approval: Approval | null;
   order_delivery: DeliveryState | null;
   order_return_reason: ReturnReason | null;
+  /** B1.5: when Uspeshka or Atkaz was marked */
+  order_done_at: string | null;
+  lane: Lane;
   is_repeat: boolean;
   owner_name: string | null;
   lost_reason: LostReason | null;

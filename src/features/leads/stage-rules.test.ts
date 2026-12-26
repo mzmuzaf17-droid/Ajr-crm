@@ -35,9 +35,9 @@ describe('kanban drop rules', () => {
 
 describe('orders on their way (B1.4)', () => {
   it('"Uspeshka" is a lane of its own, and nobody drags a card into it', () => {
-    expect(laneOf({ stage: 'confirmed', order_delivery: 'delivered' })).toBe('won');
-    expect(laneOf({ stage: 'confirmed', order_delivery: 'returned' })).toBe('confirmed');
-    expect(laneOf({ stage: 'consulting', order_delivery: null })).toBe('consulting');
+    // The lane comes from v_leads (B1.5: a marked order waits one day in "Zakaz"; tests/db/orders-section.test.ts).
+    expect(laneOf({ lane: 'won' })).toBe('won');
+    expect(laneOf({ lane: 'confirmed' })).toBe('confirmed');
     expect(dropMode('almost', 'won', true)).toEqual({ kind: 'blocked', reason: 'Uspeshkani logistika belgilaydi' });
   });
 
