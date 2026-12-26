@@ -152,7 +152,7 @@ describe('home_summary (U34)', () => {
     });
   });
 
-  it('U39: the days of the month one by one, how their orders went, and the whole of last month beside them', async () => {
+  it('U40: the days of the month one by one, how their orders went, and the whole of last month beside them', async () => {
     await asUser(db, U.operator, async (tx) => {
       const leads = await setup(tx, [
         { by: U.operator, at: '2040-02-03 10:00', total: mln(10) },
@@ -199,7 +199,7 @@ describe('home_summary (U34)', () => {
     });
   });
 
-  it('U39: the hours of today beside the whole of yesterday', async () => {
+  it('U40: the hours of today beside the whole of yesterday', async () => {
     await asUser(db, U.operator, async (tx) => {
       await setup(tx, [
         { by: U.operator, at: '2040-03-09 08:10', total: mln(1) },
@@ -233,7 +233,7 @@ describe('home_summary (U34)', () => {
     });
   });
 
-  it('U39: leads by the day they came, the clients who came close to an order, and last month by the same day', async () => {
+  it('U40: leads by the day they came, the clients who came close to an order, and last month by the same day', async () => {
     await asUser(db, U.operator, async (tx) => {
       await tx.q('reset role');
       const l = await freeLeads(tx, 5);

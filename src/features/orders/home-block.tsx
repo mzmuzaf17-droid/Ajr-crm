@@ -7,7 +7,7 @@ import { PeriodPop } from './period-pop';
 import type { OrderSummary } from './queries';
 
 /**
- * "Zakazlar qayerda" on the home screen (B1.5, U39): all orders of the period (this month unless other days are
+ * "Zakazlar qayerda" on the home screen (B1.5, U40): all orders of the period (this month unless other days are
  * chosen) and how many are Uspeshka, still on their way, and Atkaz. Each row opens its tab of "Buyurtmalar".
  */
 export function OrdersBlock({

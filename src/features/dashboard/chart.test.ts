@@ -187,4 +187,15 @@ describe('day and year', () => {
     expect(c.marks.map((m) => m.tip.head)).toEqual(['Yanvar', 'Fevral', 'Mart']);
     expect(c.marks[0]!.x).toBeCloseTo(100 / 24);
   });
+  it('a small laptop and a wide screen name all twelve months, whatever month it is', () => {
+    for (let n = 1; n <= 12; n++) {
+      const points = Array.from({ length: n }, (_, i) => ({ month: i + 1, sum: 1 }));
+      const c = chartOf('year', { ...base, year: { total: n, points, first: null, last: null } });
+      for (const at of [1, 2] as const)
+        expect(
+          c.labels.filter((l) => l.now || l.on[at]),
+          `month ${n}`,
+        ).toHaveLength(12);
+    }
+  });
 });

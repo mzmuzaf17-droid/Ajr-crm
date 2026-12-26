@@ -375,7 +375,7 @@ Muzaffar tasdiqlagan maket (Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 
 
 ### UX tuzatish 10 (2026-12-24) — U34: yangi bosh ekran va xonalar reytingi
 
-Holat: ✅ 2026-12-24. Muzaffar tasdiqlagan maket ("Yangi: bosh ekran va reyting", Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 qo'yildi. 4.1 dagi eski rasm va 13.5 dagi "faqat o'z xonasi" qoidasi o'rniga shu bo'lim amal qiladi. **Bosh ekranning ko'rinishi 2026-12-26 dan U39 bo'yicha; hisob qoidalari shu yerda.**
+Holat: ✅ 2026-12-24. Muzaffar tasdiqlagan maket ("Yangi: bosh ekran va reyting", Muz, Asal, Tun; kompyuter va telefon) CRM'ga 1 ga 1 qo'yildi. 4.1 dagi eski rasm va 13.5 dagi "faqat o'z xonasi" qoidasi o'rniga shu bo'lim amal qiladi. **Bosh ekranning ko'rinishi 2026-12-26 dan U40 bo'yicha; hisob qoidalari shu yerda.**
 
 - **Tepa qator:** "Salom, ism" va sana · Umumiy | Reyting · qidiruv · Xabarlar · Yangi lid.
 - **Shu oy (4 ta raqam):** Chiqargan zakaz va Tasdiqlangan zakaz (summasi katta, soni kichik), Olgan lidlar (bugun nechta yangi), Kutilayotgan zakaz (bugun nechtasi).
@@ -439,7 +439,16 @@ Muzaffar: login sahifasi AJR Sedana mavzusida, professional va jonli bo'lsin; ki
 - **O'zgarmadi:** login + parol, urinishlar cheklovi, sessiya. Baza o'zgarmadi, shuning uchun bitta commitni qaytarish kifoya.
 - Tekshirish: `tests/e2e/login.spec.ts`, `src/lib/greeting.test.ts`, `src/app/theme-contrast.test.ts`.
 
-### UX tuzatish 15 (2026-12-26) — U39: bosh ekran, ikkinchi ko'rinish
+### UX tuzatish 15 (2026-12-26) — U39: AJR logotipi va AJR ranglari
+
+Muzaffar: nom AJR CRM bo'lib qoladi, logotip AJR'ning o'ziniki, uslub o'zgaradi.
+
+- **Logotip** (`src/components/logo.tsx`, `src/app/icon.png`, `apple-icon.png`): AJR'ning asl oltin logotipi, hamma joyda bitta. Kirish sahifasida gul o'rnida, yon panelda nom yonida, brauzer va telefonda qora kvadratda.
+- **Ranglar:** "Muz" (ko'k) o'rniga "Sedana": iliq oq maydon, qora, oltin faqat asosiy tugma va tanlangan joyda. "Tun" ham qora va oltin. "Asal" qoldi. Yon panel hamma ko'rinishda qora.
+- **O'zgarmadi:** etap ranglari, tugmalar joyi, ish tartibi, baza.
+- Tekshirish: `src/app/theme-contrast.test.ts`, `tests/e2e/themes.spec.ts`, `tests/e2e/login.spec.ts`.
+
+### UX tuzatish 16 (2026-12-26) — U40: bosh ekran, ikkinchi ko'rinish
 
 Holat: ✅ 2026-12-26. Muzaffar: tepa qator qotib turmasin va ixcham bo'lsin; raqamlar tabiiy tilda yozilsin; grafik jamlanib boradigan chiziq bo'lmasin; "Buyurtmalar" eng pastda turmasin. Tasdiqlangan chizma ("B" varianti, 5 karta) CRM'ga qo'yildi. U34 dagi tepa qator, "Shu oy", "Shu oy oyligim" va "Savdo", 17-bo'limdagi pastki "Buyurtmalar" qatori o'rniga shu bo'lim amal qiladi; reyting, "Telefon qilish kerak" va "Kutilayotgan zakazlar" o'zgarmadi.
 
@@ -450,8 +459,9 @@ Holat: ✅ 2026-12-26. Muzaffar: tepa qator qotib turmasin va ixcham bo'lsin; ra
   - Birinchi karta o'z ostida tafsilotni ochadi: oylik nimadan yig'ilgani va fiksagacha qancha qolgani; ROP va adminda bugun kerak, bugun sotildi, rejagacha qoldi va "Boshqarish". Esc yoki boshqa joyni bosish yopadi.
 - **Savdo:** har kun (Kunlikda — har soat) **o'z summasi** bilan, jamlanmaydi; kulrang chiziq — o'tgan oy (kecha). Yillik — 12 oy ustuni. Sichqoncha (telefonda barmoq) ostida: kun, summa, zakazlar nima bo'lgani (Uspeshka, Yo'lda, Atkaz), o'tgan oyning shu kuni. Katta raqam va taqqoslash oldingidek.
 - **Zakazlar qayerda:** grafik yonida — hamma zakazlar va Uspeshka, Yo'lda, Atkaz ulushi. Uspeshka va Atkaz Buyurtmalar bo'limining o'z tabini ochadi, "Yo'lda" — hamma zakazlar ro'yxatini (u yerda uch tabga bo'lingan: ROP tasdig'ida, Logistikada, Kuryerda). "Shu oy" tugmasi boshqa kunlarni tanlaydi. "Yo'lda" — hali tugamagan hamma zakaz (ROP tasdig'ini kutayotgani ham).
+- **Ranglar:** U39 dagi AJR ranglari: Sedana va Asalda birinchi karta qora va oltin, Tunda to'q oltin; grafik va zakazlar yo'lagi ham shu ranglarda. Qolgan to'rt kartaning o'z och rangi bor (chizma ko'k "Muz"da tasdiqlangan edi, U39 uni almashtirdi).
 - **Sig'ishi:** 1700×805 oynada hammasi surilmasdan ko'rinadi. Telefonda tartib: bo'limlar, kartalar, savdo, zakazlar, qo'ng'iroqlar, kutilayotganlar.
-- **Baza (faqat qo'shuvchi):** `20261229000000_u39_home_days.sql` — `home_summary()` ga kunlik va soatlik raqamlar, bitta indeks. Eski kalitlar qoldi, shuning uchun qaytarish — oldingi commitga.
+- **Baza (faqat qo'shuvchi):** `20261229000000_u39_home_days.sql` (raqam U39 band bo'lishidan oldin yozilgan) — `home_summary()` ga kunlik va soatlik raqamlar, bitta indeks. Eski kalitlar qoldi, shuning uchun qaytarish — oldingi commitga.
 - Tekshirish: `tests/db/home.test.ts`, `src/features/dashboard/chart.test.ts`, `curve.test.ts`, `src/app/theme-contrast.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/orders-section.spec.ts`.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
@@ -567,7 +577,7 @@ Muzaffar kelishdi (2026-12-26): zakazdan keyingi bosqichlar lid doskasining tepa
 - Har zakaz qatorida: kun, mijoz va telefon, mahsulot × dona, summa (Uspeshkada olingani), operator va xona, holat. Bossangiz zakaz yo'li ochiladi: kim, qachon, kuryer, yetkazish kuni, ROP va Atkaz sababi, manzil, izoh, karta havolasi.
 - **Doska:** Uspeshka yoki Atkaz belgilangan zakaz "Zakaz" ustunida 24 soat turadi (kartada holati yozilgan, ustiga olib borilsa qachon o'tishi), keyin o'zi **Uspeshka** yoki **Atkaz** ustuniga o'tadi. Lid bosqichi "Zakaz"ligicha qoladi, shuning uchun Atkazdan keyin qayta kuryerga berish (B1.4) ishlayveradi; "Qayta aloqa"ga o'tmaydi. Qoida bitta joyda: `v_leads.lane`.
 - **Atkaz xabari:** kuryer Atkaz belgilasa, operatorga (ROPga — xonasidagisi) "Xabarlar"da: mijoz, mahsulot × dona, summa, sabab, kuryer; 3 kun turadi, "Hammasi o'qildi"gacha yangi. B1.4 dagi "Qayta aloqa: buyurtma qaytdi" vazifasi ham qoladi.
-- **Bosh ekran:** "Zakazlar qayerda" kartasi (U39; oldin pastdagi "Buyurtmalar" qatori) — shu oy (sanani o'zgartirsa bo'ladi): hamma zakazlar, Uspeshka, Yo'lda, Atkaz; bosilsa Buyurtmalar bo'limi ochiladi.
+- **Bosh ekran:** "Zakazlar qayerda" kartasi (U40; oldin pastdagi "Buyurtmalar" qatori) — shu oy (sanani o'zgartirsa bo'ladi): hamma zakazlar, Uspeshka, Yo'lda, Atkaz; bosilsa Buyurtmalar bo'limi ochiladi.
 - Ma'lumot `v_order_list` view'idan (chaqiruvchining RLS'i).
 
 ### B2 Kurs va qayta sotuv

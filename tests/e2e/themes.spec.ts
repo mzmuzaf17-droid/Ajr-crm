@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, login, orderWindow, stageNow, test } from './helpers';
 
-/** U30: three looks for the whole CRM — "Muz" (light), "Asal" (yellow and black), "Tun" (dark). */
+/** U30: three looks for the whole CRM — "Sedana" (light), "Asal" (yellow and black), "Tun" (dark). */
 
-const NAMES = ['Muz', 'Asal', 'Tun', 'Avto'];
+const NAMES = ['Sedana', 'Asal', 'Tun', 'Avto'];
 
 /** U33: the looks are in the operator menu at the bottom of the side panel. */
 const settings = (page: Page) => page.getByRole('button', { name: /sozlamalar$/ });
@@ -45,7 +45,7 @@ test('U30 the look is picked from the keyboard', async ({ page }) => {
   await expect(menu(page).getByRole('menuitem', { name: 'Mening profilim' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
-  await expect(menu(page).getByRole('menuitemradio', { name: 'Muz' })).toBeFocused();
+  await expect(menu(page).getByRole('menuitemradio', { name: 'Sedana' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveClass(/asal/);
@@ -62,7 +62,7 @@ test('U30 the look chosen in the profile reaches the customer card and its order
   const paper = (l: ReturnType<typeof page.locator>) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
   const seen = new Set<string>();
   for (const [name, cls] of [
-    ['Muz', /light/],
+    ['Sedana', /light/],
     ['Asal', /asal/],
     ['Tun', /dark/],
   ] as const) {

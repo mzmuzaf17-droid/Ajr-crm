@@ -1,4 +1,4 @@
-/** Soft lines of the home screen (U39): the wave of "Savdo" and the small lines on the cards. */
+/** Soft lines of the home screen (U40): the wave of "Savdo" and the small lines on the cards. */
 export type Point = readonly [x: number, y: number];
 
 const p2 = (n: number) => String(Math.round(n * 100) / 100);

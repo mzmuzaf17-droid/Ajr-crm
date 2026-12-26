@@ -11,7 +11,7 @@ const round = 'flex size-11 flex-none items-center justify-center rounded-full t
 const search = () => window.dispatchEvent(new Event('ajr:search'));
 
 /**
- * The top of the home screen (U39): the greeting is the search itself, no strip behind it. It leaves with the page;
+ * The top of the home screen (U40): the greeting is the search itself, no strip behind it. It leaves with the page;
  * once it is out of sight its buttons stay as a small island in the corner.
  */
 export function HomeBar({

@@ -8,52 +8,45 @@
   }
 }
 
-/* Tokens of the three looks (U30, src/lib/themes.ts): "Muz" = :root / .light, "Asal" = .asal, "Tun" = .dark.
+/* Tokens of the three looks (U30, src/lib/themes.ts): "Sedana" = :root / .light, "Asal" = .asal, "Tun" = .dark.
    A theme class also works on a part of the page (the colour samples in the menu).
    Contrast is checked by src/app/theme-contrast.test.ts. */
 :root,
 .light {
-  --background: #edf1fd;
+  --background: #f6f3ec;
   --page:
+    
     radial-gradient(
-      ellipse 62% 78% at 0% 0%,
-      rgb(116 132 255 / 0.36),
-      rgb(130 146 255 / 0.24) 30%,
-      rgb(150 164 255 / 0.12) 62%,
-      rgb(170 182 255 / 0)
+      ellipse 70% 80% at 100% 0%,
+      rgb(233 185 73 / 0.2),
+      rgb(233 185 73 / 0.1) 36%,
+      rgb(233 185 73 / 0)
     ),
-    radial-gradient(
-      ellipse 58% 72% at 100% 100%,
-      rgb(96 214 186 / 0.36),
-      rgb(120 222 198 / 0.22) 32%,
-      rgb(150 230 212 / 0.09) 64%,
-      rgb(170 236 220 / 0)
-    ),
-    linear-gradient(#edf1fd, #edf1fd);
+    linear-gradient(#f6f3ec, #f6f3ec);
   --card: #ffffff;
-  --card-shadow: 0 10px 28px rgb(64 80 190 / 0.09);
+  --card-shadow: 0 10px 28px rgb(100 91 68 / 0.09);
   /* Panels lie softly on the page: no line in the light looks, a quiet one in the dark. */
   --panel-line: transparent;
   /* Board columns: half see-through over the page colour. */
   --lane: rgb(255 255 255 / 0.5);
-  --muted: #eff2fc;
-  --border: #dce2f5;
-  --foreground: #141b3a;
-  --muted-foreground: #48517a;
+  --muted: #f5f1e8;
+  --border: #e7e0d1;
+  --foreground: #1b1916;
+  --muted-foreground: #57534a;
   /* --primary fills buttons and the chosen tab; --link is the same idea as text, icon and focus ring. */
-  --primary: #4657d8;
-  --primary-hover: #3a4ac2;
+  --primary: #24211d;
+  --primary-hover: #3d3831;
   --primary-foreground: #ffffff;
-  --link: #3646bd;
-  --primary-strong: #3443b8;
-  --primary-soft: #dfe5fe;
+  --link: #725009;
+  --primary-strong: #6a4a06;
+  --primary-soft: #f8e8bd;
   /* The one main action of a screen. */
-  --action: #5866ea;
-  --action-end: #4150cc;
-  --action-hover: #3a49c0;
-  --action-foreground: #ffffff;
-  --sidebar: #17256e;
-  --sidebar-foreground: #c3cbf1;
+  --action: #e9b949;
+  --action-end: #e9b949;
+  --action-hover: #dda932;
+  --action-foreground: #1b1916;
+  --sidebar: #1b1916;
+  --sidebar-foreground: #cfc8b8;
   --destructive: #a81e1e;
   --success: #12703a;
   --warning: #9a4708;
@@ -65,20 +58,20 @@
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #dfe8ff;
   /* The customer card: the phone button, own name, and names by role. */
-  --call: #17256e;
-  --call-hover: #24368c;
+  --call: #24211d;
+  --call-hover: #3d3831;
   --call-foreground: #ffffff;
   --own-name: #2f50c6;
   --role-rop: #5a3da0;
   --role-admin: #0f5d57;
-  --pane-scroll-thumb: #a9b4e2;
+  --pane-scroll-thumb: #beb5a0;
   /* Kanban board: the horizontal scroll bar is a real control, always shown. */
-  --board-scroll-thumb: #6470ad;
-  --board-scroll-track: #dbe1f6;
+  --board-scroll-thumb: #7b7361;
+  --board-scroll-track: #e6e1d7;
   /* The home screen (U34): the line and the current month, the other months, and the fill under the line. */
-  --chart-main: #4657d8;
-  --chart-soft: #b6c0f5;
-  --chart-fill: 0.22;
+  --chart-main: #24211d;
+  --chart-soft: #e9b949;
+  --chart-fill: 0.1;
   --st-new-dot: #16a34a; --st-new-bg: #dcfce7; --st-new-fg: #166534;
   --st-na-dot: #e11d48; --st-na-bg: #ffe4e6; --st-na-fg: #9f1239;
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
@@ -136,43 +129,36 @@
 }
 
 .dark {
-  --background: #0a1026;
+  --background: #12110f;
   --page:
+    
     radial-gradient(
-      ellipse 70% 90% at 100% 0%,
-      rgb(62 104 240 / 0.48),
-      rgb(58 96 226 / 0.3) 30%,
-      rgb(52 86 206 / 0.15) 62%,
-      rgb(48 80 196 / 0)
+      ellipse 70% 80% at 100% 0%,
+      rgb(233 185 73 / 0.13),
+      rgb(233 185 73 / 0.06) 36%,
+      rgb(233 185 73 / 0)
     ),
-    radial-gradient(
-      ellipse 60% 70% at 0% 100%,
-      rgb(58 84 214 / 0.42),
-      rgb(54 78 200 / 0.24) 34%,
-      rgb(50 72 186 / 0.09) 66%,
-      rgb(48 68 180 / 0)
-    ),
-    linear-gradient(#0a1026, #0a1026);
-  --card: #131b37;
-  --card-shadow: inset 0 1px 0 rgb(164 186 255 / 0.1);
-  --panel-line: #26325b;
-  --lane: rgb(19 27 55 / 0.55);
-  --muted: #1b2547;
-  --border: #2a3763;
-  --foreground: #e6ebfa;
-  --muted-foreground: #a3afd2;
-  --primary: #3a5ae2;
-  --primary-hover: #4867ea;
-  --primary-foreground: #ffffff;
-  --link: #a3bcff;
-  --primary-strong: #b4c8ff;
-  --primary-soft: #223267;
-  --action: #3c5fe6;
-  --action-end: #2c4ccb;
-  --action-hover: #4867ea;
-  --action-foreground: #ffffff;
-  --sidebar: #0f1733;
-  --sidebar-foreground: #a9b5d8;
+    linear-gradient(#12110f, #12110f);
+  --card: #1f1c16;
+  --card-shadow: inset 0 1px 0 rgb(205 186 143 / 0.1);
+  --panel-line: #383429;
+  --lane: rgb(31 28 22 / 0.55);
+  --muted: #2a271e;
+  --border: #3e392d;
+  --foreground: #eeebe3;
+  --muted-foreground: #b6afa0;
+  --primary: #e9b949;
+  --primary-hover: #f2ca68;
+  --primary-foreground: #1b1916;
+  --link: #f0cb74;
+  --primary-strong: #f5d68c;
+  --primary-soft: #3d3218;
+  --action: #e9b949;
+  --action-end: #e9b949;
+  --action-hover: #dda932;
+  --action-foreground: #1b1916;
+  --sidebar: #1b1812;
+  --sidebar-foreground: #bcb5a5;
   --destructive: #ff8f8a;
   --success: #6fd998;
   --warning: #f0b964;
@@ -182,16 +168,16 @@
   --success-bg: #123222; --success-fg: #86dda6; --success-border: #1f5f3d;
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #223060;
-  --call: #33468f;
-  --call-hover: #4055a8;
+  --call: #4a4030;
+  --call-hover: #5a4e3b;
   --own-name: #a3bcff;
   --role-rop: #c3aaf6;
   --role-admin: #6fd3c0;
-  --pane-scroll-thumb: #4a5f9e;
-  --board-scroll-thumb: #7389cf;
-  --board-scroll-track: #1b2650;
-  --chart-main: #6f8df8;
-  --chart-soft: #4b60ad;
+  --pane-scroll-thumb: #69614f;
+  --board-scroll-thumb: #988a6a;
+  --board-scroll-track: #2d281f;
+  --chart-main: #e9b949;
+  --chart-soft: #7d6a3e;
   --chart-fill: 0.22;
   --st-new-dot: #34c38f; --st-new-bg: #10352e; --st-new-fg: #7ee2b8;
   --st-na-dot: #ff6b8a; --st-na-bg: #3a1d2e; --st-na-fg: #ffb3c7;
@@ -269,41 +255,41 @@
 /* ---- The customer card (U31), measured from the approved picture (docs/design/kartochka): `.kc` is put on the card,
    its pop-ups and the order window. It has its own softer lines and greys and a few surfaces nothing else uses. */
 .kc {
-  --muted-foreground: #535c7d;
-  --link: #3f4fd0;
-  --border: #e6e9f7;
-  --muted: #eff2fc;
+  --muted-foreground: #615d53;
+  --link: #725009;
+  --border: #ece9e3;
+  --muted: #f4f2ed;
   --own-name: #2f50c6;
-  --k-hint: #626b8b;
-  --k-field: #cfd6ee;
-  --k-strong: #2b3355;
-  --k-dim: #b5bee2;
-  --k-thread: #a9b4e2;
-  --k-now: #e6eaff;
-  --k-passed: #d5dcfd;
+  --k-hint: #706c62;
+  --k-field: #dbd6cb;
+  --k-strong: #38352c;
+  --k-dim: #c6bfaf;
+  --k-thread: #beb5a0;
+  --k-now: #f3ead2;
+  --k-passed: #f6dc98;
   --k-panel: #ffffff;
-  --k-panel-shadow: 0 10px 28px rgb(64 80 190 / 0.09);
+  --k-panel-shadow: 0 10px 28px rgb(100 91 68 / 0.09);
   --k-side: rgb(255 255 255 / 0.5);
   --k-side-shadow: none;
   --k-sheet: #ffffff;
-  --k-sheet-shadow: 0 4px 16px rgb(64 80 190 / 0.06);
+  --k-sheet-shadow: 0 4px 16px rgb(100 91 68 / 0.06);
   --k-pop: #ffffff;
-  --k-shade: rgb(50 66 170 / 0.18);
-  --k-track: #eaeefb;
+  --k-shade: rgb(85 77 56 / 0.18);
+  --k-track: #f1eee7;
   --k-on: #ffffff;
-  --k-avatar: #e2e7fa;
+  --k-avatar: #ebe7dd;
   --k-me: #f0f4ff;
   --k-reply: #e4e9ff;
-  --k-task: #e6ebfd;
+  --k-task: #fbeecb;
   --k-late: #ffe0de;
   --k-late-fg: #96231c;
   --k-tick: rgb(255 255 255 / 0.55);
-  --k-wave: #97a5da;
-  --k-played: #4657d8;
+  --k-wave: #b0a68e;
+  --k-played: #24211d;
   --k-courier: #83460f;
   --k-logistics: #0f5d57;
   --k-warn: #b45309;
-  --k-veil: rgb(20 28 74 / 0.42);
+  --k-veil: rgb(36 32 23 / 0.42);
   --k-hover: rgb(255 255 255 / 0.8);
   /* tints of the accent: n% over --k-base */
   --k-base: #ffffff;
@@ -344,46 +330,46 @@
 }
 .dark .kc,
 .dark.kc {
-  --muted-foreground: #a3afd2;
-  --link: #a3bcff;
-  --border: rgb(150 174 255 / 0.14);
-  --muted: rgb(140 166 255 / 0.1);
-  --card: #1a2446;
+  --muted-foreground: #beb7a8;
+  --link: #f0cb74;
+  --border: rgb(197 175 125 / 0.14);
+  --muted: rgb(191 167 113 / 0.1);
+  --card: #29261d;
   --own-note: rgb(74 112 255 / 0.21);
   --own-name: #a3bcff;
   --role-rop: #c0a8f5;
-  --k-hint: #9aa7cb;
-  --k-field: rgb(150 174 255 / 0.27);
-  --k-strong: #ccd5ee;
-  --k-dim: #5a6ba0;
-  --k-thread: #4a5f9e;
-  --k-now: #e2e9ff;
-  --k-passed: #26397c;
-  --k-panel: rgb(20 28 56 / 0.8);
-  --k-panel-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.11), inset 0 1px 0 rgb(164 186 255 / 0.1);
-  --k-side: rgb(14 21 46 / 0.64);
-  --k-side-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.09), inset 0 1px 0 rgb(164 186 255 / 0.08);
-  --k-sheet: rgb(134 162 255 / 0.075);
-  --k-sheet-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.06), inset 0 1px 0 rgb(164 186 255 / 0.05);
-  --k-pop: #1b2648;
-  --k-shade: rgb(3 6 20 / 0.6);
-  --k-track: rgb(140 166 255 / 0.1);
-  --k-on: #33437c;
-  --k-avatar: #2a3869;
+  --k-hint: #aea797;
+  --k-field: rgb(197 175 125 / 0.27);
+  --k-strong: #dad5c9;
+  --k-dim: #736c5d;
+  --k-thread: #69614f;
+  --k-now: #1b1916;
+  --k-passed: #4a3c1a;
+  --k-panel: rgb(32 29 22 / 0.8);
+  --k-panel-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.11), inset 0 1px 0 rgb(205 186 143 / 0.1);
+  --k-side: rgb(25 22 16 / 0.64);
+  --k-side-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.09), inset 0 1px 0 rgb(205 186 143 / 0.08);
+  --k-sheet: rgb(188 164 106 / 0.075);
+  --k-sheet-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.06), inset 0 1px 0 rgb(205 186 143 / 0.05);
+  --k-pop: #2b271e;
+  --k-shade: rgb(8 7 4 / 0.6);
+  --k-track: rgb(191 167 113 / 0.1);
+  --k-on: #4c4637;
+  --k-avatar: #403a2e;
   --k-me: #2a3f86;
   --k-reply: #223267;
-  --k-task: rgb(140 166 255 / 0.13);
+  --k-task: rgb(191 167 113 / 0.13);
   --k-late: #48202c;
   --k-late-fg: #ffa8a1;
   --k-tick: rgb(255 255 255 / 0.05);
-  --k-wave: #5d73b6;
-  --k-played: #a3bcff;
+  --k-wave: #7e755f;
+  --k-played: #f0cb74;
   --k-courier: #eab27c;
   --k-logistics: #7fd3c8;
   --k-warn: #eba24e;
-  --k-veil: rgb(4 8 24 / 0.68);
+  --k-veil: rgb(10 9 6 / 0.68);
   --k-hover: rgb(255 255 255 / 0.1);
-  --k-base: #1a2446;
+  --k-base: #29261d;
   --k-f: 1.35;
   --st-new-dot: #4fc27c;
   --st-na-dot: #f0718b;
@@ -394,25 +380,6 @@
   --st-ord-dot: #42bdb0;
   --st-lost-dot: #f07470;
   --st-inv-dot: #8c9bae;
-}
-/* The page behind the card is a little brighter than behind the lists. */
-:root:has([data-card-page]) {
-  --page:
-    radial-gradient(
-      ellipse 62% 78% at 0% 0%,
-      rgb(116 132 255 / 0.42),
-      rgb(130 146 255 / 0.27) 30%,
-      rgb(150 164 255 / 0.12) 62%,
-      rgb(170 182 255 / 0)
-    ),
-    radial-gradient(
-      ellipse 58% 72% at 100% 100%,
-      rgb(96 214 186 / 0.36),
-      rgb(120 222 198 / 0.22) 32%,
-      rgb(150 230 212 / 0.09) 64%,
-      rgb(170 236 220 / 0)
-    ),
-    linear-gradient(#edf1fd, #edf1fd);
 }
 .asal:root:has([data-card-page]) {
   --page:
@@ -425,24 +392,6 @@
       rgb(255 240 205 / 0)
     ),
     linear-gradient(118deg, #dfe1e8, #e9e9e8 48%, #f5efdc);
-}
-.dark:root:has([data-card-page]) {
-  --page:
-    radial-gradient(
-      ellipse 70% 90% at 100% 0%,
-      rgb(62 104 240 / 0.62),
-      rgb(58 96 226 / 0.38) 30%,
-      rgb(52 86 206 / 0.15) 62%,
-      rgb(48 80 196 / 0)
-    ),
-    radial-gradient(
-      ellipse 60% 70% at 0% 100%,
-      rgb(58 84 214 / 0.42),
-      rgb(54 78 200 / 0.24) 34%,
-      rgb(50 72 186 / 0.09) 66%,
-      rgb(48 68 180 / 0)
-    ),
-    linear-gradient(#0a1026, #0a1026);
 }
 
 @theme inline {
@@ -547,27 +496,27 @@
 /* ---- Side panel, top strip, lead board and "Xabarlar" (U33), measured from the approved picture: `.nv` is put on
    each of them. Softer greys and lines than the rest of the CRM, and a few surfaces nothing else uses. */
 .nv {
-  --muted-foreground: #535c7d;
-  --link: #3f4fd0;
-  --border: #e6e9f7;
-  --muted: #eff2fc;
-  --n-side: linear-gradient(180deg, rgb(244 247 255 / 0.92), rgb(229 235 255 / 0.8));
-  --n-side-shadow: 0 10px 28px rgb(64 80 190 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.7);
-  --n-item: #454d70;
+  --muted-foreground: #615d53;
+  --link: #725009;
+  --border: #ece9e3;
+  --muted: #f4f2ed;
+  --n-side: linear-gradient(180deg, rgb(249 247 242 / 0.92), rgb(240 235 222 / 0.8));
+  --n-side-shadow: 0 10px 28px rgb(100 91 68 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  --n-item: #524e45;
   --n-on: #ffffff;
-  --n-on-shadow: 0 2px 8px rgb(64 80 190 / 0.09);
+  --n-on-shadow: 0 2px 8px rgb(100 91 68 / 0.09);
   --n-hover: rgb(255 255 255 / 0.6);
-  --n-face: #d3dbfb;
-  --n-chip: #dfe5fe;
+  --n-face: #e3dbc9;
+  --n-chip: #f8e8bd;
   --n-late: #ffe0de;
   --n-late-fg: #96231c;
-  --n-field: #cfd6ee;
+  --n-field: #dbd6cb;
   --n-strip: #ffffff;
-  --n-strip-shadow: 0 10px 28px rgb(64 80 190 / 0.09);
+  --n-strip-shadow: 0 10px 28px rgb(100 91 68 / 0.09);
   --n-pop: #ffffff;
   --n-card: #ffffff;
-  --n-card-shadow: 0 2px 8px rgb(64 80 190 / 0.05);
-  --n-avatar: #e2e7fa;
+  --n-card-shadow: 0 2px 8px rgb(100 91 68 / 0.05);
+  --n-avatar: #ebe7dd;
   --n-tile: 15%;
   /* A stage colour that carries white text (the counts): the dot, darkened until 4.6:1. */
   --st-new-solid: #158542;
@@ -579,40 +528,40 @@
   --st-ord-solid: #0d8179;
   --st-lost-solid: #dc2626;
   --st-inv-solid: #667487;
-  /* The home screen (U39): the cards, the wave of "Savdo", where the orders are. */
+  /* The home screen (U40): the cards, the wave of "Savdo", where the orders are. */
   --n-glass: rgb(255 255 255 / 0.65);
-  --n-island: 0 12px 30px rgb(40 52 140 / 0.24);
-  --wave-fill: 0.34;
-  --chart-prev: #a7afcf;
-  --chart-grid: #eef0fa;
-  --chart-base: #d5dbf1;
-  --tip-sub: #cfd6ff;
-  --ord-won: #4657d8;
-  --ord-way: #8d9df6;
-  --ord-lost: #e5604f;
+  --n-island: 0 12px 30px rgb(60 50 20 / 0.2);
+  --wave-fill: 0.2;
+  --chart-prev: #c3b68f;
+  --chart-grid: #f1ede3;
+  --chart-base: #ddd6c6;
+  --tip-sub: #ddd8cb;
+  --ord-won: #24211d;
+  --ord-way: #e9b949;
+  --ord-lost: #d2503c;
   --kpi-base: #ffffff;
   --kpi-edge: inset 0 0 0 1px rgb(255 255 255 / 0.9);
   --kpi-pill: rgb(255 255 255 / 0.82);
-  --kpi-main-a: #445ee4;
-  --kpi-main-b: #4159e2;
-  --kpi-main-c: #2a3cb6;
-  --kpi-main: radial-gradient(ellipse 80% 130% at 0% 0%, var(--kpi-main-a), transparent), linear-gradient(110deg, var(--kpi-main-b), var(--kpi-main-c));
-  --kpi-main-sub: #e9edff;
-  --kpi-main-shadow: 0 14px 32px rgb(50 64 170 / 0.24);
-  --kpi-lead: #fbdcb9;
-  --kpi-lead-chip: #fddfbd;
-  --kpi-lead-ic: #a84a06;
+  --kpi-main-a: #5a4a1c;
+  --kpi-main-b: #24211d;
+  --kpi-main-c: #332e25;
+  --kpi-main: radial-gradient(ellipse 60% 150% at 100% 0%, var(--kpi-main-a), transparent), linear-gradient(115deg, var(--kpi-main-b), var(--kpi-main-c));
+  --kpi-main-sub: #f1eadb;
+  --kpi-main-shadow: 0 14px 30px rgb(60 50 20 / 0.2);
+  --kpi-lead: #fbd9ae;
+  --kpi-lead-chip: #fcdfba;
+  --kpi-lead-ic: #9c4505;
   --kpi-lead-ln: #d97706;
-  --kpi-near: #ded2fb;
-  --kpi-near-chip: #e2d6fd;
+  --kpi-near: #e0d5f6;
+  --kpi-near-chip: #e6dcfa;
   --kpi-near-ic: #6431cf;
   --kpi-near-ln: #7c3aed;
-  --kpi-order: #c3e1fa;
-  --kpi-order-chip: #cce5fc;
+  --kpi-order: #cbe2f1;
+  --kpi-order-chip: #d3e8f6;
   --kpi-order-ic: #075f94;
   --kpi-order-ln: #0284c7;
-  --kpi-ok: #b9e6d3;
-  --kpi-ok-chip: #c1ead8;
+  --kpi-ok: #c3e5cf;
+  --kpi-ok-chip: #cbead6;
   --kpi-ok-ic: #0b6b49;
   --kpi-ok-ln: #0d9467;
   color: var(--foreground);
@@ -639,56 +588,39 @@
   --n-card-shadow: 0 2px 8px rgb(80 66 20 / 0.05);
   --n-avatar: #e9e4d6;
   --n-glass: rgb(255 254 250 / 0.7);
-  --n-island: 0 12px 30px rgb(60 50 20 / 0.2);
-  --wave-fill: 0.2;
-  --chart-prev: #c3b68f;
   --chart-grid: #f1ecdf;
   --chart-base: #ddd5bf;
-  --tip-sub: #ddd8cb;
   --ord-won: #2a2a2d;
   --ord-way: #e0ab22;
-  --ord-lost: #d2503c;
   --kpi-base: #fffefa;
-  --kpi-main-a: #5a4a1c;
   --kpi-main-b: #29292c;
   --kpi-main-c: #35332f;
-  --kpi-main: radial-gradient(ellipse 60% 150% at 100% 0%, var(--kpi-main-a), transparent), linear-gradient(115deg, var(--kpi-main-b), var(--kpi-main-c));
-  --kpi-main-shadow: 0 14px 30px rgb(60 50 20 / 0.2);
-  --kpi-lead: #fbd9ae;
-  --kpi-lead-chip: #fcdfba;
-  --kpi-lead-ic: #9c4505;
-  --kpi-near: #e0d5f6;
-  --kpi-near-chip: #e6dcfa;
-  --kpi-order: #cbe2f1;
-  --kpi-order-chip: #d3e8f6;
-  --kpi-ok: #c3e5cf;
-  --kpi-ok-chip: #cbead6;
 }
 .dark .nv,
 .dark.nv {
-  --muted-foreground: #a3afd2;
-  --link: #a3bcff;
-  --border: rgb(150 174 255 / 0.14);
-  --muted: rgb(140 166 255 / 0.1);
+  --muted-foreground: #b6afa0;
+  --link: #f0cb74;
+  --border: rgb(197 175 125 / 0.14);
+  --muted: rgb(191 167 113 / 0.1);
   --destructive: #ffa8a1;
-  --lane: rgb(14 21 46 / 0.64);
-  --n-side: linear-gradient(180deg, #161f3e, #121a35);
-  --n-side-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.11), inset 0 1px 0 rgb(164 186 255 / 0.1);
-  --n-item: #c3cdec;
-  --n-on: #223267;
+  --lane: rgb(25 22 16 / 0.64);
+  --n-side: linear-gradient(180deg, #242019, #1e1b15);
+  --n-side-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.11), inset 0 1px 0 rgb(205 186 143 / 0.1);
+  --n-item: #d3cdbe;
+  --n-on: #3d3218;
   --n-on-shadow: none;
-  --n-hover: rgb(140 166 255 / 0.09);
-  --n-face: #34447f;
-  --n-chip: #3d5099;
+  --n-hover: rgb(191 167 113 / 0.09);
+  --n-face: #4d4738;
+  --n-chip: #54441f;
   --n-late: #48202c;
   --n-late-fg: #ffa8a1;
-  --n-field: rgb(150 174 255 / 0.27);
-  --n-strip: #141c38;
-  --n-strip-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.11), inset 0 1px 0 rgb(164 186 255 / 0.1);
-  --n-pop: #1b264d;
-  --n-card: #1a2446;
-  --n-card-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.06);
-  --n-avatar: #2a3869;
+  --n-field: rgb(197 175 125 / 0.27);
+  --n-strip: #201d16;
+  --n-strip-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.11), inset 0 1px 0 rgb(205 186 143 / 0.1);
+  --n-pop: #2c281e;
+  --n-card: #29261d;
+  --n-card-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.06);
+  --n-avatar: #403a2e;
   --n-tile: 24%;
   --st-new-dot: #4fc27c;
   --st-na-dot: #f0718b;
@@ -708,39 +640,64 @@
   --st-ord-solid: #30807e;
   --st-lost-solid: #b45a5c;
   --st-inv-solid: #677285;
-  --n-glass: rgb(140 166 255 / 0.12);
-  --n-island: inset 0 0 0 1px rgb(164 186 255 / 0.18), 0 12px 30px rgb(4 8 24 / 0.5);
-  --wave-fill: 0.36;
-  --chart-prev: #66729c;
-  --chart-grid: rgb(150 174 255 / 0.09);
-  --chart-base: rgb(150 174 255 / 0.24);
-  --tip-sub: #414d78;
-  --ord-won: #6f8df8;
-  --ord-way: #4a62c8;
+  --n-glass: rgb(191 167 113 / 0.12);
+  --n-island: inset 0 0 0 1px rgb(205 186 143 / 0.18), 0 12px 30px rgb(10 9 6 / 0.5);
+  --wave-fill: 0.3;
+  --chart-prev: #80775f;
+  --chart-grid: rgb(197 175 125 / 0.09);
+  --chart-base: rgb(197 175 125 / 0.24);
+  --tip-sub: #57503f;
+  --ord-won: #e9b949;
+  --ord-way: #8a7440;
   --ord-lost: #e8695f;
-  --kpi-base: #141c38;
-  --kpi-edge: inset 0 0 0 1px rgb(164 186 255 / 0.13);
-  --kpi-pill: rgb(200 214 255 / 0.13);
-  --kpi-main-a: #3d5ee6;
-  --kpi-main-b: #3450cf;
-  --kpi-main-c: #2138a0;
-  --kpi-main-shadow: inset 0 0 0 1px rgb(164 186 255 / 0.16);
-  --kpi-lead: #4a321d;
-  --kpi-lead-chip: #40373d;
+  --kpi-base: #201d16;
+  --kpi-edge: inset 0 0 0 1px rgb(205 186 143 / 0.13);
+  --kpi-pill: rgb(235 220 185 / 0.13);
+  --kpi-main-a: #7a5f1c;
+  --kpi-main-b: #3d3218;
+  --kpi-main-c: #4a3c1a;
+  --kpi-main-shadow: inset 0 0 0 1px rgb(233 185 73 / 0.24);
+  --kpi-lead: #4d331c;
+  --kpi-lead-chip: #4a3826;
   --kpi-lead-ic: #f6b468;
   --kpi-lead-ln: #f0a350;
-  --kpi-near: #35296a;
-  --kpi-near-chip: #343463;
+  --kpi-near: #3b2d58;
+  --kpi-near-chip: #3d3352;
   --kpi-near-ic: #bda8ff;
   --kpi-near-ln: #a78bfa;
-  --kpi-order: #153c66;
-  --kpi-order-chip: #203a5d;
+  --kpi-order: #1f3c52;
+  --kpi-order-chip: #283d4c;
   --kpi-order-ic: #7cc8f8;
   --kpi-order-ln: #4fb3f0;
-  --kpi-ok: #134338;
-  --kpi-ok-chip: #1d3e4b;
+  --kpi-ok: #1c4433;
+  --kpi-ok-chip: #264334;
   --kpi-ok-ic: #68dbb0;
   --kpi-ok-ln: #43c596;
+}
+/* The side panel is the black of the seed in every look, so it carries its own light words. */
+.nv.nv-side {
+  --foreground: #f7f2e6;
+  --muted-foreground: #b5ac99;
+  --destructive: #ffaba4;
+  --warning: #f0c26a;
+  --link: #f0cb74;
+  --primary: #e9b949;
+  --primary-foreground: #1b1916;
+  --primary-strong: #f5d68c;
+  --primary-soft: #43371b;
+  --border: rgb(255 240 205 / 0.14);
+  --muted: rgb(255 240 205 / 0.12);
+  --n-side: linear-gradient(180deg, #23201b, #171512);
+  --n-side-shadow: 0 10px 28px rgb(30 24 10 / 0.16);
+  --n-item: #d8d0bf;
+  --n-on: #3a3019;
+  --n-on-shadow: none;
+  --n-hover: rgb(255 240 205 / 0.08);
+  --n-face: #4a3d20;
+  --n-chip: #55461f;
+  --n-late: #5a2320;
+  --n-late-fg: #ffc4be;
+  --n-avatar: #4a3d20;
 }
 @theme inline {
   --color-n-item: var(--n-item);
@@ -1035,50 +992,28 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
 .ajr-nav-line { position: fixed; inset: 0 0 auto; z-index: 80; height: 3px; overflow: hidden; pointer-events: none; background: var(--color-primary-soft); }
 .ajr-nav-line::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 999px; background: var(--color-primary); }
 
-/* ---- The sign-in page (U38): `.ks`. A stage with the black seed flower beside the form. The stage is deep in every
-   look, so the page is never plain white. Drawing: src/app/(auth)/kirish/sedana-flower.tsx. */
+/* ---- The sign-in page (U38): `.ks`. A stage with the AJR logo and falling black seeds beside the form. The stage is deep in every
+   look, so the page is never plain white. Seeds: src/app/(auth)/kirish/seeds.tsx. */
 .ks {
-  --ks-stage: #17256e;
-  --ks-stage-light: #3648a8;
-  --ks-fg: #f1f4ff;
-  --ks-petal-tip: #f4f6ff;
-  --ks-petal: #b9c5ff;
-  --ks-petal-deep: #6478e8;
-  --ks-petal-line: rgb(70 88 200 / 0.42);
-  --ks-stem: #5fae9b;
-  --ks-pod: #8fd0b4;
-  --ks-heart: #16245f;
-  --ks-gold: #f1cf7c;
-  --ks-seed: #0b1238;
-  --ks-seed-shine: rgb(190 202 255 / 0.4);
+  --ks-stage: #1b1916;
+  --ks-stage-light: #4a3c22;
+  --ks-fg: #fff8e6;
+  --ks-seed: #0f0e0b;
+  --ks-seed-shine: rgb(255 226 150 / 0.4);
 }
 .asal .ks {
   --ks-stage: #26241f;
   --ks-stage-light: #57482a;
   --ks-fg: #fff8e6;
-  --ks-petal-tip: #fffaf0;
-  --ks-petal: #ffe7a3;
-  --ks-petal-deep: #e9b233;
-  --ks-petal-line: rgb(150 104 8 / 0.4);
-  --ks-stem: #93a067;
-  --ks-pod: #c3cc8c;
-  --ks-heart: #35301f;
-  --ks-gold: #b9790c;
   --ks-seed: #0f0e0b;
   --ks-seed-shine: rgb(255 226 150 / 0.4);
 }
 .dark .ks {
-  --ks-stage: #111b41;
-  --ks-stage-light: #243a86;
-  --ks-fg: #e6ebfa;
-  --ks-petal-tip: #dbe4ff;
-  --ks-petal: #8fa8fb;
-  --ks-petal-deep: #3f5fdc;
-  --ks-petal-line: rgb(30 50 150 / 0.5);
-  --ks-stem: #4b9184;
-  --ks-pod: #7fc4aa;
-  --ks-heart: #0e1738;
-  --ks-seed: #050a1e;
+  --ks-stage: #1b1916;
+  --ks-stage-light: #4a3c22;
+  --ks-fg: #fff8e6;
+  --ks-seed: #0f0e0b;
+  --ks-seed-shine: rgb(255 226 150 / 0.4);
 }
 .ks { display: flex; flex-direction: column; min-height: 100svh; }
 .ks-stage {
@@ -1088,48 +1023,37 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
   overflow: hidden;
   border-radius: 0 0 28px 28px;
   color: var(--ks-fg);
-  background: radial-gradient(circle at 72% 34%, var(--ks-stage-light), var(--ks-stage) 68%) var(--ks-stage);
+  background: radial-gradient(circle at 50% 38%, var(--ks-stage-light), var(--ks-stage) 68%) var(--ks-stage);
 }
-.ks-flower {
+.ks-logo {
   position: absolute;
-  top: -12%;
-  right: -9%;
-  height: 210%;
-  transform-origin: 53% 100%;
-  transition: rotate 900ms cubic-bezier(.21, .65, .3, 1);
+  top: 45%;
+  left: 50%;
+  width: auto;
+  height: 68%;
+  translate: -50% -50%;
+  filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.6));
 }
-/* The flower turns a little to the person who starts to type. */
-.ks:has(input:focus) .ks-flower { rotate: 2.5deg; }
-.ks-brand { position: absolute; top: 18px; left: 20px; display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; }
-.ks-brand img { width: auto; height: 46px; }
-.ks-motto { position: absolute; bottom: 20px; left: 20px; font-size: 15px; line-height: 1.3; font-weight: 600; }
+.ks-motto { position: absolute; inset: auto 12px 12px; font-size: 13px; line-height: 1.3; font-weight: 600; text-align: center; }
+.ks-motto br { display: none; }
 .ks-seed { position: absolute; top: -40px; opacity: 0; }
 .ks-side { display: flex; flex: 1; justify-content: center; padding: 28px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
 .ks-form { width: 100%; max-width: 380px; }
 /* 16 px keeps phones from zooming into the field. */
 .ks-form input { min-height: 48px; font-size: 16px; }
-@media (width < 30rem) {
-  .ks-flower { right: -22%; }
-}
 @media (min-width: 64rem) {
   .ks { flex-direction: row; }
   .ks-stage { width: 54%; height: auto; margin: 14px 0 14px 14px; border-radius: 28px; }
-  .ks-flower { top: 1%; right: auto; left: 50%; height: 108%; translate: -44% 0; }
-  .ks-brand { top: 28px; left: 32px; font-size: 18px; }
-  .ks-brand img { height: 64px; }
-  .ks-motto { bottom: 32px; left: 36px; font-size: clamp(22px, 2vw, 30px); letter-spacing: -0.01em; }
+  .ks-logo { top: 44%; width: 70%; height: auto; }
+  .ks-motto { inset: auto auto 32px 36px; text-align: left; font-size: clamp(22px, 2vw, 30px); letter-spacing: -0.01em; }
+  .ks-motto br { display: inline; }
   .ks-side { align-items: center; padding: 24px 40px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ks-petal { animation: ks-bloom 1100ms cubic-bezier(.2, .8, .25, 1) backwards; }
-  .ks-heart { animation: ks-bloom 700ms cubic-bezier(.2, .8, .25, 1) backwards; }
-  .ks-flower { animation: ks-sway 11s ease-in-out 1.2s infinite; }
+  .ks-logo { animation: ks-rise 700ms ease-out backwards; }
   .ks-seed { animation: ks-fall 20s linear infinite; }
-  .ks:has([data-busy]) .ks-stamens { animation: ks-spin 2.4s linear infinite; }
 }
-@keyframes ks-bloom { from { opacity: 0; transform: rotate(-38deg) scale(.22); } }
-@keyframes ks-sway { 25% { transform: rotate(1.1deg); } 75% { transform: rotate(-1.1deg); } }
-@keyframes ks-spin { to { transform: rotate(360deg); } }
+@keyframes ks-rise { from { opacity: 0; transform: scale(.94); } }
 @keyframes ks-fall {
   0% { opacity: 0; transform: translateY(0); }
   8%, 85% { opacity: 1; }

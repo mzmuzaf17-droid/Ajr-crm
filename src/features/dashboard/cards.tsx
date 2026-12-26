@@ -6,7 +6,7 @@ import { CardPop } from './card-pop';
 import { curve, sparkValues, type Point } from './curve';
 
 /**
- * The five numbers of the month (U39, docs/loyiha.md 15), from the approved picture: an icon, a name, a big number,
+ * The five numbers of the month (U40, docs/loyiha.md 15), from the approved picture: an icon, a name, a big number,
  * a small line of the month and one short note. The whole card opens what it counts; the first one opens under itself.
  */
 export type Tone = 'main' | 'lead' | 'near' | 'order' | 'ok';

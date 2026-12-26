@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, login, test } from './helpers';
 
-// U39 and U34 (docs/loyiha.md 15): the home screen and the rating from the approved pictures.
+// U40 and U34 (docs/loyiha.md 15): the home screen and the rating from the approved pictures.
 
 const stat = (page: Page, label: string) => page.locator(`[data-stat="${label}"]`);
 const num = async (l: ReturnType<Page['locator']>) => Number((await l.innerText()).replace(/\D/g, ''));
 const chart = (page: Page) => page.locator('[data-sales-chart]');
 
-test('U39 operator: the numbers of the month agree with each other, with the pay and with the chart', async ({
+test('U40 operator: the numbers of the month agree with each other, with the pay and with the chart', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
@@ -65,7 +65,7 @@ test('U39 operator: the numbers of the month agree with each other, with the pay
   expect(await num(page.locator('[data-chart-total]'))).toBe(today);
 });
 
-test('U39 the top leaves with the page, its buttons stay in the corner and still work', async ({ page }) => {
+test('U40 the top leaves with the page, its buttons stay in the corner and still work', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 600 });
   await login(page);
   const search = page.getByRole('button', { name: /Kimni qidiramiz/ });
@@ -90,7 +90,7 @@ test('U39 the top leaves with the page, its buttons stay in the corner and still
   await expect(finder).toBeVisible();
 });
 
-test('U39 operator: who to call and which orders are expected, with full phones and call buttons', async ({ page }) => {
+test('U40 operator: who to call and which orders are expected, with full phones and call buttons', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   const calls = page.getByRole('region', { name: 'Telefon qilish kerak' });
@@ -141,7 +141,7 @@ for (const [user, title, leads] of [
   ['rop', 'Xona rejasi', 'Xona olgan lidlar'],
   ['admin', 'Hamma xonalar rejasi', 'Kelgan lidlar'],
 ] as const)
-  test(`U39 ${user}: the plan of the operators stands in place of the pay`, async ({ page }) => {
+  test(`U40 ${user}: the plan of the operators stands in place of the pay`, async ({ page }) => {
     await login(page, user);
     await expect(stat(page, title).locator('[data-value]').first()).toHaveText(/^\d+%$/);
     await stat(page, title).getByRole('button').click();
@@ -157,7 +157,7 @@ for (const [user, title, leads] of [
     ).toBeVisible();
   });
 
-test('U39 phone: tabs, numbers, chart, orders, calls, expected orders — in this order, no sideways scroll', async ({
+test('U40 phone: tabs, numbers, chart, orders, calls, expected orders — in this order, no sideways scroll', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });

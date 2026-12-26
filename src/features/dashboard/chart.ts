@@ -2,7 +2,7 @@ import { WEEKDAYS_LONG, weekday } from '@/lib/calendar';
 import { money, number } from '@/lib/format';
 import type { HomeSummary } from './home';
 
-/** Pure maths of the "Savdo" chart (U39): places in per cent of the plot, and the words around it. */
+/** Pure maths of the "Savdo" chart (U40): places in per cent of the plot, and the words around it. */
 export type Period = 'day' | 'month' | 'year';
 export interface Mark {
   /** 0 – 100 from the left */
@@ -222,7 +222,7 @@ function yearChart({ total, points, first, last }: Data['year']): Chart {
     marks: points.map((p) => ({ x: x(p.month - 1), sum: p.sum, tip: { head: month(p.month), lines: [] } })),
     old: [],
     names: null,
-    labels: labelsOf(names, x, now, names[now]!, 24, 38),
+    labels: labelsOf(names, x, now, names[now]!, 24, 36),
     levels: levelsOf(points),
   };
 }

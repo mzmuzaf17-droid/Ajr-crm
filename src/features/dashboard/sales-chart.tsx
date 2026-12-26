@@ -13,7 +13,7 @@ const PERIODS: [Period, string][] = [
 ];
 
 /**
- * "Savdo" (U39): orders placed today by the hour, this month by the day, this year by the month. Every point stands
+ * "Savdo" (U40): orders placed today by the hour, this month by the day, this year by the month. Every point stands
  * by itself (nothing is added up), with the period before as a quiet line behind.
  */
 export function SalesChart({ data }: { data: Data }) {

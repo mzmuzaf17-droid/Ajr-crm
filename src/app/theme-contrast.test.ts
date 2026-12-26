@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { THEMES } from '@/lib/themes';
 
 /**
- * Theme tokens live in globals.css: "Muz" (`:root, .light`), "Asal" (`.asal`) and "Tun" (`.dark`).
+ * Theme tokens live in globals.css: "Sedana" (`:root, .light`), "Asal" (`.asal`) and "Tun" (`.dark`).
  * This test reads them as text and checks WCAG 2.x contrast for the pairs the UI really uses.
  */
 const css = readFileSync(path.resolve(import.meta.dirname, 'globals.css'), 'utf8');
@@ -226,16 +226,29 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     return m ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), under) : hex(v);
   };
   const page = hex(nav['--background']!);
+  const aside: Record<string, string> = { ...nav, ...block('.nv.nv-side') };
   // The panel is a soft slope: both of its ends must carry the words.
-  const ends = [...nav['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
+  const ends = [...aside['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
     m[1] ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), page) : hex(m[0]),
   );
   it('the panel has two ends', () => expect(ends).toHaveLength(2));
   it.each(['--n-item', '--muted-foreground', '--foreground', '--destructive'])('%s on the panel ≥ 4.5:1', (k) => {
     for (const end of ends) {
-      expect(contrast(hex(nav[k]!), end)).toBeGreaterThanOrEqual(AA);
-      expect(contrast(hex(nav[k]!), lay('--n-hover', end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
+      expect(contrast(hex(aside[k]!), end)).toBeGreaterThanOrEqual(AA);
+      const [r, g, b, a] = [...aside['--n-hover']!.matchAll(/[\d.]+/g)].map(Number) as [number, number, number, number];
+      expect(contrast(hex(aside[k]!), over([r, g, b], a, end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
     }
+  });
+  it.each([
+    ['--primary-strong', '--n-on'],
+    ['--foreground', '--n-on'],
+    ['--muted-foreground', '--n-on'],
+    ['--primary-strong', '--n-chip'],
+    ['--primary-strong', '--primary-soft'],
+    ['--n-late-fg', '--n-late'],
+    ['--link', '--n-avatar'],
+  ])('%s on %s inside the panel ≥ 4.5:1', (k, on) => {
+    expect(contrast(hex(aside[k]!), hex(aside[on]!))).toBeGreaterThanOrEqual(AA);
   });
   const at = {
     on: lay('--n-on', page),
@@ -274,7 +287,7 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
   ] as [string, keyof typeof at][])('%s on the %s ≥ 4.5:1', (k, on) => {
     expect(contrast(hex(nav[k]!), at[on])).toBeGreaterThanOrEqual(AA);
   });
-  // The five cards of the home screen (U39): words on the strongest colour of each card, the sign on its chip.
+  // The five cards of the home screen (U40): words on the strongest colour of each card, the sign on its chip.
   it.each(['lead', 'near', 'order', 'ok'])('home card "%s" ≥ 4.5:1', (k) => {
     for (const end of [nav['--kpi-base']!, nav[`--kpi-${k}`]!])
       for (const word of ['--foreground', '--muted-foreground', '--success-fg'])
@@ -314,19 +327,18 @@ describe('themes', () => {
 
   it('every theme in the menu has its own block', () => {
     expect(THEMES.map((t) => t.id)).toEqual(['light', 'asal', 'dark']);
-    expect(THEMES.map((t) => t.name)).toEqual(['Muz', 'Asal', 'Tun']);
+    expect(THEMES.map((t) => t.name)).toEqual(['Sedana', 'Asal', 'Tun']);
     for (const t of THEMES) expect(css).toMatch(new RegExp(`\\n\\.${t.id} \\{`));
   });
 });
 
-/** The sign-in page (U38): the words over the flower stage, on both ends of its gradient. */
+/** The sign-in page (U38): the words over the black stage, on both ends of its gradient. */
 describe('sign-in stage contrast', () => {
   const base = block('.ks');
-  it.each(Object.entries({ light: base, asal: { ...base, ...block('.asal .ks') }, dark: { ...base, ...block('.dark .ks') } }))(
-    '%s',
-    (_name, t) => {
-      for (const bg of ['--ks-stage', '--ks-stage-light'])
-        expect(contrast(hex(t['--ks-fg'] ?? ''), hex(t[bg] ?? ''))).toBeGreaterThanOrEqual(AA);
-    },
-  );
+  it.each(
+    Object.entries({ light: base, asal: { ...base, ...block('.asal .ks') }, dark: { ...base, ...block('.dark .ks') } }),
+  )('%s', (_name, t) => {
+    for (const bg of ['--ks-stage', '--ks-stage-light'])
+      expect(contrast(hex(t['--ks-fg'] ?? ''), hex(t[bg] ?? ''))).toBeGreaterThanOrEqual(AA);
+  });
 });

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { News } from '@/features/notifications/queries';
 import { money } from '@/lib/format';
 import { STAGE_LABEL, stageStyle } from '@/lib/labels';
+import { LogoMark } from './logo';
 import { badgeText, isActive, navItems, type NavItem } from './nav-items';
 import { OperatorMenu, type Person } from './operator-menu';
 import { cx } from './ui';
@@ -77,22 +78,15 @@ export function SidePanel({
     <aside
       aria-label="Yon panel"
       className={cx(
-        'nv fixed inset-y-3 left-3 z-40 hidden flex-col rounded-[22px] bg-n-side p-2.5 leading-[1.35] shadow-n-side transition-[width] duration-[180ms] ease-[ease] lg:flex print:hidden!',
+        'nv nv-side fixed inset-y-3 left-3 z-40 hidden flex-col rounded-[22px] bg-n-side p-2.5 leading-[1.35] shadow-n-side transition-[width] duration-[180ms] ease-[ease] lg:flex print:hidden!',
         folded ? 'w-16' : 'w-[228px]',
       )}
     >
-      <div
-        className={cx('flex flex-none items-center', folded ? 'h-[84px] flex-col gap-1.5 pt-1' : 'h-11 gap-2.5 pl-1.5')}
-      >
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-[11px] bg-primary text-[12.5px] font-semibold tracking-[0.2px] text-primary-fg"
-        >
-          AJR
-        </span>
+      <div className={cx('flex flex-none items-center', folded ? 'h-[84px] flex-col gap-1.5 pt-1' : 'h-11 gap-2 pl-1')}>
+        <LogoMark className="h-auto w-11 shrink-0" />
         {!folded && (
           <span className="flex min-w-0 flex-1 items-center gap-2 text-[16px] font-semibold whitespace-nowrap">
-            AJR CRM
+            <span>AJR CRM</span>
             {demo && (
               <span
                 title="Demo rejim: barcha ma’lumotlar soxta"
