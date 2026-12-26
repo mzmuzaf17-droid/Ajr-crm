@@ -543,6 +543,18 @@ Muzaffar tasdiqladi (2026-12-25): zakaz ROP tasdiqlagandan keyin oylik, reja va 
 
 Eslatma: ochiq PR #30 (`preview/ajr-delivery-workspace`, 2026-12-03) ham yetkazish holatini qo'shgan, lekin unda kuryer, sana va sabablar ro'yxati yo'q, migratsiya nomi `main`dagi `20261209000000_note_templates.sql` bilan bir vaqtga to'g'ri keladi va `main` bilan to'qnashuvi bor. B1.1 uning o'rnini bosadi.
 
+#### B1.5 Buyurtmalar bo'limi va doskada 1 kun — ✅ 2026-12-26
+
+Muzaffar kelishdi (2026-12-26): zakazdan keyingi bosqichlar lid doskasining tepasida alohida voronka bo'lmaydi, alohida **Buyurtmalar** bo'limida ko'rinadi.
+
+- **Menyu → Buyurtmalar** (operator — o'z zakazlari, ROP — xonasiniki, admin — hammasi; logistika o'z "Zakazlar" sahifasida qoladi). Davr standart shu oy, zakaz urilgan kun bo'yicha (Toshkent); "Bugun / 7 kun / Shu oy / 30 kun" yoki o'z sanalari. Qidiruv: mijoz yoki telefon; ROP va adminda operator filtri.
+- Yuqorida butun filtr bo'yicha: Jami zakaz, Uspeshka (olingan pul, %), Atkaz (%), Jarayonda (yo'lda). Tablar: Hammasi, ROP tasdig'ida (qaytarilgani ham), Logistikada, Kuryerda, Uspeshka, Atkaz (bekor qilingani ham); har zakaz bitta tabda.
+- Har zakaz qatorida: kun, mijoz va telefon, mahsulot × dona, summa (Uspeshkada olingani), operator va xona, holat. Bossangiz zakaz yo'li ochiladi: kim, qachon, kuryer, yetkazish kuni, ROP va Atkaz sababi, manzil, izoh, karta havolasi.
+- **Doska:** Uspeshka yoki Atkaz belgilangan zakaz "Zakaz" ustunida 24 soat turadi (kartada holati yozilgan, ustiga olib borilsa qachon o'tishi), keyin o'zi **Uspeshka** yoki **Atkaz** ustuniga o'tadi. Lid bosqichi "Zakaz"ligicha qoladi, shuning uchun Atkazdan keyin qayta kuryerga berish (B1.4) ishlayveradi; "Qayta aloqa"ga o'tmaydi. Qoida bitta joyda: `v_leads.lane`.
+- **Atkaz xabari:** kuryer Atkaz belgilasa, operatorga (ROPga — xonasidagisi) "Xabarlar"da: mijoz, mahsulot × dona, summa, sabab, kuryer; 3 kun turadi, "Hammasi o'qildi"gacha yangi. B1.4 dagi "Qayta aloqa: buyurtma qaytdi" vazifasi ham qoladi.
+- **Bosh ekran:** pastda "Buyurtmalar" qatori — shu oy (sanani o'zgartirsa bo'ladi): hamma zakazlar, Uspeshka, Atkaz, Jarayonda; har raqam Buyurtmalar bo'limining o'sha tabini ochadi.
+- Ma'lumot `v_order_list` view'idan (chaqiruvchining RLS'i).
+
 ### B2 Kurs va qayta sotuv
 
 | # | Band | Qoida | Holat |

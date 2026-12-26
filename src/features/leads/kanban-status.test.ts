@@ -82,6 +82,28 @@ describe('kanban card status (bottom row)', () => {
       label: 'Atkaz: uyda yo‘q',
       late: true,
     });
-    expect(cardStatus({ ...order, order_delivery: 'delivered' }, now)).toMatchObject({ label: '28-noy, 10:10' });
+  });
+
+  it('a marked order waits one day in "Zakaz" saying so, then its lane shows the day it was marked (B1.5)', () => {
+    const order = { ...open, stage: 'confirmed' as const, order_total: 760000, order_approval: 'ok' as const };
+    // Marked Uspeshka today at 10:00 (Tashkent): still in "Zakaz", moves tomorrow at 10:00.
+    const won = { ...order, order_delivery: 'delivered' as const, order_done_at: '2026-11-29T05:00:00Z' };
+    expect(cardStatus({ ...won, lane: 'confirmed' }, now)).toMatchObject({
+      label: 'Uspeshka',
+      title: expect.stringContaining('Uspeshka ustuniga o‘tadi: ertaga 10:00'),
+    });
+    expect(cardStatus({ ...won, lane: 'won', order_done_at: '2026-11-28T05:10:00Z' }, now)).toMatchObject({
+      label: '28-noy, 10:10',
+    });
+    const lost = { ...order, order_delivery: 'returned' as const, order_return_reason: 'not_home' as const };
+    expect(cardStatus({ ...lost, lane: 'confirmed', order_done_at: '2026-11-29T05:00:00Z' }, now)).toMatchObject({
+      label: 'Atkaz: uyda yo‘q',
+      late: true,
+      title: expect.stringContaining('Atkaz ustuniga o‘tadi'),
+    });
+    expect(cardStatus({ ...lost, lane: 'refused', order_done_at: '2026-11-28T05:10:00Z' }, now)).toMatchObject({
+      label: '28-noy, 10:10',
+      late: true,
+    });
   });
 });

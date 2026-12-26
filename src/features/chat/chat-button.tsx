@@ -101,7 +101,13 @@ export function ChatProvider({ me, initial, children }: { me: string; initial: M
   const readAll = useCallback(() => {
     setData((d) => ({
       threads: d.threads.map((t) => ({ ...t, unread: false })),
-      news: { ...d.news, unseen: 0, leads: d.news.leads.map((l) => ({ ...l, unread: false })) },
+      news: {
+        ...d.news,
+        unseen: 0,
+        leads: d.news.leads.map((l) => ({ ...l, unread: false })),
+        atkazUnseen: 0,
+        atkaz: d.news.atkaz.map((a) => ({ ...a, unread: false })),
+      },
     }));
     // Not saved: the marks come back with the true state.
     void markMessagesRead().catch(load);

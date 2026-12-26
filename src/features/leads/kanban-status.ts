@@ -1,6 +1,6 @@
 import { orderStatus, type Approval, type DeliveryState, type ReturnReason } from '@/features/delivery/rules';
 import { dayTime, dueTone, money, when, type DueTone } from '@/lib/format';
-import { OPEN_STAGES, REASON_LABEL, STAGE_LABEL, type LostReason, type Stage } from '@/lib/labels';
+import { OPEN_STAGES, REASON_LABEL, STAGE_LABEL, type Lane, type LostReason, type Stage } from '@/lib/labels';
 
 /** The bottom row of a Kanban card and, for a closed lead, the line in place of the last note. */
 export type CardStatus = {
@@ -20,9 +20,14 @@ export interface StatusInput {
   order_approval?: Approval | null;
   order_delivery?: DeliveryState | null;
   order_return_reason?: ReturnReason | null;
+  /** B1.5: when the logistics marked Uspeshka or Atkaz, and the lane the card stands in */
+  order_done_at?: string | null;
+  lane?: Lane;
   lost_reason: LostReason | null;
   stage_changed_at: string;
 }
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /**
  * Open lead: the next call time, always the day and the hour; late once it has passed. A new lead is due the moment
@@ -34,12 +39,18 @@ export function cardStatus(c: StatusInput, now: Date): CardStatus {
   if (c.stage === 'confirmed' && c.order_approval) {
     const state = c.order_delivery ?? null;
     const words = orderStatus({ approval: c.order_approval, state, reason: c.order_return_reason });
+    // B1.5: a marked order waits one day in "Zakaz", then moves to "Uspeshka" or "Atkaz" by itself.
+    const moved = c.lane === 'won' || c.lane === 'refused';
+    const done = c.order_done_at && (state === 'delivered' || state === 'returned') ? new Date(c.order_done_at) : null;
+    const moves = done && !moved ? new Date(done.getTime() + DAY) : null;
     return {
       kind: 'closed',
       late: c.order_approval === 'rejected' || state === 'returned',
-      // The lane "Uspeshka" says it already; the day is of more use there.
-      label: state === 'delivered' ? dayTime(c.stage_changed_at) : words,
-      title: `${words}. Zakaz: ${when(c.stage_changed_at, now)}`,
+      // The lane "Uspeshka" or "Atkaz" says it already; the day is of more use there.
+      label: moved && done ? dayTime(done) : words,
+      title:
+        `${words}. Zakaz: ${when(c.stage_changed_at, now)}` +
+        (moves ? `. ${state === 'delivered' ? 'Uspeshka' : 'Atkaz'} ustuniga o‘tadi: ${when(moves, now)}` : ''),
       line: c.order_total ? money(c.order_total) : null,
     };
   }
