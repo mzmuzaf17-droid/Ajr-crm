@@ -20,6 +20,24 @@ export function BottomBar({ me, demo, news }: { me: Person; demo: boolean; news:
   const rest = [...grow.slice(1), ...team, ...admin];
   const inMore = pathname === '/profil' || rest.some((n) => isActive(n.href, pathname));
 
+  // What is late in "Yana" shows on its button, or nobody on a phone would know.
+  const hidden = rest.reduce((n, r) => n + (r.badge?.n ?? 0), 0);
+  const count = (badge: NonNullable<NavItem['badge']>, extra: string) =>
+    badge.n > 0 && (
+      <span
+        data-count
+        className={cx(
+          'h-[18px] min-w-[18px] rounded-[9px] px-[5px] text-center text-[11px] leading-[18px] font-semibold tabular-nums',
+          extra,
+          badge.late ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
+        )}
+      >
+        <span className="sr-only">{badge.title}: </span>
+        {badgeText(badge.n)}
+      </span>
+    );
+  const corner = 'absolute top-[3px] left-[calc(50%+4px)]';
+
   const look = (active: boolean) =>
     cx(
       'relative flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-2xl text-xs whitespace-nowrap',
@@ -35,18 +53,7 @@ export function BottomBar({ me, demo, news }: { me: Person; demo: boolean; news:
           <n.icon className="size-5" aria-hidden />
         </span>
         {n.label}
-        {!!n.badge?.n && (
-          <span
-            data-count
-            className={cx(
-              'absolute top-[3px] left-[calc(50%+4px)] h-[18px] min-w-[18px] rounded-[9px] px-[5px] text-center text-[11px] leading-[18px] font-semibold tabular-nums',
-              n.badge.late ? 'bg-danger-solid text-danger-solid-fg' : 'bg-primary text-primary-fg',
-            )}
-          >
-            <span className="sr-only">{n.badge.title}: </span>
-            {badgeText(n.badge.n)}
-          </span>
-        )}
+        {n.badge && count(n.badge, corner)}
       </Link>
     );
   };
@@ -70,6 +77,7 @@ export function BottomBar({ me, demo, news }: { me: Person; demo: boolean; news:
             <Ellipsis className="size-5" aria-hidden />
           </span>
           Yana
+          {count({ n: hidden, late: true, title: 'kutmoqda' }, corner)}
         </button>
       </nav>
       {more && (
@@ -85,6 +93,7 @@ export function BottomBar({ me, demo, news }: { me: Person; demo: boolean; news:
                   className="flex h-11 items-center gap-3 rounded-xl px-3 font-medium hover:bg-muted aria-[current]:bg-primary-soft aria-[current]:font-semibold aria-[current]:text-primary-strong"
                 >
                   <n.icon className="size-[19px] text-subtle" aria-hidden /> {n.label}
+                  {n.badge && count(n.badge, 'ml-auto')}
                 </Link>
               ))}
             </nav>
