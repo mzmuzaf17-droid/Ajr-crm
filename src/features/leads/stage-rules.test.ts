@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedActions, dropMode } from './stage-rules';
+import { allowedActions, dropMode, laneOf } from './stage-rules';
 
 describe('kanban drop rules', () => {
   it('same column is a no-op', () => {
@@ -30,5 +30,20 @@ describe('kanban drop rules', () => {
   it('blocked drops explain why in plain words', () => {
     const r = dropMode('confirmed', 'refused', false);
     expect(r.kind === 'blocked' && r.reason).toMatch(/admin/);
+  });
+});
+
+describe('orders on their way (B1.4)', () => {
+  it('"Uspeshka" is a lane of its own, and nobody drags a card into it', () => {
+    expect(laneOf({ stage: 'confirmed', order_delivery: 'delivered' })).toBe('won');
+    expect(laneOf({ stage: 'confirmed', order_delivery: 'returned' })).toBe('confirmed');
+    expect(laneOf({ stage: 'consulting', order_delivery: null })).toBe('consulting');
+    expect(dropMode('almost', 'won', true)).toEqual({ kind: 'blocked', reason: 'Uspeshkani logistika belgilaydi' });
+  });
+
+  it('an order with the courier or taken by the client holds its lead, for the admin too', () => {
+    expect(allowedActions('confirmed', true, 'with_courier')).toEqual([]);
+    expect(allowedActions('confirmed', true, 'delivered')).toEqual([]);
+    expect(allowedActions('confirmed', true, 'returned')).toContain('refused');
   });
 });

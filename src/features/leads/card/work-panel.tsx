@@ -2,7 +2,7 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
-import { DELIVERY_LABEL, DELIVERY_TONE, type DeliveryState } from '@/features/delivery/rules';
+import { STEP_TONE, type OrderStep } from '@/features/delivery/rules';
 import { useCard, type CardTab } from './card-context';
 import { Dock, type TaskView } from './dock';
 import { CartIcon, CheckIcon, DownIcon } from './icons';
@@ -18,7 +18,9 @@ export interface OrderView {
   day: string;
   items: string;
   address: string;
-  state: DeliveryState | null;
+  step: OrderStep;
+  /** the state in a few words */
+  status: string;
   sum: string;
   /** the order of this very lead */
   own: boolean;
@@ -51,7 +53,7 @@ export function WorkPanel({
   /** "Mijoz olgan: …", only when there is more than one order to sum up. */
   value: string | null;
   canOrder: boolean;
-  /** delivery steps of this lead's order */
+  /** more about this lead's order: the courier, the course, the rare steps */
   delivery: ReactNode;
   /** the client's details, for the "Ma’lumot" tab of a phone */
   info: ReactNode;
@@ -303,9 +305,9 @@ function Orders({
           </div>
           <span
             data-testid={o.own ? 'delivery-state' : undefined}
-            className={cx('rounded-lg px-[11px] py-1 text-[13px] font-semibold', DELIVERY_TONE[o.state ?? 'none'])}
+            className={cx('rounded-lg px-[11px] py-1 text-[13px] font-semibold', STEP_TONE[o.step])}
           >
-            {o.state ? DELIVERY_LABEL[o.state] : 'Yangi'}
+            {o.status}
           </span>
           <b className="text-[17px] font-semibold whitespace-nowrap">{o.sum}</b>
           {o.own && delivery && <div className="min-w-0 flex-[1_1_100%]">{delivery}</div>}

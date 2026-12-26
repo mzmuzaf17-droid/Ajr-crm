@@ -21,8 +21,13 @@ async function fails(tx: Tx, run: () => Promise<unknown>, re: RegExp) {
   await tx.exec('rollback to savepoint expect_fail');
 }
 
-const move = async (tx: Tx, order: string, state: string, p: Record<string, unknown> = {}) =>
-  tx.q('select public.set_order_delivery($1, $2, $3)', [order, state, p]);
+/** The logistics marks each step (B1.4); then the test goes on as the same user. */
+async function move(tx: Tx, order: string, state: string, p: Record<string, unknown> = {}) {
+  const [me] = await tx.q<{ v: string }>(`select current_setting('request.jwt.claims', true) as v`);
+  await as(tx, DEMO_USERS.logistics);
+  await tx.q('select public.set_order_delivery($1, $2, $3)', [order, state, p]);
+  await tx.q(`select set_config('request.jwt.claims', $1, true)`, [me!.v]);
+}
 
 const today = async (tx: Tx) =>
   (await tx.q<{ d: string }>(`select ((now() at time zone 'Asia/Tashkent')::date)::text as d`))[0]!.d;

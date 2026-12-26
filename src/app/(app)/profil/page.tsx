@@ -5,7 +5,7 @@ import { loadRating } from '@/features/rating/queries';
 import { PlaceBadge } from '@/features/rating/rating-table';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, pct } from '@/lib/format';
-import { PRICE_HINT, ROLE_LABEL } from '@/lib/labels';
+import { PRICE_HINT, ROLE_LABEL, STAFF_ROLES } from '@/lib/labels';
 import { ProfileSettings } from './profile-settings';
 
 export const metadata = { title: 'Profil' };
@@ -34,7 +34,7 @@ interface Results {
 }
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ parol?: string }> }) {
-  const me = await requireMe();
+  const me = await requireMe(STAFF_ROLES);
   const { parol } = await searchParams;
   const isOperator = me.role === 'operator';
   const { info, results, places, products } = await db(me, async (tx) => {

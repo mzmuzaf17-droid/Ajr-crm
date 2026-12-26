@@ -3,7 +3,8 @@ import { cardStatus } from '@/features/leads/kanban-status';
 import { kanbanLeads, listLeads, type LeadFilter } from '@/features/leads/queries';
 import type { Driver, Tx } from '@/lib/db/driver';
 import { DEMO_USERS as users } from '@/lib/db/seed-demo';
-import { STAGES } from '@/lib/labels';
+import { laneOf } from '@/features/leads/stage-rules';
+import { LANES } from '@/lib/labels';
 import { asUser, freshDb } from './helpers';
 
 let database: Driver;
@@ -14,18 +15,18 @@ afterAll(async () => {
   await database?.close();
 });
 
-/** Every column: the badge count is the number of leads in that stage under the same filter, cards never exceed it. */
+/** Every column: the badge count is the number of leads in that lane under the same filter, cards never exceed it. */
 async function expectColumnsMatch(tx: Tx, f: LeadFilter, perColumn: number) {
   const board = await kanbanLeads(tx, f, perColumn);
   let total = 0;
-  for (const stage of STAGES) {
+  for (const stage of LANES) {
     const col = board[stage];
     const filtered = await listLeads(tx, { ...f, stage }, 1, 1000);
     expect(col.count, stage).toBe(filtered.total);
     expect(col.count, stage).toBe(filtered.rows.length);
     expect(col.rows.length, stage).toBe(Math.min(col.count, perColumn));
     expect(new Set(col.rows.map((r) => r.id)).size, stage).toBe(col.rows.length);
-    expect(col.rows.every((r) => r.stage === stage), stage).toBe(true);
+    expect(col.rows.every((r) => laneOf(r) === stage), stage).toBe(true);
     const ids = new Set(filtered.rows.map((r) => r.id));
     expect(col.rows.every((r) => ids.has(r.id)), stage).toBe(true);
     total += col.count;
@@ -41,7 +42,7 @@ describe('kanban column counts', () => {
         const board = await expectColumnsMatch(tx, { pipeline: 'lidlar' }, 60);
         // The demo has enough leads to fill a column past a small limit: "yana N ta" is then needed.
         const small = await expectColumnsMatch(tx, { pipeline: 'lidlar' }, 3);
-        expect(STAGES.some((s) => small[s].count > small[s].rows.length)).toBe(true);
+        expect(LANES.some((s) => small[s].count > small[s].rows.length)).toBe(true);
         const [product] = await tx.q<{ id: string }>('select id from public.products order by sort limit 1');
         await expectColumnsMatch(tx, { pipeline: 'lidlar', product: product!.id }, 5);
         await expectColumnsMatch(tx, { pipeline: 'lidlar', q: 'a' }, 5);
@@ -52,7 +53,7 @@ describe('kanban column counts', () => {
           )) as [{ n: number }];
           // An operator's board holds only the leads they may see (their own).
           expect(n).toBe(0);
-          expect(STAGES.reduce((s, st) => s + board[st].count, 0)).toBeGreaterThan(0);
+          expect(LANES.reduce((s, st) => s + board[st].count, 0)).toBeGreaterThan(0);
         }
       });
     }

@@ -61,8 +61,8 @@ beforeAll(async () => {
     ];
     for (const [lead, op, status, state, courier, handed, at, total] of rows) {
       await tx.q(
-        `insert into public.orders (lead_id, created_by, status, delivery_state, courier_id, handed_at, confirmed_at, total)
-         values ($1, $2, $3, $4, $5, case when $6::boolean then $7::timestamptz + interval '1 day' end, $7, $8)`,
+        `insert into public.orders (lead_id, created_by, status, delivery_state, courier_id, handed_at, confirmed_at, total, approval)
+         values ($1, $2, $3, $4, $5, case when $6::boolean then $7::timestamptz + interval '1 day' end, $7, $8, 'ok')`,
         [lead, op, status, state, courier, handed, at, total],
       );
     }

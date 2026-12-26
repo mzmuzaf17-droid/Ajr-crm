@@ -84,6 +84,7 @@
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
   --st-cb-dot: #2563eb; --st-cb-bg: #dbeafe; --st-cb-fg: #1e40af;
   --st-alm-dot: #ca8a04; --st-alm-bg: #fef9c3; --st-alm-fg: #854d0e;
+  --st-won-dot: #12703a; --st-won-bg: #d3f0dd; --st-won-fg: #0e5a2f;
   --st-ord-dot: #0d9488; --st-ord-bg: #ccfbf1; --st-ord-fg: #115e59;
   --st-lost-dot: #dc2626; --st-lost-bg: #fee2e2; --st-lost-fg: #991b1b;
   --st-inv-dot: #7d8ea1; --st-inv-bg: #e6edf3; --st-inv-fg: #4b5d70;
@@ -197,6 +198,7 @@
   --st-cons-dot: #f5a524; --st-cons-bg: #382b17; --st-cons-fg: #fcd34d;
   --st-cb-dot: #6f9dfb; --st-cb-bg: #1a3066; --st-cb-fg: #a8cbff;
   --st-alm-dot: #f2c14e; --st-alm-bg: #36321a; --st-alm-fg: #f7dc8a;
+  --st-won-dot: #a3d65c; --st-won-bg: #26381c; --st-won-fg: #cdeb9c;
   --st-ord-dot: #2dd4bf; --st-ord-bg: #0e3a3c; --st-ord-fg: #8ef0de;
   --st-lost-dot: #ef4444; --st-lost-bg: #3a1a22; --st-lost-fg: #fca5a5;
   --st-inv-dot: #8c9bae; --st-inv-bg: #222d4c; --st-inv-fg: #bfcbe4;
@@ -388,6 +390,7 @@
   --st-cons-dot: #e5a04a;
   --st-cb-dot: #6f9dfb;
   --st-alm-dot: #d9b64a;
+  --st-won-dot: #a3cf66;
   --st-ord-dot: #42bdb0;
   --st-lost-dot: #f07470;
   --st-inv-dot: #8c9bae;
@@ -572,6 +575,7 @@
   --st-cons-solid: #a95f0e;
   --st-cb-solid: #2563eb;
   --st-alm-solid: #986a0d;
+  --st-won-solid: #12703a;
   --st-ord-solid: #0d8179;
   --st-lost-solid: #dc2626;
   --st-inv-solid: #667487;
@@ -630,6 +634,7 @@
   --st-cons-dot: #e5a04a;
   --st-cb-dot: #6f9dfb;
   --st-alm-dot: #d9b64a;
+  --st-won-dot: #a3cf66;
   --st-ord-dot: #42bdb0;
   --st-lost-dot: #f07470;
   --st-inv-dot: #8c9bae;
@@ -638,6 +643,7 @@
   --st-cons-solid: #92693c;
   --st-cb-solid: #5070b5;
   --st-alm-solid: #85723b;
+  --st-won-solid: #587f2e;
   --st-ord-solid: #30807e;
   --st-lost-solid: #b45a5c;
   --st-inv-solid: #677285;

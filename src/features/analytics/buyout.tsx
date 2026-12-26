@@ -63,7 +63,7 @@ export function Buyout({ r, cut, hrefFor }: { r: BuyoutReport; cut: Cut; hrefFor
             Yetkazish va vykup
           </h2>
           <p className="text-xs text-subtle">
-            Shu davrda tasdiqlangan buyurtmalar. Vykup = yetkazildi ÷ kuryerga berildi
+            Shu davrda tasdiqlangan buyurtmalar. Vykup = Uspeshka ÷ kuryerga berildi
           </p>
         </div>
         <CutNav cuts={CUTS} cut={cut} hrefFor={hrefFor} />
@@ -76,7 +76,7 @@ export function Buyout({ r, cut, hrefFor }: { r: BuyoutReport; cut: Cut; hrefFor
             {pct(t.delivered, t.handed)}
           </dd>
           <dd className="text-xs text-subtle">
-            {number(t.delivered)} ta yetkazildi / {number(t.handed)} ta kuryerga berildi
+            {number(t.delivered)} ta Uspeshka / {number(t.handed)} ta kuryerga berildi
           </dd>
         </div>
         <div>
@@ -94,7 +94,7 @@ export function Buyout({ r, cut, hrefFor }: { r: BuyoutReport; cut: Cut; hrefFor
           <dd className="text-xl font-bold tabular-nums">
             {number(t.in_transit)} yo‘lda · {number(t.not_sent)} yuborilmagan
           </dd>
-          <dd className="text-xs text-subtle">qaytdi: {number(t.returned)} ta</dd>
+          <dd className="text-xs text-subtle">Atkaz: {number(t.returned)} ta</dd>
         </div>
       </dl>
 
@@ -105,8 +105,8 @@ export function Buyout({ r, cut, hrefFor }: { r: BuyoutReport; cut: Cut; hrefFor
               <th className="px-4 py-2 font-semibold">Nomi</th>
               <th className="px-3 py-2 text-right font-semibold">Tasdiqlandi</th>
               <th className="px-3 py-2 text-right font-semibold">Kuryerga berildi</th>
-              <th className="px-3 py-2 text-right font-semibold">Yetkazildi</th>
-              <th className="px-3 py-2 text-right font-semibold">Qaytdi</th>
+              <th className="px-3 py-2 text-right font-semibold">Uspeshka</th>
+              <th className="px-3 py-2 text-right font-semibold">Atkaz</th>
               <th className="px-3 py-2 text-right font-semibold">Yo‘lda</th>
               <th className="px-3 py-2 text-right font-semibold">Vykup</th>
               <th className="px-3 py-2 text-right font-semibold">Tasdiqlangan summa</th>

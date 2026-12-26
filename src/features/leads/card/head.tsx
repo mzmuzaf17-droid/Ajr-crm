@@ -50,6 +50,7 @@ export function CardHead({
   stageFor,
   attempts,
   spent,
+  won,
   top,
 }: {
   /** time in the current stage */
@@ -58,6 +59,8 @@ export function CardHead({
   attempts: number;
   /** time in the stages already passed */
   spent: Partial<Record<Stage, string>>;
+  /** the logistics marked Uspeshka: how long ago; null while it has not */
+  won: string | null;
   /** the way back and the place in the list, on a phone */
   top: ReactNode;
 }) {
@@ -80,7 +83,7 @@ export function CardHead({
     const size = new ResizeObserver(show);
     size.observe(box);
     return () => size.disconnect();
-  }, [lead.stage]);
+  }, [lead.stage, won]);
 
   useEffect(() => {
     if (asked) row.current?.focus({ preventScroll: true });
@@ -109,8 +112,10 @@ export function CardHead({
   );
 
   const step = ([st, Icon]: [Stage, LucideIcon]) => {
-    const now = st === lead.stage;
-    const passed = now ? undefined : spent[st];
+    const here = st === lead.stage;
+    // An Uspeshka stands one step further than the stage "Zakaz".
+    const now = here && won === null;
+    const passed = here ? (now ? undefined : stageFor) : spent[st];
     const at = now ? stageFor : passed;
     return (
       <Fragment key={st}>
@@ -180,19 +185,36 @@ export function CardHead({
           className="flex min-w-0 flex-1 items-center overflow-x-auto py-1 [scrollbar-width:none] max-[700px]:order-2 max-[700px]:flex-[1_0_100%]"
         >
           {FLOW.map(step)}
-          {/* Set by the logistics once "Zakaz yo‘li" is built; until then only its place is shown. */}
+          {/* Not pressed: the logistics marks it in "Zakaz yo‘li". */}
           <button
             type="button"
             data-step="won"
             data-flat
+            aria-current={won !== null ? 'step' : undefined}
             title="Uspeshkani logistika belgilaydi"
-            onClick={() => say('Uspeshkani logistika belgilaydi. Bu bosqich hali ulanmagan.', 'warn')}
-            className={cx(STEP, 'px-1.5 text-subtle max-[1230px]:px-1')}
+            onClick={() => won === null && say('Uspeshkani logistika belgilaydi', 'warn')}
+            className={cx(
+              STEP,
+              won !== null
+                ? 'bg-success-solid pr-[15px] pl-2 text-success-solid-fg max-[1230px]:px-3'
+                : 'px-1.5 text-subtle max-[1230px]:px-1',
+            )}
           >
-            <span aria-hidden className={cx(SIGN, 'bg-card inset-ring-[1.5px] inset-ring-k-field')}>
+            <span
+              aria-hidden
+              className={cx(SIGN, won !== null ? 'bg-white/20' : 'bg-card inset-ring-[1.5px] inset-ring-k-field')}
+            >
               <CircleCheckBig size={16} strokeWidth={1.8} />
             </span>
-            <span className="text-[13.5px] font-medium max-[1230px]:text-[12.5px]">Uspeshka</span>
+            <span
+              className={cx(
+                'text-[13.5px] leading-[1.28] max-[1230px]:text-[12.5px]',
+                won !== null ? 'font-semibold' : 'font-medium',
+              )}
+            >
+              Uspeshka
+              {won !== null && <span className="block text-[12px] font-normal max-[1230px]:sr-only">{won}</span>}
+            </span>
           </button>
         </div>
         {ENDS.map((st) => {

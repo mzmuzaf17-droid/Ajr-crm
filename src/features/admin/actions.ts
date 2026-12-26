@@ -15,7 +15,7 @@ const userSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9._-]{3,32}$/, 'Login: 3–32 ta lotin harf, raqam, . _ -'),
   full_name: z.string().trim().min(2, 'Ismni yozing').max(100),
-  role: z.enum(['operator', 'rop', 'admin']),
+  role: z.enum(['operator', 'rop', 'admin', 'logistics']),
   room_id: z.uuid().or(z.literal('')).optional(),
   is_active: z.boolean(),
   password: z.string().max(200).optional(),
@@ -25,7 +25,9 @@ export async function saveUser(input: z.input<typeof userSchema>) {
   const me = await requireMe(['admin']);
   const parsed = userSchema.safeParse(input);
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]!.message };
-  const { password, ...u } = parsed.data;
+  const { password, ...rest } = parsed.data;
+  // The logistics serves every room.
+  const u = rest.role === 'logistics' ? { ...rest, room_id: '' } : rest;
   if (password && password.length < 8) return { ok: false as const, error: 'Parol kamida 8 belgi bo‘lsin' };
   const hash = password ? await bcrypt.hash(password, 10) : null;
   return run(() => db(me, (tx) => tx.q('select public.admin_save_user($1, $2)', [u, hash])), PAGES);

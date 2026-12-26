@@ -1,8 +1,8 @@
 import 'server-only';
 import type { Tx } from '@/lib/db';
-import type { LostReason, Role, SourceKind, Stage, TaskKind } from '@/lib/labels';
-import { STAGES } from '@/lib/labels';
-import type { DeliveryState, ReturnReason } from '@/features/delivery/rules';
+import type { Lane, LostReason, Role, SourceKind, Stage, TaskKind } from '@/lib/labels';
+import { LANES } from '@/lib/labels';
+import type { Approval, DeliveryState, FixReason, ReturnReason } from '@/features/delivery/rules';
 import type { Caution } from './card/caution-rows';
 
 export type Pipeline = 'lidlar' | 'baza';
@@ -51,6 +51,10 @@ export interface LeadRow {
   next_due: Date | null;
   next_task_kind: TaskKind | null;
   order_total: number | null;
+  /** B1.4: where the order is; null when the lead has none */
+  order_approval: Approval | null;
+  order_delivery: DeliveryState | null;
+  order_return_reason: ReturnReason | null;
   lost_reason: LostReason | null;
   lost_note: string | null;
 }
@@ -59,7 +63,8 @@ export interface LeadFilter {
   pipeline?: Pipeline;
   queue?: LeadQueue;
   q?: string;
-  stage?: Stage;
+  /** a lane of the board: a stage, or "won" for the orders marked Uspeshka */
+  stage?: Lane;
   source?: string;
   product?: string;
   from?: string;
@@ -97,7 +102,7 @@ export function parseFilter(sp: Record<string, string | string[] | undefined>): 
   const queue = s('navbat');
   if (Object.hasOwn(QUEUE_LABELS, queue)) f.queue = queue as LeadQueue;
   if (s('q')) f.q = s('q').slice(0, 60);
-  if ((STAGES as string[]).includes(s('etap'))) f.stage = s('etap') as Stage;
+  if ((LANES as string[]).includes(s('etap'))) f.stage = s('etap') as Lane;
   if (UUID.test(s('manba'))) f.source = s('manba');
   if (UUID.test(s('mahsulot'))) f.product = s('mahsulot');
   if (DAY.test(s('dan'))) f.from = s('dan');
@@ -122,7 +127,9 @@ export function where(f: LeadFilter, params: unknown[]): string {
     else if (digits.length === 4 && digits === f.q.replace(/\s/g, '')) w.push(`phone_last4 = ${p(digits)}`);
     else w.push(`full_name ilike ${p(`%${f.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`)}`);
   }
-  if (f.stage) w.push(`stage = ${p(f.stage)}`);
+  if (f.stage === 'won' || f.stage === 'confirmed')
+    w.push(`stage = 'confirmed'`, `order_delivery is ${f.stage === 'won' ? 'not ' : ''}distinct from 'delivered'`);
+  else if (f.stage) w.push(`stage = ${p(f.stage)}`);
   if (f.source) w.push(`source_id = ${p(f.source)}`);
   if (f.product) w.push(`product_id = ${p(f.product)}`);
   if (f.owner === 'none') w.push('owner_id is null');
@@ -134,7 +141,11 @@ export function where(f: LeadFilter, params: unknown[]): string {
 }
 
 export const LEAD_COLS = `id, pipeline, stage_version, stage, attempts, full_name, phone_masked, phone_e164, owner_name, region, district, address, product_id, product_name, source_name, source_kind,
-  note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note`;
+  note, is_repeat, is_open, created_at, stage_changed_at, next_due, next_task_kind, order_total, lost_reason, lost_note,
+  order_approval, order_delivery, order_return_reason`;
+
+/** The lane of the board, in SQL (the same as laneOf). */
+const LANE = `case when stage = 'confirmed' and order_delivery = 'delivered' then 'won' else stage::text end`;
 
 export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) {
   const params: unknown[] = [];
@@ -149,19 +160,19 @@ export async function listLeads(tx: Tx, f: LeadFilter, page: number, size = 50) 
   return { total: total?.n ?? 0, rows };
 }
 
-/** Kanban: per stage, count over the whole filter + the first cards (closed stages included, no time limit). */
+/** Kanban: per lane, count over the whole filter + the first cards (closed stages included, no time limit). */
 export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const params: unknown[] = [];
   const w = where(f, params);
   const scope = w;
   const [counts, rows] = await Promise.all([
-    tx.q<{ stage: Stage; n: number }>(
-      `select stage, count(*)::int as n from public.v_leads ${scope} group by stage`,
+    tx.q<{ lane: Lane; n: number }>(
+      `select ${LANE} as lane, count(*)::int as n from public.v_leads ${scope} group by 1`,
       params,
     ),
-    tx.q<LeadRow & { last_note: string | null }>(
+    tx.q<LeadRow & { lane: Lane; last_note: string | null }>(
       `select x.*, coalesce(n.note, x.note) as last_note from (
-       select ${LEAD_COLS}, row_number() over (partition by stage order by
+       select ${LEAD_COLS}, ${LANE} as lane, row_number() over (partition by ${LANE} order by
          case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
        from public.v_leads ${scope}
      ) x
@@ -174,12 +185,12 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
       params,
     ),
   ]);
-  const byStage = Object.fromEntries(
-    STAGES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }]),
-  ) as Record<Stage, { count: number; rows: (LeadRow & { last_note: string | null })[] }>;
-  for (const c of counts) byStage[c.stage].count = c.n;
-  for (const r of rows) byStage[r.stage].rows.push(r);
-  return byStage;
+  const byLane = Object.fromEntries(
+    LANES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }]),
+  ) as Record<Lane, { count: number; rows: (LeadRow & { last_note: string | null })[] }>;
+  for (const c of counts) byLane[c.lane].count = c.n;
+  for (const r of rows) byLane[r.lane].rows.push(r);
+  return byLane;
 }
 
 export interface EventRow {
@@ -229,6 +240,14 @@ export interface CardOrder {
   address: string | null;
   delivery_date: string | null;
   note: string | null;
+  /** B1.4: the ROP's answer */
+  approval: Approval;
+  approval_reason: FixReason | null;
+  approval_note: string | null;
+  approved_at: Date | null;
+  approved_by_name: string | null;
+  taken_total: number | null;
+  delivered_at: Date | null;
   delivery_state: DeliveryState | null;
   delivery_version: number;
   courier_id: string | null;
@@ -247,7 +266,11 @@ export interface CustomerOrder {
   total: number;
   address: string | null;
   delivery_date: string | null;
+  approval: Approval;
+  approval_reason: FixReason | null;
   delivery_state: DeliveryState | null;
+  return_reason: ReturnReason | null;
+  courier_name: string | null;
   items: { name: string; qty: number }[];
 }
 
@@ -295,7 +318,7 @@ export async function leadCard(tx: Tx, id: string) {
   type CardDetails = CardLead & {
     events: EventRow[];
     profile: Profile | null;
-    items: { product_id: string; name: string; qty: number }[];
+    items: { product_id: string; name: string; qty: number; price: number | null; taken: number | null }[];
     order: Order | null;
     /** U31: all orders of this customer the reader may see, newest first (up to 50) */
     orders: CustomerOrder[];
@@ -318,19 +341,22 @@ export async function leadCard(tx: Tx, id: string) {
        (select to_jsonb(p) from
          (select for_whom, age, gender, problem, since, previous_product, chronic, pregnancy, allergy, answers, illnesses
           from public.customer_profile where customer_id = c.customer_id) p) as profile,
-       (select coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', i.qty) order by p.sort, p.id), '[]'::jsonb)
+       (select coalesce(jsonb_agg(jsonb_build_object('product_id', p.id, 'name', p.name, 'qty', i.qty,
+                 'price', i.price, 'taken', i.taken_qty) order by p.sort, p.id), '[]'::jsonb)
           from public.order_items i join public.products p on p.id = i.product_id
           where i.order_id = c.order_id) as items,
        (select to_jsonb(o) from
          (select o.id, o.total, o.address, o.delivery_date::text, o.note, o.delivery_state, o.delivery_version,
                  o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason,
-                 o.course_end::text
+                 o.course_end::text, o.approval, o.approval_reason, o.approval_note, o.approved_at,
+                 public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at
           from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
        (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
          (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,
+                 o.approval, o.approval_reason, o.return_reason, k.full_name as courier_name,
                  (select coalesce(jsonb_agg(jsonb_build_object('name', p.name, 'qty', i.qty) order by p.sort, p.name), '[]'::jsonb)
                     from public.order_items i join public.products p on p.id = i.product_id where i.order_id = o.id) as items
-          from public.v_leads l join public.orders o on o.id = l.order_id
+          from public.v_leads l join public.orders o on o.id = l.order_id left join public.couriers k on k.id = o.courier_id
           where l.customer_id = c.customer_id order by o.confirmed_at desc, o.id limit 50) r) as orders,
        (select jsonb_build_object('deliveries', v.deliveries, 'ltv', v.ltv)
           from public.v_customer_value v where v.customer_id = c.customer_id) as value,
@@ -354,6 +380,8 @@ export async function leadCard(tx: Tx, id: string) {
   }
   for (const task of tasks) task.due_at = new Date(task.due_at);
   for (const o of orders) o.at = new Date(o.at);
+  if (order?.approved_at) order.approved_at = new Date(order.approved_at);
+  if (order?.delivered_at) order.delivered_at = new Date(order.delivered_at);
   return { lead, events, profile, items, order, orders, value, tasks, contacts, summaries };
 }
 

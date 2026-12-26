@@ -25,7 +25,8 @@ import { StageBadge } from '@/features/leads/stage-badge';
 import { db, requireMe } from '@/lib/auth';
 import { date, dueTone, money, number, oneLine, shortWhen, when } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
-import { STAGES } from '@/lib/labels';
+import { LANES } from '@/lib/labels';
+import { laneOf } from './stage-rules';
 
 /** The Excel file follows these filters of the page. */
 const EXPORT_KEYS = ['q', 'etap', 'manba', 'mahsulot', 'masul', 'sabab', 'dan', 'gacha', 'navbat'];
@@ -72,12 +73,12 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
   let body: React.ReactNode;
   let total = 0;
   if (view === 'kanban') {
-    const byStage = by!;
-    total = Object.values(byStage).reduce((s, c) => s + c.count, 0);
-    const columns = STAGES.filter((s) => !f.stage || s === f.stage).map((s) => ({
+    const byLane = by!;
+    total = Object.values(byLane).reduce((s, c) => s + c.count, 0);
+    const columns = LANES.filter((s) => !f.stage || s === f.stage).map((s) => ({
       stage: s,
-      count: byStage[s].count,
-      cards: byStage[s].rows.map((r) => ({
+      count: byLane[s].count,
+      cards: byLane[s].rows.map((r) => ({
         id: r.id,
         stage: r.stage,
         stage_version: r.stage_version,
@@ -94,6 +95,9 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
         attempts: r.attempts,
         next_due: r.next_due ? new Date(r.next_due).toISOString() : null,
         order_total: r.order_total,
+        order_approval: r.order_approval,
+        order_delivery: r.order_delivery,
+        order_return_reason: r.order_return_reason,
         is_repeat: r.is_repeat,
         last_note: oneLine(r.last_note),
         dial: dialHref(r.phone_e164, dial),
@@ -153,7 +157,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                       {r.product_name && <span className="min-w-0 truncate max-sm:hidden">· {r.product_name}</span>}
                     </span>
                     <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                      <StageBadge stage={r.stage} />
+                      <StageBadge stage={laneOf(r)} />
                       <NextStep r={r} now={now} short />
                     </span>
                   </div>
@@ -212,7 +216,7 @@ export async function LeadBoard({ searchParams, pipeline }: { searchParams: Prom
                           {r.source_name}
                         </td>
                         <td className="px-3 py-2.5 xl:px-4">
-                          <StageBadge stage={r.stage} />
+                          <StageBadge stage={laneOf(r)} />
                           {r.order_total ? (
                             <span className="ml-2 text-xs font-semibold text-success">{money(r.order_total)}</span>
                           ) : null}

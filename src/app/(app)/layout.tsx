@@ -3,31 +3,40 @@ import { AppShell } from '@/components/app-shell';
 import { ClaimRulesProvider } from '@/features/claims/claim-warning';
 import type { ClaimRule } from '@/features/claims/match';
 import { myChat } from '@/features/leads/queries';
-import { loadNews } from '@/features/notifications/queries';
+import { loadNews, NO_NEWS } from '@/features/notifications/queries';
 import { db, requireMe } from '@/lib/auth';
 import { isDemo } from '@/lib/db';
+import { STAFF_ROLES } from '@/lib/labels';
 import { parseRecent, RECENT_COOKIE, SIDEBAR_COOKIE, SIDEBAR_FOLDED } from '@/lib/ui-prefs';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const me = await requireMe();
+  const me = await requireMe(STAFF_ROLES);
   const store = await cookies();
   const recent = parseRecent(store.get(RECENT_COOKIE)?.value, me.id);
   const { products, sources, work, messages, claims } = await db(me, async (tx) => {
+    // B1.4: the logistics sees orders only, so nothing about leads is sent to its pages.
+    const desk = me.role === 'logistics';
     const [products, sources, [work], news, threads, claims] = await Promise.all([
-      tx.q<{ id: string; name: string; price: number }>(
-        'select id, name, price from public.products where is_active order by sort, name',
-      ),
-      tx.q<{ id: string; name: string }>(
-        `select id, name from public.sources where is_active order by (kind <> 'manual'), created_at`,
-      ),
+      desk
+        ? []
+        : tx.q<{ id: string; name: string; price: number }>(
+            'select id, name, price from public.products where is_active order by sort, name',
+          ),
+      desk
+        ? []
+        : tx.q<{ id: string; name: string }>(
+            `select id, name from public.sources where is_active order by (kind <> 'manual'), created_at`,
+          ),
       tx.q<{ sip_ext: string | null; room: string | null }>(
         'select u.sip_ext, r.name as room from public.users u left join public.rooms r on r.id = u.room_id where u.id = $1',
         [me.id],
       ),
-      loadNews(tx, me, recent),
-      myChat(tx),
+      desk ? NO_NEWS : loadNews(tx, me, recent),
+      desk ? [] : myChat(tx),
       // B3.2: forbidden promises, checked while a note is typed.
-      tx.q<ClaimRule>('select phrase, hint, exceptions from public.claim_rules order by created_at, phrase'),
+      desk
+        ? []
+        : tx.q<ClaimRule>('select phrase, hint, exceptions from public.claim_rules order by created_at, phrase'),
     ]);
     return { products, sources, work, messages: { news, threads }, claims };
   });

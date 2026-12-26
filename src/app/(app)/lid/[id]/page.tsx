@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ChatButton } from '@/features/chat/chat-button';
-import { DeliveryPanel, type CourierOption } from '@/features/delivery/delivery-panel';
-import { DELIVERY_LABEL } from '@/features/delivery/rules';
+import type { CourierOption } from '@/features/delivery/order-actions';
+import { FIX_REASON_LABEL, orderStatus, orderStep, pathSteps, type PathOrder } from '@/features/delivery/rules';
 import { CardBody, CardOrder } from '@/features/leads/card/card';
 import { CardProvider } from '@/features/leads/card/card-context';
 import { CardShortcuts } from '@/features/leads/card/card-keys';
@@ -12,6 +12,7 @@ import { joinAnswers, speakTo } from '@/features/leads/card/client-fields';
 import { ClientPanel } from '@/features/leads/card/client-panel';
 import { buildFeed } from '@/features/leads/card/feed';
 import { CardHead, CardNav, CardTop } from '@/features/leads/card/head';
+import { OrderMore, OrderPath } from '@/features/leads/card/order-path';
 import type { MyTemplate } from '@/features/leads/card/quick-notes';
 import { colleagues, firstName, type StaffRow } from '@/features/leads/card/talk';
 import { WorkPanel } from '@/features/leads/card/work-panel';
@@ -26,6 +27,7 @@ import {
   parseFilter,
   prepayAdvice,
   salesScripts,
+  type CustomerOrder,
   type EventRow,
 } from '@/features/leads/queries';
 import { allowedActions, type Action } from '@/features/leads/stage-rules';
@@ -61,6 +63,18 @@ function stageSpent(events: EventRow[], created: Date, current: Stage): Partial<
   for (const [st, min] of Object.entries(total) as [Stage, number][]) if (st !== current) out[st] = duration(min);
   return out;
 }
+
+const statusOf = (o: CustomerOrder) =>
+  orderStatus({
+    approval: o.approval,
+    state: o.delivery_state,
+    fix: o.approval_reason,
+    reason: o.return_reason,
+    courier: o.courier_name,
+  });
+/** "Sedana Oil 2 / 4" */
+const taken = (items: { name: string; qty: number; taken: number | null }[]) =>
+  items.map((i) => `${i.name} ${i.taken ?? i.qty} / ${i.qty}`).join(', ');
 
 /** The client card (U31): the approved picture in docs/design/kartochka, in the three looks. */
 export default async function LeadCardPage({
@@ -124,11 +138,11 @@ export default async function LeadCardPage({
   });
   if (!data) notFound();
   const { own, card, nav, products, dial, templates, couriers, cautions, scripts, chat, objections, returns } = data;
-  const { lead, events, profile, order, orders, value, tasks, contacts, summaries } = card;
+  const { lead, events, profile, items, order, orders, value, tasks, contacts, summaries } = card;
   const now = new Date();
   const staff = colleagues(data.staff);
   const isAdmin = me.role === 'admin';
-  const allowed = own ? allowedActions(lead.stage, isAdmin) : [];
+  const allowed = own ? allowedActions(lead.stage, isAdmin, order?.delivery_state ?? null) : [];
   const canOrder = allowed.includes('confirmed');
   const ownerName = !lead.owner_id
     ? null
@@ -192,10 +206,42 @@ export default async function LeadCardPage({
   const last = newest
     ? {
         sum: money(newest.total),
-        state: newest.delivery_state ? DELIVERY_LABEL[newest.delivery_state] : 'Yangi',
+        state: statusOf(newest),
         items: goods(newest.items),
       }
     : null;
+  /* ---- "Zakaz yo‘li" (B1.4) ---- */
+  const path: PathOrder | null = order && {
+    id: order.id,
+    version: order.delivery_version,
+    approval: order.approval,
+    state: order.delivery_state,
+    fix: order.approval_reason,
+    fix_note: order.approval_note,
+    total: order.total,
+    taken_total: order.taken_total,
+    courier_id: order.courier_id,
+    courier_name: order.courier_name,
+    delivery_date: order.delivery_date,
+    reason: order.return_reason,
+    items,
+  };
+  const step = path && orderStep(path.approval, path.state);
+  const steps =
+    path && order && lead.stage === 'confirmed'
+      ? pathSteps(path, me.role, {
+          approved: [
+            order.approved_by_name && firstName(order.approved_by_name),
+            order.approved_at && when(order.approved_at, now),
+          ]
+            .filter(Boolean)
+            .join(', '),
+          day: path.delivery_date ? date(path.delivery_date) : '',
+          money: money(path.taken_total ?? path.total),
+        })
+      : [];
+  // What the order window may correct; the database decides again (update_order).
+  const fixable = own && steps.length > 0 && (step === 'waiting' || step === 'rejected' || step === 'lost');
   const before = orders.some((o) => o.lead_id !== lead.id);
   const greeting = speakTo(lead.full_name, profile?.gender);
 
@@ -241,6 +287,7 @@ export default async function LeadCardPage({
         role: me.role,
         own,
         allowed,
+        fix: fixable && path ? { order: path.id, version: path.version } : null,
       }}
       unread={chat.some((t) => t.lead === lead.id && t.unread)}
       startOrder={sp.do === 'confirmed' && canOrder}
@@ -252,8 +299,16 @@ export default async function LeadCardPage({
           stageFor={duration(minutesSince(lead.stage_changed_at, now))}
           attempts={lead.attempts}
           spent={stageSpent(events, lead.created_at, lead.stage)}
+          won={
+            step === 'won' && steps.length && order?.delivered_at
+              ? duration(minutesSince(order.delivered_at, now))
+              : null
+          }
           top={top}
         />
+        {path && (
+          <OrderPath order={path} steps={steps} note={step === 'rejected' ? path.fix_note : null} couriers={couriers} />
+        )}
         <CardBody
           initial={parseSplit(jar.get(CARD_SPLIT_COOKIE)?.value)}
           left={
@@ -330,7 +385,8 @@ export default async function LeadCardPage({
                   o.address,
                   o.delivery_date && o.delivery_state !== 'delivered' ? date(o.delivery_date) : null,
                 ),
-                state: o.delivery_state,
+                step: orderStep(o.approval, o.delivery_state),
+                status: statusOf(o),
                 sum: money(o.total),
                 own: o.id === order?.id,
               }))}
@@ -341,8 +397,25 @@ export default async function LeadCardPage({
               }
               canOrder={canOrder}
               delivery={
-                order && own ? (
-                  <DeliveryPanel key={`${order.id}-${order.delivery_version}`} order={order} couriers={couriers} />
+                order && path && own && steps.length ? (
+                  <div className="flex flex-col gap-2 border-t border-line pt-2.5 empty:hidden">
+                    {order.courier_name && step !== 'give' && (
+                      <p className="text-[13px] break-words text-subtle">
+                        Kuryer: {[order.courier_name, order.courier_phone].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {step === 'won' && order.taken_total !== null && order.taken_total !== order.total && (
+                      <p className="text-[13px]">
+                        Bir qismini oldi: {taken(items)}. Olingan pul: {money(order.taken_total)}
+                      </p>
+                    )}
+                    {step === 'won' && order.course_end && (
+                      <p className="text-[13px] text-success-strong" data-testid="course-end">
+                        Kurs tugashi: {date(order.course_end)}
+                      </p>
+                    )}
+                    <OrderMore order={path} couriers={couriers} />
+                  </div>
                 ) : null
               }
               info={<ClientFacts lead={lead.id} facts={facts} products={products} last={last} orders={orders.length} />}
@@ -350,7 +423,24 @@ export default async function LeadCardPage({
           }
         />
       </div>
-      <CardOrder start={orderStartOf(lead, profile, newest?.address ?? null, cautions, returns)} products={products} />
+      <CardOrder
+        start={orderStartOf(lead, profile, newest?.address ?? null, cautions, returns)}
+        fix={
+          fixable && order
+            ? {
+                items,
+                address: order.address ?? '',
+                delivery_date: order.delivery_date,
+                note: order.note ?? '',
+                why:
+                  step === 'rejected' && order.approval_reason
+                    ? `ROP: ${FIX_REASON_LABEL[order.approval_reason].toLowerCase()}ni tuzating${order.approval_note ? `. “${order.approval_note}”` : ''}`
+                    : null,
+              }
+            : null
+        }
+        products={products}
+      />
     </CardProvider>
   );
 }

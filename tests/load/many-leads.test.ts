@@ -65,8 +65,8 @@ beforeAll(async () => {
         select l.id, l.owner_id, 'note', 'Izoh ' || g
           from public.leads l join public.customers c on c.id = l.customer_id, generate_series(1, 3) g
          where c.full_name like 'Yuklama %';
-      insert into public.orders (lead_id, total, created_by, confirmed_at)
-        select l.id, 400000, l.owner_id, l.confirmed_at
+      insert into public.orders (lead_id, total, created_by, confirmed_at, approval)
+        select l.id, 400000, l.owner_id, l.confirmed_at, 'ok'
           from public.leads l join public.customers c on c.id = l.customer_id
          where c.full_name like 'Yuklama %' and l.stage = 'confirmed';
       insert into public.order_items (order_id, product_id, qty)
