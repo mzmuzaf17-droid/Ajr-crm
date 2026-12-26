@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { changeStage, markChatRead } from '../actions';
 import type { ActionResult } from '@/lib/action';
+import { updateOrder } from '@/features/delivery/actions';
 import { STAGE_LABEL, type Role, type Stage } from '@/lib/labels';
 import type { OrderInput } from '../schemas';
 import type { CardField } from '../actions';
@@ -25,6 +26,8 @@ export interface CardLeadView {
   own: boolean;
   /** stages the lead can move to */
   allowed: Action[];
+  /** the order of this lead while it can be corrected: the order window writes into it (B1.4) */
+  fix: { order: string; version: number } | null;
 }
 
 type Tone = 'ok' | 'warn' | 'bad';
@@ -160,23 +163,32 @@ export function CardProvider({
   const closeOrder = useCallback(() => setOrder(false), []);
   const saveOrder = useCallback<Card['saveOrder']>(
     async (o) => {
-      const r = await changeStage({
-        lead: lead.id,
-        stage: 'confirmed',
-        expected_version: lead.version,
-        order: o,
-      }).catch(() => OFFLINE);
+      const fix = lead.fix;
+      const r: ActionResult<{ approval?: string }> = await (
+        fix
+          ? updateOrder({ order: fix.order, expected_version: fix.version, ...o })
+          : changeStage({ lead: lead.id, stage: 'confirmed', expected_version: lead.version, order: o }).then((x) =>
+              x.ok ? { ok: true as const } : x,
+            )
+      ).catch(() => OFFLINE);
       if (!r.ok) {
-        if (r.code === 'STALE_STAGE') router.refresh();
+        if (r.code === 'STALE_STAGE' || r.code === 'STALE_DELIVERY') router.refresh();
         return r;
       }
+      if (fix) router.refresh();
       setOrder(false);
       setTab('chat');
       setFilter('all');
-      say(`Saqlandi: ${STAGE_LABEL.confirmed}`);
+      say(
+        fix
+          ? r.data?.approval === 'ok'
+            ? 'Zakaz qayta yuborildi: logistikada'
+            : 'Zakaz ROP tasdig‘iga yuborildi'
+          : `Saqlandi: ${STAGE_LABEL.confirmed}`,
+      );
       return r;
     },
-    [lead.id, lead.version, router, say],
+    [lead.id, lead.version, lead.fix, router, say],
   );
 
   const go = useCallback((id: number) => {

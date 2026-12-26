@@ -52,6 +52,7 @@ async function setup(tx: Tx) {
   );
   expect(orders.length).toBe(4);
   const day = await today(tx);
+  await as(tx, DEMO_USERS.admin);
   const hand = (order: string, courier: string) =>
     tx.q(`select public.set_order_delivery($1, 'with_courier', $2)`, [
       order,
@@ -67,6 +68,7 @@ async function setup(tx: Tx) {
     orders[2]!.order_id,
   ]);
   await tx.q(`select public.set_order_delivery($1, 'canceled', '{"expected_version":2}')`, [orders[2]!.order_id]);
+  await as(tx, DEMO_USERS.operator);
   return { a: a!.id, b: b!.id, day, orders: orders.map((o) => o.order_id) };
 }
 

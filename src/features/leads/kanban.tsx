@@ -20,7 +20,8 @@ import { cx } from '@/components/ui';
 import type { ActionResult } from '@/lib/action';
 import { date, initials, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
-import { STAGE_LABEL, stageStyle, type LostReason, type Stage } from '@/lib/labels';
+import { LANE_LABEL, stageStyle, type Lane, type LostReason, type Stage } from '@/lib/labels';
+import type { Approval, DeliveryState, ReturnReason } from '@/features/delivery/rules';
 import { useNow } from '@/lib/use-now';
 import { useSessionValue } from '@/lib/use-session-value';
 import { changeStage } from './actions';
@@ -43,6 +44,9 @@ export interface KanbanCard {
   attempts: number;
   next_due: string | null;
   order_total: number | null;
+  order_approval: Approval | null;
+  order_delivery: DeliveryState | null;
+  order_return_reason: ReturnReason | null;
   is_repeat: boolean;
   owner_name: string | null;
   lost_reason: LostReason | null;
@@ -67,7 +71,7 @@ function boardStops(board: HTMLElement): number[] {
 /** Where each board was left, until the page is reloaded. */
 const places = new Map<string, { left: number; tops: Record<string, number> }>();
 
-type Column = { stage: Stage; count: number; cards: KanbanCard[] };
+type Column = { stage: Lane; count: number; cards: KanbanCard[] };
 
 /** Mouse: drag starts after a small move (a plain click still opens the card). Touch: press and hold. */
 const MOVE_START = 6;
@@ -101,9 +105,9 @@ interface Ghost {
 }
 
 /** The lane, the tile of the bottom bar, or (on a phone) the stage button under the pointer. */
-const stageAt = (x: number, y: number): Stage | null => {
+const stageAt = (x: number, y: number): Lane | null => {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop], [data-stage]');
-  return ((el?.dataset.drop ?? el?.dataset.stage) as Stage | undefined) ?? null;
+  return ((el?.dataset.drop ?? el?.dataset.stage) as Lane | undefined) ?? null;
 };
 
 /** The ends of the way, always in reach while a card is being dragged. */
@@ -113,9 +117,9 @@ const DROP_TILES: { stage: Stage; icon: LucideIcon }[] = [
   { stage: 'invalid', icon: CircleAlert },
 ];
 
-const stageColor = (s: Stage) => ({ '--ajr-stage': stageStyle(s).dot }) as CSSProperties;
+const stageColor = (s: Lane) => ({ '--ajr-stage': stageStyle(s).dot }) as CSSProperties;
 
-function Count({ stage, n }: { stage: Stage; n: number }) {
+function Count({ stage, n }: { stage: Lane; n: number }) {
   return (
     <span
       data-count
@@ -145,7 +149,7 @@ export function Kanban({
   const sp = useSearchParams();
   const now = useNow();
   const [ghost, setGhost] = useState<Ghost | null>(null);
-  const [over, setOver] = useState<Stage | null>(null);
+  const [over, setOver] = useState<Lane | null>(null);
   const [form, setForm] = useState<{ card: KanbanCard; stage: Action } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -204,7 +208,7 @@ export function Kanban({
   const cardHref = (id: string) => `/lid/${id}${cardParams.size ? `?${cardParams}` : ''}`;
   const open = (id: string) => router.push(cardHref(id));
 
-  const listHref = (stage: Stage) => {
+  const listHref = (stage: Lane) => {
     const p = new URLSearchParams(sp.toString());
     p.set('view', 'list');
     p.set('etap', stage);
@@ -251,7 +255,7 @@ export function Kanban({
     setNotice(
       r.data?.suggest_close
         ? `${card.full_name} — 5 marta ko‘tarmadi. Kartada “Spam” deb yopish mumkin.`
-        : `Saqlandi: ${card.full_name} → ${STAGE_LABEL[stage]}`,
+        : `Saqlandi: ${card.full_name} → ${LANE_LABEL[stage]}`,
     );
     router.refresh();
     return { ok: true };
@@ -261,7 +265,7 @@ export function Kanban({
       await saveMove(card, stage, payload);
     });
 
-  const drop = useEffectEvent((card: KanbanCard, stage: Stage | null) => {
+  const drop = useEffectEvent((card: KanbanCard, stage: Lane | null) => {
     if (!stage) return;
     const mode = dropMode(card.stage, stage, isAdmin);
     if (mode.kind === 'same') return;
@@ -493,7 +497,7 @@ export function Kanban({
     if (e.button !== 0 || session.current || saving.has(card.id)) return;
     // The small buttons on the card (call, copy, Ko‘tarmadi) are pressed, not dragged.
     if ((e.target as Element).closest('[data-action]')) return;
-    if (!allowedActions(card.stage, isAdmin).length) return;
+    if (!allowedActions(card.stage, isAdmin, card.order_delivery).length) return;
     const r = e.currentTarget.getBoundingClientRect();
     const s: Session = {
       card,
@@ -514,7 +518,7 @@ export function Kanban({
 
   const dragging = ghost?.card;
   /** Whether the card in hand may go to this stage, and whether it is over it now. */
-  const target = (stage: Stage) => {
+  const target = (stage: Lane) => {
     const mode = dragging ? dropMode(dragging.stage, stage, isAdmin).kind : null;
     const can = mode === 'direct' || mode === 'form';
     return {
@@ -569,7 +573,7 @@ export function Kanban({
                 className="size-2 shrink-0 rounded-full"
                 style={{ background: stageStyle(col.stage).dot }}
               />
-              {STAGE_LABEL[col.stage]}
+              {LANE_LABEL[col.stage]}
               <Count stage={col.stage} n={col.count} />
             </button>
           );
@@ -612,7 +616,7 @@ export function Kanban({
             return (
               <section
                 key={col.stage}
-                aria-label={STAGE_LABEL[col.stage]}
+                aria-label={LANE_LABEL[col.stage]}
                 data-stage={col.stage}
                 data-tab={tab === col.stage || undefined}
                 className={cx(
@@ -629,7 +633,7 @@ export function Kanban({
                     className="size-2 shrink-0 rounded-full"
                     style={{ background: stageStyle(col.stage).dot }}
                   />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{STAGE_LABEL[col.stage]}</span>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{LANE_LABEL[col.stage]}</span>
                   <Count stage={col.stage} n={col.count} />
                 </header>
                 <ul
@@ -643,7 +647,7 @@ export function Kanban({
                         href={cardHref(c.id)}
                         now={now}
                         showOwner={showOwner}
-                        draggable={allowedActions(c.stage, isAdmin).length > 0}
+                        draggable={allowedActions(c.stage, isAdmin, c.order_delivery).length > 0}
                         lifted={dragging?.id === c.id}
                         saving={saving.has(c.id)}
                         onPointerDown={(e) => pointerDown(e, c)}
@@ -708,7 +712,7 @@ export function Kanban({
                   >
                     <Icon className="size-[18px]" />
                   </span>
-                  {STAGE_LABEL[stage]}
+                  {LANE_LABEL[stage]}
                 </div>
               );
             })}
@@ -739,15 +743,12 @@ export function Kanban({
         />
       )}
       {form && form.stage !== 'confirmed' && (
-        <Overlay
-          title={`${form.card.full_name} → ${STAGE_LABEL[form.stage]}`}
-          onClose={() => !pending && setForm(null)}
-        >
+        <Overlay title={`${form.card.full_name} → ${LANE_LABEL[form.stage]}`} onClose={() => !pending && setForm(null)}>
           <div className="flex flex-col gap-3">
             <p className="text-sm text-subtle">
               <b className="text-fg">{form.card.full_name}</b> · {formatPhone(form.card.phone)}
               <br />
-              {STAGE_LABEL[form.card.stage]} → <b className="text-fg">{STAGE_LABEL[form.stage]}</b>
+              {LANE_LABEL[form.card.stage]} → <b className="text-fg">{LANE_LABEL[form.stage]}</b>
             </p>
             <StageForm stage={form.stage} pending={pending} onSubmit={(p) => move(form.card, form.stage, p)} />
             {formError && (
@@ -840,7 +841,7 @@ function CardFace({
           ) : (
             <Clock className="size-3.5 shrink-0" aria-hidden />
           )}
-          {status.label}
+          <span className="truncate">{status.label}</span>
         </span>
         {/* "Ko‘tarmadi" comes with the mouse or the keyboard; under a finger it is always there. */}
         {onNoAnswer && (

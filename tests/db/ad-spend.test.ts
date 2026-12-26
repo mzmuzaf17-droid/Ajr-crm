@@ -184,8 +184,8 @@ describe('ad_report', () => {
       )[0]!.id;
     const order = (id: string, total: number, state: string | null) =>
       tx.q(
-        `insert into public.orders (lead_id, total, confirmed_at, delivery_state, handed_at, delivered_at, returned_at, return_reason, courier_id, delivery_date)
-         select $1, $2, '2025-03-11 10:00+05', $3::text,
+        `insert into public.orders (lead_id, total, approval, confirmed_at, delivery_state, handed_at, delivered_at, returned_at, return_reason, courier_id, delivery_date)
+         select $1, $2, 'ok', '2025-03-11 10:00+05', $3::text,
            case when $3::text is not null then timestamptz '2025-03-12 10:00+05' end,
            case when $3 = 'delivered' then timestamptz '2025-04-02 10:00+05' end,
            case when $3 = 'returned' then timestamptz '2025-03-13 10:00+05' end,

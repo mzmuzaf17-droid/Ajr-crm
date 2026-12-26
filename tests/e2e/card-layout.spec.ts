@@ -188,7 +188,7 @@ test('U32 order window: products, prices and the sum; the order shows under "Zak
   await expect(mine).toContainText('1 250 000 so‘m');
   await expect(mine).toContainText('AJR Sedana Women × 4');
   await expect(mine).toContainText('Toshkent, Chilonzor 9');
-  await expect(mine.getByRole('button', { name: 'Kuryerga berish' })).toBeVisible();
+  await expect(mine.getByTestId('delivery-state')).toHaveText('ROP tasdig‘i kutilmoqda');
 });
 
 test('U32 Esc closes the order window from the first moment it is on the screen', async ({ page }) => {

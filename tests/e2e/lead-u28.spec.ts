@@ -108,7 +108,7 @@ test('U28 list: rows can still be selected on a phone', async ({ page }) => {
   await expect(page.getByText(/^1 ta/).first()).toBeVisible();
 });
 
-test('U28 card: a placed order is one press away, with its courier buttons', async ({ page }) => {
+test('U28 card: a placed order is one press away, with the button to correct it', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page);
   // Its own order: the first one in the list may already be with a courier after another test.
@@ -118,11 +118,11 @@ test('U28 card: a placed order is one press away, with its courier buttons', asy
   await expect(stageNow(page)).toContainText('Zakaz');
   await clientPane(page).getByRole('button', { name: 'Zakazni ko‘rish' }).click();
   await expect(page.locator('[data-order="own"]')).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('button', { name: 'Kuryerga berish' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Tuzatish' })).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByRole('button', { name: 'Kuryerga berish' }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole('button', { name: 'Kuryerga berish' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Tuzatish' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Tuzatish' })).toBeInViewport({ ratio: 1 });
   expect(await noSideScroll(page)).toBeLessThanOrEqual(0);
 });
 

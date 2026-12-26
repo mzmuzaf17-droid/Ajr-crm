@@ -93,6 +93,7 @@ test('U33 panel: what each role sees, and the month plan is the one of the ratin
     'Bosh ekran',
     'Lidlar',
     'Vazifalar',
+    'Tasdiqlash',
     'Xona',
     'Arizalar',
     'Kuryerlar',
@@ -292,7 +293,7 @@ test('U33 phone: the menu under the thumb, one stage at a time, search on demand
     await settle(page);
 
     const tabs = page.getByRole('group', { name: 'Etaplar' });
-    await expect(tabs.getByRole('button')).toHaveCount(8);
+    await expect(tabs.getByRole('button')).toHaveCount(9);
     await expect(board(page).locator('[data-stage]:visible')).toHaveCount(1);
     // Under a finger "Ko‘tarmadi" is always there (in every stage it can be pressed in).
     const quick = (await lane(page, 'new')

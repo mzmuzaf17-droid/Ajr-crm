@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { cx } from '@/components/ui';
 import { logPhoneCopy } from './actions';
 
-/** Icon button: copies the full number and writes the copy to the lead history. */
+/** Icon button: copies the full number and writes the copy to the lead history (`log`: another way to write it). */
 export function CopyPhone({
   lead,
+  log,
   phone,
   name,
   className,
-}: {
-  lead: string;
+}: ({ lead: string; log?: undefined } | { lead?: undefined; log: () => Promise<unknown> }) & {
   phone: string;
   name: string;
   className: string;
@@ -36,7 +36,7 @@ export function CopyPhone({
         }
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
-        void logPhoneCopy(lead);
+        void (log ? log() : logPhoneCopy(lead));
       }}
     >
       {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}

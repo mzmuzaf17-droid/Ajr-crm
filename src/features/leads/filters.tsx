@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DateField } from '@/components/date-time-fields';
 import { Button, cx, Select } from '@/components/ui';
 import { number } from '@/lib/format';
-import { REASON_LABEL, STAGE_LABEL, STAGES, type LostReason, type Stage } from '@/lib/labels';
+import { REASON_LABEL, LANE_LABEL, LANES, type Lane, type LostReason } from '@/lib/labels';
 
 const FILTER_KEYS = ['etap', 'manba', 'mahsulot', 'masul', 'dan', 'gacha'] as const;
 const ALL_KEYS = [...FILTER_KEYS, 'sabab', 'navbat'] as const;
@@ -114,7 +114,7 @@ export function BoardToolbar({
   const active = ALL_KEYS.filter((k) => sp.get(k));
   const name = (list: Opt[] | undefined, id: string) => list?.find((x) => x.id === id)?.name ?? id;
   const chip: Record<string, string> = {
-    etap: STAGE_LABEL[v('etap') as Stage] ?? v('etap'),
+    etap: LANE_LABEL[v('etap') as Lane] ?? v('etap'),
     manba: name(sources, v('manba')),
     mahsulot: name(products, v('mahsulot')),
     masul: v('masul') === 'none' ? 'Biriktirilmagan' : name(operators, v('masul')),
@@ -256,9 +256,9 @@ export function BoardToolbar({
                     Etap
                     <Select name="etap" defaultValue={v('etap')} className="min-w-0 w-full" aria-label="Etap">
                       <option value="">Hammasi</option>
-                      {STAGES.map((s) => (
+                      {LANES.map((s) => (
                         <option key={s} value={s}>
-                          {STAGE_LABEL[s]}
+                          {LANE_LABEL[s]}
                         </option>
                       ))}
                     </Select>

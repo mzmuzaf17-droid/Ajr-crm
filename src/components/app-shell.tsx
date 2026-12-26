@@ -35,6 +35,8 @@ export function AppShell({ messages, ...props }: ShellProps & { messages: Messag
   );
 }
 
+const DESK_PAGES = ['/zakazlar', '/kuryerlar'];
+
 function Frame({ me, demo, products, sources, folded: initialFolded, children }: ShellProps) {
   const [folded, setFolded] = useState(initialFolded);
   // The page slides only while I fold or open the panel. A card that opens or closes stands in its place at once:
@@ -68,14 +70,16 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
       {!cardPage && (
         <>
           <SidePanel me={me} demo={demo} news={news} folded={folded} onFold={fold} />
-          <TopBar
-            me={me}
-            products={products}
-            sources={sources}
-            board={boardPage}
-            home={homePage}
-            toolbarRef={setToolbar}
-          />
+          {me.role !== 'logistics' && (
+            <TopBar
+              me={me}
+              products={products}
+              sources={sources}
+              board={boardPage}
+              home={homePage}
+              toolbarRef={setToolbar}
+            />
+          )}
         </>
       )}
       <main
@@ -87,15 +91,18 @@ function Frame({ me, demo, products, sources, folded: initialFolded, children }:
               ? 'w-full px-2 md:px-3 lg:pb-3'
               : homePage
                 ? 'mx-auto max-w-[1660px] px-2 pb-2 md:px-3 lg:pb-3'
-              : 'mx-auto max-w-[1660px] gap-5 px-2 pt-1 pb-2 md:px-3 lg:pb-6',
+                : 'mx-auto max-w-[1660px] gap-5 px-2 pt-1 pb-2 md:px-3 lg:pb-6',
         )}
       >
-        <WorkspaceToolbarTarget.Provider value={boardPage || homePage ? toolbar : null}>{children}</WorkspaceToolbarTarget.Provider>
+        <WorkspaceToolbarTarget.Provider value={boardPage || homePage ? toolbar : null}>
+          {children}
+        </WorkspaceToolbarTarget.Provider>
       </main>
       {!cardPage && <BottomBar me={me} demo={demo} news={news} />}
-      <CommandSearch />
+      {/* B1.4: the logistics has no leads to find. */}
+      {me.role !== 'logistics' && <CommandSearch />}
       <Suspense>
-        <FastNav />
+        <FastNav daily={me.role === 'logistics' ? DESK_PAGES : undefined} />
       </Suspense>
     </div>
   );
@@ -157,7 +164,9 @@ function TopBar({
                 'hidden rounded-md border border-line px-1.5 font-sans text-xs',
                 home ? 'xl:inline' : 'sm:inline',
               )}
-            >Ctrl K</kbd>
+            >
+              Ctrl K
+            </kbd>
           </button>
         )}
         {me.role !== 'operator' && !board && (

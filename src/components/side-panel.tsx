@@ -123,8 +123,12 @@ export function SidePanel({
         <nav aria-label="Asosiy menyu">
           {heading('Ish')}
           <div className={group}>{[...work, ...team].map(item)}</div>
-          {heading('O‘sish')}
-          <div className={group}>{grow.map(item)}</div>
+          {grow.length > 0 && (
+            <>
+              {heading('O‘sish')}
+              <div className={group}>{grow.map(item)}</div>
+            </>
+          )}
         </nav>
         {!folded && news.recent.length > 0 && (
           <nav aria-label="Oxirgi ochilganlar">

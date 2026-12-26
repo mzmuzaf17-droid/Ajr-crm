@@ -11,6 +11,7 @@ export const DEMO_USERS = {
   rop: '00000000-0000-4000-8000-000000000003',
   operator: '00000000-0000-4000-8000-000000000011',
   operator2: '00000000-0000-4000-8000-000000000012',
+  logistics: '00000000-0000-4000-8000-000000000021',
 } as const;
 
 /** The default room created by the migrations. */
@@ -122,8 +123,16 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
          ($1, 'admin', 'Muzaffar (admin)', 'admin', null),
          ($2, 'operator', 'Dilnoza Karimova', 'operator', $5),
          ($3, 'operator2', 'Kamola Nazarova', 'operator', $5),
-         ($4, 'rop', 'Bobur Aliyev', 'rop', $5)`,
-      [DEMO_USERS.admin, DEMO_USERS.operator, DEMO_USERS.operator2, DEMO_USERS.rop, DEMO_ROOM],
+         ($4, 'rop', 'Bobur Aliyev', 'rop', $5),
+         ($6, 'logistika', 'Jasur Logistika', 'logistics', null)`,
+      [
+        DEMO_USERS.admin,
+        DEMO_USERS.operator,
+        DEMO_USERS.operator2,
+        DEMO_USERS.rop,
+        DEMO_ROOM,
+        DEMO_USERS.logistics,
+      ],
     );
     // Plans for this month (so'm).
     await tx.q(
@@ -322,7 +331,7 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
       if (stage === 'confirmed') {
         const qty = 1 + Math.floor(r() * 5);
         const [o] = await tx.q<{ id: string }>(
-          `insert into public.orders (lead_id, total, address, delivery_date, created_by, confirmed_at) values ($1, $2, $3, ($4::timestamptz at time zone 'Asia/Tashkent')::date + 2, $5, $4) returning id`,
+          `insert into public.orders (lead_id, total, address, delivery_date, created_by, confirmed_at, approval) values ($1, $2, $3, ($4::timestamptz at time zone 'Asia/Tashkent')::date + 2, $5, $4, 'ok') returning id`,
           [lead, PRICE[qty], `${REGIONS[i % REGIONS.length]}, demo ko‘chasi ${i}`, confirmedAt, op],
         );
         await tx.q(`insert into public.order_items (order_id, product_id, qty) values ($1, $2, $3)`, [
@@ -486,9 +495,9 @@ async function demoCard(tx: Tx, products: string[], now: number) {
   await event(old, at(27, '11:20'), 'created', { to: 'new' });
   await event(old, at(27, '12:05'), 'order', { by: operator, from: 'new', to: 'confirmed', data: { total: 800_000 } });
   const [o] = await tx.q<{ id: string }>(
-    `insert into public.orders (lead_id, total, address, delivery_date, created_by, confirmed_at, courier_id, handed_at,
+    `insert into public.orders (lead_id, total, address, delivery_date, created_by, confirmed_at, approval, courier_id, handed_at,
        delivery_state, delivered_at, delivery_version)
-     values ($1, 800000, 'Qashqadaryo, Qarshi shahri', ($3::timestamptz at time zone 'Asia/Tashkent')::date, $2, $3,
+     values ($1, 800000, 'Qashqadaryo, Qarshi shahri', ($3::timestamptz at time zone 'Asia/Tashkent')::date, $2, $3, 'ok',
        (select id from public.couriers where full_name = 'Demo kuryer Anvar'), $4, 'delivered', $5, 2) returning id`,
     [old, operator, at(27, '12:05'), at(26, '09:10'), at(26, '15:00')],
   );

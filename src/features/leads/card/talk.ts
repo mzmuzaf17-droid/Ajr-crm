@@ -31,6 +31,7 @@ export const firstName = (full: string) => full.trim().split(/\s+/)[0] || '?';
 export function subOf(p: { role: Role; rop: string | null }): string {
   if (p.role === 'rop') return 'ROP';
   if (p.role === 'admin') return 'Admin';
+  if (p.role === 'logistics') return 'Logistika';
   return p.rop ? `ROP ${firstName(p.rop)}` : 'Operator';
 }
 

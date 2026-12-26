@@ -37,7 +37,7 @@ export function AdKpis({ r }: { r: AdReport }) {
       <Kpi
         label="1 ta yetkazilgan zakaz narxi"
         value={price(t.cost_delivered)}
-        hint={`${number(t.delivered)} ta yetkazildi, ${number(t.waiting)} ta kutilmoqda`}
+        hint={`${number(t.delivered)} ta Uspeshka, ${number(t.waiting)} ta kutilmoqda`}
       />
       <Kpi
         label="ROMI"
@@ -76,7 +76,7 @@ export function AdTable({ r }: { r: AdReport }) {
                 'Lid narxi',
                 'Zakaz',
                 'Zakaz narxi',
-                'Yetkazildi',
+                'Uspeshka',
                 'Yetkazilgan zakaz narxi',
                 'Yetkazilgan summa',
                 'ROMI',

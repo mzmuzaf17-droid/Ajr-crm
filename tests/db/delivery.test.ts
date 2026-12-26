@@ -26,8 +26,20 @@ async function fails(tx: Tx, run: () => Promise<unknown>, re: RegExp) {
 }
 
 type Res = { state: string; version: number };
+/** The logistics marks each step, the ROP cancels; then the test goes on as the same user (B1.4). */
+async function by<T>(tx: Tx, uid: string, run: () => Promise<T>): Promise<T> {
+  const [me] = await tx.q<{ v: string }>(`select current_setting('request.jwt.claims', true) as v`);
+  await as(tx, uid);
+  const r = await run();
+  await tx.q(`select set_config('request.jwt.claims', $1, true)`, [me!.v]);
+  return r;
+}
 const move = async (tx: Tx, order: string, state: string, p: Record<string, unknown> = {}) =>
-  (await tx.q<{ r: Res }>('select public.set_order_delivery($1, $2, $3) as r', [order, state, p]))[0]!.r;
+  by(
+    tx,
+    state === 'canceled' ? DEMO_USERS.rop : DEMO_USERS.logistics,
+    async () => (await tx.q<{ r: Res }>('select public.set_order_delivery($1, $2, $3) as r', [order, state, p]))[0]!.r,
+  );
 
 /** A confirmed order of the demo operator, plus an active courier (admin adds it). */
 async function setup(tx: Tx) {
@@ -85,7 +97,7 @@ describe('couriers (admin list)', () => {
   });
 });
 
-describe('order delivery states (Zakaz → Kuryerga berildi → Yetkazildi / Qaytdi / Bekor)', () => {
+describe('order delivery states (Zakaz → Kuryerga berildi → Uspeshka / Atkaz / Bekor)', () => {
   it('hands the order to a courier with a date, then marks it delivered; each step is in history', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       const { courier, order, lead } = await setup(tx);
@@ -165,20 +177,20 @@ describe('order delivery states (Zakaz → Kuryerga berildi → Yetkazildi / Qay
     });
   });
 
-  it('a return on a lead without an owner gives the task to whoever marked it', async () => {
+  it('a return on a lead without an owner gives the task to the ROP of the room, never to the logistics', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       const { courier, order, lead } = await setup(tx);
       await tx.exec('reset role');
       await tx.q('update public.leads set owner_id = null where id = $1', [lead]);
       await tx.exec('set local role authenticated');
-      await as(tx, DEMO_USERS.admin);
       await move(tx, order, 'with_courier', { expected_version: 0, courier_id: courier, delivery_date: tomorrow() });
       await move(tx, order, 'returned', { expected_version: 1, reason: 'phone_off' });
+      await as(tx, DEMO_USERS.admin);
       const [t] = await tx.q<{ assignee_id: string }>(
         `select assignee_id from public.tasks where lead_id = $1 and done_at is null and canceled_at is null`,
         [lead],
       );
-      expect(t!.assignee_id).toBe(DEMO_USERS.admin);
+      expect(t!.assignee_id).toBe(DEMO_USERS.rop);
     });
   });
 
@@ -207,7 +219,11 @@ describe('order delivery states (Zakaz → Kuryerga berildi → Yetkazildi / Qay
       order = (await setup(tx)).order;
     });
     await asUser(db, DEMO_USERS.operator2, async (tx) => {
-      await fails(tx, () => move(tx, order, 'canceled', { expected_version: 0 }), /NOT_FOUND/);
+      await fails(
+        tx,
+        () => tx.q(`select public.set_order_delivery($1, 'canceled', '{"expected_version":0}')`, [order]),
+        /NOT_FOUND/,
+      );
     });
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       await fails(

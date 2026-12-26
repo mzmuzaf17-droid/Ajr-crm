@@ -28,8 +28,8 @@ async function setup(tx: Tx, orders: Order[]) {
   const leads = await freeLeads(tx, orders.length);
   for (const [i, o] of orders.entries())
     await tx.q(
-      `insert into public.orders (lead_id, total, status, created_by, confirmed_at)
-       values ($1, $2, $3, $4, $5::timestamp at time zone 'Asia/Tashkent')`,
+      `insert into public.orders (lead_id, total, status, created_by, confirmed_at, approval)
+       values ($1, $2, $3, $4, $5::timestamp at time zone 'Asia/Tashkent', 'ok')`,
       [leads[i], o.total, o.status ?? 'confirmed', o.by, o.at],
     );
   await tx.q('set local role authenticated');

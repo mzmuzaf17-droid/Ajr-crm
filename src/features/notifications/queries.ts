@@ -25,17 +25,32 @@ export interface News {
   unseen: number;
   /** the newest of them */
   leads: NewLead[];
+  /** orders waiting for the ROP's answer (B1.4); an operator has none to answer */
+  toApprove: number;
   /** "Oxirgi ochilganlar" */
   recent: { id: string; full_name: string; stage: Stage }[];
   /** "Oy rejasi" of an operator; `progress` is null when there is no plan this month */
   plan: { progress: number | null; today: number } | null;
 }
 
+/** The logistics works with orders only: no leads, tasks, talks or plan. */
+export const NO_NEWS: News = {
+  overdue: 0,
+  newLeads: 0,
+  applications: 0,
+  lateCalls: 0,
+  unseen: 0,
+  leads: [],
+  toApprove: 0,
+  recent: [],
+  plan: null,
+};
+
 /** New leads shown one by one; the rest is one line ("Yana 6 ta mijoz…"). */
 const SHOWN = 3;
 
 export async function loadNews(tx: Tx, me: { id: string; role: Role }, recentIds: string[]): Promise<News> {
-  const [[late], leads, recent, [plan], [calls], [failed]] = await Promise.all([
+  const [[late], leads, recent, [plan], [calls], [failed], [approve]] = await Promise.all([
     tx.q<{ n: number }>(`select count(*)::int as n from public.v_tasks where bucket = 'overdue'`),
     tx.q<{ id: string; full_name: string; at: Date; unread: boolean; n: number; unseen: number }>(
       `select id, full_name, at, unread, count(*) over ()::int as n, count(*) filter (where unread) over ()::int as unseen
@@ -62,6 +77,9 @@ export async function loadNews(tx: Tx, me: { id: string; role: Role }, recentIds
       `select count(*)::int as n from public.v_first_call where stage = 'new' and state = 'late' and first_call_at is null`,
     ),
     me.role === 'operator' ? [] : tx.q<{ n: number }>('select public.failed_applications_count() as n'),
+    me.role === 'operator'
+      ? []
+      : tx.q<{ n: number }>(`select count(*)::int as n from public.v_order_desk where step = 'waiting'`),
   ]);
   return {
     overdue: late!.n,
@@ -75,6 +93,7 @@ export async function loadNews(tx: Tx, me: { id: string; role: Role }, recentIds
       at: new Date(l.at).toISOString(),
       unread: l.unread,
     })),
+    toApprove: approve?.n ?? 0,
     recent,
     plan: plan ? { progress: plan.progress, today: Number(plan.today) } : null,
   };

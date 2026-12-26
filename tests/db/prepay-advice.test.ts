@@ -28,7 +28,7 @@ async function client(tx: Tx, states: (string | null)[]) {
   const mine = await lead(DEMO_USERS.operator, 'consulting');
   for (const s of states)
     await tx.q(
-      `insert into public.orders (lead_id, total, delivery_state, handed_at) values ($1, 400000, $2, case when $3::boolean then now() end)`,
+      `insert into public.orders (lead_id, total, delivery_state, handed_at, approval) values ($1, 400000, $2, case when $3::boolean then now() end, 'ok')`,
       [await lead(DEMO_USERS.operator2, 'confirmed'), s?.replace('*', '') ?? null, s !== null && !s.endsWith('*')],
     );
   return mine;

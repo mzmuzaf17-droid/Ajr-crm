@@ -1,10 +1,12 @@
 import {
   ChartColumn,
+  ClipboardCheck,
   DoorOpen,
   House,
   Inbox,
   ListChecks,
   Megaphone,
+  PackageCheck,
   Settings,
   Sparkles,
   Truck,
@@ -22,7 +24,11 @@ export interface NavItem {
 }
 
 /** The menu of the CRM, the same on the side panel and in the button row of a phone. */
-export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' | 'applications'>) {
+export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' | 'toApprove' | 'applications'>) {
+  const orders: NavItem = { href: '/zakazlar', label: 'Zakazlar', icon: PackageCheck };
+  const couriers: NavItem = { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck };
+  // B1.4: the logistics has its orders and the couriers' day, nothing else.
+  if (role === 'logistics') return { work: [orders, couriers], team: [], grow: [], admin: [] };
   const work: NavItem[] = [
     { href: '/', label: 'Bosh ekran', icon: House },
     {
@@ -42,6 +48,12 @@ export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' |
     role === 'operator'
       ? []
       : [
+          {
+            href: '/tasdiqlash',
+            label: 'Tasdiqlash',
+            icon: ClipboardCheck,
+            badge: { n: counts.toApprove, late: false, title: 'zakaz tasdiq kutmoqda' },
+          },
           { href: '/xona', label: 'Xona', icon: DoorOpen },
           {
             href: '/arizalar',
@@ -49,7 +61,8 @@ export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' |
             icon: Inbox,
             badge: { n: counts.applications, late: true, title: 'arizadan lid ochilmagan' },
           },
-          { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck },
+          ...(role === 'admin' ? [orders] : []),
+          couriers,
         ];
   const grow: NavItem[] = [
     { href: '/analitika', label: 'Analitika', icon: ChartColumn },
