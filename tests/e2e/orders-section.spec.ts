@@ -90,7 +90,7 @@ test('B1.5: an order cancelled before the ROP confirmed it says "Bekor qilindi",
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   const name = 'E2E Bekor Mijoz';
   await login(page);
-  await newLeadCard(page, name, '97 555 77 31', 'AJR Sedana Kids');
+  await newLeadCard(page, name, '97 555 77 41', 'AJR Sedana Kids');
   const card = page.url();
   await step(page, 'Zakaz').click();
   await placeOrder(page, { qty: 2, total: '390000', address: 'Toshkent' });
