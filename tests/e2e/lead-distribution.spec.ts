@@ -68,6 +68,37 @@ test('ROP: by result — one lead each, the rest wait; the numbers can be change
   await expect(card(page)).toContainText('Hozir: ROP qo‘lda beradi');
 });
 
+test('ROP: an operator who is off gets no new lead until back at work', async ({ page, request }) => {
+  await login(page, 'rop');
+  await page.goto('/xona');
+  const row = (name: string) => card(page).getByRole('row').filter({ hasText: name });
+  const dayOff = card(page).getByRole('button', { name: 'Dilnoza Karimova: dam berish' });
+  const back = card(page).getByRole('button', { name: 'Dilnoza Karimova: ishga qaytdi' });
+  const count = async (name: string) =>
+    Number(/(\d+) ta/.exec(await row(name).getByRole('cell').nth(1).innerText())![1]);
+  try {
+    await choose(page, 'Avtomatik');
+    const had = await count('Dilnoza Karimova');
+    await dayOff.click();
+    await card(page).getByRole('button', { name: 'Bekor' }).click();
+    await dayOff.click();
+    // Today is offered; one press is enough.
+    await card(page).getByLabel('Dilnoza Karimova: oxirgi dam kuni').press('Enter');
+    await expect(row('Dilnoza Karimova')).toContainText('Bugun dam');
+
+    for (const n of [1, 2, 3]) await arrives(request, `+99893700450${n}`);
+    await page.reload();
+    await expect(row('Dilnoza Karimova')).toContainText('Bugun dam');
+    expect(await count('Dilnoza Karimova')).toBe(had);
+
+    await back.click();
+    await expect(dayOff).toBeVisible();
+  } finally {
+    if (await back.isVisible()) await back.click();
+    await choose(page, 'Qo‘lda');
+  }
+});
+
 test('the card fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await login(page, 'rop');

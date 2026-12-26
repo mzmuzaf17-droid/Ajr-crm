@@ -175,7 +175,7 @@ Qoidalar:
 
 Biznes qoidalari (etap o'tishi, avtomatik vazifa, dubl) — Postgres funksiyalarida, bitta tranzaksiyada. Raqamlar — view'lardan.
 
-Funksiya qatorlarni shu tartibda qulflaydi: mijoz → lid → vazifa. Aks holda bitta mijoz bilan bir paytda ishlagan ikki kishidan biriga xato chiqadi (deadlock). Vazifa tomoni 2026-12-25 da tuzatildi: `20261226040000_task_lock_order.sql`, tekshirish — `scripts/race-task-locks.mjs`. Hali ochiq: anketa va kontaktni saqlash (`save_customer_profile`, `save_illness`, `save_script_answer`, `save_contact`) avval lidni, keyin mijozni oladi.
+Funksiya qatorlarni shu tartibda qulflaydi: mijoz → lid → vazifa. Aks holda bitta mijoz bilan bir paytda ishlagan ikki kishidan biriga xato chiqadi (deadlock). Vazifa tomoni 2026-12-25 da tuzatildi: `20261226040000_task_lock_order.sql`, tekshirish — `scripts/race-task-locks.mjs`. Anketa va kontakt tomoni (`save_customer_profile`, `save_illness`, `save_script_answer`, `save_contact`) 2026-12-26 da tuzatildi: `20261227010000_customer_lock_order.sql`. Endi kartani o'zgartiradigan funksiya `lead_for_change()` bilan boshlanadi, u avval mijozni, keyin lidni oladi. Telefoniya (`log_call`) ham shu tartibda; operator va telefoniya bir vaqtda "Ko'tarmadi" qo'ysa, urinish bir marta sanaladi. Haqiqiy Postgres'da tekshirish — o'sha skript.
 
 ## 8. Texnik asos
 
@@ -651,9 +651,15 @@ Tasdiq: Muzaffar, 2026-12-25 ("hamma zakazlar jami").
 
 **Yo'l tanlovi:** (a) qoida bazada, lid yozilgan tranzaksiyaning o'zida — tanlandi: ikki lid bir vaqtda kelsa ham navbat buzilmaydi (xona qatori qulflanadi); (b) har daqiqada ishlaydigan alohida jarayon — rad: lid kutib qoladi va serverga yana bir qism qo'shiladi; (c) hisoblagichni alohida yuritish — rad: ROP lidni olib qo'ysa yoki zakaz bekor bo'lsa, raqam haqiqatdan ajralib ketadi.
 
-**Hozircha yo'q:** kim bugun ishda ekanini CRM bilmaydi, shuning uchun dam olayotgan operatorga ham lid berilishi mumkin; ROP uni qo'lda boshqasiga o'tkazadi.
+**Dam olayotgan operator — ✅ 2026-12-26** (B4: "faqat ishda bo'lgan operatorlarga"). ROP yoki admin Xona sahifasida operatorga **"Dam berish"** ni bosadi va oxirgi dam kunini tanlaydi (standart — bugun, ko'pi bilan 60 kun).
 
-**Baza:** `20261226000000_b44_lead_distribution.sql`, `20261226010000_b44_repeat_from_other_room.sql`, `20261226020000_b44_repeat_call_today.sql`. **Test:** `tests/db/lead-distribution.test.ts`, `tests/e2e/lead-distribution.spec.ts`.
+- Shu kun tugaguncha avtomatik va samaradorlik usulida unga yangi lid o'tmaydi; ertasi kuni navbatga o'zi qaytadi. "Ishga qaytdi" bosilsa — darhol, kutib turgan lidlar ham shu zahoti beriladi.
+- Eski mijozlari va vazifalari o'zida qoladi; ROP qo'lda lid bera oladi, operator o'zi ham lid kirita oladi.
+- Xonada hamma dam olayotgan bo'lsa — odatdagi navbat: mijoz egasiz qolmaydi. "Spam" bo'lgan mijoz ham (18.5) dam olayotgan yangi odamni kutmaydi.
+- Usul tanlanmagan yoki "Qo'lda" bo'lsa, hech narsa o'zgarmaydi.
+- **Chegara:** hech kimda navbat bo'lmay kutib qolgan lid, dam kuni o'zi tugaganda emas, keyingi lid yoki zakaz kelganda beriladi (yoki ROP qo'lda beradi).
+
+**Baza:** `20261226000000_b44_lead_distribution.sql`, `20261226010000_b44_repeat_from_other_room.sql`, `20261226020000_b44_repeat_call_today.sql`, `20261227020000_b44_day_off.sql`. **Test:** `tests/db/lead-distribution.test.ts`, `tests/e2e/lead-distribution.spec.ts`.
 
 ### 18.5 Dubl va spamdan himoya (B4.5)
 

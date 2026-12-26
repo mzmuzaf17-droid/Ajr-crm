@@ -43,6 +43,8 @@ const pending = [
   '20261227000000_order_path_enum_logistics.sql',
   '20261227000100_order_path.sql',
   '20261227000200_logistics_reads_orders_only.sql',
+  '20261227010000_customer_lock_order.sql',
+  '20261227020000_b44_day_off.sql',
 ];
 const url = await activeDatabaseUrl();
 if (!url) throw new Error('AJR production release requires DATABASE_URL');

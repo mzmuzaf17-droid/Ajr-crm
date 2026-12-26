@@ -2,8 +2,8 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { Button, Card, CardTitle, cx, Field, Input } from '@/components/ui';
-import { setDistribution, type Distribution, type DistributionMode } from '@/features/room/actions';
-import { groupDigits, money, number } from '@/lib/format';
+import { setDistribution, setOperatorOff, type Distribution, type DistributionMode } from '@/features/room/actions';
+import { date, groupDigits, localDateISO, money, number } from '@/lib/format';
 
 const MODES: { id: DistributionMode; label: string; text: string }[] = [
   { id: 'manual', label: 'Qo‘lda', text: 'Yangi lid “Biriktirilmagan”da turadi, uni ROP beradi.' },
@@ -161,38 +161,138 @@ function State({ data }: { data: Distribution }) {
   if (data.operators.length === 0)
     return <p className="self-start text-sm text-subtle">Xonada faol operator yo‘q: yangi lidlar kutib turadi.</p>;
   const quota = data.mode === 'quota';
+  const allOff = data.operators.every((o) => o.off_until);
   return (
-    <div className="min-w-0 self-start overflow-x-auto">
-      <table className="w-full text-sm">
-        <caption className="sr-only">Operatorlar olgan lidlar</caption>
-        <thead className="border-y border-line bg-muted text-left text-xs text-subtle">
-          <tr>
-            <th className="px-3 py-2 font-semibold">Operator</th>
-            <th className="px-3 py-2 font-semibold">{quota ? 'Olgan lidi' : 'Bugun olgan lidi'}</th>
-            {quota && <th className="px-3 py-2 font-semibold">Shundan keyingi zakazi</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data.operators.map((o) => (
-            <tr key={o.id} className="border-b border-line align-top last:border-0">
-              <td className="px-3 py-2 font-semibold break-words">{o.name}</td>
-              <td className="px-3 py-2 whitespace-nowrap">{quota ? `${o.given} / ${data.leads}` : `${o.today} ta`}</td>
-              {quota && (
-                <td className="px-3 py-2">
-                  <div className="font-semibold whitespace-nowrap">{money(o.sold)}</div>
-                  <div className={cx('text-xs', o.ready ? 'font-semibold text-success' : 'text-subtle')}>
-                    {o.given < data.leads
-                      ? `yana ${data.leads - o.given} ta lid oladi`
-                      : o.ready
-                        ? `yetdi: yana ${data.leads} ta lid oladi`
-                        : `yana ${money(data.sum - o.sold)} kerak`}
-                  </div>
-                </td>
-              )}
+    <div className="flex min-w-0 flex-col gap-2 self-start">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Operatorlar olgan lidlar</caption>
+          <thead className="border-y border-line bg-muted text-left text-xs text-subtle">
+            <tr>
+              <th className="px-3 py-2 font-semibold">Operator</th>
+              <th className="px-3 py-2 font-semibold">{quota ? 'Olgan lidi' : 'Bugun olgan lidi'}</th>
+              {quota && <th className="px-3 py-2 font-semibold">Shundan keyingi zakazi</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.operators.map((o) => (
+              <tr key={o.id} className="border-b border-line align-top last:border-0">
+                <td className="px-3 py-2">
+                  <div className="font-semibold break-words">{o.name}</div>
+                  <DayOff operator={o} />
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  {quota ? `${o.given} / ${data.leads}` : `${o.today} ta`}
+                </td>
+                {quota && (
+                  <td className="px-3 py-2">
+                    <div className="font-semibold whitespace-nowrap">{money(o.sold)}</div>
+                    <div
+                      className={cx('text-xs', o.ready && !o.off_until ? 'font-semibold text-success' : 'text-subtle')}
+                    >
+                      {o.off_until && !allOff
+                        ? 'dam olyapti: yangi lid berilmaydi'
+                        : o.given < data.leads
+                          ? `yana ${data.leads - o.given} ta lid oladi`
+                          : o.ready
+                            ? `yetdi: yana ${data.leads} ta lid oladi`
+                            : `yana ${money(data.sum - o.sold)} kerak`}
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={cx('text-xs', allOff ? 'font-semibold text-warning-strong' : 'text-subtle')}>
+        {allOff
+          ? 'Hamma dam olyapti. Lid egasiz qolmasligi uchun odatdagi navbat bilan beriladi.'
+          : 'Dam olayotgan operatorga yangi lid o‘zi o‘tmaydi. Eski mijozlari o‘zida qoladi.'}
+      </p>
+    </div>
+  );
+}
+
+/** Off today or until a day the ROP picks; it ends by itself after that day. */
+function DayOff({ operator: o }: { operator: Distribution['operators'][number] }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const today = localDateISO();
+  const [day, setDay] = useState(today);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const save = (until: string | null) =>
+    start(async () => {
+      const r = await setOperatorOff(o.id, until);
+      setError(r.ok ? null : r.error);
+      if (!r.ok) return;
+      setOpen(false);
+      router.refresh();
+    });
+
+  return (
+    <div className="mt-0.5 text-xs">
+      {o.off_until ? (
+        <div className="flex flex-wrap items-center gap-x-2">
+          <span className="font-semibold text-warning-strong">
+            {o.off_until === today ? 'Bugun dam' : `Oxirgi dam kuni: ${date(`${o.off_until}T12:00:00+05:00`)}`}
+          </span>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => save(null)}
+            aria-label={`${o.name}: ishga qaytdi`}
+            className="min-h-7 font-semibold text-primary hover:underline disabled:opacity-50"
+          >
+            Ishga qaytdi
+          </button>
+        </div>
+      ) : open ? (
+        <form
+          className="mt-1 flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save(day);
+          }}
+        >
+          <label className="flex flex-col gap-1 text-subtle">
+            Oxirgi dam kuni
+            <Input
+              type="date"
+              value={day}
+              min={today}
+              onChange={(e) => setDay(e.target.value)}
+              required
+              className="w-36 px-2"
+              aria-label={`${o.name}: oxirgi dam kuni`}
+            />
+          </label>
+          <Button size="sm" type="submit" disabled={pending}>
+            Saqlash
+          </Button>
+          <Button size="sm" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+            Bekor
+          </Button>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setDay(today);
+            setOpen(true);
+          }}
+          aria-label={`${o.name}: dam berish`}
+          className="min-h-7 font-semibold text-primary hover:underline"
+        >
+          Dam berish
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="font-semibold text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
