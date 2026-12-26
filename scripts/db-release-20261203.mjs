@@ -39,6 +39,7 @@ const pending = [
   '20261226030000_b45_same_application.sql',
   '20261226040000_b45_spam_again.sql',
   '20261226040000_task_lock_order.sql',
+  '20261226050000_application_journal.sql',
   '20261227010000_customer_lock_order.sql',
   '20261227020000_b44_day_off.sql',
 ];

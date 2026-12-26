@@ -2,6 +2,7 @@ import {
   ChartColumn,
   DoorOpen,
   House,
+  Inbox,
   ListChecks,
   Megaphone,
   Settings,
@@ -21,7 +22,7 @@ export interface NavItem {
 }
 
 /** The menu of the CRM, the same on the side panel and in the button row of a phone. */
-export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue'>) {
+export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue' | 'applications'>) {
   const work: NavItem[] = [
     { href: '/', label: 'Bosh ekran', icon: House },
     {
@@ -42,6 +43,12 @@ export function navItems(role: Role, counts: Pick<News, 'newLeads' | 'overdue'>)
       ? []
       : [
           { href: '/xona', label: 'Xona', icon: DoorOpen },
+          {
+            href: '/arizalar',
+            label: 'Arizalar',
+            icon: Inbox,
+            badge: { n: counts.applications, late: true, title: 'arizadan lid ochilmagan' },
+          },
           { href: '/kuryerlar', label: 'Kuryerlar', icon: Truck },
         ];
   const grow: NavItem[] = [
