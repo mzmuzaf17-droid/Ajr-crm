@@ -117,7 +117,7 @@ test('U33 panel: my settings are under my name — profile, password, look, sign
   await operatorRow(page).click();
   await expect(menu).toContainText('Operator, 1-xona');
   await expect(menu.getByRole('menuitem')).toHaveText(['Mening profilim', 'Parolni almashtirish', 'Chiqish']);
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['Muz', 'Asal', 'Tun', 'Avto']);
+  await expect(menu.getByRole('menuitemradio')).toHaveText(['Sedana', 'Asal', 'Tun', 'Avto']);
   await expect(menu.getByRole('menuitem', { name: 'Mening profilim' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
