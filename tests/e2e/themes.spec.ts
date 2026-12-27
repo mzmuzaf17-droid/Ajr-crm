@@ -5,7 +5,9 @@ import { expect, login, orderWindow, stageNow, test } from './helpers';
 const nightSwitch = (page: Page) => page.getByRole('switch', { name: 'Tungi ko‘rinish' });
 const html = (page: Page) => page.locator('html');
 
-test('U41 the look: the computer decides first, the switch of the top row after it, on every page', async ({ page }) => {
+test('U41 the look: the computer decides first, the switch of the top row after it, on every page', async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -40,7 +42,9 @@ test('U41 a browser that remembers the removed look "asal" gets the day look and
   await expect.poll(paper).toBe('#1f2e40');
 });
 
-test('U41 without the top row: the switch is in "Yana" on a phone and in the menu of the logistics', async ({ page }) => {
+test('U41 without the top row: the switch is in "Yana" on a phone and in the menu of the logistics', async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 375, height: 800 });
   await login(page);
@@ -139,4 +143,28 @@ test('U30 the page does not jump sideways when a dialog opens', async ({ page })
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect((await h1.boundingBox())!.x).toBe(x);
+});
+
+test('U44 the board: no hand over a card but a light behind it, and a late call is red', async ({ page }) => {
+  await login(page);
+  await page.goto('/lidlar');
+  const look = (el: Element) => {
+    const s = getComputedStyle(el);
+    return { cursor: s.cursor, shadow: s.boxShadow, paper: s.backgroundColor, up: s.translate };
+  };
+  const late = page.locator('[data-lead][data-late-card]').first();
+  const calm = page.locator('[data-lead]:not([data-late-card]):has([data-due="today"], [data-due="later"])').first();
+  await expect(late.locator('[data-due]')).toHaveAttribute('data-due', 'overdue');
+  const rest = await calm.evaluate(look);
+  expect((await late.evaluate(look)).paper).not.toBe(rest.paper);
+  await calm.hover();
+  await expect.poll(async () => (await calm.evaluate(look)).up).toBe('0px -2px');
+  const lit = await calm.evaluate(look);
+  expect(lit.shadow).not.toBe(rest.shadow);
+  expect(lit.cursor).toBe('default');
+  expect(await calm.getByRole('button', { name: /kartani ochish/ }).evaluate(look)).toMatchObject({
+    cursor: 'default',
+  });
+  // An order or a closed lead is never red this way.
+  await expect(page.locator('[data-stage="confirmed"] [data-late-card]')).toHaveCount(0);
 });

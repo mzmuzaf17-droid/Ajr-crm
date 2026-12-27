@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, login, newLeadCard, PASSWORD, settle, stageForm, test } from './helpers';
+import { expect, login, newLeadCard, PASSWORD, settle, stageForm, test, overCard } from './helpers';
 
 /** docs/loyiha.md, "UX tuzatish 9 (2026-12-24)": U33 side panel, simple board, one "Xabarlar". */
 
@@ -119,7 +119,11 @@ test('U33 panel: my settings are under my name — profile, password, sign out',
   await expect(menu.getByRole('menuitem')).toHaveText(['Mening profilim', 'Parolni almashtirish', 'Chiqish']);
   // U41: the words can be read — the menu was white under the light words of the black panel.
   const [paper, ink] = await menu.evaluate((el) => {
-    const light = (c: string) => c.match(/\d+/g)!.slice(0, 3).reduce((s, n) => s + Number(n), 0) / 3;
+    const light = (c: string) =>
+      c
+        .match(/\d+/g)!
+        .slice(0, 3)
+        .reduce((s, n) => s + Number(n), 0) / 3;
     return [light(getComputedStyle(el).backgroundColor), light(getComputedStyle(el).color)];
   });
   expect(Math.abs(ink! - paper!)).toBeGreaterThan(120);
@@ -215,7 +219,7 @@ test('U33 board: one white row on top, equal lanes, one standard card', async ({
   await page.mouse.move(700, 5);
   await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toBeVisible();
   await expect(card.getByRole('button', { name: /Ko‘tarmadi$/ })).toBeHidden();
-  await card.hover();
+  await overCard(card);
   await expect(card.getByRole('button', { name: /Ko‘tarmadi$/ })).toBeVisible();
   await expect(card.getByRole('button', { name: /raqamini nusxalash/ })).toBeVisible();
   expect(Math.round((await card.boundingBox())!.height)).toBe(122);

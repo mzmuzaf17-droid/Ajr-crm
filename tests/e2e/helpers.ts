@@ -146,3 +146,9 @@ export async function adminSends(page: Page, courier: string, day?: 'Bugun' | 'E
 /** "Vazifalar" (U42): the client on the right, and a row of the queue on the left. */
 export const nowTask = (page: Page) => page.getByRole('region', { name: 'Hozirgi vazifa' });
 export const queueRow = (page: Page, name: string) => page.locator('[data-queue-row]').filter({ hasText: name });
+
+/** The mouse over a card of the board, until the card has come forward (U44): Playwright does not press a moving button. */
+export async function overCard(card: Locator) {
+  await card.hover();
+  await card.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))));
+}

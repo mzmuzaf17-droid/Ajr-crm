@@ -11,6 +11,7 @@ import {
   talk,
   test,
   writeNote,
+  overCard,
 } from './helpers';
 
 /** docs/loyiha.md, "UX tuzatish 3 (2026-12-19)": U24 lead card and board. */
@@ -77,7 +78,7 @@ test('U24 board: one search, the saved notice floats without moving the board', 
   const board = page.locator('[data-kanban-board]');
   const y = (await board.boundingBox())!.y;
   const card = page.locator('[data-lead]').filter({ hasText: 'E2E Silliq doska' });
-  await card.hover();
+  await overCard(card);
   await card.getByRole('button', { name: 'E2E Silliq doska: Ko‘tarmadi' }).click();
   const saved = page.getByRole('status').filter({ hasText: 'Saqlandi' });
   await expect(saved).toContainText('Ko‘tarmadi');
