@@ -391,7 +391,7 @@ function Current({
             aria-label={`${name}ga qo‘ng‘iroq qilish: ${formatPhone(t.phone)}`}
             className={cx(
               buttonClass('action', 'lg'),
-              'min-h-15 min-w-0 flex-1 rounded-[18px] text-lg tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-xl',
+              'min-h-[52px] min-w-0 flex-1 rounded-2xl text-lg tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
             )}
           >
             <Phone className="size-5 shrink-0" aria-hidden />
@@ -402,7 +402,7 @@ function Current({
             lead={t.lead_id!}
             phone={t.phone}
             name={name}
-            className="flex size-15 shrink-0 items-center justify-center rounded-[18px] bg-muted text-fg hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
+            className="flex size-[52px] shrink-0 items-center justify-center rounded-2xl bg-muted text-fg hover:bg-primary-soft hover:text-primary-strong focus-visible:outline-2 focus-visible:outline-primary"
           />
         </div>
       )}
@@ -440,10 +440,9 @@ function Current({
                   title={STAGE_HINT[a]}
                   onClick={() => onPick(a)}
                   className={cx(
-                    'flex items-center justify-center gap-2 rounded-[14px] px-2 font-semibold hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50',
-                    rare ? 'col-span-full min-h-10 text-sm text-subtle hover:bg-muted' : 'min-h-[52px] text-[15px]',
+                    'flex items-center justify-center gap-2 rounded-[14px] px-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50',
+                    rare ? 'col-span-full min-h-10 text-sm text-subtle hover:bg-muted' : 'min-h-[52px] border border-line bg-card text-[15px] hover:bg-muted',
                   )}
-                  style={rare ? undefined : { background: s.bg, color: s.fg }}
                 >
                   <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: s.dot }} />
                   {STAGE_LABEL[a]}
@@ -472,7 +471,7 @@ function Current({
           <Button variant="outline" disabled={pending} onClick={onMove}>
             <CalendarClock className="size-4" aria-hidden /> Vaqtini surish
           </Button>
-          <Button disabled={pending || !next} onClick={onNext}>
+          <Button variant="soft" disabled={pending || !next} onClick={onNext}>
             Keyingisi <ChevronRight className="size-4" aria-hidden />
           </Button>
         </span>

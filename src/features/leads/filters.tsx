@@ -144,7 +144,7 @@ export function BoardToolbar({
               key={k}
               href={links[k]}
               aria-current={on ? 'page' : undefined}
-              className={cx(CHOICE, on ? 'bg-primary text-primary-fg' : 'hover:text-primary')}
+              className={cx(CHOICE, on ? 'bg-primary-soft text-primary-strong' : 'hover:text-primary')}
             >
               {k === 'baza' ? 'Baza' : 'Lidlar'}
             </Link>

@@ -176,7 +176,7 @@ function ListPanel({
 }
 
 const callBtn =
-  'flex size-9 flex-none items-center justify-center rounded-full bg-primary-soft text-primary-strong hover:bg-n-chip touch:size-11';
+  'flex size-9 flex-none items-center justify-center rounded-full bg-muted text-primary hover:bg-primary-soft touch:size-11';
 const nameLink = 'block truncate font-semibold hover:text-primary-strong hover:underline';
 
 function CallLink({ name, phone, dial }: { name: string; phone: string; dial: DialSettings }) {

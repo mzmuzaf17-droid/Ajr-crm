@@ -494,9 +494,10 @@ Muzaffar 3 ta maketdan **A (Navbat)** ni tanladi. Tartibi 4.3 da; U27 dagi vazif
 ### UX tuzatish 19 (2026-12-27) — U43: ikki rejimning yangi ranglari
 Namuna: Muzaffar yuborgan 6 ta rasm ("dark mode bilan light mode shunga yaqin va bundan ham yaxshiroq").
 
-- **Kunduzgi:** osmon rang gradient fon, oq kartalar, yarim shaffof yon panel va ustunlar. **Tungi:** to'q ko'k fon, chetlarida ko'k va yashil nur. Oldingi qora-oltin ranglar o'rniga asosiy rang — ko'k; oltin faqat logotipda.
+- **Kunduzgi:** och osmon rang fon, oq kartalar, yarim shaffof yon panel va ustunlar. **Tungi:** ko'k-yashil fon, kulrang-ko'k kartalar (namunadan o'lchangan). Oldingi qora-oltin ranglar o'rniga asosiy rang — ko'k; oltin faqat logotipda.
 - **Yon panel** rejimga qarab o'zgaradi (oldin doim qora edi); logotip o'zining to'q katagida turadi. Kirish sahifasi to'q ko'k.
 - **Doska:** ustun boshi bosqich rangiga ozgina bo'yaladi. **Avatar:** har ismning o'z rangi bor (`faceColor`); qizil ishlatilmaydi, chunki u "Atkaz" va "kechikdi" ma'nosida.
+- **Sayqal** (Muzaffar: birinchi variant "juda og'ir, ko'zga xunuk"): to'la ko'k rang — asosiy tugma, qo'ng'iroq va hozirgi bosqich uchun; tablar, rejim tugmasi, avatar va sanoqlar och tusda. Vazifalardagi natija tugmalari rangli emas, oldida rangli nuqta.
 - Namunadagi katta rasmli banner qo'yilmadi: bosh ekranda ish ro'yxatini pastga suradi.
 - Joylashuv, tugmalar va biznes qoidalari o'zgarmadi. Kontrast: `src/app/theme-contrast.test.ts`.
 

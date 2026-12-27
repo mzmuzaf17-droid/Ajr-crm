@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
-import { faceColor, initials } from '@/lib/format';
+import { faceStyle, initials } from '@/lib/format';
 import { formatPhone, normalizePhone } from '@/lib/phone';
 import { deleteContact, logPhoneCopy, saveContact, saveField } from '../actions';
 import { ClientFacts, type Facts, type LastOrder } from './client-facts';
@@ -66,8 +66,8 @@ export function ClientPanel({
         <div className="flex items-center gap-[11px] max-[700px]:pt-1.5">
           <span
             aria-hidden
-            className="flex size-11 flex-none items-center justify-center rounded-full font-semibold text-white"
-            style={{ background: faceColor(lead.name) }}
+            className="flex size-11 flex-none items-center justify-center rounded-full font-semibold"
+            style={faceStyle(lead.name)}
           >
             {initials(lead.name)}
           </span>

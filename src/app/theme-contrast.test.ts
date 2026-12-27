@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FACES } from '@/lib/format';
 import { THEMES } from '@/lib/themes';
 
 /**
@@ -305,8 +306,13 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     expect(contrast(hex(nav['--tip-sub']!), hex(nav['--foreground']!))).toBeGreaterThanOrEqual(AA);
     expect(contrast(lay('--n-strip', page), hex(nav['--foreground']!))).toBeGreaterThanOrEqual(AA);
   });
-  it.each(['new', 'na', 'cons', 'cb', 'alm', 'ord', 'lost', 'inv'])('white on the solid stage colour %s', (k) => {
-    expect(contrast([255, 255, 255], hex(nav[`--st-${k}-solid`]!))).toBeGreaterThanOrEqual(AA);
+  it('initials on every avatar tint ≥ 4.5:1', () => {
+    const mix = (k: string, to: Rgb, hue: string) => over(hex(hue), parseInt(nav[k]!, 10) / 100, to);
+    for (const hue of FACES)
+      expect(
+        contrast(mix('--face-ink', hex(nav['--foreground']!), hue), mix('--face-mix', hex(nav['--face-base']!), hue)),
+        hue,
+      ).toBeGreaterThanOrEqual(AA);
   });
 });
 
