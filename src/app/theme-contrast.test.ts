@@ -264,6 +264,7 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     field: lay('--muted', lay('--n-strip', page)),
     card: lay('--n-card', page),
     hovered: lay('--muted', lay('--n-card', page)),
+    lateCard: lay('--muted', lay('--n-late-card', page)),
     pop: lay('--n-pop', page),
     soft: lay('--primary-soft', page),
   };
@@ -283,6 +284,8 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     ['--muted-foreground', 'card'],
     ['--destructive', 'card'],
     ['--muted-foreground', 'hovered'],
+    ['--foreground', 'lateCard'],
+    ['--muted-foreground', 'lateCard'],
     ['--foreground', 'pop'],
     ['--muted-foreground', 'pop'],
     ['--link', 'pop'],

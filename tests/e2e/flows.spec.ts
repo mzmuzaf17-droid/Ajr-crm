@@ -19,6 +19,7 @@ import {
   taskLines,
   test,
   writeNote,
+  overCard,
 } from './helpers';
 
 test('login: wrong password is refused, then the dashboard opens', async ({ page }) => {
@@ -211,7 +212,7 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   await expect(page.locator('[data-kanban-board]')).not.toContainText('Dilnoza Karimova');
   // The call button is always there; the other two stay out of the way until the mouse is over the card (U33).
   await expect(card.getByRole('button', { name: /raqamini nusxalash/ })).toBeHidden();
-  await card.hover();
+  await overCard(card);
   await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /\+998975554422/);
   await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
   await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();

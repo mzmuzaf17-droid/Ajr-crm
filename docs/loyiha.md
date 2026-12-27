@@ -501,6 +501,10 @@ Namuna: Muzaffar yuborgan 6 ta rasm ("dark mode bilan light mode shunga yaqin va
 - Namunadagi katta rasmli banner qo'yilmadi: bosh ekranda ish ro'yxatini pastga suradi.
 - Joylashuv, tugmalar va biznes qoidalari o'zgarmadi. Kontrast: `src/app/theme-contrast.test.ts`.
 
+### UX tuzatish 20 (2026-12-27) — U44: doskada qaysi lid va kimning vaqti o'tgan
+- **Karta ustida** sichqoncha qo'l belgisiga aylanmaydi (faqat sudrayotganda ushlash belgisi). Karta 2 px ko'tariladi, orqasida bosqich rangida kichik chiroq yonadi. Klaviatura bilan tanlanganda ham chiroq bor; "harakatni kamaytirish" yoqilgan kompyuterda sakrash silliqlanmaydi.
+- **Qo'ng'iroq vaqti o'tgan** karta: och qizil fon, ingichka qizil hoshiya, sana qizil belgida; chirog'i ham qizil. Yangi lid, zakaz va yopilgan lid bunday bo'yalmaydi. Ko'p karta kechikkanda doska qizarib ketmasligi uchun rang ataylab och.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

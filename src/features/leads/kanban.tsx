@@ -656,7 +656,7 @@ export function Kanban({
                 )}
                 <ul
                   data-stage-list
-                  className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2 pb-2"
+                  className="no-scrollbar flex min-h-0 flex-1 -mt-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2 pt-1 pb-2"
                 >
                   {col.cards.map((c) => (
                     <li key={c.id} className="shrink-0">
@@ -742,6 +742,7 @@ export function Kanban({
         <div
           data-ghost
           aria-hidden
+          data-late-card={taskLate(ghost.card, now) || undefined}
           className={cx('pointer-events-none fixed top-0 left-0 z-[60]', CARD, 'shadow-n-ghost')}
           style={{
             width: ghost.width,
@@ -799,6 +800,12 @@ const CARD =
 const DOT = 'flex size-7 items-center justify-center rounded-full';
 const HIT = 'pointer-events-auto relative flex size-7 shrink-0 items-center justify-center rounded-full touch:size-11';
 
+/** The call was due and its time has passed (a closed lead or an order is never "late" this way). */
+function taskLate(c: KanbanCard, now: number) {
+  const s = cardStatus(c, new Date(now));
+  return s.kind === 'due' && s.late;
+}
+
 /** One look for every lead: who, phone, last words, when to call, call button. The rest is in the hint of the card. */
 function CardFace({
   card: c,
@@ -855,12 +862,14 @@ function CardFace({
           title={status.title}
           className="flex min-w-0 flex-1 items-center gap-[5px] text-[13px] font-medium whitespace-nowrap text-subtle tabular-nums"
         >
-          {status.late ? (
-            <CircleAlert className="size-3.5 shrink-0 text-danger" role="img" aria-label="Kechikkan" />
-          ) : (
-            <Clock className="size-3.5 shrink-0" aria-hidden />
-          )}
-          <span className="truncate">{status.label}</span>
+          <span className="ajr-card-due flex min-w-0 items-center gap-[5px]">
+            {status.late ? (
+              <CircleAlert className="size-3.5 shrink-0 text-danger" role="img" aria-label="Kechikkan" />
+            ) : (
+              <Clock className="size-3.5 shrink-0" aria-hidden />
+            )}
+            <span className="truncate">{status.label}</span>
+          </span>
         </span>
         {/* "Ko‘tarmadi" comes with the mouse or the keyboard; under a finger it is always there. */}
         {onNoAnswer && (
@@ -933,20 +942,20 @@ function CardButton({
   ]
     .filter(Boolean)
     .join(' · ');
-  const cursor = draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer';
   return (
     // The whole card opens the lead (a stretched button under the content); the small buttons sit on top.
     <div
       data-lead={c.id}
+      data-late-card={taskLate(c, now) || undefined}
       data-page-href={href}
       onPointerDown={onPointerDown}
       onContextMenu={onContextMenu}
       aria-busy={saving || undefined}
       title={hint}
       className={cx(
-        'group relative select-none [-webkit-touch-callout:none]',
+        'ajr-card group relative cursor-default select-none [-webkit-touch-callout:none]',
         CARD,
-        cursor,
+        draggable && 'active:cursor-grabbing',
         lifted ? 'opacity-40' : saving && 'opacity-70',
       )}
     >
@@ -954,10 +963,7 @@ function CardButton({
         type="button"
         onClick={onOpen}
         aria-label={`${c.full_name} — kartani ochish. ${hint}`}
-        className={cx(
-          'absolute inset-0 rounded-[14px] group-hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary',
-          cursor,
-        )}
+        className="absolute inset-0 cursor-[inherit] rounded-[14px] focus-visible:outline-2 dark:group-hover:bg-muted focus-visible:outline-primary"
       />
       <span className="pointer-events-none relative flex min-h-0 flex-1 flex-col">
         <CardFace card={c} now={now} saving={saving} onNoAnswer={onNoAnswer} />
