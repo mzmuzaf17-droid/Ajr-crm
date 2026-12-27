@@ -8,8 +8,8 @@ import { LogoutForm } from '@/features/auth/logout-form';
 import { initials } from '@/lib/format';
 import { ROLE_LABEL, type Role } from '@/lib/labels';
 import { Overlay } from './overlay';
-import { ThemeChoice } from './theme-choice';
-import { cx } from './ui';
+import { ThemeRow } from './theme-switch';
+import { Avatar, cx } from './ui';
 
 export interface Person {
   id: string;
@@ -17,12 +17,14 @@ export interface Person {
   full_name: string;
   room: string | null;
   sipExt: string | null;
+  /** address of my photo */
+  photo: string | null;
 }
 
 const ROW = 'flex h-[42px] w-full items-center gap-3 rounded-xl px-3 font-medium whitespace-nowrap hover:bg-muted';
 const LINE = 'mx-1 my-[7px] h-px bg-line';
 
-/** Who is at the computer, and everything about them: profile, password, look, sign out. */
+/** Who is at the computer, and everything about them: profile, password, sign out. */
 export function OperatorSettings({
   me,
   inMenu = false,
@@ -53,11 +55,8 @@ export function OperatorSettings({
       <button type="button" onClick={onPassword} className={ROW} {...item}>
         <KeyRound className="size-[18px] text-subtle" aria-hidden /> Parolni almashtirish
       </button>
-      <div className={LINE} />
-      <div aria-hidden className="px-3 pt-0.5 pb-1.5 text-[12.5px] text-subtle">
-        Rang
-      </div>
-      <ThemeChoice inMenu={inMenu} />
+      {/* The look is switched in the top row (U41); a phone and the logistics have no room or no row for it. */}
+      {(!inMenu || me.role === 'logistics') && <ThemeRow inMenu={inMenu} className={ROW} />}
       <div className={LINE} />
       <LogoutForm>
         <button type="submit" className={cx(ROW, 'text-danger')} {...item}>
@@ -90,7 +89,7 @@ export function OperatorMenu({ me, folded }: { me: Person; folded: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const items = () =>
-    Array.from(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []);
+    Array.from(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemcheckbox"]') ?? []);
 
   useEffect(() => {
     if (!open) return;
@@ -147,12 +146,16 @@ export function OperatorMenu({ me, folded }: { me: Person; folded: boolean }) {
           open ? 'bg-n-on shadow-n-on' : 'hover:bg-n-on hover:shadow-n-on',
         )}
       >
-        <span
-          aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-n-face text-[13px] font-semibold text-primary"
-        >
-          {initials(me.full_name)}
-        </span>
+        {me.photo ? (
+          <Avatar name={me.full_name} src={me.photo} size={36} />
+        ) : (
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-n-face text-[13px] font-semibold text-primary"
+          >
+            {initials(me.full_name)}
+          </span>
+        )}
         {!folded && (
           <>
             <span className="min-w-0 flex-1">

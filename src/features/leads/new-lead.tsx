@@ -1,7 +1,7 @@
 'use client';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { createPortal } from 'react-dom';
 import type { ProductOption, SourceOption } from '@/components/app-shell';
 import { Overlay } from '@/components/overlay';
@@ -16,6 +16,9 @@ const LOOK = {
   small: ['', ''],
 } as const;
 
+/** Opens the form of the top row from another place: the "Yangi lead" column of the board (U41). */
+export const NEW_LEAD_EVENT = 'ajr:new-lead';
+
 /** "+ Yangi lid" at the end of the top row; only the plus where the row is narrow. */
 export function NewLeadButton({
   products,
@@ -29,14 +32,25 @@ export function NewLeadButton({
   look?: keyof typeof LOOK;
 }) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  // The button that opened the form gets the focus back.
+  const trigger = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const ask = () => {
+      trigger.current = document.activeElement as HTMLElement | null;
+      setOpen(true);
+    };
+    window.addEventListener(NEW_LEAD_EVENT, ask);
+    return () => window.removeEventListener(NEW_LEAD_EVENT, ask);
+  }, []);
   const label = baza ? 'Bazaga mijoz qo‘shish' : 'Yangi lid qo‘shish';
   return (
     <>
       <button
-        ref={trigger}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={(e) => {
+          trigger.current = e.currentTarget;
+          setOpen(true);
+        }}
         aria-label={label}
         title={label}
         className={cx(
@@ -73,7 +87,7 @@ function NewLeadDialog({
   sources: SourceOption[];
   baza: boolean;
   onClose: () => void;
-  returnFocus: React.RefObject<HTMLButtonElement | null>;
+  returnFocus: React.RefObject<HTMLElement | null>;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();

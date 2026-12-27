@@ -1,89 +1,79 @@
 import type { Page } from '@playwright/test';
 import { expect, login, orderWindow, stageNow, test } from './helpers';
 
-/** U30: three looks for the whole CRM — "Sedana" (light), "Asal" (yellow and black), "Tun" (dark). */
+/** U41: two looks, day and night, and one switch in the top row (U30 had three in the operator menu). */
+const nightSwitch = (page: Page) => page.getByRole('switch', { name: 'Tungi ko‘rinish' });
+const html = (page: Page) => page.locator('html');
 
-const NAMES = ['Sedana', 'Asal', 'Tun', 'Avto'];
-
-/** U33: the looks are in the operator menu at the bottom of the side panel. */
-const settings = (page: Page) => page.getByRole('button', { name: /sozlamalar$/ });
-const menu = (page: Page) => page.getByRole('menu', { name: 'Operator sozlamalari' });
-
-test('U30 the look is picked by name in the operator menu and stays on every page', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
+test('U41 the look: the computer decides first, the switch of the top row after it, on every page', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await login(page);
-  const html = page.locator('html');
-  const look = (name: string) => menu(page).getByRole('menuitemradio', { name });
-  await expect(html).toHaveClass(/light/);
-
-  await settings(page).click();
-  await expect(menu(page).getByRole('menuitemradio')).toHaveText(NAMES);
-  await expect(look('Avto')).toHaveAttribute('aria-checked', 'true');
-
-  // The menu stays open: the looks are tried one after another.
-  await look('Asal').click();
-  await expect(html).toHaveClass(/asal/);
-  await expect(look('Asal')).toHaveAttribute('aria-checked', 'true');
-
+  await expect(html(page)).toHaveClass(/dark/);
+  await expect(nightSwitch(page)).toBeChecked();
+  await nightSwitch(page).click();
+  await expect(html(page)).toHaveClass(/light/);
   await page.goto('/lidlar');
-  await expect(html).toHaveClass(/asal/);
-  await settings(page).click();
-  await look('Tun').click();
+  await expect(html(page)).toHaveClass(/light/);
+  await nightSwitch(page).focus();
+  await page.keyboard.press('Space');
+  await expect(html(page)).toHaveClass(/dark/);
   await page.reload();
-  await expect(html).toHaveClass(/dark/);
-  await expect(html).not.toHaveClass(/asal/);
+  await expect(html(page)).toHaveClass(/dark/);
+  // Not in the operator menu or the profile any more.
+  await page.goto('/profil');
+  await page.getByRole('button', { name: /sozlamalar$/ }).click();
+  await expect(page.getByRole('menuitem')).toHaveCount(3);
+  await expect(nightSwitch(page)).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
-test('U30 the look is picked from the keyboard', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
+test('U41 a browser that remembers the removed look "asal" gets the day look and can switch', async ({ page }) => {
   await login(page);
-  await settings(page).focus();
-  await page.keyboard.press('Enter');
-  await expect(menu(page).getByRole('menuitem', { name: 'Mening profilim' })).toBeFocused();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await expect(menu(page).getByRole('menuitemradio', { name: 'Sedana' })).toBeFocused();
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('html')).toHaveClass(/asal/);
-  await page.keyboard.press('End');
-  await expect(menu(page).getByRole('menuitem', { name: 'Chiqish' })).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(menu(page)).toHaveCount(0);
-  await expect(settings(page)).toBeFocused();
+  await page.evaluate(() => localStorage.setItem('theme', 'asal'));
+  await page.reload();
+  const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--card').trim());
+  expect(await paper()).toMatch(/^#fff(fff)?$/);
+  await expect(nightSwitch(page)).not.toBeChecked();
+  await nightSwitch(page).click();
+  await expect.poll(paper).toBe('#1f1c16');
 });
 
-test('U30 the look chosen in the profile reaches the customer card and its order window', async ({ page }) => {
+test('U41 without the top row: the switch is in "Yana" on a phone and in the menu of the logistics', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 375, height: 800 });
   await login(page);
-  const group = page.getByRole('group', { name: 'Rang' });
+  await page.getByRole('button', { name: /^Yana/ }).click();
+  await nightSwitch(page).click();
+  await expect(html(page)).toHaveClass(/dark/);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await login(page, 'logistika');
+  await page.getByRole('button', { name: /sozlamalar$/ }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Tungi ko‘rinish' }).click();
+  await expect(html(page)).toHaveClass(/light/);
+});
+
+test('the look reaches the customer card and its order window', async ({ page }) => {
+  await login(page);
   const paper = (l: ReturnType<typeof page.locator>) => l.evaluate((el) => getComputedStyle(el).backgroundColor);
   const seen = new Set<string>();
-  for (const [name, cls] of [
-    ['Sedana', /light/],
-    ['Asal', /asal/],
-    ['Tun', /dark/],
-  ] as const) {
-    await page.goto('/profil');
-    for (const n of NAMES) await expect(group.getByRole('button', { name: n })).toBeVisible();
-    await group.getByRole('button', { name }).click();
-    await expect(group.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => localStorage.setItem('theme', t), theme);
     await page.goto('/lidlar?view=list&etap=callback');
     await page.locator('a[href^="/lid/"]:visible').first().click();
     await expect(stageNow(page)).toBeVisible();
-    await expect(page.locator('html')).toHaveClass(cls);
+    await expect(html(page)).toHaveClass(new RegExp(theme));
     const now = await paper(stageNow(page));
     await page.keyboard.press('b');
     await expect(orderWindow(page)).toBeVisible();
     seen.add(`${now} ${await paper(orderWindow(page).locator('> div').first())}`);
     await page.keyboard.press('Escape');
   }
-  expect([...seen], 'every look paints the card in its own way').toHaveLength(3);
+  expect([...seen], 'every look paints the card in its own way').toHaveLength(2);
 });
 
-for (const theme of ['light', 'asal', 'dark']) {
+for (const theme of ['light', 'dark']) {
   test(`U30 no sideways scroll on a phone, the card included (${theme})`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await login(page);

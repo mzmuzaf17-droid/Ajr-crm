@@ -2,7 +2,7 @@ import { clientPane, expect, login, newLeadCard, orderPath, orderRow, orderWindo
 
 /** docs/loyiha.md 4.6, B2.3: three price tables, changed in Sozlamalar. */
 
-test('B2.3 the admin changes a price: the order window and the profile follow, a wrong table is refused', async ({
+test('B2.3 the admin changes a price: the order window follows, a wrong table is refused', async ({
   page,
 }) => {
   await login(page, 'admin');
@@ -24,11 +24,6 @@ test('B2.3 the admin changes a price: the order window and the profile follow, a
   await expect(bar).toHaveCount(0);
 
   await page.setViewportSize({ width: 1366, height: 768 });
-  await page.goto('/profil');
-  const table = page.getByRole('table', { name: 'Soniga qarab narx' });
-  await expect(table.getByRole('row', { name: /^2 dona/ })).toContainText('720 000');
-  // No column is cut off at the edge of its box.
-  expect(await table.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
   await login(page);
   await newLeadCard(page, 'E2E Narx Sinov', '97 004 72 01');
   await clientPane(page).getByRole('button', { name: 'Buyurtma urish' }).click();
@@ -44,13 +39,6 @@ test('B2.3 the admin changes a price: the order window and the profile follow, a
   await two.fill('700000');
   await bar.getByRole('button', { name: 'Saqlash' }).click();
   await expect(bar).toHaveCount(0);
-});
-
-test('B2.3 the profile of the logistics opens without the price table', async ({ page }) => {
-  await login(page, 'logistika');
-  await page.goto('/profil');
-  await expect(page.getByText('Mahsulotlar va narxlar')).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Soniga qarab narx' })).toHaveCount(0);
 });
 
 test('B2.3 the ROP is told when a client put into the Baza has not bought before', async ({ page }) => {

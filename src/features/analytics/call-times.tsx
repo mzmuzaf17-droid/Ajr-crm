@@ -12,6 +12,62 @@ export interface CallCell {
 const DAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const MIN_CALLS = 3;
 
+interface Tally {
+  calls: number;
+  picked: number;
+  sold: number;
+}
+const pctOf = (r: number) => `${Math.round(r * 100)}%`;
+const span = (h: number) => `${String(h).padStart(2, '0')}:00–${String(h + 1).padStart(2, '0')}:00`;
+
+/** The three hours (or weekdays) with the best share; those with only a few calls say nothing yet. */
+function best(cells: CallCell[], key: 'hour' | 'dow', rate: (c: Tally) => number) {
+  const m = new Map<number, Tally>();
+  for (const c of cells) {
+    const g = m.get(c[key]) ?? { calls: 0, picked: 0, sold: 0 };
+    g.calls += c.calls;
+    g.picked += c.picked;
+    g.sold += c.sold;
+    m.set(c[key], g);
+  }
+  return [...m.entries()]
+    .filter(([, g]) => g.calls >= MIN_CALLS * 2)
+    .map(([k, g]) => ({ k, ...g, r: rate(g) }))
+    .sort((a, b) => b.r - a.r)
+    .slice(0, 3);
+}
+
+/** When customers pick up the phone: three hours, nothing else (U41). */
+export function BestHours({ cells }: { cells: CallCell[] }) {
+  // Only working hours (09:00–21:00): a few answered calls at dawn are not advice.
+  const rows = best(
+    cells.filter((c) => c.hour >= 9 && c.hour < 21),
+    'hour',
+    (c) => c.picked / c.calls,
+  );
+  return (
+    <Card>
+      <CardTitle>
+        Qachon qo‘ng‘iroq qilgan yaxshi <span className="text-xs font-medium text-subtle">· so‘nggi 90 kun</span>
+      </CardTitle>
+      {rows.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-subtle">
+          Qo‘ng‘iroqlar hali kam. Ko‘paygach, eng yaxshi soatlar shu yerda chiqadi.
+        </p>
+      ) : (
+        <ol className="grid gap-2.5 px-5 pb-5 sm:grid-cols-3">
+          {rows.map((x) => (
+            <li key={x.k} className="rounded-xl bg-muted px-4 py-3">
+              <div className="text-lg font-bold tabular-nums">{span(x.k)}</div>
+              <div className="text-sm text-subtle">100 tadan {Math.round(x.r * 100)} tasi ko‘taradi</div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
 /** Heatmap weekday × hour: share of calls answered (or that ended in a sale). One hue, light → dark. */
 export function CallTimes({
   cells,
@@ -32,25 +88,9 @@ export function CallTimes({
   const ok = cells.filter((c) => c.calls >= MIN_CALLS);
   const max = Math.max(0.01, ...ok.map(rate));
 
-  const group = (key: 'hour' | 'dow') => {
-    const m = new Map<number, { calls: number; picked: number; sold: number }>();
-    for (const c of cells) {
-      const g = m.get(c[key]) ?? { calls: 0, picked: 0, sold: 0 };
-      g.calls += c.calls;
-      g.picked += c.picked;
-      g.sold += c.sold;
-      m.set(c[key], g);
-    }
-    return [...m.entries()]
-      .filter(([, g]) => g.calls >= MIN_CALLS * 2)
-      .map(([k, g]) => ({ k, ...g, r: rate(g) }))
-      .sort((a, b) => b.r - a.r)
-      .slice(0, 3);
-  };
-  const bestHours = group('hour');
-  const bestDays = group('dow');
+  const bestHours = best(cells, 'hour', rate);
+  const bestDays = best(cells, 'dow', rate);
   const word = metric === 'sotuv' ? 'zakaz' : 'ko‘tardi';
-  const pctOf = (r: number) => `${Math.round(r * 100)}%`;
 
   return (
     <Card className="lg:col-span-3">
@@ -96,7 +136,7 @@ export function CallTimes({
               <Best
                 title="Eng yaxshi soatlar"
                 rows={bestHours.map((b) => ({
-                  label: `${String(b.k).padStart(2, '0')}:00–${String(b.k + 1).padStart(2, '0')}:00`,
+                  label: span(b.k),
                   r: b.r,
                   calls: b.calls,
                 }))}

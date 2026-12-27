@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { THEMES } from '@/lib/themes';
 
 /**
- * Theme tokens live in globals.css: "Sedana" (`:root, .light`), "Asal" (`.asal`) and "Tun" (`.dark`).
+ * Theme tokens live in globals.css: day (`:root, .light`) and night (`.dark`).
  * This test reads them as text and checks WCAG 2.x contrast for the pairs the UI really uses.
  */
 const css = readFileSync(path.resolve(import.meta.dirname, 'globals.css'), 'utf8');
@@ -46,7 +46,7 @@ function over(fg: Rgb, alpha: number, bg: Rgb): Rgb {
 }
 
 const root = block(':root,\n.light');
-const themes = { light: root, asal: { ...root, ...block('.asal') }, dark: { ...root, ...block('.dark') } } as const;
+const themes = { light: root, dark: { ...root, ...block('.dark') } } as const;
 
 const AA = 4.5;
 const pairs: [fg: string, bg: string, min: number][] = [
@@ -148,7 +148,7 @@ describe.each(Object.entries(themes))('text over the page gradient (%s)', (_name
 });
 
 /** The customer card (U31) has its own surfaces, some of them see-through: each is laid over what is really under it. */
-const ownCard = { light: {}, asal: block('.asal .kc,\n.asal.kc'), dark: block('.dark .kc,\n.dark.kc') };
+const ownCard = { light: {}, dark: block('.dark .kc,\n.dark.kc') };
 describe.each(Object.entries(themes))('customer card (%s)', (name, t) => {
   const card: Record<string, string> = { ...t, ...block('.kc'), ...ownCard[name as keyof typeof ownCard] };
   const lay = (k: string, under: Rgb): Rgb => {
@@ -216,7 +216,7 @@ describe.each(Object.entries(themes))('customer card (%s)', (name, t) => {
 });
 
 /** Side panel, board and "Xabarlar" (U33): their own surfaces; the see-through ones are laid over the page. */
-const ownNav = { light: {}, asal: block('.asal .nv,\n.asal.nv'), dark: block('.dark .nv,\n.dark.nv') };
+const ownNav = { light: {}, dark: block('.dark .nv,\n.dark.nv') };
 describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
   const nav: Record<string, string> = { ...t, ...block('.nv'), ...ownNav[name as keyof typeof ownNav] };
   const lay = (k: string, under: Rgb): Rgb => {
@@ -247,6 +247,10 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     ['--primary-strong', '--primary-soft'],
     ['--n-late-fg', '--n-late'],
     ['--link', '--n-avatar'],
+    // The menu under my name opens from the panel and has its words (U41: they were white on white).
+    ['--foreground', '--n-pop'],
+    ['--muted-foreground', '--n-pop'],
+    ['--destructive', '--n-pop'],
   ])('%s on %s inside the panel ≥ 4.5:1', (k, on) => {
     expect(contrast(hex(aside[k]!), hex(aside[on]!))).toBeGreaterThanOrEqual(AA);
   });
@@ -318,7 +322,6 @@ describe.each(Object.entries(themes))('dashboard charts (%s)', (_name, t) => {
 describe('themes', () => {
   it.each([
     [':root,\n.light', 'light'],
-    ['.asal', 'light'],
     ['.dark', 'dark'],
   ])('%s declares its colour scheme', (selector, scheme) => {
     const body = css.slice(css.indexOf(`\n${selector} {`)).split('}')[0]!;
@@ -326,8 +329,8 @@ describe('themes', () => {
   });
 
   it('every theme in the menu has its own block', () => {
-    expect(THEMES.map((t) => t.id)).toEqual(['light', 'asal', 'dark']);
-    expect(THEMES.map((t) => t.name)).toEqual(['Sedana', 'Asal', 'Tun']);
+    expect(THEMES.map((t) => t.id)).toEqual(['light', 'dark']);
+    expect(THEMES.map((t) => t.name)).toEqual(['Kunduzgi', 'Tungi']);
     for (const t of THEMES) expect(css).toMatch(new RegExp(`\\n\\.${t.id} \\{`));
   });
 });
@@ -336,7 +339,7 @@ describe('themes', () => {
 describe('sign-in stage contrast', () => {
   const base = block('.ks');
   it.each(
-    Object.entries({ light: base, asal: { ...base, ...block('.asal .ks') }, dark: { ...base, ...block('.dark .ks') } }),
+    Object.entries({ light: base, dark: { ...base, ...block('.dark .ks') } }),
   )('%s', (_name, t) => {
     for (const bg of ['--ks-stage', '--ks-stage-light'])
       expect(contrast(hex(t['--ks-fg'] ?? ''), hex(t[bg] ?? ''))).toBeGreaterThanOrEqual(AA);

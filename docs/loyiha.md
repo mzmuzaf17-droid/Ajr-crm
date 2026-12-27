@@ -464,6 +464,20 @@ Holat: ✅ 2026-12-26. Muzaffar: tepa qator qotib turmasin va ixcham bo'lsin; ra
 - **Baza (faqat qo'shuvchi):** `20261229000000_u39_home_days.sql` (raqam U39 band bo'lishidan oldin yozilgan) — `home_summary()` ga kunlik va soatlik raqamlar, bitta indeks. Eski kalitlar qoldi, shuning uchun qaytarish — oldingi commitga.
 - Tekshirish: `tests/db/home.test.ts`, `src/features/dashboard/chart.test.ts`, `curve.test.ts`, `src/app/theme-contrast.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/orders-section.spec.ts`.
 
+### UX tuzatish 17 (2026-12-27) — U41: operator ekranlari soddalashdi
+
+Muzaffar topshirig'i (27-dekabr, 6 ta rasm bilan). U30, U33 va U39 dagi "Asal", "Avto" va profil menyusidagi rang tanlovi o'rniga shu bo'lim amal qiladi.
+
+- **Ikki ko'rinish:** Kunduzgi va Tungi. "Asal" va "Avto" olib tashlandi; birinchi kirishda kompyuter sozlamasi, keyin tanlov eslab qolinadi. Tugma (quyosh | oy) tepa qatorda, "Yangi lid" yonida; telefonda "Yana" ichida. Ikkala ko'rinishning ranglari Muzaffar yuboradigan namunalar bo'yicha qayta ishlanadi (hali emas).
+- **Profil menyusi** bosh ekranda oq bo'lib qolib, yozuvi o'qilmas edi — tuzatildi.
+- **Mening profilim:** rasm, ism, rol va xona, login, ichki raqam, telefon, parolni almashtirish. Narxlar, rang va ikkinchi "Chiqish" yo'q. Rasm brauzerda 320×320 JPEG qilinadi (olingan joyi haqidagi ma'lumot ham o'chadi), yon panelda ham ko'rinadi.
+- **Buyurtmalar va logistikaning Zakazlari:** tab nomi va soni ajratildi (son alohida belgida).
+- **Analitika:** hammaga bitta sodda sahifa — 4 ta raqam, "Lidlar qayergacha yetdi", "Nega olishmadi", qo'ng'iroqqa eng yaxshi vaqt. To'liq hisobotlar faqat ROP va adminda, "Batafsil" tabida.
+- **Lidlar:** "Yangi lead" ustunida "+ Yangi lid". Yig'ilgan yon panel logotip bosilsa ochiladi; yig'ish — oldingi belgida.
+- **Vazifalar:** hali o'zgarmadi; 3 ta maket ko'rsatildi, tanlov Muzaffarda.
+- **Baza (faqat qo'shuvchi):** `20261230000000_u41_profile.sql` — `users.phone`, `users.photo_at`, `user_photos` (kim xodimni ko'rsa, rasmini ham ko'radi; JPEG, 200 KB gacha), `set_my_phone()`, `set_my_photo()` (faqat o'ziniki). Qaytarish — oldingi commitga.
+- Tekshirish: `tests/db/profile.test.ts`, `tests/e2e/profile.spec.ts`, `tests/e2e/themes.spec.ts`, `src/app/theme-contrast.test.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

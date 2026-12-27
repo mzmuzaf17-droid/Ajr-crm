@@ -13,6 +13,7 @@ import { FastNav } from './fast-nav';
 import { HomeBar } from './home-bar';
 import type { Person } from './operator-menu';
 import { SidePanel } from './side-panel';
+import { ThemeSwitch } from './theme-switch';
 import { cx } from './ui';
 
 export type ProductOption = { id: string; name: string; price: number };
@@ -161,6 +162,7 @@ function TopBar({
             <Download className="size-[18px]" aria-hidden />
           </a>
         )}
+        <ThemeSwitch className="bg-muted max-md:hidden" />
         <span className={cx('flex-none', board && 'max-md:ml-auto')}>
           <MessagesButton className={iconBtn} />
         </span>

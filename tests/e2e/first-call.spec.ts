@@ -5,7 +5,7 @@ test('B4.2: Analitika shows who called new leads in time; the rows add up to the
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await login(page, 'rop');
-  await page.goto('/analitika?davr=30');
+  await page.goto('/analitika?davr=30&bolim=batafsil');
   const box = page.getByRole('region', { name: 'Birinchi qo‘ng‘iroq: 15 daqiqada' });
   await expect(box.locator('[data-first-call="Dilnoza Karimova"]')).toBeVisible();
   const n = (cell: number) =>

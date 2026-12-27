@@ -191,8 +191,9 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   // An unsent note does not stay on the computer after "Chiqish" (the next person must not see it).
   const leadUrl = page.url();
   await note.fill('Allergiyasi bor — yuborilmagan');
-  await page.goto('/profil');
-  await page.getByRole('button', { name: 'Chiqish' }).click();
+  await page.goto('/');
+  await page.getByRole('button', { name: /sozlamalar$/ }).click();
+  await page.getByRole('menuitem', { name: 'Chiqish' }).click();
   await expect(page).toHaveURL(/\/kirish/);
   await login(page);
   await page.goto(leadUrl);
@@ -237,18 +238,33 @@ test('tasks: three columns, add and complete a personal task', async ({ page }) 
   await expect(later.getByText('E2E shaxsiy vazifa')).toHaveCount(0);
 });
 
-test('analytics: funnel from lead to order', async ({ page }) => {
+test('analytics: one simple page for the operator, full reports a tab away for the ROP (U41)', async ({ page }) => {
   await login(page);
   await page.goto('/analitika?davr=30');
-  await expect(page.getByRole('heading', { name: 'Voronka: mijozdan buyurtmagacha' })).toBeVisible();
-  for (const s of ['1. Lid keldi', '2. Qo‘ng‘iroq qilindi', '3. Bog‘lanildi (gaplashdik)', '4. Buyurtma tasdiqlandi'])
-    await expect(page.getByText(s)).toBeVisible();
+  await expect(page.locator('[data-kpis] > *')).toHaveCount(4);
+  await expect(page.getByRole('heading', { name: 'Lidlar qayergacha yetdi' })).toBeVisible();
+  for (const s of ['Lid keldi', 'Qo‘ng‘iroq qilindi', 'Gaplashildi', 'Zakaz bo‘ldi'])
+    await expect(page.getByRole('listitem').filter({ hasText: s })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nega olishmadi' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Qachon qo‘ng‘iroq qilgan yaxshi/ })).toBeVisible();
+  // The full reports are not the operator's, by hand neither.
+  await expect(page.getByRole('navigation', { name: 'Bo‘lim' })).toHaveCount(0);
+  await page.goto('/analitika?davr=30&bolim=batafsil');
+  await expect(page.getByRole('heading', { name: 'Manba bo‘yicha' })).toHaveCount(0);
+
+  await login(page, 'rop');
+  await page.goto('/analitika?davr=30');
+  await page.getByRole('navigation', { name: 'Bo‘lim' }).getByRole('link', { name: 'Batafsil' }).click();
+  await expect(page).toHaveURL(/davr=30/);
   await expect(page.getByRole('heading', { name: 'Manba bo‘yicha' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Eng yaxshi qo‘ng‘iroq vaqti/ })).toBeVisible();
   await expect(page.getByText('Eng yaxshi soatlar')).toBeVisible();
   await page.getByRole('link', { name: 'Sotuv %' }).click();
   await expect(page).toHaveURL(/vaqt=sotuv/);
-  await expect(page).toHaveURL(/davr=30/);
+  await expect(page).toHaveURL(/bolim=batafsil/);
+  // Another period stays on the same tab.
+  await page.getByRole('link', { name: '7 kun', exact: true }).click();
+  await expect(page).toHaveURL(/davr=hafta/);
+  await expect(page.getByRole('heading', { name: 'Manba bo‘yicha' })).toBeVisible();
 });
 
 test('webhook: token required; a valid form creates a lead', async ({ request }) => {
@@ -416,10 +432,12 @@ test('D8: profile from the operator menu, top bar search, no "Keyingi lid"', asy
   await page.getByRole('menuitem', { name: 'Mening profilim' }).click();
   await expect(page).toHaveURL(/\/profil$/);
   await expect(page.getByRole('heading', { name: 'Dilnoza Karimova' })).toBeVisible();
-  for (const t of ['Asosiy ma’lumot', 'Shu oy natijam', 'Reytingdagi o‘rnim', 'Mahsulotlar va narxlar', 'Sozlamalar'])
+  for (const t of ['Ma’lumotlarim', 'Shu oy natijam', 'Reytingdagi o‘rnim'])
     await expect(page.getByRole('heading', { name: t })).toBeVisible();
   await expect(page.getByText('Mening oyligim:')).toBeVisible();
-  await expect(page.getByText('AJR Sedana Kids')).toBeVisible();
+  // Prices and settings are not the profile's any more (U41).
+  for (const t of ['Mahsulotlar va narxlar', 'Sozlamalar'])
+    await expect(page.getByRole('heading', { name: t })).toHaveCount(0);
 
   // Password change from the profile returns to the profile (then back to the demo password).
   const steps: [string, string][] = [
