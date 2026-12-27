@@ -10,7 +10,7 @@ test('B2.2: Analitika shows repeat % and LTV; old customers and the card show wh
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page, 'admin');
-  await page.goto('/analitika?davr=30');
+  await page.goto('/analitika?davr=30&bolim=batafsil');
 
   const box = page.getByRole('region', { name: 'Qayta xarid va LTV' });
   await expect(box).toBeVisible();

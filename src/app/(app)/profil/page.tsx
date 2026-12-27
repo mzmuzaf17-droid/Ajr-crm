@@ -1,20 +1,23 @@
 import { Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { Avatar, Card, CardTitle, Notice, Stat } from '@/components/ui';
-import { PRICE_FORMATS, PRICE_LABEL, PRICE_QTY } from '@/features/leads/prices';
-import { priceTable } from '@/features/leads/queries';
+import { Card, CardTitle, Notice, Stat } from '@/components/ui';
+import { photoSrc } from '@/features/profile/photo';
+import { ProfilePhone } from '@/features/profile/profile-phone';
+import { ProfilePhoto } from '@/features/profile/profile-photo';
 import { loadRating } from '@/features/rating/queries';
 import { PlaceBadge } from '@/features/rating/rating-table';
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, pct } from '@/lib/format';
 import { ROLE_LABEL, STAFF_ROLES } from '@/lib/labels';
-import { ProfileSettings } from './profile-settings';
+import { PasswordButton } from './password-button';
 
 export const metadata = { title: 'Profil' };
 
 interface Info {
   login: string;
   sip_ext: string | null;
+  phone: string | null;
+  photo_at: Date | null;
   created_at: Date;
   room_name: string | null;
   rop_name: string | null;
@@ -39,22 +42,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const me = await requireMe(STAFF_ROLES);
   const { parol } = await searchParams;
   const isOperator = me.role === 'operator';
-  const { info, results, places, products, prices } = await db(me, async (tx) => {
-    const [[info], products, prices] = await Promise.all([
-      tx.q<Info>(
-        `select u.login, u.sip_ext, u.created_at, r.name as room_name,
-           (select string_agg(x.full_name, ', ' order by x.full_name) from public.users x
-            where x.room_id = u.room_id and x.role = 'rop' and x.is_active) as rop_name
-         from public.users u left join public.rooms r on r.id = u.room_id where u.id = $1`,
-        [me.id],
-      ),
-      tx.q<{ id: string; name: string; price: number }>(
-        'select id, name, price from public.products where is_active order by sort, name',
-      ),
-      // The logistics does not sell: the table is closed to it.
-      me.role === 'logistics' ? null : priceTable(tx),
-    ]);
-    if (!isOperator) return { info: info!, results: null, places: null, products, prices };
+  const { info, results, places } = await db(me, async (tx) => {
+    const [info] = await tx.q<Info>(
+      `select u.login, u.sip_ext, u.phone, u.photo_at, u.created_at, r.name as room_name,
+         (select string_agg(x.full_name, ', ' order by x.full_name) from public.users x
+          where x.room_id = u.room_id and x.role = 'rop' and x.is_active) as rop_name
+       from public.users u left join public.rooms r on r.id = u.room_id where u.id = $1`,
+      [me.id],
+    );
+    if (!isOperator) return { info: info!, results: null, places: null };
     const [[r], day, month] = await Promise.all([
       tx.q<Results>(
         `select (p->>'plan')::bigint as plan, (p->>'sold')::bigint as sold, (p->>'orders')::int as orders,
@@ -69,7 +65,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       const m = rows.find((x) => x.is_me);
       return m ? { place: m.place, of: rows.length, orders: m.orders } : null;
     };
-    return { info: info!, results: r!, places: { day: at(day), month: at(month) }, products, prices };
+    return { info: info!, results: r!, places: { day: at(day), month: at(month) } };
   });
   const progress = results && results.plan > 0 ? Math.min(100, Math.round((100 * results.sold) / results.plan)) : null;
 
@@ -77,8 +73,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     <>
       {parol === 'ok' && <Notice tone="success">Parol almashtirildi.</Notice>}
 
-      <Card className="flex flex-wrap items-center gap-4 p-5">
-        <Avatar name={me.full_name} size={64} />
+      <Card className="flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
+        <ProfilePhoto name={me.full_name} src={photoSrc(me.id, info.photo_at)} />
         <div className="min-w-0 flex-1">
           <h1 className="text-[22px] leading-tight font-bold">{me.full_name}</h1>
           <p className="text-sm text-subtle">
@@ -86,16 +82,19 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             {info.room_name && ` · ${info.room_name}`}
           </p>
         </div>
+        <PasswordButton />
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-1">
-          <CardTitle>Asosiy ma’lumot</CardTitle>
+          <CardTitle>Ma’lumotlarim</CardTitle>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 px-5 pb-5 text-sm">
+            <dt className="text-subtle">Telefon</dt>
+            <dd className="font-semibold">
+              <ProfilePhone phone={info.phone} />
+            </dd>
             <dt className="text-subtle">Login</dt>
-            <dd className="font-mono font-semibold">{info.login}</dd>
-            <dt className="text-subtle">Rol</dt>
-            <dd className="font-semibold">{ROLE_LABEL[me.role]}</dd>
+            <dd className="font-semibold">{info.login}</dd>
             <dt className="text-subtle">Xona</dt>
             <dd className="font-semibold">{info.room_name ?? '—'}</dd>
             {me.role !== 'rop' && (
@@ -144,7 +143,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               </div>
             </div>
           </Card>
-        ) : (
+        ) : me.role === 'logistics' ? null : (
           <Card className="lg:col-span-2">
             <CardTitle>Reyting</CardTitle>
             <p className="px-5 pb-5 text-sm text-subtle">
@@ -190,57 +189,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </div>
         </Card>
       )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 [&>*]:min-w-0">
-        <Card className="lg:col-span-2">
-          <CardTitle>Mahsulotlar va narxlar</CardTitle>
-          <div className="grid gap-4 px-5 pb-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
-              {products.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="whitespace-nowrap text-subtle">{p.price > 0 ? money(p.price) : '—'}</span>
-                </li>
-              ))}
-            </ul>
-            {prices && (
-              <div className="h-fit overflow-hidden rounded-xl border border-line">
-                <table className="w-full text-sm">
-                  <caption className="sr-only">Soniga qarab narx</caption>
-                  <thead className="bg-muted text-left text-xs text-subtle">
-                    <tr>
-                      <th className="px-2.5 py-2 font-semibold">Soni</th>
-                      {PRICE_FORMATS.map((f) => (
-                        <th key={f} className="px-2.5 py-2 text-right font-semibold">
-                          {PRICE_LABEL[f]}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...PRICE_QTY, null].map((q, i) => (
-                      <tr key={q} className="border-t border-line">
-                        <td className="px-2.5 py-2 whitespace-nowrap">
-                          {q ? `${q} dona` : `${PRICE_QTY.at(-1)! + 1}+, har biri`}
-                        </td>
-                        {PRICE_FORMATS.map((f) => (
-                          <td key={f} className="px-2.5 py-2 text-right font-semibold whitespace-nowrap tabular-nums">
-                            {number(q ? prices[f].totals[i] : prices[f].above)}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="border-t border-line px-3 py-2 text-xs text-subtle">
-                  Jami narx, so‘m. Har xil mahsulotlar donasi birga sanaladi.
-                </p>
-              </div>
-            )}
-          </div>
-        </Card>
-        <ProfileSettings />
-      </div>
     </>
   );
 }

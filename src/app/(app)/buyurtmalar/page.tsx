@@ -3,7 +3,18 @@ import Link from 'next/link';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { DateField } from '@/components/date-time-fields';
 import { FilterForm } from '@/components/filter-form';
-import { Button, Card, cx, EmptyState, inputClass, Kpi, PageHeader, segItem, segTrack } from '@/components/ui';
+import {
+  Button,
+  Card,
+  cx,
+  EmptyState,
+  inputClass,
+  Kpi,
+  PageHeader,
+  SegCount,
+  segItem,
+  segTrack,
+} from '@/components/ui';
 import { orderStatus, STEP_TONE } from '@/features/delivery/rules';
 import { ORDER_PARTS, partOf } from '@/features/orders/parts';
 import { orderPath, type PathStep } from '@/features/orders/path';
@@ -11,6 +22,7 @@ import { listOrders, orderOperators, orderSummary, type OrderFilter, type OrderR
 import { db, requireMe } from '@/lib/auth';
 import { date, money, number, when } from '@/lib/format';
 import { PERIODS, periodRange } from '@/lib/period';
+import { formatPhone } from '@/lib/phone';
 
 export const metadata = { title: 'Buyurtmalar' };
 
@@ -153,15 +165,15 @@ export default async function OrdersSectionPage({
         <Kpi label="Jarayonda (yo‘lda)" value={`${number(sum.process)} ta`} hint={money(sum.process_sum)} />
       </div>
 
-      <nav aria-label="Holat bo‘yicha" className={cx(segTrack(), 'max-w-full flex-wrap')}>
+      <nav aria-label="Holat bo‘yicha" className={cx(segTrack(), 'w-fit max-w-full')}>
         {ORDER_PARTS.map((p) => (
           <Link
             key={p.key}
             href={href({ bolim: p.key, sahifa: undefined })}
             aria-current={p === part ? 'page' : undefined}
-            className={segItem(p === part)}
+            className={segItem(p === part, 'gap-2 pr-2')}
           >
-            {p.label} <span className="tabular-nums">{number(sum.parts[p.key])}</span>
+            {p.label} <SegCount active={p === part}>{number(sum.parts[p.key])}</SegCount>
           </Link>
         ))}
       </nav>
@@ -224,7 +236,7 @@ function OrderItem({ o, now }: { o: OrderRow; now: Date }) {
         <span className="text-subtle tabular-nums max-md:order-last max-md:text-xs">{when(o.placed_at, now)}</span>
         <span className="min-w-0">
           <span className="block truncate font-semibold">{o.full_name}</span>
-          <span className="block text-subtle tabular-nums">{o.phone}</span>
+          <span className="block whitespace-nowrap text-subtle tabular-nums">{formatPhone(o.phone)}</span>
         </span>
         <span className="min-w-0 truncate">{o.items || '—'}</span>
         <span className="tabular-nums">

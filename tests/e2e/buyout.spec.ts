@@ -10,7 +10,7 @@ test('B1.3: Analitika shows buyout % and confirmed vs delivered sums; every cut 
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.setViewportSize({ width: 1366, height: 768 });
   await login(page, 'admin');
-  await page.goto('/analitika?davr=30');
+  await page.goto('/analitika?davr=30&bolim=batafsil');
 
   const box = page.getByRole('region', { name: 'Yetkazish va vykup' });
   await expect(box).toBeVisible();
@@ -56,11 +56,11 @@ test('B1.3: Analitika shows buyout % and confirmed vs delivered sums; every cut 
     }
   }
 
-  // An operator sees the same report over own orders only, with own pay on both bases.
+  // U41: an operator has the simple page: the same share of own orders in one card, no tables.
+  await page.emulateMedia({ colorScheme: 'light' });
   await login(page);
   await page.goto('/analitika?davr=30');
-  const mine = page.getByRole('region', { name: 'Yetkazish va vykup' });
-  await expect(mine).toBeVisible();
-  await expect(mine.getByRole('columnheader', { name: 'Oylik (yetkazilgan)' })).toBeVisible();
+  await expect(page.locator('[data-kpis]')).toContainText('Mijoz olib qoldi (vykup)');
+  await expect(page.locator('main table')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

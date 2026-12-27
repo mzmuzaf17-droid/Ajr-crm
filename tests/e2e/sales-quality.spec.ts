@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 const shots = process.env.SHOTS_DIR;
 /** No sideways scroll in every look and on both desktop sizes. `ready` puts the screen in place after a reload. */
 async function fits(page: Page, what: string, ready: () => Promise<void>) {
-  for (const scheme of ['light', 'asal', 'dark'] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
     await page.evaluate((s) => localStorage.setItem('theme', s), scheme);
     for (const size of [
       { width: 1366, height: 768 },

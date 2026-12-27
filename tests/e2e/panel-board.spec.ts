@@ -110,14 +110,19 @@ test('U33 panel: what each role sees, and the month plan is the one of the ratin
   await expect(panel(page).getByRole('link', { name: 'Lidlar' })).toHaveAttribute('aria-current', 'page');
 });
 
-test('U33 panel: my settings are under my name — profile, password, look, sign out', async ({ page }) => {
+test('U33 panel: my settings are under my name — profile, password, sign out', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await login(page);
   const menu = operatorMenu(page);
   await operatorRow(page).click();
   await expect(menu).toContainText('Operator, 1-xona');
   await expect(menu.getByRole('menuitem')).toHaveText(['Mening profilim', 'Parolni almashtirish', 'Chiqish']);
-  await expect(menu.getByRole('menuitemradio')).toHaveText(['Sedana', 'Asal', 'Tun', 'Avto']);
+  // U41: the words can be read — the menu was white under the light words of the black panel.
+  const [paper, ink] = await menu.evaluate((el) => {
+    const light = (c: string) => c.match(/\d+/g)!.slice(0, 3).reduce((s, n) => s + Number(n), 0) / 3;
+    return [light(getComputedStyle(el).backgroundColor), light(getComputedStyle(el).color)];
+  });
+  expect(Math.abs(ink! - paper!)).toBeGreaterThan(120);
   await expect(menu.getByRole('menuitem', { name: 'Mening profilim' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);

@@ -2,6 +2,7 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useRef } from 'react';
 import type { News } from '@/features/notifications/queries';
 import { money } from '@/lib/format';
 import { STAGE_LABEL, stageStyle } from '@/lib/labels';
@@ -26,7 +27,12 @@ export function SidePanel({
 }) {
   const pathname = usePathname();
   const { work, team, grow, admin } = navItems(me.role, news);
-  const fold = folded ? 'Panelni ochish' : 'Panelni yig‘ish';
+  // The two buttons stand in for each other: the focus goes to the one that came.
+  const head = useRef<HTMLDivElement>(null);
+  const turn = () => {
+    onFold();
+    requestAnimationFrame(() => head.current?.querySelector('button')?.focus({ preventScroll: true }));
+  };
   const item = (n: NavItem) => {
     const active = isActive(n.href, pathname);
     return (
@@ -82,34 +88,47 @@ export function SidePanel({
         folded ? 'w-16' : 'w-[228px]',
       )}
     >
-      <div className={cx('flex flex-none items-center', folded ? 'h-[84px] flex-col gap-1.5 pt-1' : 'h-11 gap-2 pl-1')}>
-        <LogoMark className="h-auto w-11 shrink-0" />
-        {!folded && (
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-[16px] font-semibold whitespace-nowrap">
-            <span>AJR CRM</span>
-            {demo && (
-              <span
-                title="Demo rejim: barcha ma’lumotlar soxta"
-                className="rounded-md border border-dashed border-warning/60 px-1 text-[11px] leading-4 font-medium text-warning"
-              >
-                Demo
-              </span>
-            )}
-          </span>
+      <div ref={head} className={cx('flex h-11 flex-none items-center', !folded && 'gap-2 pl-1')}>
+        {folded ? (
+          // The logo opens the panel (U41); under the mouse it shows the sign of what it does.
+          <button
+            type="button"
+            onClick={turn}
+            aria-label="Panelni ochish"
+            title="Panelni ochish"
+            className="group relative flex size-11 items-center justify-center rounded-xl hover:bg-n-hover"
+          >
+            <LogoMark className="h-auto w-11 transition-opacity group-hover:opacity-20" />
+            <PanelLeftOpen
+              className="absolute size-5 text-fg opacity-0 transition-opacity group-hover:opacity-100"
+              aria-hidden
+            />
+          </button>
+        ) : (
+          <>
+            <LogoMark className="h-auto w-11 shrink-0" />
+            <span className="flex min-w-0 flex-1 items-center gap-2 text-[16px] font-semibold whitespace-nowrap">
+              <span>AJR CRM</span>
+              {demo && (
+                <span
+                  title="Demo rejim: barcha ma’lumotlar soxta"
+                  className="rounded-md border border-dashed border-warning/60 px-1 text-[11px] leading-4 font-medium text-warning"
+                >
+                  Demo
+                </span>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={turn}
+              aria-label="Panelni yig‘ish"
+              title="Panelni yig‘ish"
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl text-subtle hover:bg-n-hover hover:text-fg"
+            >
+              <PanelLeftClose className="size-[19px]" aria-hidden />
+            </button>
+          </>
         )}
-        <button
-          type="button"
-          onClick={onFold}
-          aria-label={fold}
-          title={fold}
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl text-subtle hover:bg-n-hover hover:text-fg"
-        >
-          {folded ? (
-            <PanelLeftOpen className="size-[19px]" aria-hidden />
-          ) : (
-            <PanelLeftClose className="size-[19px]" aria-hidden />
-          )}
-        </button>
       </div>
 
       {/* Only the middle scrolls; the negative margin leaves room for the shadow of the current page. */}

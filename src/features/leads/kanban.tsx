@@ -1,5 +1,5 @@
 'use client';
-import { CircleAlert, Clock, Loader2, Package, Phone, PhoneMissed, X, type LucideIcon } from 'lucide-react';
+import { CircleAlert, Clock, Loader2, Package, Phone, PhoneMissed, Plus, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -29,6 +29,7 @@ import { CopyPhone } from './copy-phone';
 import { cardStatus } from './kanban-status';
 import { LeadOrderWindow } from './order-window';
 import { StageForm } from './stage-forms';
+import { NEW_LEAD_EVENT } from './new-lead';
 import { allowedActions, dropMode, type Action } from './stage-rules';
 
 export interface KanbanCard {
@@ -639,6 +640,17 @@ export function Kanban({
                   <span className="min-w-0 flex-1 truncate font-semibold">{LANE_LABEL[col.stage]}</span>
                   <Count stage={col.stage} n={col.count} />
                 </header>
+                {col.stage === 'new' && (
+                  <button
+                    type="button"
+                    data-add-lead
+                    onClick={() => window.dispatchEvent(new Event(NEW_LEAD_EVENT))}
+                    className="mx-2 mb-2 flex h-10 flex-none items-center justify-center gap-2 rounded-[14px] border border-dashed border-n-field text-[13px] font-semibold text-primary hover:border-transparent hover:bg-n-card hover:shadow-n-card touch:h-11"
+                  >
+                    <Plus className="size-4" aria-hidden />
+                    {boardPath === '/baza' ? 'Bazaga qo‘shish' : 'Yangi lid'}
+                  </button>
+                )}
                 <ul
                   data-stage-list
                   className="no-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain px-2 pb-2"

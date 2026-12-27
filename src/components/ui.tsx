@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -8,7 +9,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 type Variant = 'primary' | 'action' | 'outline' | 'ghost' | 'danger' | 'success' | 'soft';
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-primary-fg hover:bg-primary-hover border border-transparent',
-  // The one main action of a screen ("+ Yangi lid"): yellow in "Asal".
+  // The one main action of a screen ("+ Yangi lid"): gold.
   action:
     'bg-action bg-linear-120 from-action to-action-end text-action-fg hover:from-action-hover hover:to-action-hover border border-transparent',
   outline: 'bg-card text-fg border border-line hover:bg-muted',
@@ -62,6 +63,20 @@ export const segItem = (active: boolean, extra?: string) =>
     active ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
     extra,
   );
+
+/** The number inside a tab, set apart from its name. */
+export function SegCount({ active, children }: { active: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cx(
+        'min-w-6 rounded-full px-1.5 text-center text-xs leading-6 tabular-nums',
+        active ? 'bg-primary-fg/20' : 'bg-muted text-fg',
+      )}
+    >
+      {children}
+    </span>
+  );
+}
 
 export function Card({ className, ...props }: ComponentProps<'section'>) {
   return <section className={cx(panelClass, className)} {...props} />;
@@ -188,7 +203,28 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-export function Avatar({ name, size = 32 }: { name: string | null | undefined; size?: number }) {
+export function Avatar({
+  name,
+  size = 32,
+  src,
+}: {
+  name: string | null | undefined;
+  size?: number;
+  /** the person's own photo (U41); without it, the first letters of the name */
+  src?: string | null;
+}) {
+  if (src)
+    return (
+      <Image
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        unoptimized
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
   const parts = (name ?? '?')
     .replace(/[^\p{L}\s]/gu, '')
     .trim()
