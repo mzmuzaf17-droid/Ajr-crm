@@ -34,6 +34,7 @@ import {
 } from '@/features/leads/queries';
 import { allowedActions, type Action } from '@/features/leads/stage-rules';
 import type { Objection } from '@/features/objections/objections';
+import { RESULT_LABEL } from '@/features/tasks/course';
 import { dueCursor, taskLeadHref } from '@/features/tasks/links';
 import { callQueue } from '@/features/tasks/queries';
 import { DEFAULT_DIAL, dialHref, type DialSettings } from '@/features/telephony/parse';
@@ -370,6 +371,7 @@ export default async function LeadCardPage({
                 id: t.id,
                 title: t.title ?? TASK_LABEL[t.kind],
                 due: t.due_at.toISOString(),
+                course: t.course,
                 // A manager sees who has to do it; an operator, who asked for it.
                 meta:
                   me.role !== 'operator'
@@ -440,6 +442,15 @@ export default async function LeadCardPage({
                     {step === 'won' && order.course_end && (
                       <p className="text-[13px] text-success-strong" data-testid="course-end">
                         Kurs tugashi: {date(order.course_end)}
+                      </p>
+                    )}
+                    {step === 'won' && order.result && (
+                      <p className="text-[13px] break-words" data-testid="course-result">
+                        Natija qo‘ng‘irog‘i:{' '}
+                        <b className={order.result === 'complaint' ? 'font-semibold text-danger' : 'font-semibold'}>
+                          {RESULT_LABEL[order.result].toLowerCase()}
+                        </b>
+                        {order.result_note && `. “${order.result_note}”`}
                       </p>
                     )}
                     <OrderMore order={path} couriers={couriers} />

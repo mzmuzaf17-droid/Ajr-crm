@@ -406,6 +406,14 @@ export async function seedDemo(driver: Driver, opts: { leads?: number } = {}) {
     await tx.exec(`
       update public.orders set course_end = app_private.course_end(id, (delivered_at at time zone 'Asia/Tashkent')::date)
       where delivery_state = 'delivered'`);
+    // B2.4: what customers said 3 days after the delivery; some were not asked.
+    await tx.exec(`
+      insert into public.course_results (order_id, result, note, created_by, created_at)
+      select id, case when n % 7 = 3 then 'complaint' when n % 7 in (1, 5) then 'not_yet' else 'helped' end,
+        case when n % 7 = 3 then 'Namuna: quti ezilgan holda kelgan' end, created_by, delivered_at + interval '3 days'
+      from (select id, created_by, delivered_at, row_number() over (order by delivered_at, id) as n from public.orders
+        where delivery_state = 'delivered' and delivered_at < now() - interval '4 days') x
+      where n % 6 <> 0`);
     // B4.1: made-up ad spend of the last 45 days, up to yesterday: Facebook and Instagram every day, Telegram now and then.
     await tx.q(
       `insert into public.ad_spend (source_id, day, amount, updated_by)

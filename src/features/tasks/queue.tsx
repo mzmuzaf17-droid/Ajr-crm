@@ -15,7 +15,9 @@ import { duration, minutesSince, when } from '@/lib/format';
 import { OPEN_STAGES, STAGE_HINT, STAGE_LABEL, stageStyle, TASK_LABEL } from '@/lib/labels';
 import { formatPhone } from '@/lib/phone';
 import { useNow } from '@/lib/use-now';
-import { completeTask } from './actions';
+import { completeTask, saveCourseResult, startResale } from './actions';
+import { ANSWERS, savedText, type CourseAnswer, type CourseResult } from './course';
+import { CourseDialog } from './course-dialog';
 import { taskLeadHref } from './links';
 import { NewTask } from './new-task';
 import { nextInQueue } from './next';
@@ -81,6 +83,7 @@ export function TaskQueue({
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<TaskCard | null>(null);
   const [result, setResult] = useState<{ task: TaskCard; stage: Action } | null>(null);
+  const [asked, setAsked] = useState<{ task: TaskCard; answer: CourseResult } | null>(null);
   const switchedAt = useRef(0);
   const pane = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -119,6 +122,37 @@ export function TaskQueue({
         moveOn(nextInQueue(tasks, t.id));
       } else setError(r.error);
       router.refresh();
+    });
+  }
+
+  /** B2.4: what the customer said about the course. */
+  function saveAnswer(t: TaskCard, answer: CourseAnswer, note?: string) {
+    setError(null);
+    setNotice(null);
+    start(async () => {
+      const r = await saveCourseResult(t.id, { result: answer, ...(note ? { note } : {}) }).catch(() => NETWORK);
+      if (r.ok) {
+        setAsked(null);
+        setNotice(`${nameOf(t)}. ${savedText(answer, r.data)}`);
+        moveOn(nextInQueue(tasks, t.id));
+      } else setError(r.error);
+      router.refresh();
+    });
+  }
+  function answer(t: TaskCard, a: CourseAnswer) {
+    if (tooSoon()) return;
+    setError(null);
+    if (a === 'no_answer') saveAnswer(t, a);
+    else setAsked({ task: t, answer: a });
+  }
+  /** B2.5: the new sale opens on its own card. */
+  function resale(t: TaskCard) {
+    if (tooSoon()) return;
+    setError(null);
+    start(async () => {
+      const r = await startResale(t.id).catch(() => NETWORK);
+      if (r.ok) router.push(`/lid/${r.data!.id}`);
+      else setError(r.error);
     });
   }
 
@@ -216,6 +250,8 @@ export function TaskQueue({
               pending={pending}
               onPick={(stage) => pick(current, stage)}
               onDone={() => done(current)}
+              onAnswer={(a) => answer(current, a)}
+              onResale={() => resale(current)}
               onMove={() => setMoving(current)}
               onNext={() => next && choose(next)}
             />
@@ -258,7 +294,20 @@ export function TaskQueue({
           }}
         />
       )}
-      {error && !result && (
+      {asked && (
+        <CourseDialog
+          name={nameOf(asked.task)}
+          answer={asked.answer}
+          pending={pending}
+          error={error}
+          onSave={(note) => saveAnswer(asked.task, asked.answer, note)}
+          onClose={() => {
+            setError(null);
+            setAsked(null);
+          }}
+        />
+      )}
+      {error && !result && !asked && (
         <Toast key={error} tone="danger" onClose={() => setError(null)}>
           {error}
         </Toast>
@@ -342,6 +391,8 @@ function Current({
   pending,
   onPick,
   onDone,
+  onAnswer,
+  onResale,
   onMove,
   onNext,
 }: {
@@ -351,6 +402,8 @@ function Current({
   pending: boolean;
   onPick: (stage: Action) => void;
   onDone: () => void;
+  onAnswer: (a: CourseAnswer) => void;
+  onResale: () => void;
   onMove: () => void;
   onNext: () => void;
 }) {
@@ -450,6 +503,42 @@ function Current({
               );
             })}
           </div>
+        </div>
+      ) : t.course === 'result' ? (
+        <div role="group" aria-labelledby="kurs-natijasi">
+          <h3 id="kurs-natijasi" className="mb-2.5 text-[15px] font-semibold">
+            Mijoz nima dedi?
+          </h3>
+          <div className="grid grid-cols-2 gap-2.5">
+            {ANSWERS.map((a) => (
+              <button
+                key={a.key}
+                type="button"
+                disabled={pending}
+                onClick={() => onAnswer(a.key)}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-[14px] border border-line bg-card px-2 text-[15px] font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:opacity-50"
+              >
+                <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: a.dot }} />
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : t.course === 'resale' ? (
+        <div className="flex flex-wrap gap-2.5">
+          <Button size="lg" className="min-h-[52px] rounded-[14px] px-8" disabled={pending} onClick={onResale}>
+            Qayta sotuvni boshlash
+          </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            className="min-h-[52px] rounded-[14px] px-6"
+            disabled={pending}
+            title="Vazifa yopiladi, yangi karta ochilmaydi"
+            onClick={onDone}
+          >
+            Hozir olmaydi
+          </Button>
         </div>
       ) : (
         <Button size="lg" className="min-h-[52px] self-start rounded-[14px] px-8" disabled={pending} onClick={onDone}>

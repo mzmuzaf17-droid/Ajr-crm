@@ -1,9 +1,11 @@
 'use client';
 import { CalendarClock, ChevronDown, ChevronUp, CircleAlert, Clock } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui';
 import { ClaimWarning } from '@/features/claims/claim-warning';
-import { closeTask, createTask, rescheduleTask } from '@/features/tasks/actions';
+import { closeTask, createTask, rescheduleTask, saveCourseResult, startResale } from '@/features/tasks/actions';
+import { ANSWERS, NOTE_MAX, savedText, type CourseAnswer, type CourseStep } from '@/features/tasks/course';
 import type { ActionResult } from '@/lib/action';
 import { duration, when } from '@/lib/format';
 import { OPEN_STAGES, STAGE_LABEL } from '@/lib/labels';
@@ -25,6 +27,8 @@ export interface TaskView {
   due: string;
   /** "Dilnoza qo‘ygan", or (ROP, admin) who has to do it */
   meta: string;
+  /** B2.4, B2.5: a call planned by the delivery of an order */
+  course: CourseStep | null;
 }
 type Form = { kind: 'close' | 'move'; task: TaskView } | { kind: 'new' };
 
@@ -83,7 +87,9 @@ export function Dock({
       className="relative mx-5 mt-1.5 mb-4 flex-none rounded-[14px] border border-k-field bg-card max-[700px]:mx-2 max-[700px]:mb-2.5"
     >
       {open &&
-        (open.kind === 'close' ? (
+        (open.kind === 'close' && open.task.course === 'result' ? (
+          <AnswerForm key={open.task.id} task={open.task} onDone={done} />
+        ) : open.kind === 'close' ? (
           <CloseForm key={open.task.id} task={open.task} last={tasks.length === 1} onDone={done} />
         ) : open.kind === 'move' ? (
           <MoveForm key={open.task.id} task={open.task} onDone={done} />
@@ -364,6 +370,88 @@ function MoveForm({ task, onDone }: { task: TaskView; onDone: () => void }) {
   );
 }
 
+/** B2.4: "Natija qo‘ng‘irog‘i" ends with what the customer said. */
+function AnswerForm({ task, onDone }: { task: TaskView; onDone: () => void }) {
+  const { act, say } = useCard();
+  const [answer, setAnswer] = useState<CourseAnswer | null>(null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const silent = answer === 'no_answer';
+  const save = async () => {
+    if (saving) return;
+    if (!answer) return setError('Mijoz nima deganini tanlang');
+    if (answer === 'complaint' && !note.trim()) return setError('Shikoyatni qisqa yozing');
+    setSaving(true);
+    const words = silent ? '' : note.trim();
+    const r = await act(() => saveCourseResult(task.id, { result: answer, ...(words ? { note: words } : {}) }));
+    setSaving(false);
+    if (!r.ok) return setError(r.error);
+    onDone();
+    say(savedText(answer, r.data));
+  };
+  return (
+    <Frame name={`Vazifani yopish: ${task.title}`} error={error} onClose={onDone} onSave={() => void save()}>
+      <div className="flex min-h-9 items-center gap-2">
+        <b className="min-w-0 truncate font-semibold">Mijoz nima dedi?</b>
+        <Cancel onClose={onDone} />
+      </div>
+      <Seg
+        className="max-w-full flex-wrap justify-self-start"
+        list={ANSWERS.map((a) => ({
+          key: a.key,
+          label: a.label,
+          on: answer === a.key,
+          go: () => (setAnswer(a.key), setError(null)),
+        }))}
+      />
+      <div className="flex min-h-9 items-center gap-2">
+        {!silent && (
+          <input
+            autoFocus
+            aria-label="Mijoz so‘zi"
+            placeholder={answer === 'complaint' ? 'Nimadan shikoyat qildi?' : 'Mijoz so‘zi, shart emas'}
+            maxLength={NOTE_MAX}
+            value={note}
+            onChange={(e) => (setNote(e.target.value), setError(null))}
+            className={PLAIN}
+          />
+        )}
+        <button type="submit" disabled={saving} className={cx(SAVE, 'ml-auto')}>
+          <CheckIcon size={16} />
+          Saqlash
+        </button>
+      </div>
+    </Frame>
+  );
+}
+
+/** B2.5: the new sale opens on its own card of the Baza. */
+function ResaleLine({ task, onError }: { task: TaskView; onError: (e: string) => void }) {
+  const { act } = useCard();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className={LINE}>
+      <span className="text-subtle">Mijoz yana olmoqchimi?</span>
+      <button
+        type="button"
+        disabled={busy}
+        className={cx(LIGHT, 'border border-k-field')}
+        onClick={async () => {
+          setBusy(true);
+          const r = await act(() => startResale(task.id));
+          if (r.ok) return router.push(`/lid/${r.data!.id}`);
+          setBusy(false);
+          onError(r.error);
+        }}
+      >
+        Qayta sotuvni boshlash
+      </button>
+    </div>
+  );
+}
+
 /** Closing: how it went, the next call, a few words. The stage stays: it is changed in the top row. */
 function CloseForm({
   task,
@@ -378,7 +466,7 @@ function CloseForm({
   const { lead } = useCard();
   const working = OPEN_STAGES.includes(lead.stage);
   const usual = (now: Date): When => ({ ...tomorrow(now), none: !working || !last });
-  const { at, set, error, saving, save } = useWhen(usual, onDone);
+  const { at, set, error, setError, saving, save } = useWhen(usual, onDone);
   const [result, setResult] = useState<'talked' | 'no_answer'>('talked');
   const [note, setNote] = useState('');
   const pick = (r: typeof result) => {
@@ -413,6 +501,7 @@ function CloseForm({
         />
         <Cancel onClose={onDone} />
       </div>
+      {task.course === 'resale' && <ResaleLine task={task} onError={setError} />}
       {working && (
         <div className={LINE}>
           <span className="text-subtle max-[1000px]:w-full">Keyingi qo‘ng‘iroq</span>

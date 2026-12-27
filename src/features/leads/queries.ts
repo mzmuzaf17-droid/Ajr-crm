@@ -3,6 +3,7 @@ import type { Tx } from '@/lib/db';
 import type { Lane, LostReason, Role, SourceKind, Stage, TaskKind } from '@/lib/labels';
 import { LANES } from '@/lib/labels';
 import type { Approval, DeliveryState, FixReason, ReturnReason } from '@/features/delivery/rules';
+import type { CourseResult, CourseStep } from '@/features/tasks/course';
 import type { Caution } from './card/caution-rows';
 import { usualFormat, type PriceFormat, type PriceTable } from './prices';
 
@@ -265,6 +266,9 @@ export interface CardOrder {
   return_reason: ReturnReason | null;
   /** B2.1: delivery day + the longest line (qty × product days) */
   course_end: string | null;
+  /** B2.4: what the customer said in "Natija qo‘ng‘irog‘i" */
+  result: CourseResult | null;
+  result_note: string | null;
 }
 
 /** One order of the customer ("Zakazlar" on the card). */
@@ -293,6 +297,8 @@ export interface OpenTask {
   created_by_name: string | null;
   assignee_id: string | null;
   assignee_name: string | null;
+  /** B2.4, B2.5: a call planned by the delivery of an order */
+  course: CourseStep | null;
 }
 
 /** Another number of the customer: a relative who picks up the phone. */
@@ -359,8 +365,9 @@ export async function leadCard(tx: Tx, id: string) {
                  o.courier_id, k.full_name as courier_name, k.phone as courier_phone, o.return_reason,
                  o.course_end::text, o.approval, o.approval_reason, o.approval_note, o.approved_at,
                  public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at, o.price_format, o.table_total,
-                 public.first_baza_order(o.id) as first_order
-          from public.orders o left join public.couriers k on k.id = o.courier_id where o.id = c.order_id) o) as "order",
+                 public.first_baza_order(o.id) as first_order, r.result, r.note as result_note
+          from public.orders o left join public.couriers k on k.id = o.courier_id
+          left join public.course_results r on r.order_id = o.id where o.id = c.order_id) o) as "order",
        (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
          (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,
                  o.approval, o.approval_reason, o.return_reason, k.full_name as courier_name,
@@ -372,7 +379,8 @@ export async function leadCard(tx: Tx, id: string) {
           from public.v_customer_value v where v.customer_id = c.customer_id) as value,
        (select coalesce(jsonb_agg(to_jsonb(t) order by t.due_at, t.id), '[]'::jsonb)
           from (select id, kind, title, due_at, created_by, public.staff_name(created_by) as created_by_name,
-                       assignee_id, public.staff_name(assignee_id) as assignee_name from public.tasks
+                       assignee_id, public.staff_name(assignee_id) as assignee_name,
+                       (select v.step from public.v_course_tasks v where v.task_id = tasks.id) as course from public.tasks
                  where lead_id = c.id and done_at is null and canceled_at is null order by due_at, id limit 30) t) as tasks,
        (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'name', k.name, 'phone', k.phone_e164) order by k.created_at, k.id), '[]'::jsonb)
           from public.customer_contacts k where k.customer_id = c.customer_id) as contacts,
