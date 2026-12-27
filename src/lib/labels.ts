@@ -73,14 +73,12 @@ const STAGE_VAR: Record<Lane, string> = {
   invalid: 'inv',
 };
 
-/** `solid` carries white text; only inside `.nv` (globals.css). */
-export function stageStyle(s: Lane): { dot: string; bg: string; fg: string; solid: string } {
+export function stageStyle(s: Lane): { dot: string; bg: string; fg: string } {
   const k = STAGE_VAR[s];
   return {
     dot: `var(--st-${k}-dot)`,
     bg: `var(--st-${k}-bg)`,
     fg: `var(--st-${k}-fg)`,
-    solid: `var(--st-${k}-solid)`,
   };
 }
 

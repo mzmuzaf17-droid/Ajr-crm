@@ -18,7 +18,7 @@ import { Overlay } from '@/components/overlay';
 import { Toast } from '@/components/toast';
 import { cx } from '@/components/ui';
 import type { ActionResult } from '@/lib/action';
-import { date, initials, time } from '@/lib/format';
+import { date, faceStyle, initials, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { LANE_LABEL, stageStyle, type Lane, type LostReason, type Stage } from '@/lib/labels';
 import type { Approval, DeliveryState, ReturnReason } from '@/features/delivery/rules';
@@ -127,8 +127,11 @@ function Count({ stage, n }: { stage: Lane; n: number }) {
   return (
     <span
       data-count
-      className="h-[21px] min-w-[26px] shrink-0 rounded-[11px] px-[7px] text-center text-[12.5px] leading-[21px] font-semibold text-white tabular-nums"
-      style={{ background: stageStyle(stage).solid }}
+      className="h-[21px] min-w-[26px] shrink-0 rounded-[11px] px-[7px] text-center text-[12.5px] leading-[21px] font-semibold tabular-nums"
+      style={{
+        background: `color-mix(in srgb, ${stageStyle(stage).dot} 18%, transparent)`,
+        color: stageStyle(stage).fg,
+      }}
     >
       {n}
     </span>
@@ -722,8 +725,8 @@ export function Kanban({
                   style={stageColor(stage)}
                 >
                   <span
-                    className="flex size-8 shrink-0 items-center justify-center rounded-[10px] text-white"
-                    style={{ background: stageStyle(stage).solid }}
+                    className="flex size-8 shrink-0 items-center justify-center rounded-[10px]"
+                    style={{ background: stageStyle(stage).bg, color: stageStyle(stage).fg }}
                   >
                     <Icon className="size-[18px]" />
                   </span>
@@ -814,7 +817,8 @@ function CardFace({
       <span className="flex items-center gap-2.5">
         <span
           aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-n-avatar text-[12.5px] font-semibold text-primary"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold"
+          style={faceStyle(c.full_name)}
         >
           {initials(c.full_name)}
         </span>
@@ -880,7 +884,7 @@ function CardFace({
           aria-label={`${c.full_name}ga qo‘ng‘iroq qilish`}
           title="Qo‘ng‘iroq qilish"
         >
-          <span className={cx(DOT, 'bg-primary-soft text-primary-strong hover:bg-n-chip touch:size-9')}>
+          <span className={cx(DOT, 'bg-muted text-primary hover:bg-primary-soft touch:size-9')}>
             <Phone className="size-3.5 touch:size-4" aria-hidden />
           </span>
         </a>

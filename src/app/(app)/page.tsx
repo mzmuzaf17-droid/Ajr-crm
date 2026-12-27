@@ -38,7 +38,7 @@ function Tabs({ active, phone }: { active: Tab; phone?: boolean }) {
       className={cx(
         'flex h-9 items-center justify-center rounded-[18px] px-4 font-semibold whitespace-nowrap',
         phone && 'flex-1',
-        active === key ? 'bg-primary text-primary-fg' : 'hover:text-primary-strong',
+        active === key ? 'bg-n-strip text-primary-strong shadow-n-card dark:bg-n-on dark:shadow-none' : 'hover:text-primary-strong',
       )}
     >
       {label}

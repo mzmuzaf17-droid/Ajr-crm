@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { faceStyle } from '@/lib/format';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -9,9 +10,9 @@ export function cx(...c: (string | false | null | undefined)[]) {
 type Variant = 'primary' | 'action' | 'outline' | 'ghost' | 'danger' | 'success' | 'soft';
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-primary-fg hover:bg-primary-hover border border-transparent',
-  // The one main action of a screen ("+ Yangi lid"): gold.
+  // The one main action of a screen ("+ Yangi lid"). Tabs and switches are only tinted, so it stands alone.
   action:
-    'bg-action bg-linear-120 from-action to-action-end text-action-fg hover:from-action-hover hover:to-action-hover border border-transparent',
+    'bg-action text-action-fg hover:bg-action-hover border border-transparent',
   outline: 'bg-card text-fg border border-line hover:bg-muted',
   ghost: 'bg-transparent text-fg border border-transparent hover:bg-muted',
   danger: 'bg-danger-solid text-danger-solid-fg border border-transparent hover:bg-danger-solid-hover',
@@ -60,7 +61,7 @@ export const segTrack = (inside = false) =>
 export const segItem = (active: boolean, extra?: string) =>
   cx(
     'flex min-h-9 items-center justify-center rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-colors',
-    active ? 'bg-primary text-primary-fg' : 'text-subtle hover:text-fg',
+    active ? 'bg-primary-soft text-primary-strong' : 'text-subtle hover:text-fg',
     extra,
   );
 
@@ -70,7 +71,7 @@ export function SegCount({ active, children }: { active: boolean; children: Reac
     <span
       className={cx(
         'min-w-6 rounded-full px-1.5 text-center text-xs leading-6 tabular-nums',
-        active ? 'bg-primary-fg/20' : 'bg-muted text-fg',
+        active ? 'bg-primary/15' : 'bg-muted text-fg',
       )}
     >
       {children}
@@ -233,8 +234,8 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-strong"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-bold"
+      style={{ ...faceStyle(name), width: size, height: size, fontSize: Math.round(size * 0.38) }}
     >
       {ini}
     </span>

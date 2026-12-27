@@ -30,12 +30,12 @@ export function ThemeSwitch({ className }: { className?: string }) {
     >
       <span
         aria-hidden
-        className="absolute left-1 size-9 rounded-full bg-primary transition-transform duration-200 ease-out motion-reduce:transition-none dark:translate-x-9"
+        className="absolute left-1 size-9 rounded-full bg-primary-soft transition-transform duration-200 ease-out motion-reduce:transition-none dark:translate-x-9"
       />
-      <span aria-hidden className={cx(face, 'text-primary-fg dark:text-subtle')}>
+      <span aria-hidden className={cx(face, 'text-primary-strong dark:text-subtle')}>
         <Sun className="size-[18px]" />
       </span>
-      <span aria-hidden className={cx(face, 'text-subtle dark:text-primary-fg')}>
+      <span aria-hidden className={cx(face, 'text-subtle dark:text-primary-strong')}>
         <Moon className="size-[17px]" />
       </span>
     </button>

@@ -37,7 +37,7 @@ test('U41 a browser that remembers the removed look "asal" gets the day look and
   expect(await paper()).toMatch(/^#fff(fff)?$/);
   await expect(nightSwitch(page)).not.toBeChecked();
   await nightSwitch(page).click();
-  await expect.poll(paper).toBe('#1f1c16');
+  await expect.poll(paper).toBe('#1f2e40');
 });
 
 test('U41 without the top row: the switch is in "Yana" on a phone and in the menu of the logistics', async ({ page }) => {

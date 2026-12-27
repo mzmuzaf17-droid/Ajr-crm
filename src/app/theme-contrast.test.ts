@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { FACES } from '@/lib/format';
 import { THEMES } from '@/lib/themes';
 
 /**
@@ -226,17 +227,16 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     return m ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), under) : hex(v);
   };
   const page = hex(nav['--background']!);
-  const aside: Record<string, string> = { ...nav, ...block('.nv.nv-side') };
   // The panel is a soft slope: both of its ends must carry the words.
-  const ends = [...aside['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
+  const ends = [...nav['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
     m[1] ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), page) : hex(m[0]),
   );
   it('the panel has two ends', () => expect(ends).toHaveLength(2));
   it.each(['--n-item', '--muted-foreground', '--foreground', '--destructive'])('%s on the panel ≥ 4.5:1', (k) => {
     for (const end of ends) {
-      expect(contrast(hex(aside[k]!), end)).toBeGreaterThanOrEqual(AA);
-      const [r, g, b, a] = [...aside['--n-hover']!.matchAll(/[\d.]+/g)].map(Number) as [number, number, number, number];
-      expect(contrast(hex(aside[k]!), over([r, g, b], a, end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
+      expect(contrast(hex(nav[k]!), end)).toBeGreaterThanOrEqual(AA);
+      const [r, g, b, a] = [...nav['--n-hover']!.matchAll(/[\d.]+/g)].map(Number) as [number, number, number, number];
+      expect(contrast(hex(nav[k]!), over([r, g, b], a, end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
     }
   });
   it.each([
@@ -252,7 +252,7 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     ['--muted-foreground', '--n-pop'],
     ['--destructive', '--n-pop'],
   ])('%s on %s inside the panel ≥ 4.5:1', (k, on) => {
-    expect(contrast(hex(aside[k]!), hex(aside[on]!))).toBeGreaterThanOrEqual(AA);
+    expect(contrast(hex(nav[k]!), hex(nav[on]!))).toBeGreaterThanOrEqual(AA);
   });
   const at = {
     on: lay('--n-on', page),
@@ -306,8 +306,13 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     expect(contrast(hex(nav['--tip-sub']!), hex(nav['--foreground']!))).toBeGreaterThanOrEqual(AA);
     expect(contrast(lay('--n-strip', page), hex(nav['--foreground']!))).toBeGreaterThanOrEqual(AA);
   });
-  it.each(['new', 'na', 'cons', 'cb', 'alm', 'ord', 'lost', 'inv'])('white on the solid stage colour %s', (k) => {
-    expect(contrast([255, 255, 255], hex(nav[`--st-${k}-solid`]!))).toBeGreaterThanOrEqual(AA);
+  it('initials on every avatar tint ≥ 4.5:1', () => {
+    const mix = (k: string, to: Rgb, hue: string) => over(hex(hue), parseInt(nav[k]!, 10) / 100, to);
+    for (const hue of FACES)
+      expect(
+        contrast(mix('--face-ink', hex(nav['--foreground']!), hue), mix('--face-mix', hex(nav['--face-base']!), hue)),
+        hue,
+      ).toBeGreaterThanOrEqual(AA);
   });
 });
 
@@ -335,7 +340,7 @@ describe('themes', () => {
   });
 });
 
-/** The sign-in page (U38): the words over the black stage, on both ends of its gradient. */
+/** The sign-in page (U38): the words over the dark stage, on both ends of its gradient. */
 describe('sign-in stage contrast', () => {
   const base = block('.ks');
   it.each(

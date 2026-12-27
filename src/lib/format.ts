@@ -128,3 +128,23 @@ export function chatWhen(d: Date | string, now: Date = new Date()): string {
   if (diff === 0) return time(d);
   return diff === -1 ? `Kecha, ${time(d)}` : date(d);
 }
+
+/** Hues of the initials; globals.css mixes them down to a quiet tint. No red: on a client it would look like "Atkaz" or "late". */
+export const FACES = ['#2563eb', '#7c3aed', '#be185d', '#0f766e', '#52637a', '#4f46e5', '#0e7490', '#047857'];
+
+/** One name always has one hue. */
+export function faceColor(name: string | null | undefined): string {
+  const key = (name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  let sum = 0;
+  for (const ch of key) sum = (sum * 31 + ch.codePointAt(0)!) >>> 0;
+  return FACES[sum % FACES.length]!;
+}
+
+/** The circle with the initials: a light tint and words of the same hue, so a full board stays calm. */
+export function faceStyle(name: string | null | undefined): { background: string; color: string } {
+  const hue = faceColor(name);
+  return {
+    background: `color-mix(in srgb, ${hue} var(--face-mix), var(--face-base))`,
+    color: `color-mix(in srgb, ${hue} var(--face-ink), var(--foreground))`,
+  };
+}
