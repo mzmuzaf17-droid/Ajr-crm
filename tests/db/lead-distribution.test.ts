@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { loadNews } from '@/features/notifications/queries';
 import type { Driver, Tx } from '@/lib/db/driver';
 import { DEMO_ROOM, DEMO_SOURCES, DEMO_USERS } from '@/lib/db/seed-demo';
 import { asOwner, asUser, freshDb } from './helpers';
@@ -940,6 +941,75 @@ describe('a day off (B4.4: only to operators who are at work)', () => {
       expect(await owner(tx, waits)).toBeNull();
       expect(await off(tx, C, null)).toBe(1);
       expect(await owner(tx, waits)).toBe(C);
+    });
+  });
+
+  describe('the last day off is over: the lead that waited goes to them as soon as somebody opens the CRM', () => {
+    const over = (tx: Tx, who: string) =>
+      tx.q(`update public.users set off_until = (now() at time zone 'Asia/Tashkent')::date - 1 where id = $1`, [who]);
+    const opens = (tx: Tx, uid: string) => as(tx, uid, () => one<number>(tx, 'select public.end_days_off() as r'));
+    /** Everybody at work has their one lead, Charos is off until yesterday, one more lead waits. */
+    async function waiting(tx: Tx) {
+      await bind(tx);
+      await choose(tx, 'quota', 1, 500_000);
+      await off(tx, C, 3);
+      expect(await owners(tx, 2)).toEqual(['A', 'B']);
+      const id = await arrives(tx);
+      expect(await owner(tx, id)).toBeNull();
+      return id;
+    }
+
+    it.each([
+      ['the operator who came back', C],
+      ['a colleague', A],
+      ['the ROP', ROP],
+      ['the admin', ADMIN],
+    ])('%s', async (_, uid) => {
+      await asOwner(db, async (tx) => {
+        const id = await waiting(tx);
+        expect(await opens(tx, uid)).toBe(0); // still off
+        expect(await owner(tx, id)).toBeNull();
+        await over(tx, C);
+        expect(await opens(tx, uid)).toBe(1);
+        expect(await owner(tx, id)).toBe(C);
+        // Once is enough.
+        expect(await one(tx, 'select off_until as r from public.users where id = $1', [C])).toBeNull();
+        expect(await opens(tx, uid)).toBe(0);
+      });
+    });
+
+    it('any page does it before it counts the new leads', async () => {
+      await asOwner(db, async (tx) => {
+        const id = await waiting(tx);
+        await over(tx, C);
+        const news = await as(tx, C, () => loadNews(tx, { id: C, role: 'operator' }, []));
+        expect(news.leads.map((l) => l.id)).toEqual([id]);
+      });
+    });
+
+    it('not from another room; the logistics and a person who left may not', async () => {
+      await asOwner(db, async (tx) => {
+        const id = await waiting(tx);
+        await over(tx, C);
+        expect(await opens(tx, DEMO_USERS.rop)).toBe(0);
+        expect(await opens(tx, DEMO_USERS.operator)).toBe(0);
+        expect(await owner(tx, id)).toBeNull();
+      });
+      for (const uid of [DEMO_USERS.logistics, LEFT])
+        await asOwner(db, async (tx) => {
+          await expect(opens(tx, uid)).rejects.toThrow(/FORBIDDEN|UNAUTHORIZED|AUTH/);
+        });
+    });
+
+    it('by hand: the ROP gives the leads, nothing moves by itself', async () => {
+      await asOwner(db, async (tx) => {
+        await bind(tx);
+        await choose(tx, 'manual');
+        const id = await arrives(tx);
+        await over(tx, C);
+        expect(await opens(tx, C)).toBe(0);
+        expect(await owner(tx, id)).toBeNull();
+      });
     });
   });
 
