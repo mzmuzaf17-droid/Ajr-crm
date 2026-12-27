@@ -491,6 +491,15 @@ Muzaffar 3 ta maketdan **A (Navbat)** ni tanladi. Tartibi 4.3 da; U27 dagi vazif
 - **Baza (faqat qo'shuvchi):** `20261231000000_u42_task_queue.sql` — `v_tasks_done_today`, `v_lead_calls` (ikkalasi ham foydalanuvchining o'z ruxsati bilan) va bitta indeks. Qaytarish — oldingi commitga.
 - Tekshirish: `tests/db/call-queue.test.ts`, `src/features/tasks/next.test.ts`, `tests/e2e/calls.spec.ts`.
 
+### UX tuzatish 19 (2026-12-27) — U43: ikki rejimning yangi ranglari
+Namuna: Muzaffar yuborgan 6 ta rasm ("dark mode bilan light mode shunga yaqin va bundan ham yaxshiroq").
+
+- **Kunduzgi:** osmon rang gradient fon, oq kartalar, yarim shaffof yon panel va ustunlar. **Tungi:** to'q ko'k fon, chetlarida ko'k va yashil nur. Oldingi qora-oltin ranglar o'rniga asosiy rang — ko'k; oltin faqat logotipda.
+- **Yon panel** rejimga qarab o'zgaradi (oldin doim qora edi); logotip o'zining to'q katagida turadi. Kirish sahifasi to'q ko'k.
+- **Doska:** ustun boshi bosqich rangiga ozgina bo'yaladi. **Avatar:** har ismning o'z rangi bor (`faceColor`); qizil ishlatilmaydi, chunki u "Atkaz" va "kechikdi" ma'nosida.
+- Namunadagi katta rasmli banner qo'yilmadi: bosh ekranda ish ro'yxatini pastga suradi.
+- Joylashuv, tugmalar va biznes qoidalari o'zgarmadi. Kontrast: `src/app/theme-contrast.test.ts`.
+
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 
 Kontekst: AJR CRM ishlamay qolgan alohida ERP o'rnini bosadi. 100+ operator, 6–7 ROP. Operatorlar amoCRM'dan keldi: karta pastidagi yozuv qatori, sodda voronka, vazifa/eslatmalarni yaxshi ko'rgan. Muammolar: Kanbanda lid topish, kartada ish sekin, "kimga qachon" noaniq, ko'z charchaydi. Kompyuterlar aralash (1366×768 va 1920×1080).

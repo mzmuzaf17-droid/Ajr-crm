@@ -128,3 +128,14 @@ export function chatWhen(d: Date | string, now: Date = new Date()): string {
   if (diff === 0) return time(d);
   return diff === -1 ? `Kecha, ${time(d)}` : date(d);
 }
+
+/** White initials read on each of them (4.5:1). No red: on a client it would look like "Atkaz" or "late". */
+const FACES = ['#2563eb', '#7c3aed', '#be185d', '#0f766e', '#b45309', '#4f46e5', '#0e7490', '#047857'];
+
+/** The circle behind the initials: one name always has one colour. */
+export function faceColor(name: string | null | undefined): string {
+  const key = (name ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  let sum = 0;
+  for (const ch of key) sum = (sum * 31 + ch.codePointAt(0)!) >>> 0;
+  return FACES[sum % FACES.length]!;
+}

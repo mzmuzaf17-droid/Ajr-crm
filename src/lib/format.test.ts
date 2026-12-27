@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { date, dueTone, duration, fromLocal, groupDigits, localDateISO, money, oneLine, pct, shortWhen, when } from './format';
+import { date, dueTone, duration, fromLocal, groupDigits, localDateISO, money, oneLine, pct, shortWhen, when, faceColor } from './format';
 
 describe('format (docs/ui.md 7)', () => {
   it('money uses spaces and so‘m', () => expect(money(760000)).toBe('760 000 so‘m'));
@@ -51,4 +51,13 @@ describe('shortWhen (kanban chip)', () => {
     expect(shortWhen('2026-11-30T05:00:00Z', now)).toBe('ertaga');
   });
   it('other days → short date', () => expect(shortWhen('2026-12-07T05:00:00Z', now)).toBe('7-dek'));
+});
+
+describe('faceColor', () => {
+  it('gives one person the same colour every time, and people different ones', () => {
+    expect(faceColor('Madina Karimova')).toBe(faceColor(' madina  karimova '));
+    const names = ['Madina', 'Sevara', 'Iroda', 'Feruza', 'Zuhra', 'Sherzod', 'Nilufar', 'Bekzod', 'Lola', 'Rustam'];
+    expect(new Set(names.map(faceColor)).size).toBeGreaterThan(4);
+  });
+  it('works without a name', () => expect(faceColor(null)).toMatch(/^#[0-9a-f]{6}$/));
 });

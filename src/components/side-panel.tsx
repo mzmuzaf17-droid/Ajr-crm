@@ -6,7 +6,7 @@ import { useRef } from 'react';
 import type { News } from '@/features/notifications/queries';
 import { money } from '@/lib/format';
 import { STAGE_LABEL, stageStyle } from '@/lib/labels';
-import { LogoMark } from './logo';
+import { LogoTile } from './logo';
 import { badgeText, isActive, navItems, type NavItem } from './nav-items';
 import { OperatorMenu, type Person } from './operator-menu';
 import { cx } from './ui';
@@ -84,7 +84,7 @@ export function SidePanel({
     <aside
       aria-label="Yon panel"
       className={cx(
-        'nv nv-side fixed inset-y-3 left-3 z-40 hidden flex-col rounded-[22px] bg-n-side p-2.5 leading-[1.35] shadow-n-side transition-[width] duration-[180ms] ease-[ease] lg:flex print:hidden!',
+        'nv fixed inset-y-3 left-3 z-40 hidden flex-col rounded-[22px] bg-n-side p-2.5 leading-[1.35] shadow-n-side transition-[width] duration-[180ms] ease-[ease] lg:flex print:hidden!',
         folded ? 'w-16' : 'w-[228px]',
       )}
     >
@@ -98,7 +98,7 @@ export function SidePanel({
             title="Panelni ochish"
             className="group relative flex size-11 items-center justify-center rounded-xl hover:bg-n-hover"
           >
-            <LogoMark className="h-auto w-11 transition-opacity group-hover:opacity-20" />
+            <LogoTile className="transition-opacity group-hover:opacity-20" />
             <PanelLeftOpen
               className="absolute size-5 text-fg opacity-0 transition-opacity group-hover:opacity-100"
               aria-hidden
@@ -106,7 +106,7 @@ export function SidePanel({
           </button>
         ) : (
           <>
-            <LogoMark className="h-auto w-11 shrink-0" />
+            <LogoTile />
             <span className="flex min-w-0 flex-1 items-center gap-2 text-[16px] font-semibold whitespace-nowrap">
               <span>AJR CRM</span>
               {demo && (

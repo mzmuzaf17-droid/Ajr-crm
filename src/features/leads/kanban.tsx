@@ -18,7 +18,7 @@ import { Overlay } from '@/components/overlay';
 import { Toast } from '@/components/toast';
 import { cx } from '@/components/ui';
 import type { ActionResult } from '@/lib/action';
-import { date, initials, time } from '@/lib/format';
+import { date, faceColor, initials, time } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { LANE_LABEL, stageStyle, type Lane, type LostReason, type Stage } from '@/lib/labels';
 import type { Approval, DeliveryState, ReturnReason } from '@/features/delivery/rules';
@@ -814,7 +814,8 @@ function CardFace({
       <span className="flex items-center gap-2.5">
         <span
           aria-hidden
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-n-avatar text-[12.5px] font-semibold text-primary"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full text-[12.5px] font-semibold text-white"
+          style={{ background: faceColor(c.full_name) }}
         >
           {initials(c.full_name)}
         </span>

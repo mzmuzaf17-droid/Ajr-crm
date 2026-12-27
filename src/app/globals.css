@@ -12,41 +12,37 @@
    Contrast is checked by src/app/theme-contrast.test.ts. */
 :root,
 .light {
-  --background: #f6f3ec;
-  --page:
-    
-    radial-gradient(
-      ellipse 70% 80% at 100% 0%,
-      rgb(233 185 73 / 0.2),
-      rgb(233 185 73 / 0.1) 36%,
-      rgb(233 185 73 / 0)
-    ),
-    linear-gradient(#f6f3ec, #f6f3ec);
+  --background: #d3e4fc;
+  --page: 
+    radial-gradient(ellipse 60% 70% at 100% 0%, rgb(96 165 250 / 0.45), rgb(96 165 250 / 0) 72%),
+    radial-gradient(ellipse 45% 60% at 0% 100%, rgb(125 185 252 / 0.4), rgb(125 185 252 / 0) 72%),
+    radial-gradient(ellipse 50% 45% at 35% 0%, rgb(240 247 255 / 0.7), rgb(240 247 255 / 0) 72%),
+    linear-gradient(#d3e4fc, #d3e4fc);
   --card: #ffffff;
-  --card-shadow: 0 10px 28px rgb(100 91 68 / 0.09);
+  --card-shadow: 0 8px 24px rgb(37 84 160 / 0.1);
   /* Panels lie softly on the page: no line in the light looks, a quiet one in the dark. */
   --panel-line: transparent;
   /* Board columns: half see-through over the page colour. */
-  --lane: rgb(255 255 255 / 0.5);
-  --muted: #f5f1e8;
-  --border: #e7e0d1;
-  --foreground: #1b1916;
-  --muted-foreground: #57534a;
+  --lane: rgb(255 255 255 / 0.42);
+  --muted: #edf3fc;
+  --border: #d8e3f4;
+  --foreground: #0f1b33;
+  --muted-foreground: #414f68;
   /* --primary fills buttons and the chosen tab; --link is the same idea as text, icon and focus ring. */
-  --primary: #24211d;
-  --primary-hover: #3d3831;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
   --primary-foreground: #ffffff;
-  --link: #725009;
-  --primary-strong: #6a4a06;
-  --primary-soft: #f8e8bd;
+  --link: #1e40af;
+  --primary-strong: #1e40af;
+  --primary-soft: #dbe8ff;
   /* The one main action of a screen. */
-  --action: #e9b949;
-  --action-end: #e9b949;
-  --action-hover: #dda932;
-  --action-foreground: #1b1916;
-  --sidebar: #1b1916;
-  --sidebar-foreground: #cfc8b8;
-  --destructive: #a81e1e;
+  --action: #2563eb;
+  --action-end: #1d4ed8;
+  --action-hover: #1e40af;
+  --action-foreground: #ffffff;
+  --sidebar: #0f1f3d;
+  --sidebar-foreground: #c3d2ea;
+  --destructive: #991b1b;
   --success: #12703a;
   --warning: #9a4708;
   /* Soft notices and solid buttons for the three status tones. */
@@ -57,20 +53,20 @@
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #dfe8ff;
   /* The customer card: the phone button, own name, and names by role. */
-  --call: #24211d;
-  --call-hover: #3d3831;
+  --call: #2563eb;
+  --call-hover: #1d4ed8;
   --call-foreground: #ffffff;
   --own-name: #2f50c6;
   --role-rop: #5a3da0;
   --role-admin: #0f5d57;
-  --pane-scroll-thumb: #beb5a0;
+  --pane-scroll-thumb: #a3b8d8;
   /* Kanban board: the horizontal scroll bar is a real control, always shown. */
-  --board-scroll-thumb: #7b7361;
-  --board-scroll-track: #e6e1d7;
+  --board-scroll-thumb: #577cb0;
+  --board-scroll-track: #dfeafb;
   /* The home screen (U34): the line and the current month, the other months, and the fill under the line. */
-  --chart-main: #24211d;
-  --chart-soft: #e9b949;
-  --chart-fill: 0.1;
+  --chart-main: #2563eb;
+  --chart-soft: #a9c8fb;
+  --chart-fill: 0.14;
   --st-new-dot: #16a34a; --st-new-bg: #dcfce7; --st-new-fg: #166534;
   --st-na-dot: #e11d48; --st-na-bg: #ffe4e6; --st-na-fg: #9f1239;
   --st-cons-dot: #d97706; --st-cons-bg: #fef3c7; --st-cons-fg: #92400e;
@@ -81,41 +77,38 @@
   --st-lost-dot: #dc2626; --st-lost-bg: #fee2e2; --st-lost-fg: #991b1b;
   --st-inv-dot: #7d8ea1; --st-inv-bg: #e6edf3; --st-inv-fg: #4b5d70;
   color-scheme: light;
+  --brand-tile: #0f1f3d;
 }
 
 
 .dark {
-  --background: #12110f;
-  --page:
-    
-    radial-gradient(
-      ellipse 70% 80% at 100% 0%,
-      rgb(233 185 73 / 0.13),
-      rgb(233 185 73 / 0.06) 36%,
-      rgb(233 185 73 / 0)
-    ),
-    linear-gradient(#12110f, #12110f);
-  --card: #1f1c16;
-  --card-shadow: inset 0 1px 0 rgb(205 186 143 / 0.1);
-  --panel-line: #383429;
-  --lane: rgb(31 28 22 / 0.55);
-  --muted: #2a271e;
-  --border: #3e392d;
-  --foreground: #eeebe3;
-  --muted-foreground: #b6afa0;
-  --primary: #e9b949;
-  --primary-hover: #f2ca68;
-  --primary-foreground: #1b1916;
-  --link: #f0cb74;
-  --primary-strong: #f5d68c;
-  --primary-soft: #3d3218;
-  --action: #e9b949;
-  --action-end: #e9b949;
-  --action-hover: #dda932;
-  --action-foreground: #1b1916;
-  --sidebar: #1b1812;
-  --sidebar-foreground: #bcb5a5;
-  --destructive: #ff8f8a;
+  --background: #0a1930;
+  --page: 
+    radial-gradient(ellipse 55% 60% at 100% 0%, rgb(37 99 235 / 0.45), rgb(37 99 235 / 0) 72%),
+    radial-gradient(ellipse 50% 60% at 0% 0%, rgb(13 148 136 / 0.43), rgb(13 148 136 / 0) 72%),
+    radial-gradient(ellipse 45% 50% at 75% 100%, rgb(13 148 136 / 0.42), rgb(13 148 136 / 0) 72%),
+    linear-gradient(#0a1930, #0a1930);
+  --card: #17263f;
+  --card-shadow: inset 0 1px 0 rgb(170 200 255 / 0.08), 0 10px 26px rgb(3 10 25 / 0.28);
+  --panel-line: #2a3c5b;
+  --lane: rgb(28 47 78 / 0.55);
+  --muted: #21334f;
+  --border: #30435f;
+  --foreground: #eef4ff;
+  --muted-foreground: #b3c1d8;
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --link: #9cc6ff;
+  --primary-strong: #bdd8ff;
+  --primary-soft: #1d3a6d;
+  --action: #2563eb;
+  --action-end: #1d4ed8;
+  --action-hover: #1e40af;
+  --action-foreground: #ffffff;
+  --sidebar: #101f38;
+  --sidebar-foreground: #b8c6dd;
+  --destructive: #ffa29d;
   --success: #6fd998;
   --warning: #f0b964;
   --danger-bg: #48202c; --danger-fg: #ffc2bd; --danger-border: #7a3140;
@@ -124,16 +117,16 @@
   --success-bg: #123222; --success-fg: #86dda6; --success-border: #1f5f3d;
   --success-solid: #15803d; --success-solid-hover: #166534; --success-solid-fg: #ffffff;
   --own-note: #223060;
-  --call: #4a4030;
-  --call-hover: #5a4e3b;
+  --call: #2563eb;
+  --call-hover: #1d4ed8;
   --own-name: #a3bcff;
   --role-rop: #c3aaf6;
   --role-admin: #6fd3c0;
-  --pane-scroll-thumb: #69614f;
-  --board-scroll-thumb: #988a6a;
-  --board-scroll-track: #2d281f;
-  --chart-main: #e9b949;
-  --chart-soft: #7d6a3e;
+  --pane-scroll-thumb: #4c6489;
+  --board-scroll-thumb: #6d8ab8;
+  --board-scroll-track: #1a2b47;
+  --chart-main: #5b9bff;
+  --chart-soft: #33568f;
   --chart-fill: 0.22;
   --st-new-dot: #34c38f; --st-new-bg: #10352e; --st-new-fg: #7ee2b8;
   --st-na-dot: #ff6b8a; --st-na-bg: #3a1d2e; --st-na-fg: #ffb3c7;
@@ -145,6 +138,7 @@
   --st-lost-dot: #ef4444; --st-lost-bg: #3a1a22; --st-lost-fg: #fca5a5;
   --st-inv-dot: #8c9bae; --st-inv-bg: #222d4c; --st-inv-fg: #bfcbe4;
   color-scheme: dark;
+  --brand-tile: #0b1730;
 }
 
 @theme inline {
@@ -211,41 +205,41 @@
 /* ---- The customer card (U31), measured from the approved picture (docs/design/kartochka): `.kc` is put on the card,
    its pop-ups and the order window. It has its own softer lines and greys and a few surfaces nothing else uses. */
 .kc {
-  --muted-foreground: #615d53;
-  --link: #725009;
-  --border: #ece9e3;
-  --muted: #f4f2ed;
-  --own-name: #2f50c6;
-  --k-hint: #706c62;
-  --k-field: #dbd6cb;
-  --k-strong: #38352c;
-  --k-dim: #c6bfaf;
-  --k-thread: #beb5a0;
-  --k-now: #f3ead2;
-  --k-passed: #f6dc98;
+  --muted-foreground: #4b5a74;
+  --link: #1d4ed8;
+  --border: #dfe8f6;
+  --muted: #eff4fc;
+  --own-name: #4338ca;
+  --k-hint: #5a6983;
+  --k-field: #bfcee7;
+  --k-strong: #1c2c48;
+  --k-dim: #a6b5cf;
+  --k-thread: #97a9c7;
+  --k-now: #ffffff;
+  --k-passed: #cfe0ff;
   --k-panel: #ffffff;
-  --k-panel-shadow: 0 10px 28px rgb(100 91 68 / 0.09);
-  --k-side: rgb(255 255 255 / 0.5);
+  --k-panel-shadow: 0 8px 24px rgb(37 84 160 / 0.1);
+  --k-side: rgb(255 255 255 / 0.55);
   --k-side-shadow: none;
   --k-sheet: #ffffff;
-  --k-sheet-shadow: 0 4px 16px rgb(100 91 68 / 0.06);
+  --k-sheet-shadow: 0 4px 16px rgb(46 74 122 / 0.06);
   --k-pop: #ffffff;
-  --k-shade: rgb(85 77 56 / 0.18);
-  --k-track: #f1eee7;
+  --k-shade: rgb(39 62 102 / 0.18);
+  --k-track: #e3eaf5;
   --k-on: #ffffff;
-  --k-avatar: #ebe7dd;
+  --k-avatar: #d8e1f0;
   --k-me: #f0f4ff;
   --k-reply: #e4e9ff;
-  --k-task: #fbeecb;
+  --k-task: #fdf0d3;
   --k-late: #ffe0de;
   --k-late-fg: #96231c;
   --k-tick: rgb(255 255 255 / 0.55);
-  --k-wave: #b0a68e;
-  --k-played: #24211d;
+  --k-wave: #8297bc;
+  --k-played: #2563eb;
   --k-courier: #83460f;
   --k-logistics: #0f5d57;
   --k-warn: #b45309;
-  --k-veil: rgb(36 32 23 / 0.42);
+  --k-veil: rgb(16 26 43 / 0.42);
   --k-hover: rgb(255 255 255 / 0.8);
   /* tints of the accent: n% over --k-base */
   --k-base: #ffffff;
@@ -254,46 +248,46 @@
 }
 .dark .kc,
 .dark.kc {
-  --muted-foreground: #beb7a8;
-  --link: #f0cb74;
-  --border: rgb(197 175 125 / 0.14);
-  --muted: rgb(191 167 113 / 0.1);
-  --card: #29261d;
+  --muted-foreground: #b9c7dd;
+  --link: #9cc6ff;
+  --border: rgb(133 153 189 / 0.14);
+  --muted: rgb(121 144 183 / 0.1);
+  --card: #1c2d49;
   --own-note: rgb(74 112 255 / 0.21);
   --own-name: #a3bcff;
   --role-rop: #c0a8f5;
-  --k-hint: #aea797;
-  --k-field: rgb(197 175 125 / 0.27);
-  --k-strong: #dad5c9;
-  --k-dim: #736c5d;
-  --k-thread: #69614f;
-  --k-now: #1b1916;
-  --k-passed: #4a3c1a;
-  --k-panel: rgb(32 29 22 / 0.8);
-  --k-panel-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.11), inset 0 1px 0 rgb(205 186 143 / 0.1);
-  --k-side: rgb(25 22 16 / 0.64);
-  --k-side-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.09), inset 0 1px 0 rgb(205 186 143 / 0.08);
-  --k-sheet: rgb(188 164 106 / 0.075);
-  --k-sheet-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.06), inset 0 1px 0 rgb(205 186 143 / 0.05);
-  --k-pop: #2b271e;
-  --k-shade: rgb(8 7 4 / 0.6);
-  --k-track: rgb(191 167 113 / 0.1);
-  --k-on: #4c4637;
-  --k-avatar: #403a2e;
+  --k-hint: #879bbe;
+  --k-field: rgb(133 153 189 / 0.27);
+  --k-strong: #bdcce6;
+  --k-dim: #496087;
+  --k-thread: #405578;
+  --k-now: #ffffff;
+  --k-passed: #1d3a6d;
+  --k-panel: rgb(23 38 63 / 0.88);
+  --k-panel-shadow: inset 0 0 0 1px rgb(150 168 198 / 0.11), inset 0 1px 0 rgb(150 168 198 / 0.1);
+  --k-side: rgb(19 33 57 / 0.78);
+  --k-side-shadow: inset 0 0 0 1px rgb(150 168 198 / 0.09), inset 0 1px 0 rgb(150 168 198 / 0.08);
+  --k-sheet: rgb(115 138 179 / 0.075);
+  --k-sheet-shadow: inset 0 0 0 1px rgb(150 168 198 / 0.06), inset 0 1px 0 rgb(150 168 198 / 0.05);
+  --k-pop: #1b2c48;
+  --k-shade: rgb(3 5 9 / 0.6);
+  --k-track: rgb(121 144 183 / 0.1);
+  --k-on: #35507c;
+  --k-avatar: #1e3050;
   --k-me: #2a3f86;
   --k-reply: #223267;
-  --k-task: rgb(191 167 113 / 0.13);
+  --k-task: rgb(121 144 183 / 0.13);
   --k-late: #48202c;
   --k-late-fg: #ffa8a1;
   --k-tick: rgb(255 255 255 / 0.05);
-  --k-wave: #7e755f;
-  --k-played: #f0cb74;
+  --k-wave: #4d6690;
+  --k-played: #93c0ff;
   --k-courier: #eab27c;
   --k-logistics: #7fd3c8;
   --k-warn: #eba24e;
-  --k-veil: rgb(10 9 6 / 0.68);
+  --k-veil: rgb(4 7 12 / 0.68);
   --k-hover: rgb(255 255 255 / 0.1);
-  --k-base: #29261d;
+  --k-base: #1c2d49;
   --k-f: 1.35;
   --st-new-dot: #4fc27c;
   --st-na-dot: #f0718b;
@@ -408,27 +402,27 @@
 /* ---- Side panel, top strip, lead board and "Xabarlar" (U33), measured from the approved picture: `.nv` is put on
    each of them. Softer greys and lines than the rest of the CRM, and a few surfaces nothing else uses. */
 .nv {
-  --muted-foreground: #615d53;
-  --link: #725009;
-  --border: #ece9e3;
-  --muted: #f4f2ed;
-  --n-side: linear-gradient(180deg, rgb(249 247 242 / 0.92), rgb(240 235 222 / 0.8));
-  --n-side-shadow: 0 10px 28px rgb(100 91 68 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.7);
-  --n-item: #524e45;
+  --muted-foreground: #46546d;
+  --link: #1d4ed8;
+  --border: #dfe8f6;
+  --muted: #eff4fc;
+  --n-side: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(238 245 255 / 0.7));
+  --n-side-shadow: 0 10px 28px rgb(37 84 160 / 0.12), inset 0 0 0 1px rgb(255 255 255 / 0.75);
+  --n-item: #3c4a63;
   --n-on: #ffffff;
-  --n-on-shadow: 0 2px 8px rgb(100 91 68 / 0.09);
-  --n-hover: rgb(255 255 255 / 0.6);
-  --n-face: #e3dbc9;
-  --n-chip: #f8e8bd;
+  --n-on-shadow: 0 3px 10px rgb(37 84 160 / 0.14);
+  --n-hover: rgb(255 255 255 / 0.7);
+  --n-face: #d6e4fb;
+  --n-chip: #dbe8ff;
   --n-late: #ffe0de;
   --n-late-fg: #96231c;
-  --n-field: #dbd6cb;
+  --n-field: #bfcee7;
   --n-strip: #ffffff;
-  --n-strip-shadow: 0 10px 28px rgb(100 91 68 / 0.09);
+  --n-strip-shadow: 0 10px 28px rgb(46 74 122 / 0.09);
   --n-pop: #ffffff;
   --n-card: #ffffff;
-  --n-card-shadow: 0 2px 8px rgb(100 91 68 / 0.05);
-  --n-avatar: #ebe7dd;
+  --n-card-shadow: 0 2px 8px rgb(46 74 122 / 0.05);
+  --n-avatar: #dde9fc;
   --n-tile: 15%;
   /* A stage colour that carries white text (the counts): the dot, darkened until 4.6:1. */
   --st-new-solid: #158542;
@@ -441,25 +435,25 @@
   --st-lost-solid: #dc2626;
   --st-inv-solid: #667487;
   /* The home screen (U40): the cards, the wave of "Savdo", where the orders are. */
-  --n-glass: rgb(255 255 255 / 0.65);
-  --n-island: 0 12px 30px rgb(60 50 20 / 0.2);
+  --n-glass: rgb(255 255 255 / 0.62);
+  --n-island: 0 12px 30px rgb(22 35 58 / 0.2);
   --wave-fill: 0.2;
-  --chart-prev: #c3b68f;
-  --chart-grid: #f1ede3;
-  --chart-base: #ddd6c6;
-  --tip-sub: #ddd8cb;
-  --ord-won: #24211d;
-  --ord-way: #e9b949;
-  --ord-lost: #d2503c;
+  --chart-prev: #8fa2c3;
+  --chart-grid: #e1e7f3;
+  --chart-base: #bdcce6;
+  --tip-sub: #c9d7ee;
+  --ord-won: #0f8a5f;
+  --ord-way: #f0a91b;
+  --ord-lost: #dc4646;
   --kpi-base: #ffffff;
   --kpi-edge: inset 0 0 0 1px rgb(255 255 255 / 0.9);
   --kpi-pill: rgb(255 255 255 / 0.82);
-  --kpi-main-a: #5a4a1c;
-  --kpi-main-b: #24211d;
-  --kpi-main-c: #332e25;
+  --kpi-main-a: #1d4ed8;
+  --kpi-main-b: #2563eb;
+  --kpi-main-c: #1e40af;
   --kpi-main: radial-gradient(ellipse 60% 150% at 100% 0%, var(--kpi-main-a), transparent), linear-gradient(115deg, var(--kpi-main-b), var(--kpi-main-c));
-  --kpi-main-sub: #f1eadb;
-  --kpi-main-shadow: 0 14px 30px rgb(60 50 20 / 0.2);
+  --kpi-main-sub: #eef4ff;
+  --kpi-main-shadow: 0 14px 30px rgb(29 78 216 / 0.28);
   --kpi-lead: #fbd9ae;
   --kpi-lead-chip: #fcdfba;
   --kpi-lead-ic: #9c4505;
@@ -480,29 +474,29 @@
 }
 .dark .nv,
 .dark.nv {
-  --muted-foreground: #b6afa0;
-  --link: #f0cb74;
-  --border: rgb(197 175 125 / 0.14);
-  --muted: rgb(191 167 113 / 0.1);
+  --muted-foreground: #b3c1d8;
+  --link: #9cc6ff;
+  --border: rgb(133 153 189 / 0.14);
+  --muted: rgb(121 144 183 / 0.1);
   --destructive: #ffa8a1;
-  --lane: rgb(25 22 16 / 0.64);
-  --n-side: linear-gradient(180deg, #242019, #1e1b15);
-  --n-side-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.11), inset 0 1px 0 rgb(205 186 143 / 0.1);
-  --n-item: #d3cdbe;
-  --n-on: #3d3218;
+  --lane: rgb(28 47 78 / 0.5);
+  --n-side: linear-gradient(180deg, rgb(28 50 84 / 0.72), rgb(20 38 68 / 0.6));
+  --n-side-shadow: inset 0 0 0 1px rgb(150 168 198 / 0.11), inset 0 1px 0 rgb(150 168 198 / 0.1);
+  --n-item: #c9d6ea;
+  --n-on: #24406f;
   --n-on-shadow: none;
-  --n-hover: rgb(191 167 113 / 0.09);
-  --n-face: #4d4738;
-  --n-chip: #54441f;
-  --n-late: #48202c;
+  --n-hover: rgb(121 144 183 / 0.09);
+  --n-face: #2d4468;
+  --n-chip: #2b4a80;
+  --n-late: #4a2030;
   --n-late-fg: #ffa8a1;
-  --n-field: rgb(197 175 125 / 0.27);
-  --n-strip: #201d16;
-  --n-strip-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.11), inset 0 1px 0 rgb(205 186 143 / 0.1);
-  --n-pop: #2c281e;
-  --n-card: #29261d;
-  --n-card-shadow: inset 0 0 0 1px rgb(205 186 143 / 0.06);
-  --n-avatar: #403a2e;
+  --n-field: rgb(133 153 189 / 0.27);
+  --n-strip: #17263f;
+  --n-strip-shadow: inset 0 0 0 1px rgb(150 168 198 / 0.11), inset 0 1px 0 rgb(150 168 198 / 0.1);
+  --n-pop: #1b2c48;
+  --n-card: #1f3150;
+  --n-card-shadow: inset 0 0 0 1px rgb(160 195 255 / 0.12);
+  --n-avatar: #2a4066;
   --n-tile: 24%;
   --st-new-dot: #4fc27c;
   --st-na-dot: #f0718b;
@@ -522,23 +516,23 @@
   --st-ord-solid: #30807e;
   --st-lost-solid: #b45a5c;
   --st-inv-solid: #677285;
-  --n-glass: rgb(191 167 113 / 0.12);
-  --n-island: inset 0 0 0 1px rgb(205 186 143 / 0.18), 0 12px 30px rgb(10 9 6 / 0.5);
+  --n-glass: rgb(121 144 183 / 0.12);
+  --n-island: inset 0 0 0 1px rgb(150 168 198 / 0.18), 0 12px 30px rgb(4 7 12 / 0.5);
   --wave-fill: 0.3;
-  --chart-prev: #80775f;
-  --chart-grid: rgb(197 175 125 / 0.09);
-  --chart-base: rgb(197 175 125 / 0.24);
-  --tip-sub: #57503f;
-  --ord-won: #e9b949;
-  --ord-way: #8a7440;
-  --ord-lost: #e8695f;
-  --kpi-base: #201d16;
-  --kpi-edge: inset 0 0 0 1px rgb(205 186 143 / 0.13);
-  --kpi-pill: rgb(235 220 185 / 0.13);
-  --kpi-main-a: #7a5f1c;
-  --kpi-main-b: #3d3218;
-  --kpi-main-c: #4a3c1a;
-  --kpi-main-shadow: inset 0 0 0 1px rgb(233 185 73 / 0.24);
+  --chart-prev: #4e6791;
+  --chart-grid: rgb(133 153 189 / 0.09);
+  --chart-base: rgb(133 153 189 / 0.24);
+  --tip-sub: #3d4d68;
+  --ord-won: #34b27f;
+  --ord-way: #d9981c;
+  --ord-lost: #ec6a6a;
+  --kpi-base: #17263f;
+  --kpi-edge: inset 0 0 0 1px rgb(150 168 198 / 0.13);
+  --kpi-pill: rgb(188 204 232 / 0.13);
+  --kpi-main-a: #1d4ed8;
+  --kpi-main-b: #2563eb;
+  --kpi-main-c: #1e40af;
+  --kpi-main-shadow: inset 0 0 0 1px rgb(147 192 255 / 0.35), 0 12px 28px rgb(37 99 235 / 0.25);
   --kpi-lead: #4d331c;
   --kpi-lead-chip: #4a3826;
   --kpi-lead-ic: #f6b468;
@@ -555,33 +549,6 @@
   --kpi-ok-chip: #264334;
   --kpi-ok-ic: #68dbb0;
   --kpi-ok-ln: #43c596;
-}
-/* The side panel is the black of the seed in every look, so it carries its own light words. */
-.nv.nv-side {
-  --foreground: #f7f2e6;
-  --muted-foreground: #b5ac99;
-  --destructive: #ffaba4;
-  --warning: #f0c26a;
-  --link: #f0cb74;
-  --primary: #e9b949;
-  --primary-foreground: #1b1916;
-  --primary-strong: #f5d68c;
-  --primary-soft: #43371b;
-  --border: rgb(255 240 205 / 0.14);
-  --muted: rgb(255 240 205 / 0.12);
-  --n-side: linear-gradient(180deg, #23201b, #171512);
-  --n-side-shadow: 0 10px 28px rgb(30 24 10 / 0.16);
-  --n-item: #d8d0bf;
-  --n-on: #3a3019;
-  --n-on-shadow: none;
-  --n-hover: rgb(255 240 205 / 0.08);
-  --n-face: #4a3d20;
-  --n-chip: #55461f;
-  --n-late: #5a2320;
-  --n-late-fg: #ffc4be;
-  --n-avatar: #4a3d20;
-  /* What opens from the panel is black too, or its light words would lie on white. */
-  --n-pop: #2c281e;
 }
 @theme inline {
   --color-n-item: var(--n-item);
@@ -745,6 +712,8 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
   min-width: 236px;
   max-width: 320px;
   border-top: 3px solid var(--ajr-stage);
+  /* The head of a lane takes a little of its stage colour. */
+  background-image: linear-gradient(color-mix(in srgb, var(--ajr-stage) 16%, transparent), transparent 150px);
 }
 @media (min-width: 48rem) {
   body:not(.kanban-dragging) .ajr-board-scroll:not([data-panning]) {
@@ -879,16 +848,16 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
 /* ---- The sign-in page (U38): `.ks`. A stage with the AJR logo and falling black seeds beside the form. The stage is deep in every
    look, so the page is never plain white. Seeds: src/app/(auth)/kirish/seeds.tsx. */
 .ks {
-  --ks-stage: #1b1916;
-  --ks-stage-light: #4a3c22;
-  --ks-fg: #fff8e6;
+  --ks-stage: #0b1a36;
+  --ks-stage-light: #1d4a96;
+  --ks-fg: #f2f7ff;
   --ks-seed: #0f0e0b;
   --ks-seed-shine: rgb(255 226 150 / 0.4);
 }
 .dark .ks {
-  --ks-stage: #1b1916;
-  --ks-stage-light: #4a3c22;
-  --ks-fg: #fff8e6;
+  --ks-stage: #0b1a36;
+  --ks-stage-light: #1d4a96;
+  --ks-fg: #f2f7ff;
   --ks-seed: #0f0e0b;
   --ks-seed-shine: rgb(255 226 150 / 0.4);
 }

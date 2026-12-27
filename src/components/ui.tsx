@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { faceColor } from '@/lib/format';
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -233,8 +234,8 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-bold text-primary-strong"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-bold text-white"
+      style={{ background: faceColor(name), width: size, height: size, fontSize: Math.round(size * 0.38) }}
     >
       {ini}
     </span>

@@ -226,17 +226,16 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     return m ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), under) : hex(v);
   };
   const page = hex(nav['--background']!);
-  const aside: Record<string, string> = { ...nav, ...block('.nv.nv-side') };
   // The panel is a soft slope: both of its ends must carry the words.
-  const ends = [...aside['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
+  const ends = [...nav['--n-side']!.matchAll(/rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)|#[0-9a-f]{6}/g)].map((m) =>
     m[1] ? over([Number(m[1]), Number(m[2]), Number(m[3])], Number(m[4]), page) : hex(m[0]),
   );
   it('the panel has two ends', () => expect(ends).toHaveLength(2));
   it.each(['--n-item', '--muted-foreground', '--foreground', '--destructive'])('%s on the panel ≥ 4.5:1', (k) => {
     for (const end of ends) {
-      expect(contrast(hex(aside[k]!), end)).toBeGreaterThanOrEqual(AA);
-      const [r, g, b, a] = [...aside['--n-hover']!.matchAll(/[\d.]+/g)].map(Number) as [number, number, number, number];
-      expect(contrast(hex(aside[k]!), over([r, g, b], a, end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
+      expect(contrast(hex(nav[k]!), end)).toBeGreaterThanOrEqual(AA);
+      const [r, g, b, a] = [...nav['--n-hover']!.matchAll(/[\d.]+/g)].map(Number) as [number, number, number, number];
+      expect(contrast(hex(nav[k]!), over([r, g, b], a, end)), 'under the mouse').toBeGreaterThanOrEqual(AA);
     }
   });
   it.each([
@@ -252,7 +251,7 @@ describe.each(Object.entries(themes))('panel and board (%s)', (name, t) => {
     ['--muted-foreground', '--n-pop'],
     ['--destructive', '--n-pop'],
   ])('%s on %s inside the panel ≥ 4.5:1', (k, on) => {
-    expect(contrast(hex(aside[k]!), hex(aside[on]!))).toBeGreaterThanOrEqual(AA);
+    expect(contrast(hex(nav[k]!), hex(nav[on]!))).toBeGreaterThanOrEqual(AA);
   });
   const at = {
     on: lay('--n-on', page),
@@ -335,7 +334,7 @@ describe('themes', () => {
   });
 });
 
-/** The sign-in page (U38): the words over the black stage, on both ends of its gradient. */
+/** The sign-in page (U38): the words over the dark stage, on both ends of its gradient. */
 describe('sign-in stage contrast', () => {
   const base = block('.ks');
   it.each(
