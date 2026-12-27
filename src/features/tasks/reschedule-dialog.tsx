@@ -7,7 +7,17 @@ import { DuePicker, quickDue } from '@/features/leads/due-picker';
 import { rescheduleTask } from './actions';
 
 /** "Vazifa vaqti": a new due time for one open task. */
-export function RescheduleDialog({ id, label, onClose }: { id: string; label: string; onClose: () => void }) {
+export function RescheduleDialog({
+  id,
+  label,
+  onSaved,
+  onClose,
+}: {
+  id: string;
+  label: string;
+  onSaved: () => void;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const [due, setDue] = useState(() => quickDue('1h'));
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +35,7 @@ export function RescheduleDialog({ id, label, onClose }: { id: string; label: st
               error: 'Internet bilan aloqa yo‘q. Qayta urinib ko‘ring.',
             }));
             if (!r.ok) return setError(r.error);
-            onClose();
+            onSaved();
             router.refresh();
           });
         }}

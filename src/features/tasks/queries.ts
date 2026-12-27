@@ -18,32 +18,66 @@ export interface TaskRow {
   stage_version: number | null;
   product_id: string | null;
   address: string | null;
+  last_note: string | null;
+  /** "Ko‘tarmadi" in a row (v_leads); `calls` and `answered` come from the telephony and stay 0 without it. */
+  attempts: number | null;
+  calls: number;
+  answered: number;
+}
+export type TaskFilter = 'all' | 'calls' | 'other';
+export interface TaskCounts {
+  /** the chosen filter, by group */
+  bucket: Record<Bucket, number>;
+  /** the tabs */
+  filter: Record<TaskFilter, number>;
+  /** finished today, and with those still to do by tonight: both over all kinds */
+  done: number;
+  plan: number;
 }
 
 /** Tasks that end with a call result (the same ones as the "Qo‘ng‘iroqlar" filter). */
 const CALLS = `kind in ('call', 'retry', 'callback')`;
 
-/** "Vazifalar": up to 150 cards in each column, and the full count of every column. */
-export async function taskBoard(tx: Tx, callsOnly: boolean) {
-  const [rows, counts] = await Promise.all([
+/** "Vazifalar": the queue by due time, up to 150 of each group, and the full counts. */
+export async function taskBoard(tx: Tx, filter: TaskFilter): Promise<{ rows: TaskRow[]; counts: TaskCounts }> {
+  const [rows, open, [today]] = await Promise.all([
     tx.q<TaskRow>(
       `select x.id, x.lead_id, x.kind, x.title, x.due_at, x.bucket, x.stage, x.full_name, x.product_name,
-         l.phone_e164 as phone, l.stage_version, l.product_id, l.address
+         l.phone_e164 as phone, l.stage_version, l.product_id, l.address, l.attempts,
+         coalesce(n.note, l.note) as last_note, coalesce(k.calls, 0) as calls, coalesce(k.answered, 0) as answered
        from (
          select *, row_number() over (partition by bucket order by due_at, id) as rn
-         from public.v_tasks where not $1::boolean or ${CALLS}
+         from public.v_tasks where $1 = 'all' or (${CALLS}) = ($1 = 'calls')
        ) x left join public.v_leads l on l.id = x.lead_id
+       left join lateral (
+         select e.note from public.v_lead_events e
+         where e.lead_id = x.lead_id and e.kind = 'note' and e.note is not null
+         order by e.created_at desc, e.id desc limit 1
+       ) n on true
+       left join lateral (select v.calls, v.answered from public.v_lead_calls v where v.lead_id = x.lead_id) k on true
        where x.rn <= 150 order by x.due_at, x.id`,
-      [callsOnly],
+      [filter],
     ),
-    tx.q<{ bucket: Bucket; n: number }>(
-      `select bucket, count(*)::int as n from public.v_tasks where not $1::boolean or ${CALLS} group by bucket`,
-      [callsOnly],
+    tx.q<{ bucket: Bucket; is_call: boolean; n: number }>(
+      `select bucket, ${CALLS} as is_call, count(*)::int as n from public.v_tasks group by 1, 2`,
     ),
+    tx.q<{ n: number }>('select count(*)::int as n from public.v_tasks_done_today'),
   ]);
-  const c: Record<Bucket, number> = { overdue: 0, today: 0, later: 0 };
-  for (const r of counts) c[r.bucket] = r.n;
-  return { rows, counts: c };
+  const done = today!.n;
+  const counts: TaskCounts = {
+    bucket: { overdue: 0, today: 0, later: 0 },
+    filter: { all: 0, calls: 0, other: 0 },
+    done,
+    plan: done,
+  };
+  for (const r of open) {
+    const kind = r.is_call ? 'calls' : 'other';
+    counts.filter.all += r.n;
+    counts.filter[kind] += r.n;
+    if (filter === 'all' || filter === kind) counts.bucket[r.bucket] += r.n;
+    if (r.bucket !== 'later') counts.plan += r.n;
+  }
+  return { rows, counts };
 }
 
 export interface QueueStep {
