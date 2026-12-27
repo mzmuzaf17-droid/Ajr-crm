@@ -142,3 +142,7 @@ export async function adminSends(page: Page, courier: string, day?: 'Bugun' | 'E
   await giveToCourier(orderPath(page), courier, day);
   await expect(orderPath(page)).toContainText('Kuryerga berildi');
 }
+
+/** "Vazifalar" (U42): the client on the right, and a row of the queue on the left. */
+export const nowTask = (page: Page) => page.getByRole('region', { name: 'Hozirgi vazifa' });
+export const queueRow = (page: Page, name: string) => page.locator('[data-queue-row]').filter({ hasText: name });
