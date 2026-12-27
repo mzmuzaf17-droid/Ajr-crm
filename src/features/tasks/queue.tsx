@@ -509,7 +509,7 @@ function Current({
           <h3 id="kurs-natijasi" className="mb-2.5 text-[15px] font-semibold">
             Mijoz nima dedi?
           </h3>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:max-lg:grid-cols-4 xl:grid-cols-4">
             {ANSWERS.map((a) => (
               <button
                 key={a.key}

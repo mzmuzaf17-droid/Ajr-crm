@@ -367,7 +367,7 @@ export async function leadCard(tx: Tx, id: string) {
                  public.staff_name(o.approved_by) as approved_by_name, o.taken_total, o.delivered_at, o.price_format, o.table_total,
                  public.first_baza_order(o.id) as first_order, r.result, r.note as result_note
           from public.orders o left join public.couriers k on k.id = o.courier_id
-          left join public.course_results r on r.order_id = o.id where o.id = c.order_id) o) as "order",
+          left join public.v_course_results r on r.order_id = o.id where o.id = c.order_id) o) as "order",
        (select coalesce(jsonb_agg(to_jsonb(r) order by r.at desc, r.id), '[]'::jsonb) from
          (select o.id, l.id as lead_id, o.confirmed_at as at, o.total, o.address, o.delivery_date::text, o.delivery_state,
                  o.approval, o.approval_reason, o.return_reason, k.full_name as courier_name,

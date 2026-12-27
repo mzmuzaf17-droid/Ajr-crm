@@ -119,6 +119,44 @@ describe('B2.4: the answer of the result call', () => {
     });
   });
 
+  it('a complaint written by the admin goes to the ROP; without a ROP the operator’s one goes to the admin', async () => {
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      const { order } = await delivered(tx);
+      await as(tx, DEMO_USERS.admin);
+      const p = { result: 'complaint', note: 'Quti ezilgan' };
+      expect((await save(tx, (await taskOf(tx, order, 'result'))!, p)).to_rop).toBe(true);
+    });
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      const { order, lead } = await delivered(tx);
+      await tx.exec('reset role');
+      await tx.q(`update public.users set is_active = false where role = 'rop'`);
+      await tx.exec('set local role authenticated');
+      const p = { result: 'complaint', note: 'Quti ezilgan' };
+      expect((await save(tx, (await taskOf(tx, order, 'result'))!, p)).to_rop).toBe(false);
+      await as(tx, DEMO_USERS.admin);
+      const [t] = await tx.q<{ who: string }>(
+        `select assignee_id as who from public.tasks where lead_id = $1 and title like 'Shikoyat:%'`,
+        [lead],
+      );
+      expect(t!.who).toBe(DEMO_USERS.admin);
+    });
+  });
+
+  it('an answer from before Uspeshka was taken back is not the answer of the new delivery', async () => {
+    await asUser(db, DEMO_USERS.operator, async (tx) => {
+      const { order } = await delivered(tx);
+      await save(tx, (await taskOf(tx, order, 'result'))!, { result: 'helped' });
+      const current = async () =>
+        (await tx.q('select 1 from public.v_course_results where order_id = $1', [order])).length;
+      expect(await current()).toBe(1);
+      // now() stands still inside a test transaction: the earlier answer is moved back by hand.
+      await tx.exec('reset role');
+      await tx.q(`update public.course_results set created_at = now() - interval '1 day' where order_id = $1`, [order]);
+      await tx.exec('set local role authenticated');
+      expect(await current()).toBe(0);
+    });
+  });
+
   it('no answer: tomorrow at 10:00 again for the same person; after the third time it ends', async () => {
     await asUser(db, DEMO_USERS.operator, async (tx) => {
       const { order, lead } = await delivered(tx);
