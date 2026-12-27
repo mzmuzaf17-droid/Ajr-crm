@@ -8,8 +8,7 @@
   }
 }
 
-/* Tokens of the three looks (U30, src/lib/themes.ts): "Sedana" = :root / .light, "Asal" = .asal, "Tun" = .dark.
-   A theme class also works on a part of the page (the colour samples in the menu).
+/* Tokens of the two looks (U41, src/lib/themes.ts): day = :root / .light, night = .dark.
    Contrast is checked by src/app/theme-contrast.test.ts. */
 :root,
 .light {
@@ -84,49 +83,6 @@
   color-scheme: light;
 }
 
-.asal {
-  --background: #f2eee2;
-  --page:
-    radial-gradient(
-      ellipse 80% 105% at 100% 42%,
-      rgb(255 212 92 / 0.78),
-      rgb(255 217 112 / 0.6) 22%,
-      rgb(255 224 140 / 0.36) 46%,
-      rgb(255 233 176 / 0.14) 72%,
-      rgb(255 240 205 / 0)
-    ),
-    linear-gradient(118deg, #dfe1e8, #e9e9e8 48%, #f5efdc);
-  --card: #fffefa;
-  --card-shadow: 0 8px 24px rgb(80 66 20 / 0.07);
-  --lane: rgb(255 254 250 / 0.5);
-  --muted: #f6f2e7;
-  --border: #e6dfcc;
-  --foreground: #222225;
-  --muted-foreground: #57565a;
-  --primary: #2a2a2d;
-  --primary-hover: #3f3f44;
-  --link: #6f4f00;
-  --primary-strong: #6f4f00;
-  --primary-soft: #ffedb5;
-  --action: #ffd45a;
-  --action-end: #ffd45a;
-  --action-hover: #f7c63c;
-  --action-foreground: #2a2410;
-  --sidebar: #2a2a2d;
-  --sidebar-foreground: #cfcac0;
-  --danger-bg: #fbdcd7;
-  --own-note: #e0e8f6;
-  --call: #2a2a2d;
-  --call-hover: #3f3f44;
-  --own-name: #2350a8;
-  --pane-scroll-thumb: #bdb59f;
-  --board-scroll-thumb: #85795a;
-  --board-scroll-track: #e9e1ca;
-  --chart-main: #2a2a2d;
-  --chart-soft: #f2c545;
-  --chart-fill: 0.1;
-  color-scheme: light;
-}
 
 .dark {
   --background: #12110f;
@@ -296,38 +252,6 @@
   --k-f: 1;
   color: var(--foreground);
 }
-.asal .kc,
-.asal.kc {
-  --muted-foreground: #57565a;
-  --link: #6f4f00;
-  --border: rgb(70 62 40 / 0.14);
-  --muted: rgb(70 62 40 / 0.075);
-  --card: #ffffff;
-  --own-name: #2b57a6;
-  --k-hint: #66645f;
-  --k-field: rgb(70 62 40 / 0.24);
-  --k-strong: #37373c;
-  --k-dim: #c4bca6;
-  --k-thread: #bdb59f;
-  --k-now: #dedcd6;
-  --k-passed: #ffe08a;
-  --k-panel: rgb(255 255 255 / 0.72);
-  --k-panel-shadow: none;
-  --k-side: rgb(255 255 255 / 0.4);
-  --k-sheet: rgb(255 255 255 / 0.7);
-  --k-sheet-shadow: none;
-  --k-pop: #fffdf6;
-  --k-shade: rgb(80 66 20 / 0.18);
-  --k-track: #f1ede1;
-  --k-avatar: #e9e4d6;
-  --k-me: #f1f5fc;
-  --k-reply: #e4ecfa;
-  --k-task: #fff0c2;
-  --k-late: #fbd9d3;
-  --k-wave: #9fa8ba;
-  --k-played: #2a2a2d;
-  --k-veil: rgb(40 36 26 / 0.42);
-}
 .dark .kc,
 .dark.kc {
   --muted-foreground: #beb7a8;
@@ -380,18 +304,6 @@
   --st-ord-dot: #42bdb0;
   --st-lost-dot: #f07470;
   --st-inv-dot: #8c9bae;
-}
-.asal:root:has([data-card-page]) {
-  --page:
-    radial-gradient(
-      ellipse 80% 105% at 100% 42%,
-      rgb(255 212 92 / 0.78),
-      rgb(255 217 112 / 0.6) 22%,
-      rgb(255 224 140 / 0.36) 46%,
-      rgb(255 233 176 / 0.14) 72%,
-      rgb(255 240 205 / 0)
-    ),
-    linear-gradient(118deg, #dfe1e8, #e9e9e8 48%, #f5efdc);
 }
 
 @theme inline {
@@ -566,36 +478,6 @@
   --kpi-ok-ln: #0d9467;
   color: var(--foreground);
 }
-.asal .nv,
-.asal.nv {
-  --muted-foreground: #57565a;
-  --link: #6f4f00;
-  --border: #e9e3d3;
-  --muted: #f4f0e4;
-  --n-side: linear-gradient(180deg, rgb(252 250 243 / 0.94), rgb(248 241 222 / 0.86));
-  --n-side-shadow: 0 8px 24px rgb(80 66 20 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.7);
-  --n-item: #4e4a3e;
-  --n-on-shadow: 0 2px 8px rgb(80 66 20 / 0.1);
-  --n-hover: rgb(255 255 255 / 0.65);
-  --n-face: #ebe2c6;
-  --n-chip: #ffedb5;
-  --n-late: #fbd9d3;
-  --n-field: #cfc8b4;
-  --n-strip: #fffefa;
-  --n-strip-shadow: 0 8px 24px rgb(80 66 20 / 0.07);
-  --n-pop: #fffefa;
-  --n-card: #fffefa;
-  --n-card-shadow: 0 2px 8px rgb(80 66 20 / 0.05);
-  --n-avatar: #e9e4d6;
-  --n-glass: rgb(255 254 250 / 0.7);
-  --chart-grid: #f1ecdf;
-  --chart-base: #ddd5bf;
-  --ord-won: #2a2a2d;
-  --ord-way: #e0ab22;
-  --kpi-base: #fffefa;
-  --kpi-main-b: #29292c;
-  --kpi-main-c: #35332f;
-}
 .dark .nv,
 .dark.nv {
   --muted-foreground: #b6afa0;
@@ -698,6 +580,8 @@
   --n-late: #5a2320;
   --n-late-fg: #ffc4be;
   --n-avatar: #4a3d20;
+  /* What opens from the panel is black too, or its light words would lie on white. */
+  --n-pop: #2c281e;
 }
 @theme inline {
   --color-n-item: var(--n-item);
@@ -997,13 +881,6 @@ body.kanban-dragging .ajr-on-hover { visibility: hidden; }
 .ks {
   --ks-stage: #1b1916;
   --ks-stage-light: #4a3c22;
-  --ks-fg: #fff8e6;
-  --ks-seed: #0f0e0b;
-  --ks-seed-shine: rgb(255 226 150 / 0.4);
-}
-.asal .ks {
-  --ks-stage: #26241f;
-  --ks-stage-light: #57482a;
   --ks-fg: #fff8e6;
   --ks-seed: #0f0e0b;
   --ks-seed-shine: rgb(255 226 150 / 0.4);

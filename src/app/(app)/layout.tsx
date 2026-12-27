@@ -4,6 +4,7 @@ import { ClaimRulesProvider } from '@/features/claims/claim-warning';
 import type { ClaimRule } from '@/features/claims/match';
 import { myChat } from '@/features/leads/queries';
 import { loadNews, NO_NEWS } from '@/features/notifications/queries';
+import { photoSrc } from '@/features/profile/photo';
 import { db, requireMe } from '@/lib/auth';
 import { isDemo } from '@/lib/db';
 import { STAFF_ROLES } from '@/lib/labels';
@@ -27,8 +28,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         : tx.q<{ id: string; name: string }>(
             `select id, name from public.sources where is_active order by (kind <> 'manual'), created_at`,
           ),
-      tx.q<{ sip_ext: string | null; room: string | null }>(
-        'select u.sip_ext, r.name as room from public.users u left join public.rooms r on r.id = u.room_id where u.id = $1',
+      tx.q<{ sip_ext: string | null; room: string | null; photo_at: Date | null }>(
+        'select u.sip_ext, u.photo_at, r.name as room from public.users u left join public.rooms r on r.id = u.room_id where u.id = $1',
         [me.id],
       ),
       desk ? NO_NEWS : loadNews(tx, me, recent),
@@ -48,6 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         full_name: me.full_name,
         room: work?.room ?? null,
         sipExt: work?.sip_ext ?? null,
+        photo: photoSrc(me.id, work?.photo_at),
       }}
       demo={isDemo}
       products={products}

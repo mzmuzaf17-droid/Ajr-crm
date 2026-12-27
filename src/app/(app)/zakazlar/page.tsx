@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { FilterForm } from '@/components/filter-form';
-import { Button, Card, cx, EmptyState, inputClass, PageHeader, segItem, segTrack } from '@/components/ui';
+import { Button, Card, cx, EmptyState, inputClass, PageHeader, SegCount, segItem, segTrack } from '@/components/ui';
 import type { CourierOption } from '@/features/delivery/order-actions';
 import { OrderList } from '@/features/delivery/order-list';
 import type { DeliveryState, PathOrder, ReturnReason } from '@/features/delivery/rules';
@@ -84,11 +84,11 @@ export default async function OrdersPage({
               href={href({ bolim: p.key })}
               aria-current={p === part ? 'page' : undefined}
               className={cx(
-                segItem(p === part),
-                'max-md:flex-1 max-md:px-2 max-md:text-center max-md:whitespace-normal',
+                segItem(p === part, 'gap-2 pr-2'),
+                'max-md:flex-1 max-md:gap-1 max-md:px-1.5 max-md:text-center max-md:text-[13px] max-md:leading-tight max-md:first:flex-2 max-md:whitespace-normal',
               )}
             >
-              {p.label} <span className="tabular-nums">{number(desk.counts[p.step])}</span>
+              {p.label} <SegCount active={p === part}>{number(desk.counts[p.step])}</SegCount>
             </Link>
           ))}
         </nav>

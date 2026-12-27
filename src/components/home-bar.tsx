@@ -5,6 +5,7 @@ import { NewLeadButton } from '@/features/leads/new-lead';
 import { MessagesButton } from '@/features/notifications/messages';
 import type { ProductOption, SourceOption } from './app-shell';
 import type { Person } from './operator-menu';
+import { ThemeSwitch } from './theme-switch';
 import { cx } from './ui';
 
 const round = 'flex size-11 flex-none items-center justify-center rounded-full text-fg hover:text-primary-strong';
@@ -63,6 +64,7 @@ export function HomeBar({
               <Download className="size-[18px]" aria-hidden />
             </a>
           )}
+          <ThemeSwitch className="bg-n-strip max-md:hidden" />
           <div
             data-island={gone || undefined}
             className={
