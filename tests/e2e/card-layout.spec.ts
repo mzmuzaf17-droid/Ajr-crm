@@ -2,6 +2,8 @@ import type { Page } from '@playwright/test';
 import {
   addTask,
   allTasks,
+  nowTask,
+  queueRow,
   cardTab,
   clientPane,
   composer,
@@ -252,11 +254,9 @@ test('U32 the same order window opens from the board and from "Vazifalar"', asyn
 
   // "Vazifalar": the call ended with an order.
   await page.goto('/vazifalar?qongiroq=1');
-  await page.getByRole('button', { name: 'Natija: E2E Vazifa Zakaz' }).click();
-  await page
-    .getByRole('dialog', { name: /E2E Vazifa Zakaz/ })
-    .getByRole('button', { name: 'Zakaz', exact: true })
-    .click();
+  await queueRow(page, 'E2E Vazifa Zakaz').click();
+  await expect(nowTask(page).getByRole('heading', { level: 2 })).toHaveText('E2E Vazifa Zakaz');
+  await nowTask(page).getByRole('button', { name: 'Zakaz', exact: true }).click();
   await placeOrder(page, { total: '400000' });
   await expect(page.getByRole('status').filter({ hasText: 'E2E Vazifa Zakaz → Zakaz' })).toBeVisible();
 });
@@ -338,13 +338,7 @@ test('U36 tasks: a late one is red above the note box and in the talk, the other
   await page.setViewportSize({ width: 1440, height: 900 });
   await login(page);
   await page.goto('/vazifalar');
-  await page
-    .getByRole('region', { name: 'Muddati o‘tgan' })
-    .getByRole('article')
-    .first()
-    .getByRole('link', { name: /^[^+]*$/ })
-    .first()
-    .click();
+  await nowTask(page).getByRole('link', { name: 'Kartani ochish' }).click();
   const late = taskLines(page).first();
   await expect(late).toHaveAttribute('data-due', 'overdue');
   await expect(late).toContainText('kechikdi');

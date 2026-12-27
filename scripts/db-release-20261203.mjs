@@ -52,6 +52,7 @@ const pending = [
   '20261230000000_b1_came_back.sql',
   '20261230000000_u41_profile.sql',
   '20261230010000_b44_day_off_ends.sql',
+  '20261231000000_u42_task_queue.sql',
 ];
 const url = await activeDatabaseUrl();
 if (!url) throw new Error('AJR production release requires DATABASE_URL');

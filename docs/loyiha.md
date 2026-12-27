@@ -83,18 +83,21 @@ Tepada: `[Kanban | Ro'yxat]` almashtirgich · qidiruv (ism, telefonning oxirgi 4
 - Izoh yozish; tarix (kim, qachon, nima qildi).
 - Buyurtma formasi: mahsulot(lar), soni, jami summa (qo'lda yoziladi), manzil, yetkazish sanasi.
 
-### 4.3 Vazifalar — 3 ustunli Kanban
+### 4.3 Vazifalar — navbat (U42; oldin 3 ustunli Kanban)
 
 ```
-┌ Muddati o'tgan (3) ┐ ┌ Bugun (12) ────────┐ ┌ Keyingi (27) ──────┐
-│ qizil kartochkalar │ │ vaqt bo'yicha      │ │ sana bo'yicha       │
-└────────────────────┘ └────────────────────┘ └─────────────────────┘
+┌ Hammasi | Qo'ng'iroq | Boshqa ┐ ┌ Hozirgi vazifa ──────────────────┐
+│ Kechikkan (qizil)             │ │ Ism, etap, qancha kechikkani      │
+│ Bugun                         │ │ [ +998 … qo'ng'iroq ] [nusxalash] │
+│ Keyingi kunlar                │ │ Mahsulot · Oxirgi izoh · Qo'ng'.  │
+│                               │ │ Natija tugmalari                  │
+└───────────────────────────────┘ └ Keyingi: … [Surish] [Keyingisi] ──┘
 ```
-- Ustun **avtomatik** hisoblanadi: muddat < hozir → Muddati o'tgan; bugun → Bugun; ertadan → Keyingi.
-- Kartochka: vazifa turi, etap, lid ismi, to'liq telefon, vaqt, mahsulot. Tugmalar: `Qo'ng'iroq`, nusxalash, `Ko'tarmadi` (bir bosishda), `Natija` (U27).
-- `Natija` — qo'ng'iroq vazifasida: etap shu joyning o'zida tanlanadi, sahifadan chiqilmaydi. `Bajarildi` — faqat boshqa vazifalarda.
-- Vaqt ustiga bosilsa yangi vaqt tanlanadi (telefonda ham ishlaydi).
-- Sudrash: Keyingi → Bugun (muddat bugunga ko'chadi), Bugun → Keyingi (vaqt so'raladi). Muddati o'tganga sudrab bo'lmaydi.
+- Guruh **avtomatik** hisoblanadi: muddat < hozir → Kechikkan; bugun → Bugun; ertadan → Keyingi kunlar.
+- Birinchi vazifa o'zi ochiq turadi. Natija saqlansa, keyingisi o'zi chiqadi: avval bugungacha bo'lganlar vaqt bo'yicha, keyin o'tkazib yuborilganlar, oxirida keyingi kunlar.
+- Qo'ng'iroq vazifasi natija bilan tugaydi: `Ko'tarmadi` — bir bosishda, qolganlari o'z oynasini ochadi, sahifadan chiqilmaydi. `Bajarildi` — faqat boshqa vazifalarda.
+- `Vaqtini surish` — yangi vaqt; `Keyingisi` — natijasiz keyingi mijozga o'tish.
+- "Bugun qilindi N / M": M — bugun qilingani va bugungacha qilinishi kerak bo'lgani.
 - Vazifa turlari: `Qo'ng'iroq qilish` (yangi lid), `Qayta qo'ng'iroq`, `Ko'tarmadi — qayta urinish`, `Boshqa` (qo'lda).
 - Lidning etapi o'zgarsa, uning eski ochiq vazifasi avtomatik yopiladi.
 
@@ -474,9 +477,19 @@ Muzaffar topshirig'i (27-dekabr, 6 ta rasm bilan). U30, U33 va U39 dagi "Asal", 
 - **Buyurtmalar va logistikaning Zakazlari:** tab nomi va soni ajratildi (son alohida belgida).
 - **Analitika:** hammaga bitta sodda sahifa — 4 ta raqam, "Lidlar qayergacha yetdi", "Nega olishmadi", qo'ng'iroqqa eng yaxshi vaqt. To'liq hisobotlar faqat ROP va adminda, "Batafsil" tabida.
 - **Lidlar:** "Yangi lead" ustunida "+ Yangi lid". Yig'ilgan yon panel logotip bosilsa ochiladi; yig'ish — oldingi belgida.
-- **Vazifalar:** hali o'zgarmadi; 3 ta maket ko'rsatildi, tanlov Muzaffarda.
+- **Vazifalar:** 3 ta maket ko'rsatildi; Muzaffar A (Navbat) ni tanladi — U42.
 - **Baza (faqat qo'shuvchi):** `20261230000000_u41_profile.sql` — `users.phone`, `users.photo_at`, `user_photos` (kim xodimni ko'rsa, rasmini ham ko'radi; JPEG, 200 KB gacha), `set_my_phone()`, `set_my_photo()` (faqat o'ziniki). Qaytarish — oldingi commitga.
 - Tekshirish: `tests/db/profile.test.ts`, `tests/e2e/profile.spec.ts`, `tests/e2e/themes.spec.ts`, `src/app/theme-contrast.test.ts`.
+
+### UX tuzatish 18 (2026-12-27) — U42: Vazifalar — navbat
+
+Muzaffar 3 ta maketdan **A (Navbat)** ni tanladi. Tartibi 4.3 da; U27 dagi vazifa kartochkasi va ustunlar orasida sudrash o'rniga shu amal qiladi (vaqt `Vaqtini surish` bilan o'zgaradi).
+
+- **Telefonda:** avval hozirgi mijoz, pastida navbat; qator bosilsa, mijoz tepada ochiladi.
+- **Ikki marta bosish himoyasi:** keyingi mijoz o'zi chiqqach, 0,7 soniya natija tugmalari bosilishni qabul qilmaydi — tez ikki bosish keyingi mijozni ham yopib qo'ymasin.
+- **"Spam"** kam ishlatiladi, shuning uchun oltita natija ostida sokin tugma.
+- **Baza (faqat qo'shuvchi):** `20261231000000_u42_task_queue.sql` — `v_tasks_done_today`, `v_lead_calls` (ikkalasi ham foydalanuvchining o'z ruxsati bilan) va bitta indeks. Qaytarish — oldingi commitga.
+- Tekshirish: `tests/db/call-queue.test.ts`, `src/features/tasks/next.test.ts`, `tests/e2e/calls.spec.ts`.
 
 ## 16. v3 — amoCRM o'rnini bosish: UX va dizayn (2026-12-05)
 

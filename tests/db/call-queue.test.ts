@@ -83,8 +83,8 @@ const isToday = async (tx: Tx, lead: string) =>
   )[0]!.n;
 
 it('an operator walks only through their own calls', async () => {
-  const mine = await asUser(database, users.operator, async (tx) => (await taskBoard(tx, true)).rows);
-  const other = await asUser(database, users.operator2, async (tx) => (await taskBoard(tx, true)).rows);
+  const mine = await asUser(database, users.operator, async (tx) => (await taskBoard(tx, 'calls')).rows);
+  const other = await asUser(database, users.operator2, async (tx) => (await taskBoard(tx, 'calls')).rows);
   expect(mine.length).toBeGreaterThan(0);
   expect(other.length).toBeGreaterThan(0);
   const ids = new Set(mine.map((r) => r.lead_id));
@@ -98,7 +98,7 @@ it('an operator walks only through their own calls', async () => {
 
 it('a task card has what the call needs: full phone and the data for saving the result', async () => {
   await asUser(database, users.operator, async (tx) => {
-    const { rows, counts } = await taskBoard(tx, false);
+    const { rows, counts } = await taskBoard(tx, 'all');
     const calls = rows.filter((r) => r.lead_id && r.kind !== 'other');
     expect(calls.length).toBeGreaterThan(0);
     for (const r of calls) {
@@ -107,7 +107,67 @@ it('a task card has what the call needs: full phone and the data for saving the 
     }
     const personal = rows.find((r) => !r.lead_id);
     expect(personal).toMatchObject({ phone: null, stage_version: null });
-    expect(counts.overdue + counts.today + counts.later).toBe(rows.length);
+    expect(counts.bucket.overdue + counts.bucket.today + counts.bucket.later).toBe(rows.length);
+    expect(counts.filter.calls + counts.filter.other).toBe(counts.filter.all);
+    const other = await taskBoard(tx, 'other');
+    expect(other.rows.length).toBe(counts.filter.other);
+    expect(other.rows.every((r) => r.kind === 'other')).toBe(true);
+    // The tab does not change what is left for the day.
+    expect(other.counts).toMatchObject({ done: counts.done, plan: counts.plan, filter: counts.filter });
+  });
+});
+
+it('U42: a finished task moves from "left" to "done today", only for the person who may see it', async () => {
+  await asUser(database, users.operator, async (tx) => {
+    const before = (await taskBoard(tx, 'all')).counts;
+    const [t] = await tx.q<{ id: string }>(
+      `select public.create_task(jsonb_build_object('title', 'Navbat sinovi', 'due_at', now() - interval '1 minute')) as id`,
+    );
+    expect(t).toBeTruthy();
+    const added = await taskBoard(tx, 'all');
+    expect([added.counts.done, added.counts.plan]).toEqual([before.done, before.plan + 1]);
+    await tx.q('select public.complete_task($1)', [added.rows.find((r) => r.title === 'Navbat sinovi')!.id]);
+    const after = (await taskBoard(tx, 'all')).counts;
+    expect([after.done, after.plan]).toEqual([before.done + 1, before.plan + 1]);
+    // Yesterday's work is not today's.
+    const [own] = await tx.q<{ n: number }>(
+      `select count(*)::int as n from public.v_tasks_done_today where done_at < now() - interval '1 day'`,
+    );
+    expect(own!.n).toBe(0);
+  });
+  const ids = (uid: string) =>
+    asUser(database, uid, async (tx) =>
+      (await tx.q<{ id: string }>('select id from public.v_tasks_done_today')).map((r) => r.id),
+    );
+  const mine = new Set(await ids(users.operator));
+  expect((await ids(users.operator2)).filter((id) => mine.has(id))).toEqual([]);
+});
+
+it('U42: the calls of a client are counted from the telephony, and only for those who see the client', async () => {
+  const [lead] = (await asUser(database, users.operator, async (tx) => (await taskBoard(tx, 'calls')).rows)).map(
+    (r) => r.lead_id!,
+  );
+  await database.tx((tx) =>
+    tx.q(
+      `insert into public.calls (call_id, lead_id, user_id, status) values
+         ('u42-1', $1, $2, 'no_answer'), ('u42-2', $1, $2, 'answered'), ('u42-3', $1, $2, 'busy')`,
+      [lead, users.operator],
+    ),
+  );
+  const seen = (uid: string) =>
+    asUser(database, uid, (tx) =>
+      tx.q<{ calls: number; answered: number }>('select calls, answered from public.v_lead_calls where lead_id = $1', [
+        lead,
+      ]),
+    );
+  const [mine] = await seen(users.operator);
+  expect(mine!.calls - mine!.answered).toBeGreaterThanOrEqual(2);
+  expect(mine!.answered).toBeGreaterThanOrEqual(1);
+  expect(await seen(users.admin)).toEqual([mine]);
+  expect(await seen(users.operator2)).toEqual([]);
+  await asUser(database, users.operator, async (tx) => {
+    const row = (await taskBoard(tx, 'calls')).rows.find((r) => r.lead_id === lead)!;
+    expect(row).toMatchObject(mine!);
   });
 });
 

@@ -1,4 +1,4 @@
-import { expect, login, stageForm, stageNow, step, test } from './helpers';
+import { expect, login, nowTask, queueRow, stageForm, stageNow, step, test } from './helpers';
 import type { Page } from '@playwright/test';
 
 /** docs/loyiha.md, "UX tuzatish 5 (2026-12-23)": U27 calls in one place. */
@@ -15,58 +15,67 @@ async function addLead(page: Page, name: string, phone: string) {
   await expect(page).toHaveURL(/\/lid\//);
 }
 
-test('U27 tasks: the number, the call and its result are on the card itself', async ({ page }) => {
+test('U42 queue: the number, the call and its result are in one place, and the next client comes by itself', async ({
+  page,
+}) => {
   await login(page);
   await addLead(page, 'E2E Joyida Natija', '97 020 11 01');
   await addLead(page, 'E2E Joyida Kotarmadi', '97 020 11 02');
   await page.goto('/vazifalar?qongiroq=1');
+  const now = nowTask(page);
+  const heading = now.getByRole('heading', { level: 2 });
+  const progress = async () =>
+    (await page.locator('[data-day-progress]').innerText())
+      .match(/(\d+) \/ (\d+)/)!
+      .slice(1)
+      .map(Number);
+  // The first of the queue is open already.
+  await expect(page.locator('[data-queue-row]').first()).toHaveAttribute('aria-current', 'true');
 
-  const card = page.getByRole('article').filter({ hasText: 'E2E Joyida Natija' });
-  await expect(card.locator('[data-phone]')).toHaveText('+998 97 020 11 01');
-  await expect(card.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /998970201101$/);
-  await card.getByRole('button', { name: /raqamini nusxalash/ }).click();
-  await expect(card.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();
+  await queueRow(page, 'E2E Joyida Natija').click();
+  await expect(heading).toHaveText('E2E Joyida Natija');
+  await expect(now.locator('[data-phone]')).toHaveText('+998 97 020 11 01');
+  await expect(now.getByRole('link', { name: /qo‘ng‘iroq qilish/ })).toHaveAttribute('href', /998970201101$/);
+  await now.getByRole('button', { name: /raqamini nusxalash/ }).click();
+  await expect(now.getByRole('button', { name: 'Nusxalandi' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('+998970201101');
 
-  // The result without leaving the page: pick, fill in the time, save.
-  await card.getByRole('button', { name: 'Natija: E2E Joyida Natija' }).click();
-  const dialog = page.getByRole('dialog', { name: /E2E Joyida Natija/ });
-  await dialog.getByRole('button', { name: 'Qayta aloqa' }).click();
-  // The pressed button is gone; the keyboard must stay inside the dialog, not fall back to the page.
-  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  await dialog.getByRole('button', { name: 'Boshqa natija' }).click();
-  await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  await dialog.getByRole('button', { name: 'Qayta aloqa' }).click();
+  // The result without leaving the page. Closed without saving, the client stays.
+  const [done] = await progress();
+  await now.getByRole('button', { name: 'Qayta aloqa' }).click();
+  const dialog = page.getByRole('dialog', { name: 'E2E Joyida Natija → Qayta aloqa' });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(heading).toHaveText('E2E Joyida Natija');
+  const nextName = await now
+    .getByText(/^Keyingi:/)
+    .locator('b')
+    .innerText();
+  await now.getByRole('button', { name: 'Qayta aloqa' }).click();
   await dialog.getByRole('button', { name: 'Ertaga 10:00' }).click();
   await dialog.getByRole('button', { name: 'Saqlash' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: 'Saqlandi: E2E Joyida Natija → Qayta aloqa' })).toBeVisible();
   await expect(page).toHaveURL(/\/vazifalar\?qongiroq=1$/);
-  const moved = col(page, 'Keyingi').getByRole('article').filter({ hasText: 'E2E Joyida Natija' });
-  await expect(moved).toContainText('ertaga 10:00');
-
-  // "Ko‘tarmadi" is one press.
-  await page.getByRole('button', { name: 'E2E Joyida Kotarmadi: Ko‘tarmadi' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'E2E Joyida Kotarmadi → Ko‘tarmadi' })).toBeVisible();
-  await expect(page.getByRole('article').filter({ hasText: 'E2E Joyida Kotarmadi' })).toContainText(
-    'Ko‘tarmadi, qayta urinish',
+  await expect(heading).toHaveText(nextName);
+  await expect(col(page, 'Keyingi kunlar').locator('[data-queue-row]', { hasText: 'E2E Joyida Natija' })).toContainText(
+    'ertaga 10:00',
   );
+  await expect.poll(async () => (await progress())[0]).toBe(done! + 1);
+
+  // "Ko‘tarmadi" is one press; a double press does not close the next client too.
+  await queueRow(page, 'E2E Joyida Kotarmadi').click();
+  await now.getByRole('button', { name: 'Ko‘tarmadi' }).dblclick();
+  await expect(page.getByRole('status').filter({ hasText: 'E2E Joyida Kotarmadi → Ko‘tarmadi' })).toBeVisible();
+  await expect(queueRow(page, 'E2E Joyida Kotarmadi')).toContainText('Ko‘tarmadi');
+  await expect.poll(async () => (await progress())[0]).toBe(done! + 2);
 });
 
 test('U27 card opened from tasks: back to tasks, and the next call stays next after saving', async ({ page }) => {
   await login(page);
   await page.goto('/vazifalar?qongiroq=1');
-  const overdue = col(page, 'Muddati o‘tgan').getByRole('article');
-  const nameOf = (i: number) =>
-    overdue
-      .nth(i)
-      .getByRole('link', { name: /^(?!.*qo‘ng‘iroq qilish)/ })
-      .innerText();
-  const second = await nameOf(1);
-  await overdue
-    .nth(0)
-    .getByRole('link', { name: await nameOf(0), exact: true })
-    .click();
+  const second = await page.locator('[data-queue-row]').nth(1).locator('.truncate').first().innerText();
+  await nowTask(page).getByRole('link', { name: 'Kartani ochish' }).click();
   await expect(page).toHaveURL(/\/lid\/.*from=vazifalar/);
   await expect(page.getByRole('link', { name: 'Vazifalarga qaytish' })).toHaveAttribute('href', '/vazifalar');
   await expect(page.locator('[data-calls-left]:visible')).toHaveText(/Bugun yana \d+ ta/);
@@ -89,29 +98,40 @@ test('U27 phone: a task is moved with a button, and nothing slides sideways', as
   await page.setViewportSize({ width: 375, height: 812 });
   await login(page);
   await page.goto('/vazifalar');
-  const card = col(page, 'Muddati o‘tgan').getByRole('article').first();
-  const name = (await card.getByRole('button', { name: /^Vaqtini o‘zgartirish: / }).getAttribute('aria-label'))!;
-  await card.getByRole('button', { name }).click();
+  const now = nowTask(page);
+  const name = await now.getByRole('heading', { level: 2 }).innerText();
+  await now.getByRole('button', { name: 'Vaqtini surish' }).click();
   const dialog = page.getByRole('dialog', { name: 'Vazifa vaqti' });
   await dialog.getByRole('button', { name: '3 kundan keyin' }).click();
   await dialog.getByRole('button', { name: 'Saqlash' }).click();
   await expect(dialog).toBeHidden();
-  await expect(col(page, 'Keyingi').getByRole('button', { name }).first()).toBeAttached();
+  await expect(col(page, 'Keyingi kunlar').locator('[data-queue-row]', { hasText: name }).first()).toBeAttached();
+  // A row far down the page opens its client at the top.
+  const last = page.locator('[data-queue-row]').last();
+  const lastName = await last.locator('.truncate').first().innerText();
+  await last.click();
+  await expect(now.getByRole('heading', { level: 2 })).toHaveText(lastName);
+  await expect(now.getByRole('heading', { level: 2 })).toBeInViewport();
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(0);
 });
 
-test('U27 narrow screens: nothing is cut or overlaps on the task card and in the card header', async ({ page }) => {
+test('U27 narrow screens: nothing is cut or overlaps in the queue and in the card header', async ({ page }) => {
   await login(page);
   for (const width of [320, 375, 768, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/vazifalar?qongiroq=1');
-    const cards = page.getByRole('article');
-    await expect(cards.first()).toBeVisible();
-    const cut = await cards.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).length);
-    expect(cut, `cut task cards at ${width}px`).toBe(0);
+    await expect(nowTask(page).getByRole('heading', { level: 2 })).toBeVisible();
+    const cut = await page
+      .locator('main')
+      .evaluate((el) =>
+        [...el.querySelectorAll<HTMLElement>('section, nav, a, button')]
+          .filter((x) => x.scrollWidth > x.clientWidth + 1)
+          .map((x) => x.textContent),
+      );
+    expect(cut, `cut on the queue at ${width}px`).toEqual([]);
 
-    await cards.nth(1).getByTitle('Kartani ochish').click();
+    await nowTask(page).getByRole('link', { name: 'Kartani ochish' }).click();
     await expect(page.getByRole('link', { name: /^Keyingi/ })).toBeVisible();
     // The stage row scrolls on a narrow screen and a long name is shortened; everything else must be whole.
     const spill = await page.locator('[data-workspace-header="card"]').evaluate((header) =>

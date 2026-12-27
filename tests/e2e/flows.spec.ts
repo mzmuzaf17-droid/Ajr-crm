@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import {
   addTask,
   allTasks,
+  nowTask,
   clientPane,
   composer,
   expect,
@@ -88,7 +89,7 @@ test('card: Most zakaz needs a day; a note and the client’s answers are saved 
   await expect(pane.getByText('46, ayol')).toBeVisible();
 
   await page.goto('/vazifalar');
-  await expect(page.getByRole('region', { name: 'Keyingi' }).getByText('E2E Most Zakaz')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Keyingi kunlar' }).getByText('E2E Most Zakaz')).toBeVisible();
 });
 
 test('leads: kanban and list views with a total over the whole filter', async ({ page }) => {
@@ -222,19 +223,26 @@ test('kanban: card buttons, note draft and ready phrases', async ({ page }) => {
   await expect(page.getByRole('button', { name: /ustunini yig‘ish/ })).toHaveCount(0);
 });
 
-test('tasks: three columns, add and complete a personal task', async ({ page }) => {
+test('tasks: the queue in groups, add and complete a personal task', async ({ page }) => {
   await login(page);
   await page.goto('/vazifalar');
-  for (const c of ['Muddati o‘tgan', 'Bugun', 'Keyingi'])
+  for (const c of ['Kechikkan', 'Bugun', 'Keyingi kunlar'])
     await expect(page.getByRole('region', { name: c })).toBeVisible();
   await page.getByRole('button', { name: 'Vazifa qo‘shish' }).click();
   const d = page.getByRole('dialog', { name: 'Yangi vazifa' });
   await d.getByLabel('Nima qilish kerak?').fill('E2E shaxsiy vazifa');
   await d.getByRole('button', { name: 'Ertaga 10:00' }).click();
   await d.getByRole('button', { name: 'Qo‘shish' }).click();
-  const later = page.getByRole('region', { name: 'Keyingi' });
-  await expect(later.getByText('E2E shaxsiy vazifa')).toBeVisible();
-  await later.getByRole('button', { name: /Bajarildi: E2E shaxsiy vazifa/ }).click();
+  const later = page.getByRole('region', { name: 'Keyingi kunlar' });
+  // "Boshqa" keeps only what is not a call.
+  await page
+    .getByRole('navigation', { name: 'Vazifa turi' })
+    .getByRole('link', { name: /^Boshqa/ })
+    .click();
+  await expect(page).toHaveURL(/boshqa=1/);
+  await later.getByText('E2E shaxsiy vazifa').click();
+  await expect(nowTask(page).getByRole('heading', { level: 2 })).toHaveText('E2E shaxsiy vazifa');
+  await nowTask(page).getByRole('button', { name: 'Bajarildi' }).click();
   await expect(later.getByText('E2E shaxsiy vazifa')).toHaveCount(0);
 });
 
