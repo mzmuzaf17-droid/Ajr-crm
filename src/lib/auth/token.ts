@@ -16,6 +16,8 @@ function secret(): Uint8Array {
 
 export interface Session {
   uid: string;
+  /** when the cookie was signed (seconds) */
+  iat: number;
 }
 
 export async function signSession(userId: string): Promise<string> {
@@ -31,8 +33,8 @@ export async function verifySession(token: string | undefined): Promise<Session 
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
-    if (payload.typ !== 'session' || typeof payload.sub !== 'string') return null;
-    return { uid: payload.sub };
+    if (payload.typ !== 'session' || typeof payload.sub !== 'string' || typeof payload.iat !== 'number') return null;
+    return { uid: payload.sub, iat: payload.iat };
   } catch {
     return null;
   }

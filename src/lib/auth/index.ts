@@ -22,7 +22,9 @@ export const getMe = cache(async (): Promise<Me | null> => {
   const store = await cookies();
   const session = await verifySession(store.get(SESSION_COOKIE)?.value);
   if (!session) return null;
-  const [row] = await asUser(session.uid, (tx) => tx.q<{ me: Me | null }>('select public.me() as me'));
+  const [row] = await asUser(session.uid, (tx) =>
+    tx.q<{ me: Me | null }>('select public.session_me($1) as me', [session.iat]),
+  );
   return row?.me ?? null;
 });
 
