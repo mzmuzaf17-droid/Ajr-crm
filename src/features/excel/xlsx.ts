@@ -26,7 +26,7 @@ export interface ImportRow {
 }
 
 /** Letters only, lower case: “Ko‘tarmadi”, "ko'tarmadi", "KOTARMADI" are the same. */
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]/g, '');
+export const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9а-яё]/g, '');
 const STAGE_BY_NAME = new Map<string, Stage>(
   STAGES.flatMap((s) => [
     [norm(STAGE_LABEL[s]), s],
@@ -35,9 +35,10 @@ const STAGE_BY_NAME = new Map<string, Stage>(
 );
 STAGE_BY_NAME.set('yangi', 'new');
 
-function cellText(v: ExcelJS.CellValue): string {
+export function cellText(v: ExcelJS.CellValue): string {
   if (v == null) return '';
-  if (v instanceof Date) return v.toISOString();
+  // A long number in a date cell is not a day, and toISOString() would throw.
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? 'sana emas' : v.toISOString();
   if (typeof v === 'object') {
     if ('text' in v && typeof v.text === 'string') return v.text;
     if ('result' in v) return cellText(v.result as ExcelJS.CellValue);
@@ -47,15 +48,26 @@ function cellText(v: ExcelJS.CellValue): string {
   return String(v).trim();
 }
 
-function toDate(v: ExcelJS.CellValue): string | null | undefined {
+/** A day that is in the calendar and in our time: 31.02.2026 and the year 0000 are not. */
+const realDay = (y: string, m: string, d: string) => {
+  const iso = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  const t = new Date(`${iso}T00:00:00Z`);
+  return +y >= 1900 && +y <= 2100 && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(iso) ? iso : null;
+};
+
+/** YYYY-MM-DD; undefined — an empty cell, null — not a date. */
+export function toDate(v: ExcelJS.CellValue): string | null | undefined {
   if (v == null || v === '') return undefined;
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (v instanceof Date) {
+    const year = v.getUTCFullYear();
+    return year >= 1900 && year <= 2100 ? v.toISOString().slice(0, 10) : null;
+  }
   const s = cellText(v);
   if (!s) return undefined;
   let m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(s);
-  if (m) return `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
-  m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  if (m) return realDay(m[3]!, m[2]!, m[1]!);
+  m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}.*)?$/.exec(s);
+  if (m) return realDay(m[1]!, m[2]!, m[3]!);
   return null;
 }
 
@@ -118,10 +130,10 @@ export async function parseImport(buf: Buffer | ArrayBuffer): Promise<ParsedImpo
   return { rows, errors };
 }
 
-function sheetWith(headers: readonly string[], widths: number[]) {
+export function sheetWith(headers: readonly string[], widths: number[], name = 'Lidlar') {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'AJR CRM';
-  const ws = wb.addWorksheet('Lidlar', { views: [{ state: 'frozen', ySplit: 1 }] });
+  const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
   ws.columns = headers.map((h, i) => ({ header: h, width: widths[i] ?? 16 }));
   ws.getRow(1).font = { bold: true };
   return { wb, ws };

@@ -29,7 +29,7 @@ export function SpendList({ rows, canWrite }: { rows: SpendRow[]; canWrite: bool
       {rows.length === 0 ? (
         <p className="px-5 pb-5 text-sm text-subtle">Shu davrda xarajat yozilmagan.</p>
       ) : (
-        <ul className="crm-pane-scroll flex max-h-96 flex-col overflow-y-auto px-3 pb-3">
+        <ul className="crm-pane-scroll flex max-h-96 flex-col overflow-y-auto px-3 pb-3 lg:max-h-[36rem]">
           {rows.map((r) => {
             const key = `${r.source_id} ${r.day}`;
             return (

@@ -56,6 +56,7 @@ const pending = [
   '20270101000000_b24_course_result.sql',
   '20270101010000_b24_course_result_fix.sql',
   '20270101020000_session_after_password.sql',
+  '20270102000000_b46_ad_spend_import.sql',
 ];
 const url = await activeDatabaseUrl();
 if (!url) throw new Error('AJR production release requires DATABASE_URL');
