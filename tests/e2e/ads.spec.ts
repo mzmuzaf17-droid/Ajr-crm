@@ -1,5 +1,6 @@
 // B4.1 (docs/loyiha.md 17): ad spend by source, real price of a lead and of an order.
 import type { Page } from '@playwright/test';
+import ExcelJS from 'exceljs';
 import { expect, login, test } from './helpers';
 
 const form = (page: Page) => page.getByRole('region', { name: 'Xarajat yozish' });
@@ -84,4 +85,87 @@ test('B4.1: the ROP reads the report but writes nothing; an operator does not se
   await expect(page.getByRole('link', { name: 'Reklama' })).toHaveCount(0);
   await page.goto('/reklama');
   await expect(page).not.toHaveURL(/reklama/);
+});
+
+const xlsx = async (rows: unknown[][]) => {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Xarajat');
+  for (const r of [['Sana', 'Manba', 'Summa'], ...rows]) ws.addRow(r);
+  return {
+    name: 'reklama.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from(await wb.xlsx.writeBuffer()),
+  };
+};
+
+test('B4.6: spend from Excel: the check writes nothing, a wrong row stops the file, another sum asks first', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await login(page, 'admin');
+  await page.goto('/reklama?dan=2026-02-01&gacha=2026-02-03');
+  const box = page.getByRole('region', { name: 'Excel’dan yuklash' });
+  const file = box.getByLabel('Excel fayl');
+  const check = box.getByRole('button', { name: 'Tekshirish' });
+  await expect(list(page)).toContainText('Shu davrda xarajat yozilmagan');
+
+  await file.setInputFiles(
+    await xlsx([
+      ['01.02.2026', 'Sayt formasi', 100000],
+      ['31.02.2026', 'Sayt formasi', 100000],
+      ['02.02.2026', 'Notanish manba', 100000],
+    ]),
+  );
+  await check.click();
+  await expect(box.getByRole('alert')).toContainText('2 ta qatorda xato');
+  await expect(box.getByRole('listitem')).toHaveText([/^3-qator: Sana noto‘g‘ri/, /^4-qator: Manba topilmadi/]);
+  await expect(box.getByRole('button', { name: 'Yuklash' })).toHaveCount(0);
+
+  await file.setInputFiles(
+    await xlsx([
+      ['01.02.2026', 'Sayt formasi', 100000],
+      ['02.02.2026', 'sayt formasi', '250 000'],
+    ]),
+  );
+  await expect(box.getByRole('alert')).toHaveCount(0);
+  await check.click();
+  await expect(box.getByTestId('spend-check')).toContainText(/Yangi kun2.*350\s000/);
+  await page.reload();
+  await expect(list(page)).toContainText('Shu davrda xarajat yozilmagan');
+
+  await file.setInputFiles(
+    await xlsx([
+      ['01.02.2026', 'Sayt formasi', 100000],
+      ['02.02.2026', 'Sayt formasi', 250000],
+    ]),
+  );
+  await check.click();
+  await box.getByRole('button', { name: 'Yuklash', exact: true }).click();
+  await expect(box.getByRole('status')).toHaveText('2 kun yozildi');
+  await expect(list(page).getByRole('listitem')).toHaveCount(2);
+  await expect(line(page, 'Sayt formasi')).toContainText(/350\s000/);
+
+  // The file grew during the month: one day is new, one has another sum, one is the same.
+  await file.setInputFiles(
+    await xlsx([
+      ['01.02.2026', 'Sayt formasi', 100000],
+      ['02.02.2026', 'Sayt formasi', 300000],
+      ['03.02.2026', 'Sayt formasi', 0],
+    ]),
+  );
+  await check.click();
+  await expect(box.getByTestId('spend-check')).toContainText(/Yangi kun1.*almashadi1.*O‘zgarmagan1/);
+  await box.getByRole('button', { name: 'Almashtirib yuklash' }).click();
+  await expect(box.getByRole('status')).toHaveText('2 kun yozildi');
+  await expect(line(page, 'Sayt formasi')).toContainText(/400\s000/);
+  await expect(line(page, 'Sayt formasi')).toContainText('3 / 3');
+  expect(errors).toEqual([]);
+
+  const template = await page.request.get('/api/shablon/reklama');
+  expect(template.status()).toBe(200);
+  await login(page, 'rop');
+  await page.goto('/reklama');
+  await expect(page.getByRole('region', { name: 'Excel’dan yuklash' })).toHaveCount(0);
+  expect((await page.request.get('/api/shablon/reklama')).status()).toBe(403);
 });

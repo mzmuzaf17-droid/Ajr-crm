@@ -3,6 +3,7 @@ import { DateField } from '@/components/date-time-fields';
 import { FilterForm } from '@/components/filter-form';
 import { PageHeader, cx, segItem, segTrack } from '@/components/ui';
 import { AdKpis, AdTable, type AdReport } from '@/features/ads/report';
+import { SpendImportForm } from '@/features/ads/spend-import';
 import { SpendForm } from '@/features/ads/spend-form';
 import { SpendList, type SpendRow } from '@/features/ads/spend-list';
 import { db, requireMe } from '@/lib/auth';
@@ -70,7 +71,12 @@ export default async function AdsPage({ searchParams }: { searchParams: Promise<
       <AdKpis r={report} />
       <AdTable r={report} />
       <div className={cx('grid gap-4 [&>*]:min-w-0', canWrite && 'lg:grid-cols-[380px_minmax(0,1fr)]')}>
-        {canWrite && <SpendForm sources={sources} today={localDateISO()} />}
+        {canWrite && (
+          <div className="flex flex-col gap-4 self-start [&>*]:min-w-0">
+            <SpendForm sources={sources} today={localDateISO()} />
+            <SpendImportForm />
+          </div>
+        )}
         <SpendList rows={rows} canWrite={canWrite} />
       </div>
     </>

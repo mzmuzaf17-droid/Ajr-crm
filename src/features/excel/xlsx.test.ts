@@ -35,6 +35,17 @@ describe('Excel import', () => {
     ]);
   });
 
+  it('a day that is not in the calendar is named, not sent on', async () => {
+    const r = await parseImport(
+      await sheet([
+        ['Ism', 'Telefon', 'Sana'],
+        ['Ali', '90 123 45 67', '31.02.2026'],
+      ]),
+    );
+    expect(r.rows).toEqual([]);
+    expect(r.errors[0]).toMatchObject({ row: 2, error: expect.stringContaining('31.02.2026') });
+  });
+
   it('refuses a file without the Ism / Telefon columns', async () => {
     const r = await parseImport(
       await sheet([
