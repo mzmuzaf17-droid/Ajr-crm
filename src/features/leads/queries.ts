@@ -170,15 +170,12 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
   const params: unknown[] = [];
   const w = where(f, params);
   const scope = w;
-  const [counts, rows] = await Promise.all([
-    tx.q<{ lane: Lane; n: number }>(
-      `select ${LANE} as lane, count(*)::int as n from public.v_leads ${scope} group by 1`,
-      params,
-    ),
-    tx.q<LeadRow & { last_note: string | null }>(
-      `select x.*, coalesce(n.note, x.note) as last_note from (
+  // One pass over the view: each lane's count comes with its rows (a lane with leads always sends at least one row).
+  const rows = await tx.q<LeadRow & { last_note: string | null; lane_n: number }>(
+    `select x.*, coalesce(n.note, x.note) as last_note from (
        select ${LEAD_COLS}, row_number() over (partition by ${LANE} order by
-         case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn
+         case when is_open then coalesce(next_due, created_at) end asc nulls last, stage_changed_at desc) as rn,
+         (count(*) over (partition by ${LANE}))::int as lane_n
        from public.v_leads ${scope}
      ) x
      left join lateral (
@@ -187,14 +184,15 @@ export async function kanbanLeads(tx: Tx, f: LeadFilter, perColumn = 60) {
        order by e.created_at desc, e.id desc limit 1
      ) n on true
      where x.rn <= ${perColumn}`,
-      params,
-    ),
-  ]);
+    params,
+  );
   const byLane = Object.fromEntries(
     LANES.map((s) => [s, { count: 0, rows: [] as (LeadRow & { last_note: string | null })[] }]),
   ) as Record<Lane, { count: number; rows: (LeadRow & { last_note: string | null })[] }>;
-  for (const c of counts) byLane[c.lane].count = c.n;
-  for (const r of rows) byLane[r.lane].rows.push(r);
+  for (const { lane_n, ...r } of rows) {
+    byLane[r.lane].count = lane_n;
+    byLane[r.lane].rows.push(r);
+  }
   return byLane;
 }
 

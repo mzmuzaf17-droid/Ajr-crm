@@ -69,7 +69,9 @@ export async function createPostgresDriver(url: string): Promise<Driver> {
   const { default: postgres } = await import('postgres');
   const sql = postgres(url, {
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
-    idle_timeout: 20,
+    // Vercel functions sleep between requests, so a connection is let go soon there. On our own server a connection that
+    // stays open keeps Postgres's warm caches: a page after a 20 s pause took 1.5-2x longer on a freshly opened one.
+    idle_timeout: process.env.VERCEL ? 20 : Number(process.env.DATABASE_IDLE_SECONDS ?? 900),
     prepare: false,
     types: {
       bigint: { to: INT8, from: [INT8], serialize: (x: number) => String(x), parse: (x: string) => Number(x) },
