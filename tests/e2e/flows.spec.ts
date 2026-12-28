@@ -1027,8 +1027,11 @@ test('Kanban pans with right drag; vertical wheel only scrolls cards, not stages
   await expect.poll(() => cards.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await board.evaluate((el) => el.scrollLeft)).toBe(0);
 
-  await column.locator('[data-lead]').first().hover();
+  // No hover() here: while the lane still moves, Playwright may scroll the card into view and shift the board itself.
+  await page.mouse.wheel(0, -160);
+  await expect.poll(() => cards.evaluate((el) => el.scrollTop)).toBe(0);
   const card = await column.locator('[data-lead]').first().boundingBox();
+  expect(await board.evaluate((el) => el.scrollLeft)).toBe(0);
   const startX = card!.x + card!.width / 2;
   const startY = card!.y + card!.height / 2;
   await page.mouse.move(startX, startY);
