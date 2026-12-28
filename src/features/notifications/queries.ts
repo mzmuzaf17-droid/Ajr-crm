@@ -71,7 +71,9 @@ export const NO_NEWS: News = {
 const SHOWN = 3;
 
 export async function loadNews(tx: Tx, me: { id: string; role: Role }, recentIds: string[]): Promise<News> {
-  const [[late], leads, recent, [plan], [calls], [failed], [approve], atkaz] = await Promise.all([
+  const [, [late], leads, recent, [plan], [calls], [failed], [approve], atkaz] = await Promise.all([
+    // 18.4: somebody's days off are over — the leads that waited are given out first, then counted below.
+    tx.q('select public.end_days_off()'),
     tx.q<{ n: number }>(`select count(*)::int as n from public.v_tasks where bucket = 'overdue'`),
     tx.q<{ id: string; full_name: string; at: Date; unread: boolean; n: number; unseen: number }>(
       `select id, full_name, at, unread, count(*) over ()::int as n, count(*) filter (where unread) over ()::int as unseen

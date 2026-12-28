@@ -43,6 +43,9 @@ export interface PathStep {
  */
 export function orderPath(o: PathInput): PathStep[] {
   const path: PathStep[] = [{ tone: 'done', label: 'Zakaz urildi', at: o.placed_at, detail: o.operator_name }];
+  const canceled: PathStep = { tone: 'bad', label: 'Bekor qilindi', at: null, detail: null };
+  // Cancelled before the ROP confirmed it: it waits for nobody any more.
+  if (o.delivery_state === 'canceled' && o.approval !== 'ok') return [...path, canceled];
   if (o.approval === 'waiting') {
     path.push({ tone: 'now', label: 'ROP tasdig‘i kutilmoqda', at: null, detail: null });
     return path;
@@ -58,10 +61,7 @@ export function orderPath(o: PathInput): PathStep[] {
     return path;
   }
   path.push({ tone: 'done', label: 'ROP tasdiqladi', at: o.approved_at, detail: o.approved_by_name });
-  if (o.delivery_state === 'canceled' && !o.handed_at) {
-    path.push({ tone: 'bad', label: 'Bekor qilindi', at: null, detail: null });
-    return path;
-  }
+  if (o.delivery_state === 'canceled' && !o.handed_at) return [...path, canceled];
   if (!o.handed_at) {
     path.push({ tone: 'now', label: 'Logistikada: kuryerga berilishi kutilmoqda', at: null, detail: null });
     return path;
@@ -90,7 +90,7 @@ export function orderPath(o: PathInput): PathStep[] {
       at: o.returned_at,
       detail: o.return_reason ? RETURN_REASON_LABEL[o.return_reason] : null,
     });
-    if (o.delivery_state === 'canceled') path.push({ tone: 'bad', label: 'Bekor qilindi', at: null, detail: null });
+    if (o.delivery_state === 'canceled') path.push(canceled);
   }
   return path;
 }

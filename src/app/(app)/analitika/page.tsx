@@ -4,6 +4,7 @@ import { FilterForm } from '@/components/filter-form';
 import { Card, CardTitle, Kpi, LinkButton, PageHeader, segItem, segTrack } from '@/components/ui';
 import { Buyout, CUTS, type BuyoutReport, type Cut } from '@/features/analytics/buyout';
 import { Repeat, REPEAT_CUTS, type RepeatCut, type RepeatReport } from '@/features/analytics/repeat';
+import { CourseResults, COURSE_CUTS, type CourseCut, type CourseReport } from '@/features/analytics/course';
 import { FirstCall, type FirstCallReport } from '@/features/analytics/first-call';
 import { BestHours, CallTimes, type CallCell } from '@/features/analytics/call-times';
 import { db, requireMe } from '@/lib/auth';
@@ -44,12 +45,16 @@ export default async function AnalyticsPage({
   const metric = sp.vaqt === 'sotuv' ? 'sotuv' : 'kotarish';
   const cut: Cut = CUTS.find(([k]) => k === sp.kesim)?.[0] ?? 'operator';
   const cut2: RepeatCut = REPEAT_CUTS.find(([k]) => k === sp.qkesim)?.[0] ?? 'operator';
-  const { a, buyout, repeat, firstCall, sources, products, cells } = await db(me, async (tx) => {
-    const [[x], [bo], [rr], [fc], sources, products, [ct]] = await Promise.all([
+  const cut3: CourseCut = COURSE_CUTS.find(([k]) => k === sp.nkesim)?.[0] ?? 'operator';
+  const { a, buyout, repeat, course, firstCall, sources, products, cells } = await db(me, async (tx) => {
+    const [[x], [bo], [rr], [cr], [fc], sources, products, [ct]] = await Promise.all([
       tx.q<{ a: A }>('select public.analytics($1, $2, $3, $4) as a', [r.from, r.to, source, product]),
       tx.q<{ b: BuyoutReport }>('select public.buyout_report($1, $2, $3, $4) as b', [r.from, r.to, source, product]),
       detail
         ? tx.q<{ r: RepeatReport }>('select public.repeat_report($1, $2, $3, $4) as r', [r.from, r.to, source, product])
+        : [],
+      detail
+        ? tx.q<{ r: CourseReport }>('select public.course_report($1, $2, $3, $4) as r', [r.from, r.to, source, product])
         : [],
       detail
         ? tx.q<{ r: FirstCallReport }>('select public.first_call_report($1, $2, $3, $4) as r', [
@@ -65,7 +70,7 @@ export default async function AnalyticsPage({
         `select public.call_times(((now() at time zone 'Asia/Tashkent')::date - 89), (now() at time zone 'Asia/Tashkent')::date) as r`,
       ),
     ]);
-    return { a: x!.a, buyout: bo!.b, repeat: rr?.r, firstCall: fc?.r, sources, products, cells: ct!.r.cells };
+    return { a: x!.a, buyout: bo!.b, repeat: rr?.r, course: cr?.r, firstCall: fc?.r, sources, products, cells: ct!.r.cells };
   });
   const f = a.funnel;
   const steps = [
@@ -81,6 +86,7 @@ export default async function AnalyticsPage({
     if (product) p.set('mahsulot', product);
     if (cut !== 'operator') p.set('kesim', cut);
     if (cut2 !== 'operator') p.set('qkesim', cut2);
+    if (cut3 !== 'operator') p.set('nkesim', cut3);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     return `/analitika?${p}`;
   };
@@ -185,6 +191,7 @@ export default async function AnalyticsPage({
           )}
           {cut !== 'operator' && <input type="hidden" name="kesim" value={cut} />}
           {cut2 !== 'operator' && <input type="hidden" name="qkesim" value={cut2} />}
+          {cut3 !== 'operator' && <input type="hidden" name="nkesim" value={cut3} />}
         </FilterForm>
       </div>
 
@@ -193,6 +200,7 @@ export default async function AnalyticsPage({
           {firstCall && <FirstCall r={firstCall} />}
           <Buyout r={buyout} cut={cut} hrefFor={(k) => cutHref('kesim', k, 'buyout-title')} />
           {repeat && <Repeat r={repeat} cut={cut2} hrefFor={(k) => cutHref('qkesim', k, 'repeat-title')} />}
+          {course && <CourseResults r={course} cut={cut3} hrefFor={(k) => cutHref('nkesim', k, 'course-title')} />}
 
           <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <BreakdownTable title="Manba bo‘yicha" rows={a.by_source} />

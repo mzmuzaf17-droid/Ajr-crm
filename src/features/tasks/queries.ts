@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Tx } from '@/lib/db';
 import type { Stage, TaskKind } from '@/lib/labels';
+import type { CourseStep } from './course';
 
 export type Bucket = 'overdue' | 'today' | 'later';
 export interface TaskRow {
@@ -23,6 +24,8 @@ export interface TaskRow {
   attempts: number | null;
   calls: number;
   answered: number;
+  /** B2.4, B2.5: a call planned by the delivery of an order */
+  course: CourseStep | null;
 }
 export type TaskFilter = 'all' | 'calls' | 'other';
 export interface TaskCounts {
@@ -44,11 +47,13 @@ export async function taskBoard(tx: Tx, filter: TaskFilter): Promise<{ rows: Tas
     tx.q<TaskRow>(
       `select x.id, x.lead_id, x.kind, x.title, x.due_at, x.bucket, x.stage, x.full_name, x.product_name,
          l.phone_e164 as phone, l.stage_version, l.product_id, l.address, l.attempts,
-         coalesce(n.note, l.note) as last_note, coalesce(k.calls, 0) as calls, coalesce(k.answered, 0) as answered
+         coalesce(n.note, l.note) as last_note, coalesce(k.calls, 0) as calls, coalesce(k.answered, 0) as answered,
+         v.step as course
        from (
          select *, row_number() over (partition by bucket order by due_at, id) as rn
          from public.v_tasks where $1 = 'all' or (${CALLS}) = ($1 = 'calls')
        ) x left join public.v_leads l on l.id = x.lead_id
+       left join public.v_course_tasks v on v.task_id = x.id
        left join lateral (
          select e.note from public.v_lead_events e
          where e.lead_id = x.lead_id and e.kind = 'note' and e.note is not null
